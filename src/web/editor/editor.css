@@ -631,7 +631,7 @@
 }
 
 .site-footer {
-  max-width: 64rem;
+  max-width: 72rem;
   margin: 0 auto;
   padding: var(--space-3) var(--space-2) var(--space-4);
   border-top: 1px solid var(--color-line);
@@ -696,4 +696,132 @@
 
 .legal-body p {
   margin: 0 0 var(--space-2);
+}
+
+/* The landing page. The hero is the field: the headline and a play drawn in chalk share the green,
+   and the four points below sit on the paper at a reading width. */
+.home {
+  flex: none;
+}
+
+.home :focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+.home-hero {
+  background: var(--color-field);
+  color: var(--color-chalk);
+}
+
+.home-hero :focus-visible {
+  outline-color: var(--color-chalk);
+}
+
+.home-hero-inner {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: var(--space-2) var(--space-2) var(--space-4);
+}
+
+.home-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+}
+
+.home-hero-grid {
+  display: grid;
+  gap: var(--space-3);
+  align-items: center;
+  margin-top: var(--space-3);
+}
+
+.home-hero h1 {
+  margin: 0;
+  font-size: clamp(2.125rem, 1rem + 3.5vw, 3.5rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+.home-lede {
+  max-width: 34rem;
+  margin: var(--space-2) 0 0;
+  font-size: 1.1875rem;
+  line-height: 1.5;
+}
+
+.home-cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.button-chalk {
+  padding: 0.875rem 1.75rem;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  border-color: var(--color-chalk);
+  background: var(--color-chalk);
+  color: var(--color-field);
+}
+
+.home-cta-note {
+  max-width: 20rem;
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  opacity: 0.8;
+}
+
+.home-diagram {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+@media (min-width: 56rem) {
+  .home-hero-inner {
+    padding-top: var(--space-2);
+    padding-bottom: calc(var(--space-4) + var(--space-2));
+  }
+
+  .home-hero-grid {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 6fr);
+    gap: var(--space-4);
+    margin-top: var(--space-4);
+  }
+}
+
+.home-points {
+  display: grid;
+  gap: var(--space-3) var(--space-4);
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-2);
+}
+
+.home-points h2 {
+  margin: 0 0 var(--space-1);
+  font-size: 1.375rem;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.home-points p {
+  max-width: 32rem;
+  margin: 0;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+
+@media (min-width: 48rem) {
+  .home-points {
+    grid-template-columns: 1fr 1fr;
+  }
 }
