@@ -22,6 +22,10 @@ updates:
     # replacements are common
     cooldown:
       default-days: 7
+      # The author publishes @yamat47/playmaker, and pnpm-workspace.yaml excludes it from
+      # minimumReleaseAge for the same reason, so Airraid follows each library release on its day
+      exclude:
+        - "@yamat47/playmaker"
     commit-message:
       prefix: chore(deps)
       prefix-development: chore(deps-dev)
@@ -50,6 +54,10 @@ updates:
         update-types:
           - minor
           - patch
+        # Every bump of the library gets its own PR: it is the diagram layer of the product, and a
+        # 0.x minor can change the editor
+        exclude-patterns:
+          - "@yamat47/playmaker"
       dev-dependencies:
         dependency-type: development
         update-types:

@@ -24,11 +24,13 @@ const PlayTitle = z.string().trim().min(1).max(PLAY_TITLE_MAX_LENGTH);
 const PlayNotes = z.string().max(PLAY_NOTES_MAX_LENGTH);
 
 // The PlayData the library emitted. Only the library knows its shape and validates it on load
-// (restorePlayData), so the API accepts any JSON value that fits the row and stores it as is.
-export const StoredPlayData = z
+// (restorePlayData), so the API accepts any JSON value that fits the row and stores it as is. The type
+// is `unknown` rather than the schema's JSON type: that type has an index signature, which the
+// library's PlayData interface does not satisfy, and the only reader of the value is the library.
+export type StoredPlayData = unknown;
+export const StoredPlayData: z.ZodType<StoredPlayData> = z
   .json()
   .refine((data) => JSON.stringify(data).length <= PLAY_DATA_MAX_LENGTH);
-export type StoredPlayData = z.infer<typeof StoredPlayData>;
 
 export const CreatePlaybookRequest = z.object({ title: PlaybookTitle });
 export type CreatePlaybookRequest = z.infer<typeof CreatePlaybookRequest>;
@@ -98,4 +100,30 @@ export type PlaysResponse = {
 export type PlayConflictResponse = {
   readonly error: "version_conflict";
   readonly play: Play;
+};
+
+export type Member = {
+  readonly userId: string;
+  readonly name: string;
+  readonly email: string;
+  readonly role: Role;
+  readonly joinedAt: number;
+};
+
+export type MembersResponse = {
+  readonly members: readonly Member[];
+};
+
+// The page builds the URL (/join/<token>) from the token, so the Worker does not need to know its origin.
+export type InviteLink = {
+  readonly token: string;
+};
+
+export type InviteLinkResponse = {
+  readonly inviteLink: InviteLink | null;
+};
+
+export type JoinResponse = {
+  readonly playbookId: string;
+  readonly role: Role;
 };

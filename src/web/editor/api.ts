@@ -1,0 +1,148 @@
+// The editor's side of the JSON API in src/shared/api.ts. Every function sends one request on the
+// page's own origin with the session cookie, and throws ApiError for an answer that is not the
+// success shape, so a page handles failures in one place.
+
+import type {
+  ApiErrorResponse,
+  CreatePlaybookRequest,
+  CreatePlayRequest,
+  InviteLinkResponse,
+  JoinResponse,
+  MembersResponse,
+  PatchPlayRequest,
+  Play,
+  PlaybookListResponse,
+  PlaybookResponse,
+  PlayConflictResponse,
+  PlayResponse,
+  PlaysResponse,
+  ReorderPlaysRequest,
+} from "../../shared/api";
+
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code: string;
+
+  constructor(status: number, code: string) {
+    super(`${status} ${code}`);
+    this.name = "ApiError";
+    this.status = status;
+    this.code = code;
+  }
+}
+
+type SendOptions = {
+  readonly method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
+  readonly body?: unknown;
+  readonly signal?: AbortSignal | undefined;
+};
+
+async function send(path: string, { method = "GET", body, signal }: SendOptions = {}) {
+  return fetch(`/api${path}`, {
+    method,
+    signal: signal ?? null,
+    ...(body === undefined
+      ? {}
+      : { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
+  });
+}
+
+// A failed answer carries { error: <code> } (docs/design.md, "API"); anything else (a proxy page,
+// an empty body) is reported under the status alone.
+async function toApiError(response: Response): Promise<ApiError> {
+  let code = "unknown";
+  try {
+    const body = (await response.json()) as Partial<ApiErrorResponse>;
+    if (typeof body.error === "string") code = body.error;
+  } catch {
+    // Not JSON, so the status is all there is.
+  }
+  return new ApiError(response.status, code);
+}
+
+async function requestJson<T>(path: string, options?: SendOptions): Promise<T> {
+  const response = await send(path, options);
+  if (!response.ok) throw await toApiError(response);
+  return (await response.json()) as T;
+}
+
+async function requestNoContent(path: string, options?: SendOptions): Promise<void> {
+  const response = await send(path, options);
+  if (!response.ok) throw await toApiError(response);
+}
+
+export function getPlaybooks(signal?: AbortSignal): Promise<PlaybookListResponse> {
+  return requestJson("/playbooks", { signal });
+}
+
+export function createPlaybook(body: CreatePlaybookRequest): Promise<PlaybookResponse> {
+  return requestJson("/playbooks", { method: "POST", body });
+}
+
+export function deletePlaybook(playbookId: string): Promise<void> {
+  return requestNoContent(`/playbooks/${playbookId}`, { method: "DELETE" });
+}
+
+export function getPlaybook(playbookId: string, signal?: AbortSignal): Promise<PlaybookResponse> {
+  return requestJson(`/playbooks/${playbookId}`, { signal });
+}
+
+export function createPlay(playbookId: string, body: CreatePlayRequest): Promise<PlayResponse> {
+  return requestJson(`/playbooks/${playbookId}/plays`, { method: "POST", body });
+}
+
+export function reorderPlays(
+  playbookId: string,
+  body: ReorderPlaysRequest,
+): Promise<PlaysResponse> {
+  return requestJson(`/playbooks/${playbookId}/play-order`, { method: "PUT", body });
+}
+
+export type PatchPlayResult =
+  | { readonly outcome: "saved"; readonly play: Play }
+  // Another editor saved first; `play` is their row (docs/design.md, "Conflicts").
+  | { readonly outcome: "conflict"; readonly play: Play };
+
+export async function patchPlay(playId: string, body: PatchPlayRequest): Promise<PatchPlayResult> {
+  const response = await send(`/plays/${playId}`, { method: "PATCH", body });
+  if (response.ok) {
+    const { play } = (await response.json()) as PlayResponse;
+    return { outcome: "saved", play };
+  }
+  if (response.status === 409) {
+    const { play } = (await response.json()) as PlayConflictResponse;
+    return { outcome: "conflict", play };
+  }
+  throw await toApiError(response);
+}
+
+export function deletePlay(playId: string): Promise<void> {
+  return requestNoContent(`/plays/${playId}`, { method: "DELETE" });
+}
+
+export function getMembers(playbookId: string, signal?: AbortSignal): Promise<MembersResponse> {
+  return requestJson(`/playbooks/${playbookId}/members`, { signal });
+}
+
+export function removeMember(playbookId: string, userId: string): Promise<void> {
+  return requestNoContent(`/playbooks/${playbookId}/members/${userId}`, { method: "DELETE" });
+}
+
+export function getInviteLink(
+  playbookId: string,
+  signal?: AbortSignal,
+): Promise<InviteLinkResponse> {
+  return requestJson(`/playbooks/${playbookId}/invite-link`, { signal });
+}
+
+export function createInviteLink(playbookId: string): Promise<InviteLinkResponse> {
+  return requestJson(`/playbooks/${playbookId}/invite-link`, { method: "POST" });
+}
+
+export function revokeInviteLink(playbookId: string): Promise<void> {
+  return requestNoContent(`/playbooks/${playbookId}/invite-link`, { method: "DELETE" });
+}
+
+export function joinPlaybook(token: string): Promise<JoinResponse> {
+  return requestJson(`/join/${token}`, { method: "POST" });
+}

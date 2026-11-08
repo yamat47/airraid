@@ -1,0 +1,266 @@
+import { env } from "cloudflare:test";
+import { describe, expect, it } from "vitest";
+import type {
+  ApiErrorResponse,
+  InviteLinkResponse,
+  JoinResponse,
+  MembersResponse,
+} from "../shared/api";
+import { callApi } from "./test-support/api";
+import { seedInviteLink, seedPlaybook } from "./test-support/playbooks";
+import { signInUser } from "./test-support/users";
+
+// The owner first, then the editors as they joined (the seeds write every row at the same instant).
+async function readMemberships(playbookId: string) {
+  const rows = await env.DB.prepare(
+    "select user_id, role from memberships where playbook_id = ? order by role desc, created_at",
+  )
+    .bind(playbookId)
+    .all<{ user_id: string; role: string }>();
+  return rows.results.map((row) => [row.user_id, row.role]);
+}
+
+async function readInviteLinks(playbookId: string) {
+  const rows = await env.DB.prepare(
+    "select token, revoked_at from invite_links where playbook_id = ?",
+  )
+    .bind(playbookId)
+    .all<{ token: string; revoked_at: number | null }>();
+  return rows.results;
+}
+
+describe("GET /api/playbooks/:id/members", () => {
+  it("lists the owner first and then the editors, to an editor as well as to the owner", async () => {
+    const owner = await signInUser("Owner");
+    const editor = await signInUser("Editor");
+    const playbookId = await seedPlaybook({ ownerId: owner.id, editorIds: [editor.id] });
+
+    const response = await callApi(`/playbooks/${playbookId}/members`, { as: editor });
+
+    expect(response.status).toBe(200);
+    const { members } = await response.json<MembersResponse>();
+    expect(members.map(({ userId, name, role }) => ({ userId, name, role }))).toEqual([
+      { userId: owner.id, name: "Owner", role: "owner" },
+      { userId: editor.id, name: "Editor", role: "editor" },
+    ]);
+  });
+
+  it("answers 404 to a signed-in user who is not a member", async () => {
+    const owner = await signInUser("Owner");
+    const stranger = await signInUser("Stranger");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+
+    const response = await callApi(`/playbooks/${playbookId}/members`, { as: stranger });
+
+    expect(response.status).toBe(404);
+    expect(await response.json<ApiErrorResponse>()).toEqual({ error: "not_found" });
+  });
+});
+
+describe("DELETE /api/playbooks/:id/members/:userId", () => {
+  it("lets the owner remove an editor", async () => {
+    const owner = await signInUser("Owner");
+    const editor = await signInUser("Editor");
+    const playbookId = await seedPlaybook({ ownerId: owner.id, editorIds: [editor.id] });
+
+    const response = await callApi(`/playbooks/${playbookId}/members/${editor.id}`, {
+      as: owner,
+      method: "DELETE",
+    });
+
+    expect(response.status).toBe(204);
+    expect(await readMemberships(playbookId)).toEqual([[owner.id, "owner"]]);
+  });
+
+  it("answers 403 to an editor and keeps the member", async () => {
+    const owner = await signInUser("Owner");
+    const editor = await signInUser("Editor");
+    const other = await signInUser("Other");
+    const playbookId = await seedPlaybook({
+      ownerId: owner.id,
+      editorIds: [editor.id, other.id],
+    });
+
+    const response = await callApi(`/playbooks/${playbookId}/members/${other.id}`, {
+      as: editor,
+      method: "DELETE",
+    });
+
+    expect(response.status).toBe(403);
+    expect(await response.json<ApiErrorResponse>()).toEqual({ error: "forbidden" });
+    expect(await readMemberships(playbookId)).toHaveLength(3);
+  });
+
+  it("answers 400 and keeps the owner when the owner's own row is targeted", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+
+    const response = await callApi(`/playbooks/${playbookId}/members/${owner.id}`, {
+      as: owner,
+      method: "DELETE",
+    });
+
+    expect(response.status).toBe(400);
+    expect(await response.json<ApiErrorResponse>()).toEqual({ error: "owner_not_removable" });
+    expect(await readMemberships(playbookId)).toEqual([[owner.id, "owner"]]);
+  });
+});
+
+describe("POST /api/playbooks/:id/invite-link", () => {
+  it("creates one link for the owner and returns the same one on the next call", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+
+    const first = await callApi(`/playbooks/${playbookId}/invite-link`, {
+      as: owner,
+      method: "POST",
+    });
+    const second = await callApi(`/playbooks/${playbookId}/invite-link`, {
+      as: owner,
+      method: "POST",
+    });
+
+    expect(first.status).toBe(201);
+    expect(second.status).toBe(200);
+    const { inviteLink } = await first.json<InviteLinkResponse>();
+    expect(inviteLink?.token).toEqual(expect.any(String));
+    expect(await second.json<InviteLinkResponse>()).toEqual({ inviteLink });
+    expect(await readInviteLinks(playbookId)).toEqual([
+      { token: inviteLink?.token, revoked_at: null },
+    ]);
+  });
+
+  it("answers 403 to an editor and creates nothing", async () => {
+    const owner = await signInUser("Owner");
+    const editor = await signInUser("Editor");
+    const playbookId = await seedPlaybook({ ownerId: owner.id, editorIds: [editor.id] });
+
+    const response = await callApi(`/playbooks/${playbookId}/invite-link`, {
+      as: editor,
+      method: "POST",
+    });
+
+    expect(response.status).toBe(403);
+    expect(await response.json<ApiErrorResponse>()).toEqual({ error: "forbidden" });
+    expect(await readInviteLinks(playbookId)).toEqual([]);
+  });
+});
+
+describe("GET /api/playbooks/:id/invite-link", () => {
+  it("answers the active link to the owner", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const token = await seedInviteLink({ playbookId });
+
+    const response = await callApi(`/playbooks/${playbookId}/invite-link`, { as: owner });
+
+    expect(response.status).toBe(200);
+    expect(await response.json<InviteLinkResponse>()).toEqual({ inviteLink: { token } });
+  });
+
+  it("answers null to the owner while no link is active", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    await seedInviteLink({ playbookId, revoked: true });
+
+    const response = await callApi(`/playbooks/${playbookId}/invite-link`, { as: owner });
+
+    expect(response.status).toBe(200);
+    expect(await response.json<InviteLinkResponse>()).toEqual({ inviteLink: null });
+  });
+});
+
+describe("DELETE /api/playbooks/:id/invite-link", () => {
+  it("lets the owner revoke the active link, after which it no longer admits anyone", async () => {
+    const owner = await signInUser("Owner");
+    const newcomer = await signInUser("Newcomer");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const token = await seedInviteLink({ playbookId });
+
+    const response = await callApi(`/playbooks/${playbookId}/invite-link`, {
+      as: owner,
+      method: "DELETE",
+    });
+
+    expect(response.status).toBe(204);
+    expect(await readInviteLinks(playbookId)).toEqual([{ token, revoked_at: expect.any(Number) }]);
+    const join = await callApi(`/join/${token}`, { as: newcomer, method: "POST" });
+    expect(join.status).toBe(404);
+  });
+
+  it("answers 403 to an editor and keeps the link active", async () => {
+    const owner = await signInUser("Owner");
+    const editor = await signInUser("Editor");
+    const playbookId = await seedPlaybook({ ownerId: owner.id, editorIds: [editor.id] });
+    const token = await seedInviteLink({ playbookId });
+
+    const response = await callApi(`/playbooks/${playbookId}/invite-link`, {
+      as: editor,
+      method: "DELETE",
+    });
+
+    expect(response.status).toBe(403);
+    expect(await readInviteLinks(playbookId)).toEqual([{ token, revoked_at: null }]);
+  });
+});
+
+describe("POST /api/join/:token", () => {
+  it("makes the signed-in caller an editor of the playbook behind the link", async () => {
+    const owner = await signInUser("Owner");
+    const newcomer = await signInUser("Newcomer");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const token = await seedInviteLink({ playbookId });
+
+    const response = await callApi(`/join/${token}`, { as: newcomer, method: "POST" });
+
+    expect(response.status).toBe(201);
+    expect(await response.json<JoinResponse>()).toEqual({ playbookId, role: "editor" });
+    expect(await readMemberships(playbookId)).toEqual([
+      [owner.id, "owner"],
+      [newcomer.id, "editor"],
+    ]);
+  });
+
+  it("answers the existing membership and adds nothing when the caller is already a member", async () => {
+    const owner = await signInUser("Owner");
+    const editor = await signInUser("Editor");
+    const playbookId = await seedPlaybook({ ownerId: owner.id, editorIds: [editor.id] });
+    const token = await seedInviteLink({ playbookId });
+
+    const asEditor = await callApi(`/join/${token}`, { as: editor, method: "POST" });
+    const asOwner = await callApi(`/join/${token}`, { as: owner, method: "POST" });
+
+    expect(asEditor.status).toBe(200);
+    expect(await asEditor.json<JoinResponse>()).toEqual({ playbookId, role: "editor" });
+    expect(asOwner.status).toBe(200);
+    expect(await asOwner.json<JoinResponse>()).toEqual({ playbookId, role: "owner" });
+    expect(await readMemberships(playbookId)).toEqual([
+      [owner.id, "owner"],
+      [editor.id, "editor"],
+    ]);
+  });
+
+  it("answers 404 for a revoked token and adds nobody", async () => {
+    const owner = await signInUser("Owner");
+    const newcomer = await signInUser("Newcomer");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const token = await seedInviteLink({ playbookId, revoked: true });
+
+    const response = await callApi(`/join/${token}`, { as: newcomer, method: "POST" });
+
+    expect(response.status).toBe(404);
+    expect(await response.json<ApiErrorResponse>()).toEqual({ error: "not_found" });
+    expect(await readMemberships(playbookId)).toEqual([[owner.id, "owner"]]);
+  });
+
+  it("answers 401 without a session", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const token = await seedInviteLink({ playbookId });
+
+    const response = await callApi(`/join/${token}`, { method: "POST" });
+
+    expect(response.status).toBe(401);
+    expect(await response.json<ApiErrorResponse>()).toEqual({ error: "unauthorized" });
+  });
+});

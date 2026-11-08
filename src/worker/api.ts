@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import type { HealthResponse } from "../shared/api";
 import { getAuth } from "./auth";
+import { joinRoutes } from "./members";
 import { playbookRoutes } from "./playbooks";
 import { playRoutes } from "./plays";
 
@@ -15,3 +16,4 @@ api.on(["GET", "POST"], "/auth/*", (c) => getAuth(c.env).handler(c.req.raw));
 
 api.route("/playbooks", playbookRoutes);
 api.route("/plays", playRoutes);
+api.route("/join", joinRoutes);

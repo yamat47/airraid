@@ -44,7 +44,7 @@ The Worker tests run inside that runtime too, through `@cloudflare/vitest-plugin
 | `/` | editor | Landing page. A signed-in user is redirected to `/playbooks` |
 | `/playbooks` | editor | The user's playbooks (owned and joined), and "New playbook". Requires sign-in |
 | `/playbooks/<id>` | editor | The editor page |
-| `/join/<token>` | editor | Invite link. Sign in, then join as editor and go to the playbook |
+| `/join/<token>` | editor | Invite link. Sign in, then join as editor and go to the playbook. It sits outside `RequireSession`, which would send a signed-out user to `/` and lose the token; the page shows the sign-in button itself with the same path as `callbackURL` |
 | `/v/<token>` | view | The view page. Password prompt first when the link has one |
 | `/v/<token>/print` | view | The print layout |
 | `/api/*` | worker | JSON API |
@@ -66,10 +66,16 @@ The view entry is separate so that a phone downloads neither React Router's edit
 | `PUT /api/playbooks/<id>/play-order` | `edit-plays` | The plays in the new order. The ids have to be exactly the playbook's plays, so a stale list cannot drop a play another editor added |
 | `PATCH /api/plays/<id>` | `edit-plays` | The play at the next version, or 409 with the current row (see Editing) |
 | `DELETE /api/plays/<id>` | `edit-plays` | 204 |
+| `GET /api/playbooks/<id>/members` | `view-playbook` | The members with name, email, and role, the owner first and then the editors as they joined |
+| `DELETE /api/playbooks/<id>/members/<user id>` | `manage-members` | 204. The owner's own row answers 400 `owner_not_removable`: a playbook always has its owner, and there is no handover |
+| `GET /api/playbooks/<id>/invite-link` | `manage-members` | The active invite link (its token) or `null` |
+| `POST /api/playbooks/<id>/invite-link` | `manage-members` | 201 with a new link, or 200 with the active one. At most one link is active per playbook |
+| `DELETE /api/playbooks/<id>/invite-link` | `manage-members` | 204; the active link gets `revoked_at` |
+| `POST /api/join/<token>` | | The caller becomes an editor of the playbook behind an active link: 201 with `{ playbookId, role }`, or 200 with the existing membership when the caller is already a member (the owner included). A revoked or unknown token is 404 |
 
 Better Auth answers everything under `/api/auth/*` (the Google redirect and callback, the session endpoints its React client calls, sign-out).
 
-Request bodies are parsed with the Zod schemas in `src/shared/api.ts`, and the payload types are derived from them, so the Worker and the editor read one definition. Every error answer is `{ error: <code> }` with a stable code: `unauthorized` (401, no session), `not_found` (404), `forbidden` (403), `invalid_json` and `invalid_body` (400), `play_ids_mismatch` (400), `version_conflict` (409, with the current `play` next to it), `internal_error` (500). The handlers throw an `HTTPException` whose message is the code and `app.ts` shapes it; a handler that needs more than a code (the 409) builds the answer itself.
+Request bodies are parsed with the Zod schemas in `src/shared/api.ts`, and the payload types are derived from them, so the Worker and the editor read one definition. Every error answer is `{ error: <code> }` with a stable code: `unauthorized` (401, no session), `not_found` (404), `forbidden` (403), `invalid_json` and `invalid_body` (400), `play_ids_mismatch` and `owner_not_removable` (400), `version_conflict` (409, with the current `play` next to it), `internal_error` (500). The handlers throw an `HTTPException` whose message is the code and `app.ts` shapes it; a handler that needs more than a code (the 409) builds the answer itself.
 
 ## Data
 
@@ -85,7 +91,8 @@ snapshots     id, playbook_id, published_at, items (JSON)
 
 - Better Auth's tables are what its Drizzle generator writes for sqlite, with snake_case column names like the rest. `verification` stays empty with Google as the only provider, but the adapter expects it
 - Ids are UUIDs the Worker generates (Better Auth generates its own), and the timestamps of Airraid's tables are Unix milliseconds, so a row goes to the API as it is read
-- `plays.data` is the `PlayData` the library emitted, stored as is. The library validates it on load (`restorePlayData`), so Airraid does not parse it beyond checking that it is JSON no longer than `PLAY_DATA_MAX_LENGTH` characters (a D1 row holds 2,000,000 bytes, and a play is a few kilobytes). It is required: the editor has the library at hand when it creates a play, and the Worker has no notion of an empty diagram
+- `plays.data` is the `PlayData` the library emitted, stored as is. The library validates it on load (`restorePlayData`), so Airraid does not parse it beyond checking that it is JSON no longer than `PLAY_DATA_MAX_LENGTH` characters (a D1 row holds 2,000,000 bytes, and a play is a few kilobytes). Its TypeScript type is `unknown` for the same reason: the schema's JSON type carries an index signature that the library's `PlayData` interface does not satisfy, and nothing but the library reads the value. It is required: the editor has the library at hand when it creates a play (`migratePlayData({})` is the empty diagram), and the Worker has no notion of one
+- `invite_links` has at most one row per playbook that is not revoked, like `view_links`. The token is a UUID, and the page builds the URL (`/join/<token>`) from it, so the Worker does not know the site's origin
 - `plays.version` is a counter for optimistic locking (see Editing)
 - `snapshots.items` is an ordered array of `{ playId, title, notes, imageKey }`. It is a copy, not a reference to `plays`, so deleting or editing a play after publishing does not change what viewers see. The latest row per playbook is the current snapshot
 - `view_links` has at most one row per playbook that is not revoked. Regenerating revokes the current row and inserts a new one, so an old token cannot be reused
@@ -99,23 +106,31 @@ snapshots     id, playbook_id, published_at, items (JSON)
 
 The owner is also stored as a membership row with role `owner`, so listing a user's playbooks is one query on `memberships`.
 
+`POST /api/join/<token>` is the one route under a session that does not call `authorize`: the caller is not a member yet, and the active invite link is the authorization. The PRD's "Invite link, remove members" row is the `manage-members` action; the member list is `view-playbook`, so an editor sees who else is in the playbook.
+
 ## Editing
+
+### The editor page
+
+`PlaybookEditor` (the route) loads `GET /api/playbooks/<id>` and hands the answer to `PlaybookWorkspace`, keyed by the playbook id, which owns the plays from then on: the list with the local edits, which play is loaded in the diagram, the notice line, and the saver. Under it, `PlayRail` lists the plays (add, rename inline, move up and down, delete with a confirm), `PlayDiagram` holds the library, `PlayDetails` edits the title and the notes, `SaveStatus` shows the saver's state, and `ShareDialog` is the owner's sharing dialog. The components under `src/web/editor/playbook/` are adapters: every change goes through one `updatePlay(playId, changes)` in the workspace, which updates the list and hands the change to `usePlaySaver`.
 
 ### Saving
 
-The editor page holds one `Playmaker` instance. `onDidChange` delivers the `PlayData` after every committed edit. The page debounces, then sends `PATCH /api/plays/<id>` with the data, the title, the notes, and `version`. The Worker updates the row only when `version` matches and increments it. On a mismatch it answers 409 with the current row.
+The editor page holds one `Playmaker` instance. `onDidChange` delivers the `PlayData` after every committed edit. The page waits 800 ms after the last edit of a play (`SAVE_DEBOUNCE_MS`), then sends `PATCH /api/plays/<id>` with the data, the title, the notes, and `version`. The Worker updates the row only when `version` matches and increments it. On a mismatch it answers 409 with the current row.
 
-Title and notes go through the same request so that there is one notion of "saved" on the screen.
+Title and notes go through the same request so that there is one notion of "saved" on the screen. The indicator reads "Unsaved changes" while the pause runs, "Saving" while a request is out, then "Saved", "Saved after a conflict", or "Not saved" with a retry button. `usePlaySaver` keeps one pending save per play in a ref (the latest local copy, whether it is in flight, and the timer), not in React state: the timers and the answers outlive renders, and an answer that arrives after the page moved on must not touch state. Edits made while a request is out go with the next request on top of the version just written, and the saver remembers the version each play reached through its saves, so an edit made between a save's answer and the render that shows it is sent with that version rather than the one before it, which would have turned the edit into a conflict. A title cleared in the field is kept on the screen but not sent (the Worker rejects a blank one), and leaving the page sends what is still waiting, whether its pause is running or its last attempt failed, without showing the outcome.
 
 ### Conflicts
 
 Co-editing in the PRD is different coaches on different plays at different times. Locking per play matches that: two editors on different plays never conflict, and two on the same play find out at the first save.
 
-On 409, the page loads the other editor's version into the diagram and adds the local version as a new play titled "<title> (copy)" after it. Nothing is lost and the two coaches sort it out by hand. Real-time merging was not built because it would need a CRDT representation of `PlayData`, which belongs in the library and is not needed for this job.
+On 409, the page puts the other editor's row in place of the play (the diagram reloads it when it is the one shown) and adds the local copy, including edits made while the request was out, as a new play titled "<title> (copy)" right after it: `POST .../plays` appends it, then `PUT .../play-order` moves it. Nothing is lost and the two coaches sort it out by hand. Real-time merging was not built because it would need a CRDT representation of `PlayData`, which belongs in the library and is not needed for this job.
+
+The list on the screen is the one loaded with the page. When `PUT .../play-order` answers `play_ids_mismatch` (another editor added or deleted a play since), the page reads the playbook again and keeps the local copy of every play whose version has not moved. That is the only time the list is refreshed; the PRD's co-editing is coaches on different plays at different times, not a shared live list.
 
 ### Switching plays
 
-Opening another play is `setPlayData`, a load, not an edit, as the library design states. Undo history is cleared on switch. The library instance is created in `useEffect`, held in a `useRef`, and disposed on unmount. It is not React state.
+Opening another play is a load, not an edit, as the library design states: the page calls `restorePlayData`, the form of `setPlayData` that takes the persisted value unchecked, since the stored `data` is typed `unknown`. Undo history is cleared on switch and `onChange` does not fire. The library instance is created in `useEffect`, held in a `useRef`, and disposed on unmount. It is not React state. The diagram reloads when the object it is given changes, and the workspace creates a new one only on a switch, after a conflict, and when a play is added or deleted, never on an edit, so an edit does not clear the undo history.
 
 ## Publishing
 

@@ -4,3 +4,8 @@
 allowBuilds:
   esbuild: true
   workerd: true
+
+# The author publishes @yamat47/playmaker, so its releases are not held back for a day
+# (minimumReleaseAge); Dependabot bumps it on release day.
+minimumReleaseAgeExclude:
+  - "@yamat47/playmaker"

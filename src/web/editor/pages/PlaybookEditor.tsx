@@ -1,0 +1,65 @@
+import { useEffect, useState } from "react";
+import { Link, useParams } from "react-router";
+import type { PlaybookResponse } from "../../../shared/api";
+import { ApiError, getPlaybook } from "../api";
+import { PlaybookWorkspace } from "../playbook/PlaybookWorkspace";
+
+type EditorState =
+  | { readonly status: "loading" }
+  | { readonly status: "not-found" }
+  | { readonly status: "error" }
+  | { readonly status: "ready"; readonly response: PlaybookResponse };
+
+// /playbooks/<id>: loads the playbook, then hands it to the workspace, which owns it from there.
+export function PlaybookEditor() {
+  const { id } = useParams();
+  const playbookId = id ?? "";
+  const [state, setState] = useState<EditorState>({ status: "loading" });
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setState({ status: "loading" });
+    getPlaybook(playbookId, controller.signal)
+      .then((response) => setState({ status: "ready", response }))
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        const isNotFound = error instanceof ApiError && error.status === 404;
+        setState({ status: isNotFound ? "not-found" : "error" });
+      });
+    return () => controller.abort();
+  }, [playbookId]);
+
+  switch (state.status) {
+    case "loading":
+      return null;
+    case "not-found":
+      return (
+        <main className="page">
+          <h1>Playbook not found</h1>
+          <p>
+            It may have been deleted, or you are not a member of it.{" "}
+            <Link to="/playbooks">Back to your playbooks</Link>.
+          </p>
+        </main>
+      );
+    case "error":
+      return (
+        <main className="page">
+          <p className="notice notice-error">The playbook could not be loaded. Reload the page.</p>
+        </main>
+      );
+    case "ready":
+      return (
+        <PlaybookWorkspace
+          key={state.response.playbook.id}
+          playbook={state.response.playbook}
+          role={state.response.role}
+          initialPlays={state.response.plays}
+        />
+      );
+    default: {
+      const exhaustive: never = state;
+      return exhaustive;
+    }
+  }
+}
