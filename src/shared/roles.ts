@@ -5,6 +5,7 @@ export const ROLES = ["owner", "editor"] as const;
 export type Role = (typeof ROLES)[number];
 
 export const ACTIONS = [
+  "view-playbook",
   "edit-plays",
   "publish",
   "manage-view-link",
@@ -13,10 +14,17 @@ export const ACTIONS = [
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
+// "view-playbook" is not a row of the PRD table, where viewing is implied for every member. It is
+// listed here so that reading a playbook goes through the same check as changing it.
 export const ROLES_ALLOWED: Readonly<Record<Action, readonly Role[]>> = {
+  "view-playbook": ["owner", "editor"],
   "edit-plays": ["owner", "editor"],
   publish: ["owner", "editor"],
   "manage-view-link": ["owner"],
   "manage-members": ["owner"],
   "delete-playbook": ["owner"],
 };
+
+export function isRoleAllowed(role: Role, action: Action): boolean {
+  return ROLES_ALLOWED[action].includes(role);
+}

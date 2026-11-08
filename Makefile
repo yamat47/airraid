@@ -75,8 +75,8 @@ check: ## The same verification as CI (typecheck / lint / test / build)
 	$(PNPM) run check
 
 .PHONY: db-generate
-db-generate: ## Generate a migration from drizzle/schema.ts (drizzle/migrations/)
-	$(PNPM) run db:generate
+db-generate: ## Generate a migration from drizzle/schema.ts (drizzle/migrations/). NAME= names the file
+	$(PNPM) run db:generate $(if $(NAME),-- --name $(NAME))
 
 .PHONY: db-migrate
 db-migrate: ## Apply the migrations to the local D1 database

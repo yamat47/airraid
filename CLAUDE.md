@@ -51,7 +51,7 @@ the `Makefile` invokes it from the host with `docker compose -f docker/compose.y
 | Tests for a single file | `make test FILE=src/worker/api.test.ts` |
 | Type check / lint / auto-fix | `make typecheck` / `make lint` / `make fix` |
 | Build the client and the Worker | `make build` (`dist/`) |
-| Generate a migration from the schema / apply migrations locally | `make db-generate` / `make db-migrate` |
+| Generate a migration from the schema / apply migrations locally | `make db-generate NAME=<name>` / `make db-migrate` |
 | Add or update dependencies | `make pnpm ARGS="add -D <pkg>"` (the lockfile is also updated on the host) |
 | Other pnpm commands | `make pnpm ARGS="exec wrangler d1 info DB"` and so on |
 | Dev server (the Worker runs inside Vite, with local D1 and R2) | `make up` (http://localhost:5175) / `make logs` / `make down` |
@@ -60,7 +60,10 @@ the `Makefile` invokes it from the host with `docker compose -f docker/compose.y
 - When a skill or agent procedure tells you to run `pnpm run <script>`, map it to the make target in the table above
   (for example, the verification step in create-pr and the "changed gate" in test-audit are `make check`, and a single test file is `make test FILE=<file>`)
 - `make typecheck` first runs `wrangler types`, which writes `worker-configuration.d.ts` (gitignored) from `wrangler.jsonc`.
-  Run it after changing a binding; the `Env` type the Worker and the tests use comes from there
+  Run it after changing a binding; the `Env` type the Worker and the tests use comes from there. The secrets are not in
+  `wrangler.jsonc`, so `src/worker/env.d.ts` declares them on `Env`; add a new secret there and in `.dev.vars.example`
+- Sign-in needs `.dev.vars` (copy `.dev.vars.example`, gitignored): `BETTER_AUTH_SECRET`, and the Google client id and secret
+  from the Phase 0 item in `docs/plans/todo.md`. The tests do not read it; they seed sessions directly
 - The dev server listens on 5175 on the host (5173 inside the container), so it does not collide with the library's playground (5173) and the demo (5174)
 - `node_modules` lives inside a Docker volume. `node_modules/` on the host is an empty mount point, so
   use `make pnpm ARGS="exec ls node_modules/<pkg>"` when you need to read its contents

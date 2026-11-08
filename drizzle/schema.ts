@@ -1,3 +1,171 @@
-// The tables under "Data" in docs/design.md arrive with the accounts work (docs/plans/todo.md, Phase 2).
-// Until then the schema is empty and drizzle-kit generates no migration from it.
-export {};
+import { sql } from "drizzle-orm";
+import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import type { StoredPlayData } from "../src/shared/api";
+import { ROLES } from "../src/shared/roles";
+
+// Better Auth's tables, as its Drizzle generator writes them for sqlite (better-auth 1.7). The property
+// names are the field names Better Auth reads through its adapter, so they stay as generated; the column
+// names are snake_case like the rest of the schema. Only Google sign-in is enabled, so `verification` and
+// `account.password` stay empty, but the adapter expects the tables to exist.
+const unixMillis = sql`(cast(unixepoch('subsecond') * 1000 as integer))`;
+
+export const user = sqliteTable("user", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  email: text("email").notNull().unique(),
+  emailVerified: integer("email_verified", { mode: "boolean" }).default(false).notNull(),
+  image: text("image"),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).default(unixMillis).notNull(),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+    .default(unixMillis)
+    .$onUpdate(() => new Date())
+    .notNull(),
+});
+
+export const session = sqliteTable(
+  "session",
+  {
+    id: text("id").primaryKey(),
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+    token: text("token").notNull().unique(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).default(unixMillis).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+      .$onUpdate(() => new Date())
+      .notNull(),
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+  },
+  (table) => [index("session_userId_idx").on(table.userId)],
+);
+
+export const account = sqliteTable(
+  "account",
+  {
+    id: text("id").primaryKey(),
+    accountId: text("account_id").notNull(),
+    providerId: text("provider_id").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    accessToken: text("access_token"),
+    refreshToken: text("refresh_token"),
+    idToken: text("id_token"),
+    accessTokenExpiresAt: integer("access_token_expires_at", { mode: "timestamp_ms" }),
+    refreshTokenExpiresAt: integer("refresh_token_expires_at", { mode: "timestamp_ms" }),
+    scope: text("scope"),
+    password: text("password"),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).default(unixMillis).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [index("account_userId_idx").on(table.userId)],
+);
+
+export const verification = sqliteTable(
+  "verification",
+  {
+    id: text("id").primaryKey(),
+    identifier: text("identifier").notNull(),
+    value: text("value").notNull(),
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).default(unixMillis).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+      .default(unixMillis)
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [index("verification_identifier_idx").on(table.identifier)],
+);
+
+// Airraid's own tables ("Data" in docs/design.md). Ids are UUIDs the Worker generates, and timestamps
+// are Unix milliseconds, so a row goes to the API as it is read.
+
+export const playbooks = sqliteTable("playbooks", {
+  id: text("id").primaryKey(),
+  ownerId: text("owner_id")
+    .notNull()
+    .references(() => user.id),
+  title: text("title").notNull(),
+  createdAt: integer("created_at").notNull(),
+  updatedAt: integer("updated_at").notNull(),
+});
+
+export const plays = sqliteTable(
+  "plays",
+  {
+    id: text("id").primaryKey(),
+    playbookId: text("playbook_id")
+      .notNull()
+      .references(() => playbooks.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    title: text("title").notNull(),
+    notes: text("notes").notNull(),
+    data: text("data", { mode: "json" }).$type<StoredPlayData>().notNull(),
+    version: integer("version").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (table) => [index("plays_playbook_id_idx").on(table.playbookId)],
+);
+
+export const memberships = sqliteTable(
+  "memberships",
+  {
+    playbookId: text("playbook_id")
+      .notNull()
+      .references(() => playbooks.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    role: text("role", { enum: ROLES }).notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.playbookId, table.userId] }),
+    index("memberships_user_id_idx").on(table.userId),
+  ],
+);
+
+export const inviteLinks = sqliteTable("invite_links", {
+  id: text("id").primaryKey(),
+  playbookId: text("playbook_id")
+    .notNull()
+    .references(() => playbooks.id, { onDelete: "cascade" }),
+  token: text("token").notNull().unique(),
+  revokedAt: integer("revoked_at"),
+});
+
+export const viewLinks = sqliteTable("view_links", {
+  id: text("id").primaryKey(),
+  playbookId: text("playbook_id")
+    .notNull()
+    .references(() => playbooks.id, { onDelete: "cascade" }),
+  token: text("token").notNull().unique(),
+  passwordHash: text("password_hash"),
+  revokedAt: integer("revoked_at"),
+});
+
+export const snapshots = sqliteTable(
+  "snapshots",
+  {
+    id: text("id").primaryKey(),
+    playbookId: text("playbook_id")
+      .notNull()
+      .references(() => playbooks.id, { onDelete: "cascade" }),
+    publishedAt: integer("published_at").notNull(),
+    items: text("items", { mode: "json" }).$type<readonly SnapshotItem[]>().notNull(),
+  },
+  (table) => [index("snapshots_playbook_id_idx").on(table.playbookId)],
+);
+
+// One entry of snapshots.items: a copy of the play at publish time, not a reference to the row
+// ("Data" in docs/design.md). The type moves to src/shared when the view page reads it in Phase 4.
+export type SnapshotItem = {
+  readonly playId: string;
+  readonly title: string;
+  readonly notes: string;
+  readonly imageKey: string;
+};

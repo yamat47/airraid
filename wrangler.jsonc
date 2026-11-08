@@ -18,13 +18,19 @@
     // through the binding to serve the view entry, so the rewrite is turned off.
     "html_handling": "none"
   },
+  "vars": {
+    // Where Better Auth lives, and so the origin of the Google redirect URI. .dev.vars overrides it
+    // locally; the secrets next to it (BETTER_AUTH_SECRET, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET)
+    // come from wrangler secret and never from this file.
+    "BETTER_AUTH_URL": "https://airraid.yamat47.me"
+  },
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "airraid",
-      // The real id comes from the D1 database that infra-yamat47 declares (docs/plans/todo.md, Phase 0).
-      // Local development creates its own database from this entry regardless of the id.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      // The D1 database that infra-yamat47 declares. Local development creates its own database
+      // from this entry regardless of the id.
+      "database_id": "0f27f815-be67-4108-8c74-95815bb0faff",
       "migrations_dir": "drizzle/migrations"
     }
   ],

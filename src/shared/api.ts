@@ -1,9 +1,101 @@
-// Payloads of the JSON API under /api, shared by the Worker that produces them and the pages that read them.
+// The JSON API under /api, shared by the Worker that serves it and the pages that call it: the request
+// schemas, which the Worker parses at the boundary, and the response shapes, which the pages read.
+
+import { z } from "zod";
+import type { Role } from "./roles";
 
 export type HealthResponse = {
   readonly status: "ok";
 };
 
+// Every error answer has this shape; `error` is a stable code such as "not_found", not a sentence.
 export type ApiErrorResponse = {
   readonly error: string;
+};
+
+export const PLAYBOOK_TITLE_MAX_LENGTH = 200;
+export const PLAY_TITLE_MAX_LENGTH = 200;
+export const PLAY_NOTES_MAX_LENGTH = 10_000;
+// The length of the JSON text. A D1 row holds 2,000,000 bytes, and a play the library emits is a few kilobytes.
+export const PLAY_DATA_MAX_LENGTH = 500_000;
+
+const PlaybookTitle = z.string().trim().min(1).max(PLAYBOOK_TITLE_MAX_LENGTH);
+const PlayTitle = z.string().trim().min(1).max(PLAY_TITLE_MAX_LENGTH);
+const PlayNotes = z.string().max(PLAY_NOTES_MAX_LENGTH);
+
+// The PlayData the library emitted. Only the library knows its shape and validates it on load
+// (restorePlayData), so the API accepts any JSON value that fits the row and stores it as is.
+export const StoredPlayData = z
+  .json()
+  .refine((data) => JSON.stringify(data).length <= PLAY_DATA_MAX_LENGTH);
+export type StoredPlayData = z.infer<typeof StoredPlayData>;
+
+export const CreatePlaybookRequest = z.object({ title: PlaybookTitle });
+export type CreatePlaybookRequest = z.infer<typeof CreatePlaybookRequest>;
+
+export const CreatePlayRequest = z.object({
+  title: PlayTitle,
+  notes: PlayNotes.default(""),
+  data: StoredPlayData,
+});
+export type CreatePlayRequest = z.infer<typeof CreatePlayRequest>;
+
+// `version` is the version the client last saw. The Worker applies the change only when the row still
+// has it ("Editing" in docs/design.md) and answers 409 with the current row otherwise.
+export const PatchPlayRequest = z.object({
+  version: z.int().positive(),
+  title: PlayTitle.optional(),
+  notes: PlayNotes.optional(),
+  data: StoredPlayData.optional(),
+});
+export type PatchPlayRequest = z.infer<typeof PatchPlayRequest>;
+
+// Every play of the playbook, in the new order.
+export const ReorderPlaysRequest = z.object({ playIds: z.array(z.string()).min(1) });
+export type ReorderPlaysRequest = z.infer<typeof ReorderPlaysRequest>;
+
+export type Playbook = {
+  readonly id: string;
+  readonly ownerId: string;
+  readonly title: string;
+  readonly createdAt: number;
+  readonly updatedAt: number;
+};
+
+export type Play = {
+  readonly id: string;
+  readonly playbookId: string;
+  readonly position: number;
+  readonly title: string;
+  readonly notes: string;
+  readonly data: StoredPlayData;
+  readonly version: number;
+  readonly updatedAt: number;
+};
+
+export type PlaybookListItem = Playbook & {
+  readonly role: Role;
+};
+
+export type PlaybookListResponse = {
+  readonly playbooks: readonly PlaybookListItem[];
+};
+
+export type PlaybookResponse = {
+  readonly playbook: Playbook;
+  readonly role: Role;
+  readonly plays: readonly Play[];
+};
+
+export type PlayResponse = {
+  readonly play: Play;
+};
+
+export type PlaysResponse = {
+  readonly plays: readonly Play[];
+};
+
+export type PlayConflictResponse = {
+  readonly error: "version_conflict";
+  readonly play: Play;
 };

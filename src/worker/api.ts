@@ -1,8 +1,17 @@
 import { Hono } from "hono";
 import type { HealthResponse } from "../shared/api";
+import { getAuth } from "./auth";
+import { playbookRoutes } from "./playbooks";
+import { playRoutes } from "./plays";
 
-// The JSON API, mounted at /api by app.ts. Better Auth mounts its handler at /api/auth/* in Phase 2;
-// it goes in here before the routes that need a session.
+// The JSON API, mounted at /api by app.ts.
 export const api = new Hono<{ Bindings: Env }>();
 
 api.get("/health", (c) => c.json<HealthResponse>({ status: "ok" }));
+
+// Better Auth owns everything under AUTH_BASE_PATH (/api/auth): the Google redirect, its callback,
+// the session endpoints the React client calls, and sign-out.
+api.on(["GET", "POST"], "/auth/*", (c) => getAuth(c.env).handler(c.req.raw));
+
+api.route("/playbooks", playbookRoutes);
+api.route("/plays", playRoutes);

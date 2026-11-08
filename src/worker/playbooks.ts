@@ -1,0 +1,150 @@
+import { asc, desc, eq, getTableColumns, max } from "drizzle-orm";
+import { Hono } from "hono";
+import { memberships, playbooks, plays } from "../../drizzle/schema";
+import {
+  CreatePlaybookRequest,
+  CreatePlayRequest,
+  type PlaybookListResponse,
+  type PlaybookResponse,
+  type PlayResponse,
+  type PlaysResponse,
+  ReorderPlaysRequest,
+} from "../shared/api";
+import { authorize } from "./authorize";
+import { createDb } from "./db";
+import { apiError, parseJsonBody } from "./request";
+import { requireSession, type SignedInEnv } from "./session";
+
+// /api/playbooks: the playbooks of the signed-in user, and the plays inside one playbook. A single play
+// is addressed through /api/plays (plays.ts).
+export const playbookRoutes = new Hono<SignedInEnv>();
+
+playbookRoutes.use(requireSession);
+
+// The owner is a membership row like an editor, so one query on memberships lists both kinds.
+playbookRoutes.get("/", async (c) => {
+  const db = createDb(c.env.DB);
+
+  const rows = await db
+    .select({ ...getTableColumns(playbooks), role: memberships.role })
+    .from(memberships)
+    .innerJoin(playbooks, eq(memberships.playbookId, playbooks.id))
+    .where(eq(memberships.userId, c.var.user.id))
+    .orderBy(desc(playbooks.updatedAt));
+
+  return c.json<PlaybookListResponse>({ playbooks: rows });
+});
+
+playbookRoutes.post("/", async (c) => {
+  const body = await parseJsonBody(c, CreatePlaybookRequest);
+  const db = createDb(c.env.DB);
+  const now = Date.now();
+  const playbook = {
+    id: crypto.randomUUID(),
+    ownerId: c.var.user.id,
+    title: body.title,
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  await db.batch([
+    db.insert(playbooks).values(playbook),
+    db.insert(memberships).values({
+      playbookId: playbook.id,
+      userId: c.var.user.id,
+      role: "owner",
+      createdAt: now,
+    }),
+  ]);
+
+  return c.json<PlaybookResponse>({ playbook, role: "owner", plays: [] }, 201);
+});
+
+playbookRoutes.get("/:id", async (c) => {
+  const db = createDb(c.env.DB);
+  const playbookId = c.req.param("id");
+  const role = await authorize(db, {
+    userId: c.var.user.id,
+    playbookId,
+    action: "view-playbook",
+  });
+
+  const playbook = await db.query.playbooks.findFirst({ where: eq(playbooks.id, playbookId) });
+  if (playbook === undefined) throw apiError(404, "not_found");
+  const playRows = await db.query.plays.findMany({
+    where: eq(plays.playbookId, playbookId),
+    orderBy: asc(plays.position),
+  });
+
+  return c.json<PlaybookResponse>({ playbook, role, plays: playRows });
+});
+
+// The foreign keys cascade, so the plays, memberships, links, and snapshots go with the playbook.
+playbookRoutes.delete("/:id", async (c) => {
+  const db = createDb(c.env.DB);
+  const playbookId = c.req.param("id");
+  await authorize(db, { userId: c.var.user.id, playbookId, action: "delete-playbook" });
+
+  await db.delete(playbooks).where(eq(playbooks.id, playbookId));
+
+  return c.body(null, 204);
+});
+
+playbookRoutes.post("/:id/plays", async (c) => {
+  const db = createDb(c.env.DB);
+  const playbookId = c.req.param("id");
+  await authorize(db, { userId: c.var.user.id, playbookId, action: "edit-plays" });
+  const body = await parseJsonBody(c, CreatePlayRequest);
+
+  const [last] = await db
+    .select({ position: max(plays.position) })
+    .from(plays)
+    .where(eq(plays.playbookId, playbookId));
+  const play = {
+    id: crypto.randomUUID(),
+    playbookId,
+    position: (last?.position ?? -1) + 1,
+    title: body.title,
+    notes: body.notes,
+    data: body.data,
+    version: 1,
+    updatedAt: Date.now(),
+  };
+  await db.insert(plays).values(play);
+
+  return c.json<PlayResponse>({ play }, 201);
+});
+
+// Replaces the order of every play in the playbook. The ids have to be exactly the playbook's plays,
+// so that a client holding a stale list cannot drop a play another editor added.
+playbookRoutes.put("/:id/play-order", async (c) => {
+  const db = createDb(c.env.DB);
+  const playbookId = c.req.param("id");
+  await authorize(db, { userId: c.var.user.id, playbookId, action: "edit-plays" });
+  const body = await parseJsonBody(c, ReorderPlaysRequest);
+
+  const current = await db
+    .select({ id: plays.id })
+    .from(plays)
+    .where(eq(plays.playbookId, playbookId));
+  const currentIds = new Set(current.map((row) => row.id));
+  const requestedIds = new Set(body.playIds);
+  const isSameSet =
+    body.playIds.length === currentIds.size &&
+    requestedIds.size === currentIds.size &&
+    body.playIds.every((id) => currentIds.has(id));
+  if (!isSameSet) throw apiError(400, "play_ids_mismatch");
+
+  const [first, ...rest] = body.playIds.map((id, position) =>
+    db.update(plays).set({ position }).where(eq(plays.id, id)),
+  );
+  if (first === undefined) throw apiError(400, "play_ids_mismatch");
+  await db.batch([first, ...rest]);
+
+  const playRows = await db.query.plays.findMany({
+    where: eq(plays.playbookId, playbookId),
+    orderBy: asc(plays.position),
+  });
+
+  return c.json<PlaysResponse>({ plays: playRows });
+});
