@@ -127,3 +127,25 @@ export type JoinResponse = {
   readonly playbookId: string;
   readonly role: Role;
 };
+
+// A view link as the owner sees it: the token, from which the page builds /v/<token>, and whether a
+// password guards it. The password itself never comes back.
+export type ViewLink = {
+  readonly token: string;
+  readonly hasPassword: boolean;
+};
+
+export type ViewLinkResponse = {
+  readonly viewLink: ViewLink | null;
+};
+
+export const VIEW_PASSWORD_MIN_LENGTH = 4;
+export const VIEW_PASSWORD_MAX_LENGTH = 100;
+const ViewPassword = z.string().min(VIEW_PASSWORD_MIN_LENGTH).max(VIEW_PASSWORD_MAX_LENGTH);
+
+export const CreateViewLinkRequest = z.object({ password: ViewPassword.optional() });
+export type CreateViewLinkRequest = z.infer<typeof CreateViewLinkRequest>;
+
+// `null` clears the password.
+export const UpdateViewLinkRequest = z.object({ password: ViewPassword.nullable() });
+export type UpdateViewLinkRequest = z.infer<typeof UpdateViewLinkRequest>;
