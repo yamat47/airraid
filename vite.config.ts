@@ -1,0 +1,26 @@
+import { cloudflare } from "@cloudflare/vite-plugin";
+import react from "@vitejs/plugin-react";
+import { defineConfig } from "vite";
+
+export default defineConfig({
+  // The Cloudflare plugin runs the Worker from wrangler.jsonc inside the dev server, with local D1
+  // and R2, and builds the Worker next to the client bundle.
+  plugins: [react(), cloudflare()],
+  environments: {
+    // Two entries: the editor (everything but /v/*) and the view page (/v/*), see docs/design.md.
+    // They are set on the client environment only; a top-level input would also become the Worker's.
+    client: {
+      build: {
+        rollupOptions: {
+          input: {
+            editor: "index.html",
+            view: "v.html",
+          },
+        },
+      },
+    },
+  },
+  // The dev server runs in a container, so it has to listen beyond the container's loopback.
+  server: { host: true, strictPort: true },
+  preview: { host: true },
+});

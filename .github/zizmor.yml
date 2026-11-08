@@ -1,0 +1,10 @@
+# zizmor configuration (read by the lint-workflows job in CI).
+# Actions are pinned by SHA as a rule, but the author maintains github-toolkit, and pinning upstream by SHA
+# and updating happen on the toolkit side, so it stays referenced at @main (see the comment in ci.yml and
+# "Reference actions and workflows at @main" in the toolkit README).
+rules:
+  unpinned-uses:
+    config:
+      policies:
+        "yamat47/*": ref-pin
+        "*": hash-pin

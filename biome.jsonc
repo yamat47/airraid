@@ -1,0 +1,81 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.6/schema.json",
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
+  "files": {
+    "includes": [
+      "src/**",
+      "drizzle/**",
+      "*.ts",
+      "*.json",
+      "*.jsonc",
+      "*.html",
+      // drizzle-kit writes the migrations and their journal; they are not hand-edited.
+      "!drizzle/migrations"
+    ]
+  },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 100
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      "style": {
+        // tsc detects type-only imports that lack type through verbatimModuleSyntax.
+        // Checking it in Biome too would report the same finding from two places, so leave it to tsc.
+        "useImportType": "off",
+        "noParameterProperties": "error"
+      },
+      "nursery": {
+        "noFloatingPromises": "error",
+        "noMisusedPromises": "error",
+        "useExhaustiveSwitchCases": "error"
+      }
+    }
+  },
+  "overrides": [
+    {
+      // The view entry must stay light enough for a phone, so it does not share code with the editor
+      // beyond src/shared and the design tokens (docs/design.md, "Routes").
+      "includes": ["src/web/view/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**/editor/**", "react-router", "@yamat47/playmaker"],
+                    "message": "The view entry does not load the editor, React Router, or the library."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "double",
+      "trailingCommas": "all",
+      "semicolons": "always"
+    }
+  },
+  "assist": {
+    "actions": {
+      "source": {
+        "organizeImports": "on"
+      }
+    }
+  }
+}
