@@ -1,0 +1,72 @@
+# Airraid
+
+A web application for American football coaches: gather play diagrams into a playbook, work on it with other coaches,
+and hand it to players as a link or a PDF. It is the product built on the `@yamat47/playmaker` library.
+The requirements are in `docs/prd.md`, the current design and its rationale in `docs/design.md`,
+and the test conventions in `.claude/rules/testing.md` (loaded automatically when you touch tests).
+
+## Where the conventions live
+
+- Follow the `writing-conventions` skill for comments, commits, and PRs, the `typescript-idioms` skill for TypeScript,
+  and the `react-patterns` skill for the components under `src/web/`. Everything written around code
+  (documents, comments, test names, commits, PRs) is in English
+- Measure the value of tests with the `test-audit` skill. Check Dependabot PRs with the `review-dependency-bump` skill,
+  and skill update PRs with the `review-skill-update` skill
+- In `.claude/skills/`, use the imported version as is for any skill whose frontmatter `metadata.github-repo` is github-toolkit.
+  Do not edit it directly. Write the rules specific to this repository in this file and in `.claude/rules/`; when they conflict with a skill, these take precedence.
+  The skills are installed with `gh skill install yamat47/github-toolkit <name> --agent claude-code --scope project`:
+  `writing-conventions`, `typescript-idioms`, `react-patterns`, `github-actions-workflows`, `test-audit`, `review-pr`,
+  `review-dependency-bump`, `review-skill-update`, `create-pr`, `grill-me`, `skill-creator`
+- Read the relevant section of `docs/design.md` before changing `src/`. If you change a design decision written in `docs/design.md`
+  (routes, data shapes, the API contract, how publishing or the view page works, toolchain workarounds), fix `docs/design.md` in the same PR
+- The library draws and edits one diagram. When Airraid needs something from the diagram layer, change the library
+  (yamat47/playmaker), not this repository
+
+## Directories
+
+| Path | Contents |
+|---|---|
+| `src/web/` | React application. `editor/` is the entry behind `index.html` (landing page, playbooks, editor), `view/` the entry behind `v.html` (the view page for players, served for `/v/*`), `tokens.css` the design tokens they share |
+| `src/worker/` | Hono application: routes under `/api`, `authorize`, and the `/v/*` handler that serves the view entry |
+| `src/shared/` | Types shared by both: API payloads, the roles table |
+| `drizzle/` | Schema (`schema.ts`) and the migrations drizzle-kit generates from it (`migrations/`) |
+| `public/` | Files copied to the site root as is |
+| `docker/` | Development image, compose, and the SessionStart hook for cloud sessions |
+| `docs/` | Requirements, design, and plans |
+| `wrangler.jsonc` | The Worker: bindings (`DB`, `SNAPSHOTS`, `ASSETS`), static assets, compatibility date |
+| `Makefile` | Entry point for development commands |
+
+Keep only in-progress plans in `docs/plans/`, and delete them when complete (the history stays in git).
+
+## Always run commands through make
+
+Node and pnpm are not installed on the host. The toolchain exists only inside the Docker container, and
+the `Makefile` invokes it from the host with `docker compose -f docker/compose.yaml run`.
+**Do not run `pnpm` `npm` `npx` `node` `vitest` `tsc` `biome` `vite` `wrangler` `drizzle-kit` directly on the host** (`permissions.deny` in `.claude/settings.json` rejects them).
+
+| Goal | Command |
+|---|---|
+| Run every check CI runs | `make check` |
+| Tests (the Worker, inside workerd) | `make test` |
+| Tests for a single file | `make test FILE=src/worker/api.test.ts` |
+| Type check / lint / auto-fix | `make typecheck` / `make lint` / `make fix` |
+| Build the client and the Worker | `make build` (`dist/`) |
+| Generate a migration from the schema / apply migrations locally | `make db-generate` / `make db-migrate` |
+| Add or update dependencies | `make pnpm ARGS="add -D <pkg>"` (the lockfile is also updated on the host) |
+| Other pnpm commands | `make pnpm ARGS="exec wrangler d1 info DB"` and so on |
+| Dev server (the Worker runs inside Vite, with local D1 and R2) | `make up` (http://localhost:5175) / `make logs` / `make down` |
+| First run, or after changing the Dockerfile | `make setup` |
+
+- When a skill or agent procedure tells you to run `pnpm run <script>`, map it to the make target in the table above
+  (for example, the verification step in create-pr and the "changed gate" in test-audit are `make check`, and a single test file is `make test FILE=<file>`)
+- `make typecheck` first runs `wrangler types`, which writes `worker-configuration.d.ts` (gitignored) from `wrangler.jsonc`.
+  Run it after changing a binding; the `Env` type the Worker and the tests use comes from there
+- The dev server listens on 5175 on the host (5173 inside the container), so it does not collide with the library's playground (5173) and the demo (5174)
+- `node_modules` lives inside a Docker volume. `node_modules/` on the host is an empty mount point, so
+  use `make pnpm ARGS="exec ls node_modules/<pkg>"` when you need to read its contents
+- Dependabot does not bump pnpm itself or Node (for Node, only the image is bumped). Change `packageManager` in `package.json` for pnpm,
+  and `.node-version` and `docker/Dockerfile` for Node, then run `make setup` because they are baked into the image
+- Deploying (`pnpm run deploy`) and anything that talks to the Cloudflare account are done by CI from `main` (Phase 5 in `docs/plans/todo.md`), not from a development session
+- Docker does not run in the cloud version of Claude Code. The SessionStart hook (`docker/cloud-session-setup.sh`)
+  installs the Node from `.node-version`, pnpm, and the dependencies, and sets `IN_CONTAINER=1`, so make works as is.
+  The host-only targets that operate Docker (`setup` `up` `down` `logs` `sh` `clean`) are not available, though

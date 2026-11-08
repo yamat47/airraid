@@ -1,0 +1,43 @@
+---
+description: Vitest test conventions. The Worker and the shared code are tested inside workerd against local D1 and R2; React components are not unit tested.
+paths:
+  - "src/**/*.test.ts"
+  - "src/worker/test-support/**"
+  - "vitest.config.ts"
+---
+
+# Test conventions
+
+Tests attach to the behavior a client of the API sees, not to the parts of the implementation. This lets the internal boundaries change without rewriting the tests.
+
+## Worker tests
+
+Verify the API by sending requests to the Worker running in workerd through `@cloudflare/vitest-plugin`.
+
+- Put them in `src/worker/<feature>.test.ts`, one file per feature (health, playbooks, plays, view links), not one per source file
+- Send requests with `SELF.fetch` from `cloudflare:test`. It goes through the whole Worker, so routing, authorization, and the response shape are covered in one place
+- Read and seed data through `env.DB` and `env.SNAPSHOTS` from `cloudflare:test`. Storage is isolated per test and rolled back afterwards, so tests do not clean up after themselves
+- Assert on the status, the JSON body typed with the shapes in `src/shared/`, and the rows the request left behind. Do not import handlers, middleware, or Drizzle queries from the tests
+- `authorize` and the pure functions in `src/shared/` can have unit tests next to the source when their contract can be stated as a table (the roles table of PRD 3.3, the optimistic locking rule). Do not re-verify through unit tests what a request-level test already covers
+
+## What is not tested here
+
+- React components are not unit tested. They are adapters around the API and the library (`docs/design.md`, "Testing"); the Playwright flow of Phase 4 covers the screens
+- Do not verify appearance with tests. Look at the page (`make up`)
+- No coverage gate yet. One is added when the Phase 2 API lands and there is something to measure
+
+## Style
+
+- Vitest runs `src/worker/**/*.test.ts` and `src/shared/**/*.test.ts` inside workerd. Do not use globals; import `describe` `it` `expect` `vi` from `vitest`
+- Name `describe` after the route or the feature (`GET /api/health`), and name `it` according to the `writing-conventions` skill
+  (for example, `it("answers 409 with the current row when the version is stale")`)
+- One `it` verifies one behavior. Separate the arrange, act, and assert stages with blank lines, and do not write comments such as `// Arrange`
+- Do not write which coverage branch a test exercises in its name or comments. Write the behavior
+- Create spies with `vi.fn()` and verify them with `toHaveBeenCalledOnce` or `toHaveBeenCalledExactlyOnceWith`.
+  Do not monkey-patch or replace modules (`vi.mock`); outbound requests are declared with `fetchMock` from `cloudflare:test`
+- Put parts shared by multiple tests in `src/worker/test-support/`. It is type-checked with the tests (`tsconfig.worker-test.json`) and excluded from the Worker build
+
+## Running
+
+- `make test` (all tests), `make test FILE=src/worker/api.test.ts` (one file)
+- `make typecheck` regenerates `worker-configuration.d.ts` from `wrangler.jsonc`; run it after changing a binding so the tests see the new `Env`
