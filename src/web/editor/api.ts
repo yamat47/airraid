@@ -6,6 +6,7 @@ import type {
   ApiErrorResponse,
   CreatePlaybookRequest,
   CreatePlayRequest,
+  CreateSnapshotRequest,
   InviteLinkResponse,
   JoinResponse,
   MembersResponse,
@@ -16,7 +17,11 @@ import type {
   PlayConflictResponse,
   PlayResponse,
   PlaysResponse,
+  PublishPlanResponse,
   ReorderPlaysRequest,
+  SnapshotImageResponse,
+  SnapshotResponse,
+  ViewLinkResponse,
 } from "../../shared/api";
 
 export class ApiError extends Error {
@@ -145,4 +150,38 @@ export function revokeInviteLink(playbookId: string): Promise<void> {
 
 export function joinPlaybook(token: string): Promise<JoinResponse> {
   return requestJson(`/join/${token}`, { method: "POST" });
+}
+
+export function getViewLink(playbookId: string, signal?: AbortSignal): Promise<ViewLinkResponse> {
+  return requestJson(`/playbooks/${playbookId}/view-link`, { signal });
+}
+
+export function getPublishPlan(playbookId: string): Promise<PublishPlanResponse> {
+  return requestJson(`/playbooks/${playbookId}/publish-plan`);
+}
+
+// The one request whose body is not JSON: the PNG the browser rendered.
+export async function uploadSnapshotImage(
+  playbookId: string,
+  playId: string,
+  version: number,
+  png: Blob,
+): Promise<SnapshotImageResponse> {
+  const response = await fetch(
+    `/api/playbooks/${playbookId}/snapshot-images/${playId}?version=${version}`,
+    { method: "PUT", headers: { "content-type": "image/png" }, body: png },
+  );
+  if (!response.ok) throw await toApiError(response);
+  return (await response.json()) as SnapshotImageResponse;
+}
+
+export function createSnapshot(
+  playbookId: string,
+  body: CreateSnapshotRequest,
+): Promise<SnapshotResponse> {
+  return requestJson(`/playbooks/${playbookId}/snapshots`, { method: "POST", body });
+}
+
+export function getSnapshot(playbookId: string, signal?: AbortSignal): Promise<SnapshotResponse> {
+  return requestJson(`/playbooks/${playbookId}/snapshot`, { signal });
 }

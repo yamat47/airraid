@@ -556,3 +556,35 @@
   display: inline-block;
   text-decoration: none;
 }
+
+.publish-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.publish-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: 0.875rem;
+  color: var(--color-muted);
+}
+
+.publish-status a {
+  color: var(--color-field);
+}
+
+.publish-status-error {
+  color: var(--color-accent);
+}
+
+.publish-badge {
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  background: #fdf3d6;
+  color: #9a6b00;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}

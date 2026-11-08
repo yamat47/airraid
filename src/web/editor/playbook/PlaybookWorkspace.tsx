@@ -1,12 +1,18 @@
 import { migratePlayData, type PlayData } from "@yamat47/playmaker";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { PLAY_TITLE_MAX_LENGTH, type Play, type Playbook } from "../../../shared/api";
+import {
+  PLAY_TITLE_MAX_LENGTH,
+  type Play,
+  type Playbook,
+  type SnapshotSummary,
+} from "../../../shared/api";
 import { isRoleAllowed, type Role } from "../../../shared/roles";
-import { ApiError, createPlay, deletePlay, getPlaybook, reorderPlays } from "../api";
+import { ApiError, createPlay, deletePlay, getPlaybook, getSnapshot, reorderPlays } from "../api";
 import { PlayDetails } from "./PlayDetails";
 import { type LoadedPlay, PlayDiagram } from "./PlayDiagram";
 import { PlayRail } from "./PlayRail";
+import { PublishControls } from "./PublishControls";
 import { SaveStatus } from "./SaveStatus";
 import { ShareDialog } from "./ShareDialog";
 import { type PlayChanges, usePlaySaver } from "./usePlaySaver";
@@ -35,7 +41,18 @@ export function PlaybookWorkspace({ playbook, role, initialPlays }: PlaybookWork
   const [loaded, setLoaded] = useState<LoadedPlay | null>(() => toLoaded(initialPlays[0]));
   const [notice, setNotice] = useState<string | null>(null);
   const [isShareOpen, setIsShareOpen] = useState(false);
+  // Undefined until the Worker answered, and left so when it did not: the badge then stays off
+  // rather than claiming either way, and publishing still works.
+  const [snapshot, setSnapshot] = useState<SnapshotSummary | null | undefined>(undefined);
   const canShare = isRoleAllowed(role, "manage-members");
+
+  useEffect(() => {
+    const controller = new AbortController();
+    getSnapshot(playbook.id, controller.signal)
+      .then((response) => setSnapshot(response.snapshot))
+      .catch(() => {});
+    return () => controller.abort();
+  }, [playbook.id]);
 
   const saver = usePlaySaver({
     onSaved: (saved) => {
@@ -186,6 +203,13 @@ export function PlaybookWorkspace({ playbook, role, initialPlays }: PlaybookWork
         </Link>
         <h1 className="editor-title">{playbook.title}</h1>
         <SaveStatus status={saver.status} onRetry={saver.retry} />
+        <PublishControls
+          playbookId={playbook.id}
+          plays={plays}
+          snapshot={snapshot}
+          canReadViewLink={isRoleAllowed(role, "manage-view-link")}
+          onPublished={setSnapshot}
+        />
         {canShare && (
           <button
             type="button"
