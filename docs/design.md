@@ -48,7 +48,9 @@ The Worker tests run inside that runtime too, through `@cloudflare/vitest-plugin
 | `/v/<token>` | view | The view page. Password prompt first when the link has one |
 | `/v/<token>/print` | view | The print layout |
 | `/api/*` | worker | JSON API |
+| `/v/<token>/snapshot.json` | worker | The current snapshot for the view page: title, notes, and play ids, no image keys |
 | `/v/<token>/img/<play id>` | worker | Diagram image of the current snapshot |
+| `/v/<token>/unlock` | worker | `POST { password }`; a correct password sets the unlock cookie |
 
 The landing page and the application are kept on different routes so that `/` can grow into a marketing page without sharing a screen with the playbook list. `/` reads the session through Better Auth's React client and sends a signed-in user to `/playbooks`; the pages that need a session sit under one layout route (`RequireSession`) that renders nothing until the session is known, then the header with the user's name and sign-out, or a redirect to `/`.
 
@@ -71,11 +73,20 @@ The view entry is separate so that a phone downloads neither React Router's edit
 | `GET /api/playbooks/<id>/invite-link` | `manage-members` | The active invite link (its token) or `null` |
 | `POST /api/playbooks/<id>/invite-link` | `manage-members` | 201 with a new link, or 200 with the active one. At most one link is active per playbook |
 | `DELETE /api/playbooks/<id>/invite-link` | `manage-members` | 204; the active link gets `revoked_at` |
+| `GET /api/playbooks/<id>/view-link` | `manage-view-link` | The active view link (token and whether a password is set) or `null`. The password never comes back |
+| `POST /api/playbooks/<id>/view-link` | `manage-view-link` | 201 with a new link, optionally with `password`, or 200 with the active one |
+| `PATCH /api/playbooks/<id>/view-link` | `manage-view-link` | Sets the password, or clears it with `null`. The token stays. 404 without an active link |
+| `POST /api/playbooks/<id>/view-link/regenerate` | `manage-view-link` | 201 with a new token under the same password; the previous row gets `revoked_at` in the same batch |
+| `DELETE /api/playbooks/<id>/view-link` | `manage-view-link` | 204; the active link gets `revoked_at` |
+| `GET /api/playbooks/<id>/publish-plan` | `publish` | The plays in order, each with the key its image has or will have and whether it must be rendered (see Publishing) |
+| `PUT /api/playbooks/<id>/snapshot-images/<play id>?version=<n>` | `publish` | Takes a PNG body (`image/png`, the PNG signature, at most `SNAPSHOT_IMAGE_MAX_BYTES`), writes it to R2, answers its key. 415 `unsupported_media_type`, 413 `payload_too_large` |
+| `POST /api/playbooks/<id>/snapshots` | `publish` | Takes the ordered items `{ playId, title, notes, version, imageKey }`, checks every key (see Publishing), replaces the snapshot. 201 with the summary |
+| `GET /api/playbooks/<id>/snapshot` | `view-playbook` | The current snapshot's `publishedAt` and `{ playId, version }` per item, or `null`, for the "Unpublished changes" indicator |
 | `POST /api/join/<token>` | | The caller becomes an editor of the playbook behind an active link: 201 with `{ playbookId, role }`, or 200 with the existing membership when the caller is already a member (the owner included). A revoked or unknown token is 404 |
 
 Better Auth answers everything under `/api/auth/*` (the Google redirect and callback, the session endpoints its React client calls, sign-out).
 
-Request bodies are parsed with the Zod schemas in `src/shared/api.ts`, and the payload types are derived from them, so the Worker and the editor read one definition. Every error answer is `{ error: <code> }` with a stable code: `unauthorized` (401, no session), `not_found` (404), `forbidden` (403), `invalid_json` and `invalid_body` (400), `play_ids_mismatch` and `owner_not_removable` (400), `version_conflict` (409, with the current `play` next to it), `internal_error` (500). The handlers throw an `HTTPException` whose message is the code and `app.ts` shapes it; a handler that needs more than a code (the 409) builds the answer itself.
+Request bodies are parsed with the Zod schemas in `src/shared/api.ts`, and the payload types are derived from them, so the Worker and the editor read one definition. Every error answer is `{ error: <code> }` with a stable code: `unauthorized` (401, no session), `not_found` (404), `forbidden` (403), `invalid_json` and `invalid_body` (400), `play_ids_mismatch` and `owner_not_removable` (400), `invalid_version`, `invalid_image_key`, and `unknown_image_key` (400, publishing), `unsupported_media_type` (415), `payload_too_large` (413), `version_conflict` (409, with the current `play` next to it), `wrong_password` (401) and `too_many_attempts` (429) on the unlock route, `internal_error` (500). The handlers throw an `HTTPException` whose message is the code and `app.ts` shapes it; a handler that needs more than a code (the 409) builds the answer itself.
 
 ## Data
 
@@ -87,6 +98,7 @@ memberships   playbook_id, user_id, role ('owner' | 'editor'), created_at
 invite_links  id, playbook_id, token, revoked_at
 view_links    id, playbook_id, token, password_hash, revoked_at
 snapshots     id, playbook_id, published_at, items (JSON)
+unlock_attempts  token, count, window_started_at
 ```
 
 - Better Auth's tables are what its Drizzle generator writes for sqlite, with snake_case column names like the rest. `verification` stays empty with Google as the only provider, but the adapter expects it
@@ -94,9 +106,10 @@ snapshots     id, playbook_id, published_at, items (JSON)
 - `plays.data` is the `PlayData` the library emitted, stored as is. The library validates it on load (`restorePlayData`), so Airraid does not parse it beyond checking that it is JSON no longer than `PLAY_DATA_MAX_LENGTH` characters (a D1 row holds 2,000,000 bytes, and a play is a few kilobytes). Its TypeScript type is `unknown` for the same reason: the schema's JSON type carries an index signature that the library's `PlayData` interface does not satisfy, and nothing but the library reads the value. It is required: the editor has the library at hand when it creates a play (`migratePlayData({})` is the empty diagram), and the Worker has no notion of one
 - `invite_links` has at most one row per playbook that is not revoked, like `view_links`. The token is a UUID, and the page builds the URL (`/join/<token>`) from it, so the Worker does not know the site's origin
 - `plays.version` is a counter for optimistic locking (see Editing)
-- `snapshots.items` is an ordered array of `{ playId, title, notes, imageKey }`. It is a copy, not a reference to `plays`, so deleting or editing a play after publishing does not change what viewers see. The latest row per playbook is the current snapshot
-- `view_links` has at most one row per playbook that is not revoked. Regenerating revokes the current row and inserts a new one, so an old token cannot be reused
-- `password_hash` is a PBKDF2 hash through WebCrypto. The Worker runtime has no bcrypt or Argon2 without a dependency, and the password protects a share link, not an account
+- `snapshots.items` is an ordered array of `{ playId, title, notes, version, imageKey }` (the schema is `SnapshotItem` in `src/shared/api.ts`). It is a copy, not a reference to `plays`, so deleting or editing a play after publishing does not change what viewers see. `version` is the play's version the image was rendered from; the publish plan compares it with the row. A playbook has one snapshot row: publishing deletes the previous row and inserts the new one in one batch, since a history is out of scope (PRD 5) and one row keeps "the current snapshot" a plain lookup
+- `view_links` has at most one row per playbook that is not revoked. The token is 24 bytes from `crypto.getRandomValues` in base64url (32 characters), shorter in the URL than a UUID for more randomness. Regenerating revokes the current row and inserts a new one in one batch, so an old token cannot be reused and no moment has two active links
+- `password_hash` is PBKDF2-HMAC-SHA-256 through WebCrypto, stored as `pbkdf2-sha256$<iterations>$<salt>$<hash>` with a 16-byte salt per link, both in base64url. The Worker runtime has no bcrypt or Argon2 without a dependency, and the password protects a share link, not an account. The count is 100,000: about 20 ms of CPU in workerd, which the paid plan's limit covers many times over and the free plan's 10 ms does not, so the count may have to drop if the Worker ever runs there; OWASP's 600,000 would be 100 ms per attempt for a password whose attempts are rate limited anyway. The count travels in the string, so raising it leaves old hashes verifiable
+- `unlock_attempts` counts failed passwords per token: one row per token with the count inside the current window and when the window started. Rows of revoked tokens stay; they are a few bytes and nothing reads them
 
 ## Authorization
 
@@ -134,23 +147,29 @@ Opening another play is a load, not an edit, as the library design states: the p
 
 ## Publishing
 
-Publishing runs in the browser of the editor who presses the button.
+Publishing runs in the browser of the editor who presses the button (`PublishControls` in `src/web/editor/playbook/`).
 
-1. `GET /api/playbooks/<id>/publish-plan` returns the plays whose `version` changed since the current snapshot, with upload URLs for their images
-2. The browser renders each of those plays with the library's `renderPlayToPng` at a fixed width of 1600 px and uploads the PNGs
-3. `POST /api/playbooks/<id>/snapshots` with the ordered items. Unchanged plays reuse the previous `imageKey`
+1. `GET /api/playbooks/<id>/publish-plan` returns the plays in order with their rows. For each, `needsImage` says whether the current snapshot has no item for the play or an item whose `version` differs from the row, and `imageKey` is the key the image will have, or the one the snapshot already holds
+2. For each play that needs an image, the browser renders the row's data (through `migratePlayData`) with the library's `renderPlayToPng` at a fixed width of 1600 px and sends the PNG to `PUT .../snapshot-images/<play id>?version=<n>`, which stores it in R2 and answers the key. The version comes from the browser because another editor may have saved between the plan and the upload: the image is of the version the browser rendered, and the key must say so
+3. `POST /api/playbooks/<id>/snapshots` with the ordered items; unchanged plays carry the previous `imageKey`
+
+The images are rendered from the rows the plan returns, not from the plays as the page holds them, so what is published is what is saved. An edit still waiting for its save goes out with the next publish, and the "Unpublished changes" badge comes back once that save answers.
+
+The badge is `hasUnpublishedChanges` in `src/shared/publishing.ts`: on when nothing is published, when the number, order, or ids of the plays differ from the snapshot items, or when a play's version differs from its item's. The Worker uses the same function per play to fill `needsImage`.
 
 Images are rendered in the browser because the library draws on a canvas. Rendering on the server would need headless Chromium. The Browser Rendering API can do that later if publishing from the API becomes necessary.
 
-Images are stored under `snapshots/<snapshot id>/<play id>.png`. Keys of a reused image point at the older snapshot. Images of a revoked or superseded snapshot are not deleted in the first release.
+Images are stored under `snapshots/<playbook id>/<play id>/<version>.png`. The snapshot id cannot be in the key, since the images are uploaded before the snapshot exists. The version makes the key unique over time: a play's version only grows (PATCH increments it under the optimistic lock), so a new image never overwrites the one a published snapshot still points at, and uploading the same play and version again writes the same picture. The snapshot route accepts an item only when its key is exactly the key of this playbook, that play, and that version, and `head` finds the object, so a snapshot never points outside the playbook or at an upload that failed. Images of a superseded snapshot are not deleted in the first release.
 
 ## The view page
 
-`/v/<token>` resolves the view link, checks that it is not revoked, and, when a password is set, shows the prompt. A correct password sets a cookie scoped to the token, so the viewer types it once per browser. Attempts are rate limited per token.
+The Worker answers three routes under `/v/<token>` without a session (`src/worker/view.ts`): `snapshot.json` (the title and the items' titles, notes, and play ids, no image keys), `img/<play id>` (the image from R2, streamed with `Cache-Control: private, max-age=300`), and `POST unlock`. Every one resolves the view link first. An unknown token and a revoked one both answer 404, so a revoked link reads as gone and a probe cannot tell a token that once worked from a random one. When the link has a password and the request carries no valid unlock cookie, the data routes answer 401: the page has to tell a locked link from a missing one to show the prompt, and a token that is known to exist is worth nothing without the password.
 
-The page fetches the snapshot items and shows a grid of thumbnails with titles. Tapping one opens that play full width with the note under it. Swiping or the arrows move to the previous or next play. The current play id is in the URL hash, so the browser's back button and a copied URL land on the same play.
+`POST /v/<token>/unlock` with `{ password }` verifies the PBKDF2 hash. A wrong password answers 401 `wrong_password`. Attempts are counted per token in `unlock_attempts`, a fixed window of 10 minutes and 10 failed attempts; the eleventh answers 429 `too_many_attempts` before the password is looked at. Two isolates reading the row at once can let one extra attempt through; the limit is against guessing, not a quota, and the table rather than an in-memory map was chosen because an isolate's memory is per machine and per lifetime, so a map would reset on every cold start and never be shared between points of presence. A correct password sets the cookie `view_unlock`: HttpOnly, Secure, SameSite=Lax, scoped to the path `/v/<token>`, for a year. Its value is an HMAC-SHA-256 with `BETTER_AUTH_SECRET` over the token, the link's row id, and the password hash, so it cannot be made up, it stops working when the link is regenerated (new row) or the password changes, and the Worker keeps no unlock state. A link without a password answers 204 to unlock and sets nothing.
 
-Images are served by the Worker at `/v/<token>/img/<play id>`, which repeats the token and cookie check before reading R2. A public bucket would bypass the password.
+The page itself (the view entry, the next step of Phase 4) fetches `snapshot.json` and shows a grid of thumbnails with titles. Tapping one opens that play full width with the note under it. Swiping or the arrows move to the previous or next play. The current play id is in the URL hash, so the browser's back button and a copied URL land on the same play.
+
+Images are served by the Worker rather than a public bucket so that the password applies to them too.
 
 The print layout at `/v/<token>/print` is the same data with `@page` CSS: a cover page with the title and table of contents, then one landscape page per play. PDF generation is left to the browser.
 
@@ -162,7 +181,7 @@ Nothing else. The view page does not load the library, so the library stays desk
 
 ## Testing
 
-- `src/worker/` and `src/shared/` run on vitest with `@cloudflare/vitest-plugin`, inside workerd against local D1 and R2. Authorization, optimistic locking, view link resolution, and the password prompt are tested here. The setup file applies the migrations from `drizzle/migrations`, and the tests seed users and sessions straight into Better Auth's tables and send the session cookie Better Auth would have set (`src/worker/test-support/users.ts`), so Google is never called
+- `src/worker/` and `src/shared/` run on vitest with `@cloudflare/vitest-plugin`, inside workerd against local D1 and R2 (the plugin binds the `SNAPSHOTS` bucket of `wrangler.jsonc` to an in-memory R2, read and seeded through `env.SNAPSHOTS`). Authorization, optimistic locking, publishing, view link resolution, and the unlock route are tested here. The setup file applies the migrations from `drizzle/migrations`, and the tests seed users and sessions straight into Better Auth's tables and send the session cookie Better Auth would have set (`src/worker/test-support/users.ts`), so Google is never called
 - One Playwright flow covers the screens: sign in, create a playbook, edit a play, publish, open the view link in a second context, open the print layout
 - React components are not unit tested. They are adapters around the API and the library
 
