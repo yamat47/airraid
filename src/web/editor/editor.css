@@ -53,3 +53,32 @@
   color: var(--color-muted);
   text-align: center;
 }
+
+.button-small {
+  padding: 0.375rem 0.875rem;
+  font-size: 0.875rem;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  background: var(--color-field);
+  color: var(--color-chalk);
+}
+
+.app-header-brand {
+  color: inherit;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+
+.app-header-user {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
