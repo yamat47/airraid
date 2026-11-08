@@ -30,6 +30,7 @@ and the test conventions in `.claude/rules/testing.md` (loaded automatically whe
 | `src/worker/` | Hono application: routes under `/api`, `authorize`, and the `/v/*` handler that serves the view entry |
 | `src/shared/` | Types shared by both: API payloads, the roles table |
 | `drizzle/` | Schema (`schema.ts`) and the migrations drizzle-kit generates from it (`migrations/`) |
+| `e2e/` | The Playwright flow (`playbook.spec.ts`), its session helper, and the dummy `.dev.vars` for CI. `playwright.config.ts` at the root starts the dev server for it |
 | `public/` | Files copied to the site root as is |
 | `docker/` | Development image, compose, and the SessionStart hook for cloud sessions |
 | `docs/` | Requirements, design, and plans |
@@ -42,13 +43,14 @@ Keep only in-progress plans in `docs/plans/`, and delete them when complete (the
 
 Node and pnpm are not installed on the host. The toolchain exists only inside the Docker container, and
 the `Makefile` invokes it from the host with `docker compose -f docker/compose.yaml run`.
-**Do not run `pnpm` `npm` `npx` `node` `vitest` `tsc` `biome` `vite` `wrangler` `drizzle-kit` directly on the host** (`permissions.deny` in `.claude/settings.json` rejects them).
+**Do not run `pnpm` `npm` `npx` `node` `vitest` `tsc` `biome` `vite` `wrangler` `drizzle-kit` `playwright` directly on the host** (`permissions.deny` in `.claude/settings.json` rejects them).
 
 | Goal | Command |
 |---|---|
 | Run every check CI runs | `make check` |
 | Tests (the Worker, inside workerd) | `make test` |
 | Tests for a single file | `make test FILE=src/worker/api.test.ts` |
+| The Playwright flow (starts the dev server with local D1 and R2) | `make e2e` (`make e2e ARGS="--trace on"` and so on) |
 | Type check / lint / auto-fix | `make typecheck` / `make lint` / `make fix` |
 | Build the client and the Worker | `make build` (`dist/`) |
 | Generate a migration from the schema / apply migrations locally | `make db-generate NAME=<name>` / `make db-migrate` |
@@ -63,13 +65,16 @@ the `Makefile` invokes it from the host with `docker compose -f docker/compose.y
   Run it after changing a binding; the `Env` type the Worker and the tests use comes from there. The secrets are not in
   `wrangler.jsonc`, so `src/worker/env.d.ts` declares them on `Env`; add a new secret there and in `.dev.vars.example`
 - Sign-in needs `.dev.vars` (copy `.dev.vars.example`, gitignored): `BETTER_AUTH_SECRET`, and the Google client id and secret
-  from the Phase 0 item in `docs/plans/todo.md`. The tests do not read it; they seed sessions directly
+  from the Phase 0 item in `docs/plans/todo.md`. The Worker tests do not read it; they seed sessions directly. The Playwright flow
+  seeds its session too, but signs the cookie with the `BETTER_AUTH_SECRET` of `.dev.vars`, so `make e2e` copies `e2e/dev.vars` there when the file is missing
 - The dev server listens on 5175 on the host (5173 inside the container), so it does not collide with the library's playground (5173) and the demo (5174)
 - `node_modules` lives inside a Docker volume. `node_modules/` on the host is an empty mount point, so
   use `make pnpm ARGS="exec ls node_modules/<pkg>"` when you need to read its contents
 - Dependabot does not bump pnpm itself or Node (for Node, only the image is bumped). Change `packageManager` in `package.json` for pnpm,
   and `.node-version` and `docker/Dockerfile` for Node, then run `make setup` because they are baked into the image
+- Dependabot bumps `@playwright/test`, but the Chromium for the flow is baked into the image to match that version, so run `make setup` after a bump
 - Deploying (`pnpm run deploy`) and anything that talks to the Cloudflare account are done by CI from `main` (Phase 5 in `docs/plans/todo.md`), not from a development session
 - Docker does not run in the cloud version of Claude Code. The SessionStart hook (`docker/cloud-session-setup.sh`)
   installs the Node from `.node-version`, pnpm, and the dependencies, and sets `IN_CONTAINER=1`, so make works as is.
-  The host-only targets that operate Docker (`setup` `up` `down` `logs` `sh` `clean`) are not available, though
+  The host-only targets that operate Docker (`setup` `up` `down` `logs` `sh` `clean`) are not available, though, and the hook
+  does not install Chromium: `make e2e` there needs `PLAYWRIGHT_BROWSERS_PATH` pointing at a browser install of the pinned Playwright version
