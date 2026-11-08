@@ -99,3 +99,29 @@ export type PlayConflictResponse = {
   readonly error: "version_conflict";
   readonly play: Play;
 };
+
+export type Member = {
+  readonly userId: string;
+  readonly name: string;
+  readonly email: string;
+  readonly role: Role;
+  readonly joinedAt: number;
+};
+
+export type MembersResponse = {
+  readonly members: readonly Member[];
+};
+
+// The page builds the URL (/join/<token>) from the token, so the Worker does not need to know its origin.
+export type InviteLink = {
+  readonly token: string;
+};
+
+export type InviteLinkResponse = {
+  readonly inviteLink: InviteLink | null;
+};
+
+export type JoinResponse = {
+  readonly playbookId: string;
+  readonly role: Role;
+};

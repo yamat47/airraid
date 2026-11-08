@@ -1,0 +1,139 @@
+import { and, asc, eq, isNull } from "drizzle-orm";
+import { Hono } from "hono";
+import { inviteLinks, memberships, user } from "../../drizzle/schema";
+import type { InviteLinkResponse, JoinResponse, MembersResponse } from "../shared/api";
+import { authorize } from "./authorize";
+import { createDb, type Db } from "./db";
+import { apiError } from "./request";
+import { requireSession, type SignedInEnv } from "./session";
+
+// /api/playbooks/<id>/members and /api/playbooks/<id>/invite-link: who is in a playbook and how an
+// editor gets in. Nested under playbookRoutes (playbooks.ts), whose requireSession covers these
+// routes too; a second requireSession here would look the session up twice per request.
+export const membershipRoutes = new Hono<SignedInEnv>();
+
+// The owner first, then the editors in the order they joined, so the list reads the same for everyone.
+membershipRoutes.get("/:id/members", async (c) => {
+  const db = createDb(c.env.DB);
+  const playbookId = c.req.param("id");
+  await authorize(db, { userId: c.var.user.id, playbookId, action: "view-playbook" });
+
+  const members = await db
+    .select({
+      userId: memberships.userId,
+      name: user.name,
+      email: user.email,
+      role: memberships.role,
+      joinedAt: memberships.createdAt,
+    })
+    .from(memberships)
+    .innerJoin(user, eq(memberships.userId, user.id))
+    .where(eq(memberships.playbookId, playbookId))
+    .orderBy(asc(memberships.createdAt));
+  members.sort((a, b) => Number(b.role === "owner") - Number(a.role === "owner"));
+
+  return c.json<MembersResponse>({ members });
+});
+
+// The owner's row is not removable: a playbook always has its owner, and the PRD has no handover.
+membershipRoutes.delete("/:id/members/:userId", async (c) => {
+  const db = createDb(c.env.DB);
+  const playbookId = c.req.param("id");
+  const memberId = c.req.param("userId");
+  await authorize(db, { userId: c.var.user.id, playbookId, action: "manage-members" });
+
+  const member = await db.query.memberships.findFirst({
+    columns: { role: true },
+    where: and(eq(memberships.playbookId, playbookId), eq(memberships.userId, memberId)),
+  });
+  if (member === undefined) throw apiError(404, "not_found");
+  if (member.role === "owner") throw apiError(400, "owner_not_removable");
+
+  await db
+    .delete(memberships)
+    .where(and(eq(memberships.playbookId, playbookId), eq(memberships.userId, memberId)));
+
+  return c.body(null, 204);
+});
+
+async function findActiveInviteLink(db: Db, playbookId: string) {
+  return db.query.inviteLinks.findFirst({
+    columns: { token: true },
+    where: and(eq(inviteLinks.playbookId, playbookId), isNull(inviteLinks.revokedAt)),
+  });
+}
+
+membershipRoutes.get("/:id/invite-link", async (c) => {
+  const db = createDb(c.env.DB);
+  const playbookId = c.req.param("id");
+  await authorize(db, { userId: c.var.user.id, playbookId, action: "manage-members" });
+
+  const inviteLink = await findActiveInviteLink(db, playbookId);
+
+  return c.json<InviteLinkResponse>({ inviteLink: inviteLink ?? null });
+});
+
+// At most one link is active per playbook, so a second call returns the one that exists instead of
+// making a second token that would have to be revoked separately.
+membershipRoutes.post("/:id/invite-link", async (c) => {
+  const db = createDb(c.env.DB);
+  const playbookId = c.req.param("id");
+  await authorize(db, { userId: c.var.user.id, playbookId, action: "manage-members" });
+
+  const existing = await findActiveInviteLink(db, playbookId);
+  if (existing !== undefined) return c.json<InviteLinkResponse>({ inviteLink: existing });
+
+  const inviteLink = { token: crypto.randomUUID() };
+  await db.insert(inviteLinks).values({ id: crypto.randomUUID(), playbookId, ...inviteLink });
+
+  return c.json<InviteLinkResponse>({ inviteLink }, 201);
+});
+
+// Revoking keeps the row with revoked_at set, so the token cannot be reissued by accident.
+membershipRoutes.delete("/:id/invite-link", async (c) => {
+  const db = createDb(c.env.DB);
+  const playbookId = c.req.param("id");
+  await authorize(db, { userId: c.var.user.id, playbookId, action: "manage-members" });
+
+  await db
+    .update(inviteLinks)
+    .set({ revokedAt: Date.now() })
+    .where(and(eq(inviteLinks.playbookId, playbookId), isNull(inviteLinks.revokedAt)));
+
+  return c.body(null, 204);
+});
+
+// /api/join/<token>: the signed-in caller becomes an editor of the playbook behind an active invite
+// link. The caller is not a member yet, so this is the one route under a session that does not go
+// through authorize; the token is the authorization.
+export const joinRoutes = new Hono<SignedInEnv>();
+
+joinRoutes.use(requireSession);
+
+// Opening the link twice, or the owner opening their own link, changes nothing and answers the
+// membership that exists, so the page can send the user to the playbook either way.
+joinRoutes.post("/:token", async (c) => {
+  const db = createDb(c.env.DB);
+  const link = await db.query.inviteLinks.findFirst({
+    columns: { playbookId: true },
+    where: and(eq(inviteLinks.token, c.req.param("token")), isNull(inviteLinks.revokedAt)),
+  });
+  if (link === undefined) throw apiError(404, "not_found");
+
+  const existing = await db.query.memberships.findFirst({
+    columns: { role: true },
+    where: and(eq(memberships.playbookId, link.playbookId), eq(memberships.userId, c.var.user.id)),
+  });
+  if (existing !== undefined) {
+    return c.json<JoinResponse>({ playbookId: link.playbookId, role: existing.role });
+  }
+
+  await db.insert(memberships).values({
+    playbookId: link.playbookId,
+    userId: c.var.user.id,
+    role: "editor",
+    createdAt: Date.now(),
+  });
+
+  return c.json<JoinResponse>({ playbookId: link.playbookId, role: "editor" }, 201);
+});

@@ -12,6 +12,7 @@ import {
 } from "../shared/api";
 import { authorize } from "./authorize";
 import { createDb } from "./db";
+import { membershipRoutes } from "./members";
 import { apiError, parseJsonBody } from "./request";
 import { requireSession, type SignedInEnv } from "./session";
 
@@ -20,6 +21,7 @@ import { requireSession, type SignedInEnv } from "./session";
 export const playbookRoutes = new Hono<SignedInEnv>();
 
 playbookRoutes.use(requireSession);
+playbookRoutes.route("/", membershipRoutes);
 
 // The owner is a membership row like an editor, so one query on memberships lists both kinds.
 playbookRoutes.get("/", async (c) => {

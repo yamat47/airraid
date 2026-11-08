@@ -8,6 +8,11 @@ type SeedPlaybookOptions = {
   readonly editorIds?: readonly string[];
 };
 
+type SeedInviteLinkOptions = {
+  readonly playbookId: string;
+  readonly revoked?: boolean;
+};
+
 type SeedPlayOptions = {
   readonly playbookId: string;
   readonly position: number;
@@ -54,4 +59,19 @@ export async function seedPlay({
     .run();
 
   return id;
+}
+
+export async function seedInviteLink({
+  playbookId,
+  revoked = false,
+}: SeedInviteLinkOptions): Promise<string> {
+  const token = crypto.randomUUID();
+
+  await env.DB.prepare(
+    "insert into invite_links (id, playbook_id, token, revoked_at) values (?, ?, ?, ?)",
+  )
+    .bind(crypto.randomUUID(), playbookId, token, revoked ? Date.now() : null)
+    .run();
+
+  return token;
 }
