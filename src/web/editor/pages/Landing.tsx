@@ -13,7 +13,7 @@ export function Landing() {
   };
 
   return (
-    <main className="landing">
+    <main className="field-screen">
       <div>
         <h1>Airraid</h1>
         <p>

@@ -39,7 +39,7 @@ export function Join() {
   if (isPending) return null;
 
   return (
-    <main className="landing">
+    <main className="field-screen">
       <div>
         <h1>Airraid</h1>
         {session === null && (
