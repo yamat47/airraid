@@ -49,12 +49,12 @@ Assumptions to confirm: `airraid` is private; the production host is `airraid.ya
 
 ## Phase 3: editor
 
-- [ ] Playbook list page and "New playbook"
-- [ ] Editor page: play rail (add, rename, reorder, delete), one `Playmaker` instance in a ref, `setPlayData` on switch, title and notes panel
-- [ ] Debounced save through `PATCH /api/plays/<id>` with save status (saving, saved, conflict)
-- [ ] Conflict handling: load the other version, append the local one as "<title> (copy)"
-- [ ] Owner's sharing dialog: invite link (create, revoke), members (list, remove)
-- [ ] `/join/<token>`: sign in, join as editor
+- [x] Playbook list page and "New playbook"
+- [x] Editor page: play rail (add, rename, reorder, delete), one `Playmaker` instance in a ref, `setPlayData` on switch, title and notes panel
+- [x] Debounced save through `PATCH /api/plays/<id>` with save status (saving, saved, conflict)
+- [x] Conflict handling: load the other version, append the local one as "<title> (copy)"
+- [x] Owner's sharing dialog: invite link (create, revoke), members (list, remove)
+- [x] `/join/<token>`: sign in, join as editor
 
 ## Phase 4: publishing and viewing
 
