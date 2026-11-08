@@ -7,6 +7,8 @@ import { Join } from "./pages/Join";
 import { Landing } from "./pages/Landing";
 import { PlaybookEditor } from "./pages/PlaybookEditor";
 import { Playbooks } from "./pages/Playbooks";
+import { Privacy } from "./pages/Privacy";
+import { Terms } from "./pages/Terms";
 import { RequireSession } from "./RequireSession";
 
 const container = document.getElementById("root");
@@ -17,6 +19,8 @@ createRoot(container).render(
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<Landing />} />
+        <Route path="/privacy" element={<Privacy />} />
+        <Route path="/terms" element={<Terms />} />
         {/* Outside RequireSession: it has to keep the token through sign-in (see Join). */}
         <Route path="/join/:token" element={<Join />} />
         <Route element={<RequireSession />}>
