@@ -53,6 +53,7 @@ export function PlaybookEditor() {
         <PlaybookWorkspace
           key={state.response.playbook.id}
           playbook={state.response.playbook}
+          role={state.response.role}
           initialPlays={state.response.plays}
         />
       );

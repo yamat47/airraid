@@ -2,15 +2,18 @@ import { migratePlayData, type PlayData } from "@yamat47/playmaker";
 import { useState } from "react";
 import { Link } from "react-router";
 import { PLAY_TITLE_MAX_LENGTH, type Play, type Playbook } from "../../../shared/api";
+import { isRoleAllowed, type Role } from "../../../shared/roles";
 import { ApiError, createPlay, deletePlay, getPlaybook, reorderPlays } from "../api";
 import { PlayDetails } from "./PlayDetails";
 import { type LoadedPlay, PlayDiagram } from "./PlayDiagram";
 import { PlayRail } from "./PlayRail";
 import { SaveStatus } from "./SaveStatus";
+import { ShareDialog } from "./ShareDialog";
 import { type PlayChanges, usePlaySaver } from "./usePlaySaver";
 
 type PlaybookWorkspaceProps = {
   readonly playbook: Playbook;
+  readonly role: Role;
   /** The plays as loaded; from here on the page owns them. */
   readonly initialPlays: readonly Play[];
 };
@@ -27,10 +30,12 @@ function insertAfter(plays: readonly Play[], play: Play, afterId: string): Play[
 }
 
 // The editor page: the rail, one diagram, the details panel, and the saver that ties them to the API.
-export function PlaybookWorkspace({ playbook, initialPlays }: PlaybookWorkspaceProps) {
+export function PlaybookWorkspace({ playbook, role, initialPlays }: PlaybookWorkspaceProps) {
   const [plays, setPlays] = useState<readonly Play[]>(initialPlays);
   const [loaded, setLoaded] = useState<LoadedPlay | null>(() => toLoaded(initialPlays[0]));
   const [notice, setNotice] = useState<string | null>(null);
+  const [isShareOpen, setIsShareOpen] = useState(false);
+  const canShare = isRoleAllowed(role, "manage-members");
 
   const saver = usePlaySaver({
     onSaved: (saved) => {
@@ -181,6 +186,15 @@ export function PlaybookWorkspace({ playbook, initialPlays }: PlaybookWorkspaceP
         </Link>
         <h1 className="editor-title">{playbook.title}</h1>
         <SaveStatus status={saver.status} onRetry={saver.retry} />
+        {canShare && (
+          <button
+            type="button"
+            className="button button-small"
+            onClick={() => setIsShareOpen(true)}
+          >
+            Share
+          </button>
+        )}
       </div>
       {notice !== null && (
         <div className="notice notice-warn editor-notice" role="status">
@@ -215,6 +229,13 @@ export function PlaybookWorkspace({ playbook, initialPlays }: PlaybookWorkspaceP
           </div>
         )}
       </div>
+      {canShare && (
+        <ShareDialog
+          playbook={playbook}
+          isOpen={isShareOpen}
+          onClose={() => setIsShareOpen(false)}
+        />
+      )}
     </main>
   );
 }
