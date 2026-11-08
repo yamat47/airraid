@@ -149,3 +149,55 @@ export type CreateViewLinkRequest = z.infer<typeof CreateViewLinkRequest>;
 // `null` clears the password.
 export const UpdateViewLinkRequest = z.object({ password: ViewPassword.nullable() });
 export type UpdateViewLinkRequest = z.infer<typeof UpdateViewLinkRequest>;
+
+// One entry of snapshots.items: a copy of the play at publish time, not a reference to the row
+// ("Data" in docs/design.md). `version` is the play's version the image was rendered from; the
+// publish plan compares it with the row to decide whether the image is rendered again.
+export const SnapshotItem = z.object({
+  playId: z.string().min(1),
+  title: PlayTitle,
+  notes: PlayNotes,
+  version: z.int().positive(),
+  imageKey: z.string().min(1),
+});
+export type SnapshotItem = z.infer<typeof SnapshotItem>;
+
+export const SNAPSHOT_IMAGE_MAX_BYTES = 2 * 1024 * 1024;
+
+export const CreateSnapshotRequest = z.object({
+  items: z
+    .array(SnapshotItem)
+    .refine((items) => new Set(items.map((item) => item.playId)).size === items.length),
+});
+export type CreateSnapshotRequest = z.infer<typeof CreateSnapshotRequest>;
+
+// What publishing needs per play: the row to render, the key its image has or will have, and
+// whether the image must be rendered (no snapshot item for the play, or its version differs).
+export type PublishPlanPlay = {
+  readonly play: Play;
+  readonly imageKey: string;
+  readonly needsImage: boolean;
+};
+
+export type PublishPlanResponse = {
+  readonly plays: readonly PublishPlanPlay[];
+};
+
+export type SnapshotImageResponse = {
+  readonly imageKey: string;
+};
+
+// The current snapshot as the editor needs it for the "Unpublished changes" indicator.
+export type SnapshotSummaryItem = {
+  readonly playId: string;
+  readonly version: number;
+};
+
+export type SnapshotSummary = {
+  readonly publishedAt: number;
+  readonly items: readonly SnapshotSummaryItem[];
+};
+
+export type SnapshotResponse = {
+  readonly snapshot: SnapshotSummary | null;
+};

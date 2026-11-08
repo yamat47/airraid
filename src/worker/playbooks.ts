@@ -13,6 +13,7 @@ import {
 import { authorize } from "./authorize";
 import { createDb } from "./db";
 import { membershipRoutes } from "./members";
+import { publishingRoutes } from "./publishing";
 import { apiError, parseJsonBody } from "./request";
 import { requireSession, type SignedInEnv } from "./session";
 import { viewLinkRoutes } from "./view-links";
@@ -24,6 +25,7 @@ export const playbookRoutes = new Hono<SignedInEnv>();
 playbookRoutes.use(requireSession);
 playbookRoutes.route("/", membershipRoutes);
 playbookRoutes.route("/", viewLinkRoutes);
+playbookRoutes.route("/", publishingRoutes);
 
 // The owner is a membership row like an editor, so one query on memberships lists both kinds.
 playbookRoutes.get("/", async (c) => {

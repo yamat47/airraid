@@ -1,0 +1,155 @@
+import { and, asc, desc, eq } from "drizzle-orm";
+import { Hono } from "hono";
+import { plays, snapshots } from "../../drizzle/schema";
+import {
+  CreateSnapshotRequest,
+  type PublishPlanResponse,
+  SNAPSHOT_IMAGE_MAX_BYTES,
+  type SnapshotImageResponse,
+  type SnapshotResponse,
+  type SnapshotSummary,
+} from "../shared/api";
+import { hasUnpublishedChanges } from "../shared/publishing";
+import { authorize } from "./authorize";
+import { createDb, type Db } from "./db";
+import { apiError, parseJsonBody } from "./request";
+import type { SignedInEnv } from "./session";
+
+// /api/playbooks/<id>/publish-plan, snapshot-images, snapshots, snapshot: the publish flow of
+// "Publishing" in docs/design.md, driven by the browser of the owner or editor who presses Publish.
+// Nested under playbookRoutes (playbooks.ts), whose requireSession covers these routes.
+export const publishingRoutes = new Hono<SignedInEnv>();
+
+// The R2 key of a play's image. The version is part of it because a play's version only grows
+// (PATCH increments it under the optimistic lock), so a newer image never overwrites the one a
+// published snapshot still points at, and the playbook id lets the snapshot route check that a key
+// belongs to the playbook without reading the object.
+export function snapshotImageKey(playbookId: string, playId: string, version: number): string {
+  return `snapshots/${playbookId}/${playId}/${version}.png`;
+}
+
+/** The snapshot viewers see, or undefined when nothing was published. */
+export function findCurrentSnapshot(db: Db, playbookId: string) {
+  return db.query.snapshots.findFirst({
+    where: eq(snapshots.playbookId, playbookId),
+    orderBy: desc(snapshots.publishedAt),
+  });
+}
+
+function toSummary(snapshot: {
+  publishedAt: number;
+  items: readonly { playId: string; version: number }[];
+}): SnapshotSummary {
+  return {
+    publishedAt: snapshot.publishedAt,
+    items: snapshot.items.map(({ playId, version }) => ({ playId, version })),
+  };
+}
+
+const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+
+function isPng(bytes: Uint8Array): boolean {
+  return PNG_SIGNATURE.every((byte, index) => bytes[index] === byte);
+}
+
+publishingRoutes.get("/:id/publish-plan", async (c) => {
+  const db = createDb(c.env.DB);
+  const playbookId = c.req.param("id");
+  await authorize(db, { userId: c.var.user.id, playbookId, action: "publish" });
+
+  const [playRows, snapshot] = await Promise.all([
+    db.query.plays.findMany({
+      where: eq(plays.playbookId, playbookId),
+      orderBy: asc(plays.position),
+    }),
+    findCurrentSnapshot(db, playbookId),
+  ]);
+  const published = new Map(snapshot?.items.map((item) => [item.playId, item]));
+
+  return c.json<PublishPlanResponse>({
+    plays: playRows.map((play) => {
+      const item = published.get(play.id);
+      if (item !== undefined && !hasUnpublishedChanges([play], [item])) {
+        return { play, imageKey: item.imageKey, needsImage: false };
+      }
+      return {
+        play,
+        imageKey: snapshotImageKey(playbookId, play.id, play.version),
+        needsImage: true,
+      };
+    }),
+  });
+});
+
+// The image of one play, rendered by the browser from the version in the query. The version comes
+// from the client rather than the row because another editor may have saved between the plan and
+// the upload; the image is of the version the client rendered, and the key says so.
+publishingRoutes.put("/:id/snapshot-images/:playId", async (c) => {
+  const db = createDb(c.env.DB);
+  const playbookId = c.req.param("id");
+  const playId = c.req.param("playId");
+  await authorize(db, { userId: c.var.user.id, playbookId, action: "publish" });
+
+  const version = Number(c.req.query("version"));
+  if (!Number.isInteger(version) || version <= 0) throw apiError(400, "invalid_version");
+  const play = await db.query.plays.findFirst({
+    columns: { id: true },
+    where: and(eq(plays.id, playId), eq(plays.playbookId, playbookId)),
+  });
+  if (play === undefined) throw apiError(404, "not_found");
+
+  if (c.req.header("content-type") !== "image/png") throw apiError(415, "unsupported_media_type");
+  const declaredLength = Number(c.req.header("content-length"));
+  if (declaredLength > SNAPSHOT_IMAGE_MAX_BYTES) throw apiError(413, "payload_too_large");
+  const bytes = new Uint8Array(await c.req.arrayBuffer());
+  if (bytes.byteLength > SNAPSHOT_IMAGE_MAX_BYTES) throw apiError(413, "payload_too_large");
+  if (!isPng(bytes)) throw apiError(415, "unsupported_media_type");
+
+  const imageKey = snapshotImageKey(playbookId, playId, version);
+  await c.env.SNAPSHOTS.put(imageKey, bytes, { httpMetadata: { contentType: "image/png" } });
+
+  return c.json<SnapshotImageResponse>({ imageKey });
+});
+
+// Replaces the snapshot. Every key must be the one this playbook's image of that play and version
+// would have, and the object must exist, so a snapshot never points outside the playbook or at an
+// upload that failed. The previous row is deleted in the same batch: viewers see one snapshot, and
+// a history is out of scope (PRD 5).
+publishingRoutes.post("/:id/snapshots", async (c) => {
+  const db = createDb(c.env.DB);
+  const playbookId = c.req.param("id");
+  await authorize(db, { userId: c.var.user.id, playbookId, action: "publish" });
+  const body = await parseJsonBody(c, CreateSnapshotRequest);
+
+  const hasForeignKey = body.items.some(
+    (item) => item.imageKey !== snapshotImageKey(playbookId, item.playId, item.version),
+  );
+  if (hasForeignKey) throw apiError(400, "invalid_image_key");
+  const heads = await Promise.all(body.items.map((item) => c.env.SNAPSHOTS.head(item.imageKey)));
+  if (heads.some((head) => head === null)) throw apiError(400, "unknown_image_key");
+
+  const snapshot = {
+    id: crypto.randomUUID(),
+    playbookId,
+    publishedAt: Date.now(),
+    items: body.items,
+  };
+  await db.batch([
+    db.delete(snapshots).where(eq(snapshots.playbookId, playbookId)),
+    db.insert(snapshots).values(snapshot),
+  ]);
+
+  return c.json<SnapshotResponse>({ snapshot: toSummary(snapshot) }, 201);
+});
+
+publishingRoutes.get("/:id/snapshot", async (c) => {
+  const db = createDb(c.env.DB);
+  const playbookId = c.req.param("id");
+  await authorize(db, { userId: c.var.user.id, playbookId, action: "view-playbook" });
+
+  const snapshot = await findCurrentSnapshot(db, playbookId);
+
+  return c.json<SnapshotResponse>({
+    snapshot: snapshot === undefined ? null : toSummary(snapshot),
+  });
+});
