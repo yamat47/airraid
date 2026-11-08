@@ -22,9 +22,9 @@
     {
       "binding": "DB",
       "database_name": "airraid",
-      // The real id comes from the D1 database that infra-yamat47 declares (docs/plans/todo.md, Phase 0).
+      // The D1 database that infra-yamat47 declares.
       // Local development creates its own database from this entry regardless of the id.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "0f27f815-be67-4108-8c74-95815bb0faff",
       "migrations_dir": "drizzle/migrations"
     }
   ],
