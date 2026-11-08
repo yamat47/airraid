@@ -7,6 +7,7 @@ import type {
   CreatePlaybookRequest,
   CreatePlayRequest,
   CreateSnapshotRequest,
+  CreateViewLinkRequest,
   InviteLinkResponse,
   JoinResponse,
   MembersResponse,
@@ -21,6 +22,7 @@ import type {
   ReorderPlaysRequest,
   SnapshotImageResponse,
   SnapshotResponse,
+  UpdateViewLinkRequest,
   ViewLinkResponse,
 } from "../../shared/api";
 
@@ -154,6 +156,28 @@ export function joinPlaybook(token: string): Promise<JoinResponse> {
 
 export function getViewLink(playbookId: string, signal?: AbortSignal): Promise<ViewLinkResponse> {
   return requestJson(`/playbooks/${playbookId}/view-link`, { signal });
+}
+
+export function createViewLink(
+  playbookId: string,
+  body: CreateViewLinkRequest,
+): Promise<ViewLinkResponse> {
+  return requestJson(`/playbooks/${playbookId}/view-link`, { method: "POST", body });
+}
+
+export function updateViewLink(
+  playbookId: string,
+  body: UpdateViewLinkRequest,
+): Promise<ViewLinkResponse> {
+  return requestJson(`/playbooks/${playbookId}/view-link`, { method: "PATCH", body });
+}
+
+export function regenerateViewLink(playbookId: string): Promise<ViewLinkResponse> {
+  return requestJson(`/playbooks/${playbookId}/view-link/regenerate`, { method: "POST" });
+}
+
+export function revokeViewLink(playbookId: string): Promise<void> {
+  return requestNoContent(`/playbooks/${playbookId}/view-link`, { method: "DELETE" });
 }
 
 export function getPublishPlan(playbookId: string): Promise<PublishPlanResponse> {
