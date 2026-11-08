@@ -11,7 +11,7 @@ Assumptions to confirm: `airraid` is private; the production host is `airraid.ya
 - [x] `github-toolkit`: create the repository `yamat47/airraid` with the usual scaffolding (imported skills including `react-patterns`, `.claude` rules, Dependabot, the update-skills workflow). The repository exists; the scaffolding is in Phase 1
 - [x] `infra-github`: declare `airraid` (private, branch protection on `main`, Actions environment `production`), and the two secrets the deploy needs as placeholders: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`. PR #40 merged and applied
 - [ ] `infra-yamat47`: Cloudflare resources for airraid: D1 database `airraid`, R2 bucket `airraid-snapshots`, the Worker's custom domain `airraid.yamat47.me` (DNS record and Worker route). Open as https://github.com/yamat47/infra-yamat47/pull/74
-- [ ] Google Cloud (manual): OAuth consent screen (external, basic scopes only) and a web client with redirect URIs for `http://localhost:5175` (the host port of `make up`) and `https://airraid.yamat47.me`. Note the client id and secret for Phase 2
+- [ ] Google Cloud (manual): OAuth consent screen (external, basic scopes only) and a web client with the redirect URIs `http://localhost:5175/api/auth/callback/google` (the host port of `make up`) and `https://airraid.yamat47.me/api/auth/callback/google`. The client id and secret go into `.dev.vars` (see `.dev.vars.example`) and `wrangler secret`
 
 ## Phase 1: `airraid` skeleton (needs the repository)
 
@@ -34,17 +34,18 @@ Assumptions to confirm: `airraid` is private; the production host is `airraid.ya
   gh skill install yamat47/github-toolkit skill-creator --agent claude-code --scope project
   ```
 - [ ] Enable "Allow GitHub Actions to create and approve pull requests" (Settings > Actions > General) before the first run of the update-skills workflow
-- [ ] Replace the placeholder `database_id` in `wrangler.jsonc` with the id of the D1 database from Phase 0
+- [x] Replace the placeholder `database_id` in `wrangler.jsonc` with the id of the D1 database from Phase 0
 - [ ] CI workflow: typecheck, lint, worker tests, build. Playwright is added in Phase 4
 - [ ] A placeholder landing page at `/` and the Worker answering `/api/health`
 
 ## Phase 2: accounts and data
 
-- [ ] Better Auth with the Google provider, sessions in D1. Secrets (`BETTER_AUTH_SECRET`, Google client id and secret) set with `wrangler secret`, never in the repository
-- [ ] `/` redirects signed-in users to `/playbooks`; `/playbooks` requires sign-in
-- [ ] Drizzle schema and migrations: `playbooks`, `plays`, `memberships`, `invite_links`, `view_links`, `snapshots`
-- [ ] `authorize(user, playbook, action)` and the playbook and play API (create, list, read, patch with optimistic locking, reorder, delete)
-- [ ] Worker tests for authorization and the 409 path
+- [x] Better Auth with the Google provider, sessions in D1. Secrets (`BETTER_AUTH_SECRET`, Google client id and secret) set with `wrangler secret`, never in the repository
+- [ ] Set the three secrets on the deployed Worker with `wrangler secret put` (the owner, once the Google client exists)
+- [x] `/` redirects signed-in users to `/playbooks`; `/playbooks` requires sign-in
+- [x] Drizzle schema and migrations: `playbooks`, `plays`, `memberships`, `invite_links`, `view_links`, `snapshots`
+- [x] `authorize(user, playbook, action)` and the playbook and play API (create, list, read, patch with optimistic locking, reorder, delete)
+- [x] Worker tests for authorization and the 409 path
 
 ## Phase 3: editor
 

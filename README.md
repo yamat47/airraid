@@ -18,4 +18,9 @@ make up      # dev server at http://localhost:5175 (the Worker runs inside Vite,
 make check   # typecheck, lint, tests, build: the same as CI
 ```
 
+Sign-in with Google needs a `.dev.vars` next to `wrangler.jsonc`: copy `.dev.vars.example`, generate
+`BETTER_AUTH_SECRET` with `openssl rand -base64 32`, and paste the client id and secret of a Google OAuth web client
+whose redirect URIs include `http://localhost:5175/api/auth/callback/google`. The file is gitignored. In production the
+same three names are set with `wrangler secret put`, and `BETTER_AUTH_URL` is a var in `wrangler.jsonc`.
+
 The development commands and the layout are described for contributors and agents in `CLAUDE.md`.
