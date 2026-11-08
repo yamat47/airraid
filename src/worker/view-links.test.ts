@@ -1,0 +1,305 @@
+import { env } from "cloudflare:test";
+import { describe, expect, it } from "vitest";
+import type { ApiErrorResponse, ViewLinkResponse, ViewSnapshotResponse } from "../shared/api";
+import { callApi, callView } from "./test-support/api";
+import { seedPlaybook } from "./test-support/playbooks";
+import { signInUser } from "./test-support/users";
+import { createViewLink, unlockCookieOf } from "./test-support/view-links";
+
+async function readViewLinks(playbookId: string) {
+  const rows = await env.DB.prepare(
+    "select token, password_hash, revoked_at from view_links where playbook_id = ? order by rowid",
+  )
+    .bind(playbookId)
+    .all<{ token: string; password_hash: string | null; revoked_at: number | null }>();
+  return rows.results;
+}
+
+describe("the view link routes", () => {
+  it.each([
+    ["GET", "/view-link"],
+    ["POST", "/view-link"],
+    ["PATCH", "/view-link"],
+    ["POST", "/view-link/regenerate"],
+    ["DELETE", "/view-link"],
+  ] as const)("answer 403 to an editor on %s %s", async (method, path) => {
+    const owner = await signInUser("Owner");
+    const editor = await signInUser("Editor");
+    const playbookId = await seedPlaybook({ ownerId: owner.id, editorIds: [editor.id] });
+    await createViewLink(owner, playbookId);
+
+    const response = await callApi(`/playbooks/${playbookId}${path}`, {
+      as: editor,
+      method,
+      body: method === "GET" || method === "DELETE" ? undefined : { password: "fourth-down" },
+    });
+
+    expect(response.status).toBe(403);
+    expect(await response.json<ApiErrorResponse>()).toEqual({ error: "forbidden" });
+    expect(await readViewLinks(playbookId)).toHaveLength(1);
+  });
+});
+
+describe("POST /api/playbooks/:id/view-link", () => {
+  it("creates a link without a password and answers the same link on the next call", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+
+    const first = await callApi(`/playbooks/${playbookId}/view-link`, {
+      as: owner,
+      method: "POST",
+      body: {},
+    });
+    const second = await callApi(`/playbooks/${playbookId}/view-link`, {
+      as: owner,
+      method: "POST",
+      body: {},
+    });
+
+    expect(first.status).toBe(201);
+    expect(second.status).toBe(200);
+    const { viewLink } = await first.json<ViewLinkResponse>();
+    expect(viewLink).toEqual({
+      token: expect.stringMatching(/^[A-Za-z0-9_-]{32}$/),
+      hasPassword: false,
+    });
+    expect(await second.json<ViewLinkResponse>()).toEqual({ viewLink });
+    expect(await readViewLinks(playbookId)).toEqual([
+      { token: viewLink?.token, password_hash: null, revoked_at: null },
+    ]);
+  });
+
+  it("stores a PBKDF2 hash of the password and never answers the password", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+
+    const response = await callApi(`/playbooks/${playbookId}/view-link`, {
+      as: owner,
+      method: "POST",
+      body: { password: "fourth-down" },
+    });
+
+    expect(response.status).toBe(201);
+    expect(JSON.stringify(await response.json<ViewLinkResponse>())).not.toContain("fourth-down");
+    const [row] = await readViewLinks(playbookId);
+    expect(row?.password_hash).toMatch(/^pbkdf2-sha256\$\d+\$[A-Za-z0-9_-]+\$[A-Za-z0-9_-]+$/);
+    expect(row?.password_hash).not.toContain("fourth-down");
+  });
+});
+
+describe("GET /api/playbooks/:id/view-link", () => {
+  it("answers null to the owner when no link is active", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+
+    const response = await callApi(`/playbooks/${playbookId}/view-link`, { as: owner });
+
+    expect(response.status).toBe(200);
+    expect(await response.json<ViewLinkResponse>()).toEqual({ viewLink: null });
+  });
+});
+
+describe("PATCH /api/playbooks/:id/view-link", () => {
+  it("sets a password on a link that had none and clears it with null", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const { token } = await createViewLink(owner, playbookId);
+
+    const set = await callApi(`/playbooks/${playbookId}/view-link`, {
+      as: owner,
+      method: "PATCH",
+      body: { password: "fourth-down" },
+    });
+    const locked = await callView(`/${token}/snapshot.json`);
+    const cleared = await callApi(`/playbooks/${playbookId}/view-link`, {
+      as: owner,
+      method: "PATCH",
+      body: { password: null },
+    });
+    const open = await callView(`/${token}/snapshot.json`);
+
+    expect(await set.json<ViewLinkResponse>()).toEqual({ viewLink: { token, hasPassword: true } });
+    expect(locked.status).toBe(401);
+    expect(await cleared.json<ViewLinkResponse>()).toEqual({
+      viewLink: { token, hasPassword: false },
+    });
+    expect(open.status).toBe(200);
+  });
+
+  it("answers 404 when no link is active", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+
+    const response = await callApi(`/playbooks/${playbookId}/view-link`, {
+      as: owner,
+      method: "PATCH",
+      body: { password: "fourth-down" },
+    });
+
+    expect(response.status).toBe(404);
+  });
+});
+
+describe("POST /api/playbooks/:id/view-link/regenerate", () => {
+  it("issues a new token that keeps the password and stops the old token at the view routes", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const old = await createViewLink(owner, playbookId, "fourth-down");
+
+    const response = await callApi(`/playbooks/${playbookId}/view-link/regenerate`, {
+      as: owner,
+      method: "POST",
+    });
+
+    expect(response.status).toBe(201);
+    const { viewLink } = await response.json<ViewLinkResponse>();
+    expect(viewLink).toEqual({ token: expect.any(String), hasPassword: true });
+    expect(viewLink?.token).not.toBe(old.token);
+    expect(await readViewLinks(playbookId)).toMatchObject([
+      { token: old.token, revoked_at: expect.any(Number) },
+      { token: viewLink?.token, revoked_at: null },
+    ]);
+    expect((await callView(`/${old.token}/snapshot.json`)).status).toBe(404);
+    expect((await callView(`/${viewLink?.token}/snapshot.json`)).status).toBe(401);
+  });
+});
+
+describe("DELETE /api/playbooks/:id/view-link", () => {
+  it("revokes the link so the token answers 404 like one that never existed", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const { token } = await createViewLink(owner, playbookId);
+
+    const response = await callApi(`/playbooks/${playbookId}/view-link`, {
+      as: owner,
+      method: "DELETE",
+    });
+
+    expect(response.status).toBe(204);
+    expect(await readViewLinks(playbookId)).toMatchObject([
+      { token, revoked_at: expect.any(Number) },
+    ]);
+    const revoked = await callView(`/${token}/snapshot.json`);
+    const unknown = await callView("/no-such-token/snapshot.json");
+    expect([revoked.status, unknown.status]).toEqual([404, 404]);
+    expect(await revoked.json()).toEqual(await unknown.json());
+  });
+});
+
+describe("POST /v/:token/unlock", () => {
+  it("answers 401 to a wrong password and sets no cookie", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const { token } = await createViewLink(owner, playbookId, "fourth-down");
+
+    const response = await callView(`/${token}/unlock`, {
+      method: "POST",
+      body: { password: "third-down" },
+    });
+
+    expect(response.status).toBe(401);
+    expect(await response.json<ApiErrorResponse>()).toEqual({ error: "wrong_password" });
+    expect(response.headers.get("set-cookie")).toBeNull();
+  });
+
+  it("sets a cookie for the right password that opens snapshot.json", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id, title: "Week 1" });
+    const { token } = await createViewLink(owner, playbookId, "fourth-down");
+
+    const unlock = await callView(`/${token}/unlock`, {
+      method: "POST",
+      body: { password: "fourth-down" },
+    });
+    const withoutCookie = await callView(`/${token}/snapshot.json`);
+    const withCookie = await callView(`/${token}/snapshot.json`, {
+      cookie: unlockCookieOf(unlock),
+    });
+
+    expect(unlock.status).toBe(204);
+    expect(unlock.headers.get("set-cookie")).toMatch(
+      new RegExp(
+        `^view_unlock=[A-Za-z0-9_-]+; Max-Age=\\d+; Path=/v/${token}; HttpOnly; Secure; SameSite=Lax$`,
+      ),
+    );
+    expect(withoutCookie.status).toBe(401);
+    expect(withCookie.status).toBe(200);
+    expect(await withCookie.json<ViewSnapshotResponse>()).toEqual({
+      title: "Week 1",
+      snapshot: null,
+    });
+  });
+
+  it("does not accept a cookie made for the previous password", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const { token } = await createViewLink(owner, playbookId, "fourth-down");
+    const unlock = await callView(`/${token}/unlock`, {
+      method: "POST",
+      body: { password: "fourth-down" },
+    });
+    await callApi(`/playbooks/${playbookId}/view-link`, {
+      as: owner,
+      method: "PATCH",
+      body: { password: "new-password" },
+    });
+
+    const response = await callView(`/${token}/snapshot.json`, {
+      cookie: unlockCookieOf(unlock),
+    });
+
+    expect(response.status).toBe(401);
+  });
+
+  it("answers 401 to a made-up cookie, including one with multibyte characters", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const { token } = await createViewLink(owner, playbookId, "fourth-down");
+
+    const ascii = await callView(`/${token}/snapshot.json`, {
+      cookie: `view_unlock=${"a".repeat(43)}`,
+    });
+    const multibyte = await callView(`/${token}/snapshot.json`, {
+      cookie: `view_unlock=${"%C3%A9".repeat(43)}`,
+    });
+
+    expect([ascii.status, multibyte.status]).toEqual([401, 401]);
+  });
+
+  it("answers 429 after ten wrong passwords, even to the right one", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const { token } = await createViewLink(owner, playbookId, "fourth-down");
+
+    const statuses: number[] = [];
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const response = await callView(`/${token}/unlock`, {
+        method: "POST",
+        body: { password: `guess-${attempt}` },
+      });
+      statuses.push(response.status);
+    }
+    const limited = await callView(`/${token}/unlock`, {
+      method: "POST",
+      body: { password: "fourth-down" },
+    });
+
+    expect(statuses).toEqual(Array(10).fill(401));
+    expect(limited.status).toBe(429);
+    expect(await limited.json<ApiErrorResponse>()).toEqual({ error: "too_many_attempts" });
+    expect(limited.headers.get("set-cookie")).toBeNull();
+  });
+
+  it("answers 404 for an unknown token without counting an attempt", async () => {
+    const response = await callView("/no-such-token/unlock", {
+      method: "POST",
+      body: { password: "x" },
+    });
+
+    expect(response.status).toBe(404);
+    const row = await env.DB.prepare("select count(*) as n from unlock_attempts where token = ?")
+      .bind("no-such-token")
+      .first<{ n: number }>();
+    expect(row?.n).toBe(0);
+  });
+});

@@ -23,3 +23,44 @@ export function callApi(
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
 }
+
+type CallViewOptions = {
+  /** The Cookie header, for the unlock cookie a previous answer set. */
+  readonly cookie?: string;
+  readonly method?: "GET" | "POST";
+  readonly body?: unknown;
+};
+
+// Sends a request under /v/<token>, as the view page would, without a session.
+export function callView(
+  path: string,
+  { cookie, method = "GET", body }: CallViewOptions = {},
+): Promise<Response> {
+  const headers = new Headers();
+  if (cookie !== undefined) headers.set("cookie", cookie);
+  if (body !== undefined) headers.set("content-type", "application/json");
+
+  return SELF.fetch(`https://airraid.test/v${path}`, {
+    method,
+    headers,
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+}
+
+// Uploads bytes as the diagram image of a play, the request the publish flow sends after rendering.
+export function uploadSnapshotImage(
+  playbookId: string,
+  playId: string,
+  version: number,
+  bytes: Uint8Array,
+  { as, contentType = "image/png" }: { readonly as: TestUser; readonly contentType?: string },
+): Promise<Response> {
+  return SELF.fetch(
+    `https://airraid.test/api/playbooks/${playbookId}/snapshot-images/${playId}?version=${version}`,
+    {
+      method: "PUT",
+      headers: { cookie: as.cookie, "content-type": contentType },
+      body: bytes,
+    },
+  );
+}

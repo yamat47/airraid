@@ -1,4 +1,5 @@
 import { env } from "cloudflare:test";
+import type { SnapshotItem } from "../../shared/api";
 import type { Role } from "../../shared/roles";
 
 type SeedPlaybookOptions = {
@@ -74,4 +75,32 @@ export async function seedInviteLink({
     .run();
 
   return token;
+}
+
+// A PNG signature followed by nothing: enough for the Worker, which checks the signature and not the
+// image, and for a test to recognise its own upload.
+export const PNG_BYTES = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+
+type SeedSnapshotOptions = {
+  readonly playbookId: string;
+  readonly items: readonly SnapshotItem[];
+};
+
+// Writes a snapshot row and the image behind every item, as a publish would have left them.
+export async function seedSnapshot({ playbookId, items }: SeedSnapshotOptions): Promise<void> {
+  await Promise.all(
+    items.map((item) =>
+      env.SNAPSHOTS.put(item.imageKey, PNG_BYTES, { httpMetadata: { contentType: "image/png" } }),
+    ),
+  );
+  await env.DB.prepare(
+    "insert into snapshots (id, playbook_id, published_at, items) values (?, ?, ?, ?)",
+  )
+    .bind(crypto.randomUUID(), playbookId, Date.now(), JSON.stringify(items))
+    .run();
+}
+
+/** The key the Worker gives the image of a play at a version. */
+export function imageKeyOf(playbookId: string, playId: string, version: number): string {
+  return `snapshots/${playbookId}/${playId}/${version}.png`;
 }
