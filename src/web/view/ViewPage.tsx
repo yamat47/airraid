@@ -3,17 +3,19 @@ import type { ViewSnapshotResponse } from "../../shared/api";
 import { Overview } from "./Overview";
 import { PasswordGate } from "./PasswordGate";
 import { PlayScreen } from "./PlayScreen";
+import { PrintLayout } from "./PrintLayout";
 import { useOpenPlayId } from "./playHash";
 import { useSnapshot } from "./useSnapshot";
 
 type ViewPageProps = {
   readonly token: string;
+  readonly layout: "screen" | "print";
 };
 
-// /v/<token>: fetches the snapshot and shows the screen its answer calls for.
+// /v/<token> and /v/<token>/print: fetches the snapshot and shows the screen its answer calls for.
 // The password prompt, the missing link, and the empty playbook are screens of this page, not
 // errors, because a player meets them without anyone to ask.
-export function ViewPage({ token }: ViewPageProps) {
+export function ViewPage({ token, layout }: ViewPageProps) {
   const { state, reload } = useSnapshot(token);
   const title = state.status === "ready" ? state.playbook.title : null;
 
@@ -37,7 +39,7 @@ export function ViewPage({ token }: ViewPageProps) {
         </Notice>
       );
     case "ready":
-      return <PublishedPlaybook token={token} playbook={state.playbook} />;
+      return <PublishedPlaybook token={token} playbook={state.playbook} layout={layout} />;
     default: {
       const exhaustive: never = state;
       return exhaustive;
@@ -48,9 +50,10 @@ export function ViewPage({ token }: ViewPageProps) {
 type PublishedPlaybookProps = {
   readonly token: string;
   readonly playbook: ViewSnapshotResponse;
+  readonly layout: "screen" | "print";
 };
 
-function PublishedPlaybook({ token, playbook }: PublishedPlaybookProps) {
+function PublishedPlaybook({ token, playbook, layout }: PublishedPlaybookProps) {
   const openPlayId = useOpenPlayId();
   const { title, snapshot } = playbook;
 
@@ -61,6 +64,7 @@ function PublishedPlaybook({ token, playbook }: PublishedPlaybookProps) {
       </Notice>
     );
   }
+  if (layout === "print") return <PrintLayout token={token} title={title} snapshot={snapshot} />;
 
   const openIndex = snapshot.items.findIndex((item) => item.playId === openPlayId);
   if (openIndex === -1) return <Overview token={token} title={title} snapshot={snapshot} />;

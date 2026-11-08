@@ -21,6 +21,9 @@ export function Overview({ token, title, snapshot }: OverviewProps) {
           {describePlayCount(snapshot.items.length)}, published{" "}
           {formatPublishedAt(snapshot.publishedAt)}
         </p>
+        <a className="overview-pdf" href={`/v/${token}/print`}>
+          PDF
+        </a>
       </header>
       {snapshot.items.length === 0 ? (
         <p className="overview-empty">This playbook has no plays yet.</p>

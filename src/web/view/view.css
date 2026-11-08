@@ -318,3 +318,144 @@
     border-top: 0;
   }
 }
+
+/* The print layout: previewed on screen as landscape sheets, printed one sheet per page */
+
+.print {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: var(--space-2);
+}
+
+.print-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.print-back {
+  color: var(--color-muted);
+}
+
+.print-back::before {
+  content: "\2039\00a0";
+}
+
+.sheet {
+  aspect-ratio: 297 / 210;
+  margin-bottom: var(--space-2);
+  padding: 6%;
+  border: 1px solid var(--color-line);
+  background: white;
+  overflow: hidden;
+}
+
+.sheet-cover h1 {
+  margin: 0;
+  font-size: clamp(2rem, 4vw + 0.5rem, 3.5rem);
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.sheet-cover-meta {
+  margin: var(--space-1) 0 var(--space-3);
+  color: var(--color-muted);
+}
+
+.sheet-toc {
+  columns: 2;
+  column-gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 1.125rem;
+  line-height: 1.6;
+}
+
+.sheet-toc li {
+  display: flex;
+  align-items: baseline;
+  break-inside: avoid;
+  border-bottom: 1px solid var(--color-line);
+}
+
+/* The title spans the sheet and the diagram takes the width the note column leaves, so the sheet
+   reads like a play card: the picture large, the assignments at its side. */
+.sheet-play h2 {
+  margin: 0 0 var(--space-2);
+  font-size: 1.75rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.sheet-play-body {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 4%;
+  align-items: start;
+}
+
+.sheet-play img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.sheet-play-notes {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+@page {
+  size: A4 landscape;
+  margin: 12mm;
+}
+
+@media print {
+  body {
+    background: white;
+  }
+
+  .print {
+    max-width: none;
+    padding: 0;
+  }
+
+  .print-toolbar {
+    display: none;
+  }
+
+  .sheet {
+    aspect-ratio: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: visible;
+    break-after: page;
+  }
+
+  .sheet:last-child {
+    break-after: auto;
+  }
+
+  .sheet-play-body {
+    grid-template-columns: minmax(0, 1fr) 70mm;
+    gap: 10mm;
+  }
+
+  .sheet-toc {
+    font-size: 12pt;
+  }
+
+  .sheet-play h2 {
+    font-size: 18pt;
+  }
+
+  .sheet-play-notes {
+    font-size: 11pt;
+  }
+}
