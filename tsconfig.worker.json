@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.worker.tsbuildinfo"
+  },
+  // worker-configuration.d.ts holds the Workers runtime types and the Env bindings; wrangler types
+  // generates it from wrangler.jsonc (pnpm run types), so it is not committed.
+  "include": ["src/worker", "src/shared", "drizzle", "worker-configuration.d.ts"],
+  "exclude": ["src/**/*.test.ts", "src/worker/test-support"]
+}

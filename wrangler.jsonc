@@ -1,0 +1,40 @@
+// Worker configuration. One Worker serves the API (src/worker) and the React build (dist/client)
+// as static assets, so this file describes the whole deployment.
+// The Vite plugin reads it in development and writes the deployable copy next to the build output
+// (dist/airraid/wrangler.json), which wrangler deploy picks up through .wrangler/deploy/config.json.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "airraid",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "binding": "ASSETS",
+    // The Worker handles /api/* and /v/* itself; every other path is served from the build, and an
+    // unknown one falls back to index.html so React Router can resolve it.
+    "run_worker_first": ["/api/*", "/v/*"],
+    "not_found_handling": "single-page-application",
+    // With the default handling, a request for /v.html is redirected to /v. The Worker fetches /v.html
+    // through the binding to serve the view entry, so the rewrite is turned off.
+    "html_handling": "none"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "airraid",
+      // The real id comes from the D1 database that infra-yamat47 declares (docs/plans/todo.md, Phase 0).
+      // Local development creates its own database from this entry regardless of the id.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "drizzle/migrations"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "SNAPSHOTS",
+      "bucket_name": "airraid-snapshots"
+    }
+  ],
+  "observability": {
+    "enabled": true
+  }
+}
