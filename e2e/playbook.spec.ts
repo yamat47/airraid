@@ -1,0 +1,118 @@
+import { devices, expect, type Page, test } from "@playwright/test";
+import { signInAs } from "./support/session";
+
+// The whole product once, as PRD 6 describes it: a coach builds and publishes a playbook and
+// sends the link; a player opens it on another browser without an account, reads a play, and
+// the print layout is there for the PDF. Everything below this (the API, authorization, the
+// unlock route) is covered by the Worker tests; this flow checks that the screens join up.
+
+const PLAYBOOK_TITLE = "Week 1 at Riverside";
+const SECOND_PLAY_TITLE = "Smash";
+const SECOND_PLAY_NOTES = "Z: corner at 12\nF: hitch, sit against zone";
+const PASSWORD = "fourth-down";
+
+async function waitForSave(page: Page) {
+  await expect(page.getByRole("status").filter({ hasText: /^Saved$/ })).toBeVisible();
+}
+
+test("a coach publishes a playbook and a player opens it on a phone and on paper", async ({
+  page,
+  browser,
+}) => {
+  await signInAs(page.context(), "Coach");
+  page.on("dialog", (dialog) => {
+    void (dialog.type() === "prompt" ? dialog.accept(PLAYBOOK_TITLE) : dialog.accept());
+  });
+
+  await test.step("create a playbook with two plays and publish it", async () => {
+    await page.goto("/playbooks");
+    await page.getByRole("button", { name: "New playbook" }).click();
+    await expect(page.getByRole("heading", { name: PLAYBOOK_TITLE })).toBeVisible();
+
+    await page.getByRole("button", { name: "Add play", exact: true }).click();
+    await expect(page.getByRole("button", { name: "1 Play 1", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Add play", exact: true }).click();
+    await expect(page.getByRole("button", { name: "2 Play 2", exact: true })).toBeVisible();
+
+    await expect(page.getByLabel("Title")).toHaveValue("Play 2");
+    await page.getByLabel("Title").fill(SECOND_PLAY_TITLE);
+    await page.getByLabel("Notes").fill(SECOND_PLAY_NOTES);
+    await expect(
+      page.getByRole("button", { name: `2 ${SECOND_PLAY_TITLE}`, exact: true }),
+    ).toBeVisible();
+    await waitForSave(page);
+
+    await page.getByRole("button", { name: "Publish" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Published" })).toBeVisible();
+  });
+
+  const viewUrl = await test.step("create the view link", async () => {
+    await page.getByRole("button", { name: "Share" }).click();
+    await page.getByRole("button", { name: "Create view link" }).click();
+    const url = await page.getByLabel("View link").inputValue();
+    expect(url).toMatch(/\/v\/[A-Za-z0-9_-]{32}$/);
+    return url;
+  });
+
+  // The player's context is a phone: the swipe layout and the sticky previous and next bar
+  // are what PRD 2.2 describes, and the desktop project would not show them.
+  const player = await browser.newContext(devices["iPhone 15"]);
+  const playerPage = await player.newPage();
+
+  await test.step("a player reads the plays without an account", async () => {
+    await playerPage.goto(viewUrl);
+    await expect(playerPage.getByRole("heading", { name: PLAYBOOK_TITLE })).toBeVisible();
+    await expect(playerPage.getByRole("link", { name: /Play 1/ })).toBeVisible();
+
+    await playerPage.getByRole("link", { name: new RegExp(SECOND_PLAY_TITLE) }).click();
+    await expect(playerPage.getByRole("heading", { level: 1 })).toContainText(SECOND_PLAY_TITLE);
+    await expect(playerPage.getByText("Z: corner at 12")).toBeVisible();
+    await expect(playerPage).toHaveURL(/#.+/);
+    await expect(playerPage.getByRole("button", { name: "Next" })).toBeDisabled();
+
+    await playerPage.getByRole("button", { name: "Previous" }).click();
+    await expect(playerPage.getByRole("heading", { level: 1 })).toContainText("Play 1");
+
+    const copied = await player.newPage();
+    await copied.goto(playerPage.url());
+    await expect(copied.getByRole("heading", { level: 1 })).toContainText("Play 1");
+    await copied.close();
+
+    await playerPage.goBack();
+    await expect(playerPage.getByRole("heading", { name: PLAYBOOK_TITLE })).toBeVisible();
+    await expect(playerPage.getByRole("link", { name: "PDF" })).toBeVisible();
+  });
+
+  await test.step("the coach sets a password and the player has to enter it", async () => {
+    await page.getByLabel("Require a password").check();
+    await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+    await page.getByRole("button", { name: "Set password" }).click();
+    await expect(page.getByText("A password is set.")).toBeVisible();
+
+    await playerPage.reload();
+    await expect(
+      playerPage.getByRole("heading", { name: "This playbook has a password" }),
+    ).toBeVisible();
+    await playerPage.getByLabel("Password").fill("third-down");
+    await playerPage.getByRole("button", { name: "Open the playbook" }).click();
+    await expect(playerPage.getByRole("alert")).toContainText("not right");
+
+    await playerPage.getByLabel("Password").fill(PASSWORD);
+    await playerPage.getByRole("button", { name: "Open the playbook" }).click();
+    await expect(playerPage.getByRole("heading", { name: PLAYBOOK_TITLE })).toBeVisible();
+  });
+
+  await test.step("the print layout has a cover and one page per play", async () => {
+    await playerPage.goto(`${viewUrl}/print`);
+    const cover = playerPage.getByRole("region", { name: "Cover", exact: true });
+    await expect(cover.getByRole("heading", { name: PLAYBOOK_TITLE })).toBeVisible();
+    await expect(cover.getByRole("listitem")).toHaveText([/Play 1/, new RegExp(SECOND_PLAY_TITLE)]);
+    await expect(playerPage.getByRole("region", { name: "Play 1" })).toBeVisible();
+    await expect(playerPage.getByRole("region", { name: SECOND_PLAY_TITLE })).toContainText(
+      "F: hitch",
+    );
+    await expect(playerPage.getByRole("button", { name: "Print / Save as PDF" })).toBeVisible();
+  });
+
+  await player.close();
+});

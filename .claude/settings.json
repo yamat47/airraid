@@ -54,7 +54,8 @@
       "Bash(biome:*)",
       "Bash(vite:*)",
       "Bash(wrangler:*)",
-      "Bash(drizzle-kit:*)"
+      "Bash(drizzle-kit:*)",
+      "Bash(playwright:*)"
     ]
   },
   "hooks": {

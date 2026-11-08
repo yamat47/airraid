@@ -46,6 +46,44 @@ jobs:
       - name: Build (Vite, client and Worker)
         run: pnpm run build
 
+  # The Playwright flow (e2e/playbook.spec.ts) against the Vite dev server with local D1 and R2.
+  # Kept apart from verify so a browser failure is read on its own and the Worker tests stay fast
+  e2e:
+    name: e2e (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: yamat47/github-toolkit/actions/checkout@main
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js with pnpm and install dependencies
+        uses: yamat47/github-toolkit/actions/setup-node-with-pnpm@main
+        with:
+          node-version-file: .node-version
+
+      - name: Install Chromium
+        # The Chromium that the @playwright/test in the lockfile expects, plus the OS packages to run it.
+        # The browser is cached per playwright version; on a cache hit, only the OS packages are reinstalled
+        uses: yamat47/github-toolkit/actions/setup-playwright-chromium@main
+
+      - name: Write the dummy .dev.vars
+        # The dev server reads the secrets from .dev.vars, and the flow signs its session cookie with the same
+        # secret. Google is never called, so the values only have to exist (e2e/dev.vars)
+        run: cp e2e/dev.vars .dev.vars
+
+      - name: Playwright flow
+        run: pnpm run e2e
+
+      - name: Upload the report
+        if: failure()
+        uses: yamat47/github-toolkit/actions/upload-artifact@main
+        with:
+          name: playwright-report
+          path: playwright-report
+          retention-days: 7
+
   # Checks how the workflows are written. zizmor finds missing permissions, script injection,
   # actions not pinned by SHA, and so on. The repository is private, so the findings are printed
   # as annotations instead of being uploaded to the security tab
