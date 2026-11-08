@@ -1,0 +1,9 @@
+# Copy this file to .dev.vars (gitignored) for make up; the tests use fixed values from vitest.config.ts.
+# Production gets the same names through wrangler secret, except BETTER_AUTH_URL, which is a var in wrangler.jsonc.
+BETTER_AUTH_URL=http://localhost:5175
+# openssl rand -base64 32
+BETTER_AUTH_SECRET=
+# The web client of the OAuth consent screen (docs/plans/todo.md, Phase 0), with
+# http://localhost:5175/api/auth/callback/google among its redirect URIs
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
