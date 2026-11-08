@@ -2,13 +2,15 @@ import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import type { ApiErrorResponse } from "../shared/api";
 import { api } from "./api";
+import { viewRoutes } from "./view";
 
 export const app = new Hono<{ Bindings: Env }>();
 
 app.route("/api", api);
 
-// The view page is its own entry (v.html), so it is served for every path under /v/. The image route
-// /v/<token>/img/<play id> of Phase 4 goes above this handler.
+// The data routes of the view page (view.ts) go first; every other path under /v/ gets the view
+// entry (v.html), which reads the token from the URL.
+app.route("/v", viewRoutes);
 app.get("/v/*", (c) => c.env.ASSETS.fetch(new Request(new URL("/v.html", c.req.url), c.req.raw)));
 
 // Only /api/* and /v/* reach the Worker (run_worker_first in wrangler.jsonc) and /v/* always matches,

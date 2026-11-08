@@ -201,3 +201,24 @@ export type SnapshotSummary = {
 export type SnapshotResponse = {
   readonly snapshot: SnapshotSummary | null;
 };
+
+// The password a viewer types. Any length is accepted here: the limits above are for setting one,
+// and a wrong length is just a wrong password.
+export const UnlockViewRequest = z.object({ password: z.string().max(1000) });
+export type UnlockViewRequest = z.infer<typeof UnlockViewRequest>;
+
+// What the view page reads at /v/<token>/snapshot.json. Image keys stay on the Worker; the page
+// loads /v/<token>/img/<play id>.
+export type ViewSnapshotItem = {
+  readonly playId: string;
+  readonly title: string;
+  readonly notes: string;
+};
+
+export type ViewSnapshotResponse = {
+  readonly title: string;
+  readonly snapshot: {
+    readonly publishedAt: number;
+    readonly items: readonly ViewSnapshotItem[];
+  } | null;
+};

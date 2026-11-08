@@ -160,3 +160,12 @@ export const snapshots = sqliteTable(
   },
   (table) => [index("snapshots_playbook_id_idx").on(table.playbookId)],
 );
+
+// Failed password attempts per view link token ("The view page" in docs/design.md). One row per token:
+// the count inside the current window and when the window started. Rows of revoked tokens stay;
+// they are a few bytes and nothing reads them again.
+export const unlockAttempts = sqliteTable("unlock_attempts", {
+  token: text("token").primaryKey(),
+  count: integer("count").notNull(),
+  windowStartedAt: integer("window_started_at").notNull(),
+});
