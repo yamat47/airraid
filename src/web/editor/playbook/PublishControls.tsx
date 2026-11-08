@@ -85,33 +85,48 @@ export function PublishControls({
     state.status === "planning" || state.status === "rendering" || state.status === "saving";
   const progress = describeProgress(state);
 
-  const publish = async () => {
+  // One attempt: the plan, then the image of every play that needs one.
+  const collectItems = async (): Promise<SnapshotItem[]> => {
     setState({ status: "planning" });
-    try {
-      const { plays: plan } = await getPublishPlan(playbookId);
-      const total = plan.filter((entry) => entry.needsImage).length;
-      const items: SnapshotItem[] = [];
-      let done = 0;
-      for (const { play, needsImage, imageKey: plannedKey } of plan) {
-        let imageKey = plannedKey;
-        if (needsImage) {
-          setState({ status: "rendering", done, total });
-          const png = await renderPlayToPng(migratePlayData(play.data), {
-            width: IMAGE_WIDTH,
-            // The app sets no --playmaker-* variables, so the defaults on the document root are
-            // the colors the editor draws with.
-            themeFrom: document.documentElement,
-          });
-          imageKey = (await uploadSnapshotImage(playbookId, play.id, play.version, png)).imageKey;
-          done += 1;
-        }
-        items.push({
-          playId: play.id,
-          title: play.title,
-          notes: play.notes,
-          version: play.version,
-          imageKey,
+    const { plays: plan } = await getPublishPlan(playbookId);
+    const total = plan.filter((entry) => entry.needsImage).length;
+    const items: SnapshotItem[] = [];
+    let done = 0;
+    for (const { play, needsImage, imageKey: plannedKey } of plan) {
+      let imageKey = plannedKey;
+      if (needsImage) {
+        setState({ status: "rendering", done, total });
+        const png = await renderPlayToPng(migratePlayData(play.data), {
+          width: IMAGE_WIDTH,
+          // The app sets no --playmaker-* variables, so the defaults on the document root are
+          // the colors the editor draws with.
+          themeFrom: document.documentElement,
         });
+        imageKey = (await uploadSnapshotImage(playbookId, play.id, play.version, png)).imageKey;
+        done += 1;
+      }
+      items.push({
+        playId: play.id,
+        title: play.title,
+        notes: play.notes,
+        version: play.version,
+        imageKey,
+      });
+    }
+    return items;
+  };
+
+  const publish = async () => {
+    try {
+      let items: SnapshotItem[];
+      try {
+        items = await collectItems();
+      } catch (error: unknown) {
+        // An upload answers 409 when a save moved the play's version after the plan, most often
+        // this coach's own autosave landing while the images render. One fresh plan picks that
+        // save up; a second 409 is reported like any other failure.
+        if (!(error instanceof ApiError && error.code === "version_conflict")) throw error;
+        items = await collectItems();
       }
       setState({ status: "saving" });
       const published = await createSnapshot(playbookId, { items });

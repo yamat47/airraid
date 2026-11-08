@@ -81,9 +81,11 @@ publishingRoutes.get("/:id/publish-plan", async (c) => {
   });
 });
 
-// The image of one play, rendered by the browser from the version in the query. The version comes
-// from the client rather than the row because another editor may have saved between the plan and
-// the upload; the image is of the version the client rendered, and the key says so.
+// The image of one play, rendered by the browser from the version in the query. The version names
+// the row the browser rendered, and it has to be the row's current one: another editor may have
+// saved between the plan and the upload, and then the image is of a version nobody can publish
+// (409, and the publish starts over from a new plan). It also keeps the key of an image a published
+// snapshot points at out of reach, since a play's version only grows.
 publishingRoutes.put("/:id/snapshot-images/:playId", async (c) => {
   const db = createDb(c.env.DB);
   const playbookId = c.req.param("id");
@@ -93,10 +95,11 @@ publishingRoutes.put("/:id/snapshot-images/:playId", async (c) => {
   const version = Number(c.req.query("version"));
   if (!Number.isInteger(version) || version <= 0) throw apiError(400, "invalid_version");
   const play = await db.query.plays.findFirst({
-    columns: { id: true },
+    columns: { id: true, version: true },
     where: and(eq(plays.id, playId), eq(plays.playbookId, playbookId)),
   });
   if (play === undefined) throw apiError(404, "not_found");
+  if (play.version !== version) throw apiError(409, "version_conflict");
 
   if (c.req.header("content-type") !== "image/png") throw apiError(415, "unsupported_media_type");
   const declaredLength = Number(c.req.header("content-length"));

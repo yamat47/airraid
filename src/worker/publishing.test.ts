@@ -109,7 +109,7 @@ describe("PUT /api/playbooks/:id/snapshot-images/:playId", () => {
   it("stores a PNG under the key of the play and version and answers the key", async () => {
     const owner = await signInUser("Owner");
     const playbookId = await seedPlaybook({ ownerId: owner.id });
-    const playId = await seedPlay({ playbookId, position: 0 });
+    const playId = await seedPlay({ playbookId, position: 0, version: 7 });
 
     const response = await uploadSnapshotImage(playbookId, playId, 7, PNG_BYTES, { as: owner });
 
@@ -165,6 +165,29 @@ describe("PUT /api/playbooks/:id/snapshot-images/:playId", () => {
     const response = await uploadSnapshotImage(playbookId, playId, 1, PNG_BYTES, { as: owner });
 
     expect(response.status).toBe(404);
+  });
+
+  it("answers 409 for a version that is not the play's current one and leaves the published image alone", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const playId = await seedPlay({ playbookId, position: 0, version: 3 });
+    const publishedKey = imageKeyOf(playbookId, playId, 2);
+    await seedSnapshot({
+      playbookId,
+      items: [{ playId, title: "Play", notes: "", version: 2, imageKey: publishedKey }],
+    });
+    const replacement = Uint8Array.from([...PNG_BYTES, 9]);
+
+    const stale = await uploadSnapshotImage(playbookId, playId, 2, replacement, { as: owner });
+    const ahead = await uploadSnapshotImage(playbookId, playId, 4, replacement, { as: owner });
+
+    expect([stale.status, ahead.status]).toEqual([409, 409]);
+    expect(await stale.json<ApiErrorResponse>()).toEqual({ error: "version_conflict" });
+    const published = await env.SNAPSHOTS.get(publishedKey);
+    expect(new Uint8Array((await published?.arrayBuffer()) ?? new ArrayBuffer(0))).toEqual(
+      PNG_BYTES,
+    );
+    expect(await env.SNAPSHOTS.head(imageKeyOf(playbookId, playId, 4))).toBeNull();
   });
 });
 
