@@ -16,14 +16,18 @@ export type ApiErrorResponse = {
 export const PLAYBOOK_TITLE_MAX_LENGTH = 200;
 export const PLAY_TITLE_MAX_LENGTH = 200;
 export const PLAY_NOTES_MAX_LENGTH = 10_000;
+// The length of the JSON text. A D1 row holds 2,000,000 bytes, and a play the library emits is a few kilobytes.
+export const PLAY_DATA_MAX_LENGTH = 500_000;
 
 const PlaybookTitle = z.string().trim().min(1).max(PLAYBOOK_TITLE_MAX_LENGTH);
 const PlayTitle = z.string().trim().min(1).max(PLAY_TITLE_MAX_LENGTH);
 const PlayNotes = z.string().max(PLAY_NOTES_MAX_LENGTH);
 
 // The PlayData the library emitted. Only the library knows its shape and validates it on load
-// (restorePlayData), so the API accepts any JSON value and stores it as is.
-export const StoredPlayData = z.json();
+// (restorePlayData), so the API accepts any JSON value that fits the row and stores it as is.
+export const StoredPlayData = z
+  .json()
+  .refine((data) => JSON.stringify(data).length <= PLAY_DATA_MAX_LENGTH);
 export type StoredPlayData = z.infer<typeof StoredPlayData>;
 
 export const CreatePlaybookRequest = z.object({ title: PlaybookTitle });

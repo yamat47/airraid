@@ -1,13 +1,30 @@
-import { type Action, ROLES_ALLOWED, type Role } from "../shared/roles";
+import { and, eq } from "drizzle-orm";
+import { memberships } from "../../drizzle/schema";
+import { type Action, isRoleAllowed, type Role } from "../shared/roles";
+import type { Db } from "./db";
+import { apiError } from "./request";
+
+type AuthorizeOptions = {
+  readonly userId: string;
+  readonly playbookId: string;
+  readonly action: Action;
+};
 
 /**
- * Whether a member with `role` may perform `action` on a playbook. `null` is a signed-in user who
- * is not a member, and a user who is not signed in never reaches this function.
- *
- * The membership lookup (user and playbook to role) arrives with the accounts work in Phase 2 of
- * docs/plans/todo.md; until then every handler that needs it passes the role in.
+ * Resolves the caller's membership role for the playbook and checks it against the roles table.
+ * Returns the role when the action is allowed and throws the API error otherwise: 404 when the caller
+ * is not a member (whether the playbook exists is not theirs to learn), 403 when their role lacks
+ * the action. A caller who is not signed in never reaches this function (requireSession answers 401).
  */
-export function authorize(role: Role | null, action: Action): boolean {
-  if (role === null) return false;
-  return ROLES_ALLOWED[action].includes(role);
+export async function authorize(
+  db: Db,
+  { userId, playbookId, action }: AuthorizeOptions,
+): Promise<Role> {
+  const membership = await db.query.memberships.findFirst({
+    columns: { role: true },
+    where: and(eq(memberships.playbookId, playbookId), eq(memberships.userId, userId)),
+  });
+  if (membership === undefined) throw apiError(404, "not_found");
+  if (!isRoleAllowed(membership.role, action)) throw apiError(403, "forbidden");
+  return membership.role;
 }
