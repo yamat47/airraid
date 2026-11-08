@@ -46,6 +46,11 @@ jobs:
       - name: Build (Vite, client and Worker)
         run: pnpm run build
 
+      - name: Check the deploy configuration (wrangler deploy --dry-run)
+        # Bundles the Worker the build wrote and validates its configuration without credentials, so a
+        # broken wrangler.jsonc fails here and not in the deploy from main (deploy.yml)
+        run: pnpm exec wrangler deploy --dry-run
+
   # The Playwright flow (e2e/playbook.spec.ts) against the Vite dev server with local D1 and R2.
   # Kept apart from verify so a browser failure is read on its own and the Worker tests stay fast
   e2e:

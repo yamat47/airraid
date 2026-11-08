@@ -1,0 +1,66 @@
+# Deploys the Worker from main: the D1 migrations first, then wrangler deploy. CI starts on the same
+# push and runs in parallel, so the checks that decide whether the Worker works are repeated here
+# before anything reaches the account (docs/design.md, "Deployment").
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A rollout in progress finishes before the next one starts.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: migrate and deploy to Cloudflare
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # The API token lives in this environment and the account id is a repository variable, both
+    # declared by infra-github. Only main may use the environment, so a pull request that edits a
+    # workflow cannot reach the token
+    environment:
+      name: deploy
+      url: https://airraid.yamat47.workers.dev
+    steps:
+      # github-toolkit is referenced at @main for the reason given in ci.yml
+      - name: Checkout
+        uses: yamat47/github-toolkit/actions/checkout@main
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js with pnpm and install dependencies
+        uses: yamat47/github-toolkit/actions/setup-node-with-pnpm@main
+        with:
+          node-version-file: .node-version
+
+      - name: Typecheck
+        run: pnpm run typecheck
+
+      - name: Lint (Biome)
+        run: pnpm run lint
+
+      - name: Test (Vitest in workerd)
+        run: pnpm run test
+
+      # The migrations go first so the new Worker never meets an old schema. A migration that fails
+      # stops the run before the deploy, so the current Worker keeps serving; the migration files
+      # applied before the failing one stay applied, and the fix is a new migration forward
+      - name: Apply the migrations to the production database
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: pnpm run db:migrate:remote
+
+      - name: Build and deploy
+        # pnpm run deploy builds the client and the Worker, then wrangler deploy reads the configuration
+        # the build wrote (wrangler.jsonc)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: pnpm run deploy

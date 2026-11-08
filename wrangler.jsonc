@@ -21,8 +21,10 @@
   "vars": {
     // Where Better Auth lives, and so the origin of the Google redirect URI. .dev.vars overrides it
     // locally; the secrets next to it (BETTER_AUTH_SECRET, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET)
-    // come from wrangler secret and never from this file.
-    "BETTER_AUTH_URL": "https://airraid.yamat47.me"
+    // come from wrangler secret and never from this file. The Worker lives on workers.dev until a
+    // custom domain is decided (infra-yamat47 owns that); a move changes this value, the Google
+    // client's redirect URI, and the URLs on the consent screen together.
+    "BETTER_AUTH_URL": "https://airraid.yamat47.workers.dev"
   },
   "d1_databases": [
     {

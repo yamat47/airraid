@@ -2,7 +2,7 @@
   "name": "airraid",
   "private": true,
   "description": "Playbooks for American football coaches: gather plays, edit them together, hand them to players",
-  "homepage": "https://airraid.yamat47.me/",
+  "homepage": "https://airraid.yamat47.workers.dev/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/yamat47/airraid.git"
@@ -21,6 +21,7 @@
     "check": "pnpm run typecheck && pnpm run lint && pnpm run test && pnpm run build",
     "db:generate": "drizzle-kit generate",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
+    "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
     "deploy": "pnpm run build && wrangler deploy"
   },
   "dependencies": {
