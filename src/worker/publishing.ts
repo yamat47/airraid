@@ -25,7 +25,22 @@ export const publishingRoutes = new Hono<SignedInEnv>();
 // published snapshot still points at, and the playbook id lets the snapshot route check that a key
 // belongs to the playbook without reading the object.
 export function snapshotImageKey(playbookId: string, playId: string, version: number): string {
-  return `snapshots/${playbookId}/${playId}/${version}.png`;
+  return `${snapshotImagePrefix(playbookId)}${playId}/${version}.png`;
+}
+
+function snapshotImagePrefix(playbookId: string): string {
+  return `snapshots/${playbookId}/`;
+}
+
+/** Deletes every image of the playbook, page by page: a list answers at most 1,000 keys. */
+export async function deleteSnapshotImages(bucket: R2Bucket, playbookId: string): Promise<void> {
+  const prefix = snapshotImagePrefix(playbookId);
+  let page = await bucket.list({ prefix });
+  while (true) {
+    if (page.objects.length > 0) await bucket.delete(page.objects.map((object) => object.key));
+    if (!page.truncated) return;
+    page = await bucket.list({ prefix, cursor: page.cursor });
+  }
 }
 
 /** The snapshot viewers see, or undefined when nothing was published. */
@@ -117,7 +132,7 @@ publishingRoutes.put("/:id/snapshot-images/:playId", async (c) => {
 // Replaces the snapshot. Every key must be the one this playbook's image of that play and version
 // would have, and the object must exist, so a snapshot never points outside the playbook or at an
 // upload that failed. The previous row is deleted in the same batch: viewers see one snapshot, and
-// a history is out of scope (PRD 5).
+// a history is out of scope (PRD 5). The images only the previous snapshot used go with it.
 publishingRoutes.post("/:id/snapshots", async (c) => {
   const db = createDb(c.env.DB);
   const playbookId = c.req.param("id");
@@ -128,7 +143,10 @@ publishingRoutes.post("/:id/snapshots", async (c) => {
     (item) => item.imageKey !== snapshotImageKey(playbookId, item.playId, item.version),
   );
   if (hasForeignKey) throw apiError(400, "invalid_image_key");
-  const heads = await Promise.all(body.items.map((item) => c.env.SNAPSHOTS.head(item.imageKey)));
+  const [previous, heads] = await Promise.all([
+    findCurrentSnapshot(db, playbookId),
+    Promise.all(body.items.map((item) => c.env.SNAPSHOTS.head(item.imageKey))),
+  ]);
   if (heads.some((head) => head === null)) throw apiError(400, "unknown_image_key");
 
   const snapshot = {
@@ -141,6 +159,18 @@ publishingRoutes.post("/:id/snapshots", async (c) => {
     db.delete(snapshots).where(eq(snapshots.playbookId, playbookId)),
     db.insert(snapshots).values(snapshot),
   ]);
+
+  const published = new Set(body.items.map((item) => item.imageKey));
+  const superseded = (previous?.items ?? [])
+    .map((item) => item.imageKey)
+    .filter((imageKey) => !published.has(imageKey));
+  if (superseded.length > 0) {
+    // The snapshot is already replaced, so a failure here must not read as a failed publish. The
+    // images it leaves behind go when the playbook is deleted.
+    await c.env.SNAPSHOTS.delete(superseded).catch((error: unknown) => {
+      console.error("could not delete the images of the previous snapshot", error);
+    });
+  }
 
   return c.json<SnapshotResponse>({ snapshot: toSummary(snapshot) }, 201);
 });

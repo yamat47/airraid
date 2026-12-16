@@ -40,14 +40,28 @@ function withoutHash(): string {
 // instead of pushing a third one.
 const OPENED_STATE = { openedFromOverview: true };
 
-function wasOpenedFromOverview(): boolean {
+// history.state is whatever the entry was given, by this page or by anything else, so it is read as
+// unknown fields rather than trusted to have a shape.
+function readHistoryState(): Readonly<Record<string, unknown>> {
   const state: unknown = window.history.state;
-  return (
-    typeof state === "object" &&
-    state !== null &&
-    "openedFromOverview" in state &&
-    state.openedFromOverview === true
-  );
+  return typeof state === "object" && state !== null ? { ...state } : {};
+}
+
+function wasOpenedFromOverview(): boolean {
+  return readHistoryState()["openedFromOverview"] === true;
+}
+
+// The overview is not on the page while a play is open, so the browser cannot bring its scroll
+// position back and would only fight the page over it.
+window.history.scrollRestoration = "manual";
+
+/**
+ * How far the overview was scrolled when a play was opened from this history entry, 0 for an entry
+ * that never opened one. It is kept in the entry itself, so back and forward each find their own.
+ */
+export function readOverviewScrollY(): number {
+  const scrollY = readHistoryState()["overviewScrollY"];
+  return typeof scrollY === "number" ? scrollY : 0;
 }
 
 /** The play id in the hash, or null on the overview. */
@@ -56,6 +70,7 @@ export function useOpenPlayId(): string | null {
 }
 
 export function openPlay(playId: string): void {
+  window.history.replaceState({ overviewScrollY: window.scrollY }, "");
   window.history.pushState(OPENED_STATE, "", `#${encodeURIComponent(playId)}`);
   notify();
 }

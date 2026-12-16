@@ -38,6 +38,16 @@ export function PlayScreen({ token, items, index }: PlayScreenProps) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [previous, next]);
 
+  // The plays one swipe away are fetched while this one is read, so the swipe shows a diagram and
+  // not an empty frame. The Worker answers images as immutable, so each is downloaded once.
+  const previousUrl = previous === undefined ? null : imageUrl(token, previous);
+  const nextUrl = next === undefined ? null : imageUrl(token, next);
+  useEffect(() => {
+    for (const url of [previousUrl, nextUrl]) {
+      if (url !== null) new Image().src = url;
+    }
+  }, [previousUrl, nextUrl]);
+
   // The play changed: show it from the top, as opening a new page would.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the scroll is tied to the play shown, not to a value the effect reads
   useEffect(() => {
@@ -82,7 +92,7 @@ export function PlayScreen({ token, items, index }: PlayScreenProps) {
         }}
       >
         <div className="play-stage">
-          <img src={imageUrl(token, item.playId)} alt={`Diagram of ${item.title}`} />
+          <img src={imageUrl(token, item)} alt={`Diagram of ${item.title}`} />
         </div>
         <div className="play-text">
           <h1>

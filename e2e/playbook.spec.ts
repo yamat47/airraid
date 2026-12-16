@@ -67,6 +67,11 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await playerPage.getByRole("link", { name: new RegExp(SECOND_PLAY_TITLE) }).click();
     await expect(playerPage.getByRole("heading", { level: 1 })).toContainText(SECOND_PLAY_TITLE);
     await expect(playerPage.getByText("Z: corner at 12")).toBeVisible();
+    // The image route answers only the version the snapshot names, so a diagram that drew, at the
+    // width publishing renders, is the page and the Worker agreeing on the URL.
+    await expect(
+      playerPage.getByRole("img", { name: `Diagram of ${SECOND_PLAY_TITLE}` }),
+    ).toHaveJSProperty("naturalWidth", 1600);
     await expect(playerPage).toHaveURL(/#.+/);
     await expect(playerPage.getByRole("button", { name: "Next" })).toBeDisabled();
 
