@@ -63,7 +63,7 @@ The view entry is separate so that a phone downloads neither React Router's edit
 | `GET /api/playbooks` | | The caller's playbooks with their role, most recently updated first |
 | `POST /api/playbooks` | | 201 with the playbook; the caller becomes its owner |
 | `GET /api/playbooks/<id>` | `view-playbook` | The playbook, the caller's role, and the plays in position order |
-| `DELETE /api/playbooks/<id>` | `delete-playbook` | 204; the foreign keys cascade to the plays, memberships, links, and snapshots |
+| `DELETE /api/playbooks/<id>` | `delete-playbook` | 204; the published images are deleted from R2, then the foreign keys cascade to the plays, memberships, links, and snapshots |
 | `POST /api/playbooks/<id>/plays` | `edit-plays` | 201 with the play, placed after the last one at version 1 |
 | `PUT /api/playbooks/<id>/play-order` | `edit-plays` | The plays in the new order. The ids have to be exactly the playbook's plays, so a stale list cannot drop a play another editor added |
 | `PATCH /api/plays/<id>` | `edit-plays` | The play at the next version, or 409 with the current row (see Editing) |
@@ -159,7 +159,9 @@ The badge is `hasUnpublishedChanges` in `src/shared/publishing.ts`: on when noth
 
 Images are rendered in the browser because the library draws on a canvas. Rendering on the server would need headless Chromium. The Browser Rendering API can do that later if publishing from the API becomes necessary.
 
-Images are stored under `snapshots/<playbook id>/<play id>/<version>.png`. The snapshot id cannot be in the key, since the images are uploaded before the snapshot exists. The version makes the key unique over time: a play's version only grows (PATCH increments it under the optimistic lock), so a new image never overwrites the one a published snapshot still points at, and uploading the same play and version again writes the same picture. The snapshot route accepts an item only when its key is exactly the key of this playbook, that play, and that version, and `head` finds the object, so a snapshot never points outside the playbook or at an upload that failed. Images of a superseded snapshot are not deleted in the first release.
+Images are stored under `snapshots/<playbook id>/<play id>/<version>.png`. The snapshot id cannot be in the key, since the images are uploaded before the snapshot exists. The version makes the key unique over time: a play's version only grows (PATCH increments it under the optimistic lock), so a new image never overwrites the one a published snapshot still points at, and uploading the same play and version again writes the same picture. The snapshot route accepts an item only when its key is exactly the key of this playbook, that play, and that version, and `head` finds the object, so a snapshot never points outside the playbook or at an upload that failed.
+
+Once the snapshot row is replaced, the route deletes the images that the previous snapshot used and the new one does not: the earlier versions of the plays saved since, and the images of the plays deleted since. It deletes by the previous snapshot's keys rather than by listing the prefix, because a list would also take the images another editor has uploaded for a publish still in flight. A failure of that delete is logged and the publish still answers 201, since the snapshot is already the new one. What this leaves behind is the image of a publish that failed before its snapshot, when the play is saved again before the next publish. Deleting the playbook removes everything under `snapshots/<playbook id>/`, those included, before the rows: the rows are what finds the images, so the other order could leave objects that nothing points at.
 
 ## The view page
 

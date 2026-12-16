@@ -195,6 +195,33 @@ describe("POST /api/playbooks/:id/snapshots", () => {
     ]);
   });
 
+  it("deletes the images only the previous snapshot used and keeps the ones still published", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const kept = await seedPlay({ playbookId, position: 0, title: "Mesh", version: 2 });
+    const edited = await seedPlay({ playbookId, position: 1, title: "Smash", version: 5 });
+    const deleted = crypto.randomUUID();
+    const itemOf = (playId: string, version: number) => ({
+      playId,
+      title: "Play",
+      notes: "",
+      version,
+      imageKey: imageKeyOf(playbookId, playId, version),
+    });
+    await seedSnapshot({
+      playbookId,
+      items: [itemOf(kept, 2), itemOf(edited, 4), itemOf(deleted, 1)],
+    });
+
+    const response = await publish(owner, playbookId);
+
+    expect(response.status).toBe(201);
+    const stored = await env.SNAPSHOTS.list({ prefix: `snapshots/${playbookId}/` });
+    expect(stored.objects.map((object) => object.key).sort()).toEqual(
+      [imageKeyOf(playbookId, kept, 2), imageKeyOf(playbookId, edited, 5)].sort(),
+    );
+  });
+
   it("rejects an item whose image was never uploaded and keeps the previous snapshot", async () => {
     const owner = await signInUser("Owner");
     const playbookId = await seedPlaybook({ ownerId: owner.id });
