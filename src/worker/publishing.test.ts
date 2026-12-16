@@ -287,7 +287,10 @@ describe("the published snapshot", () => {
 
     expect(await view.json<ViewSnapshotResponse>()).toEqual({
       title: "Week 1",
-      snapshot: { publishedAt: expect.any(Number), items: [{ playId, title: "Mesh", notes: "" }] },
+      snapshot: {
+        publishedAt: expect.any(Number),
+        items: [{ playId, title: "Mesh", notes: "", version: 1 }],
+      },
     });
     const { plays } = await plan.json<PublishPlanResponse>();
     expect(plays.map(({ play, needsImage }) => [play.version, needsImage])).toEqual([[2, true]]);
@@ -302,12 +305,28 @@ describe("GET /v/:token/img/:playId", () => {
     const { token } = await createViewLink(owner, playbookId);
     await publish(owner, playbookId);
 
-    const response = await callView(`/${token}/img/${playId}`);
+    const response = await callView(`/${token}/img/${playId}?v=1`);
 
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toBe("image/png");
-    expect(response.headers.get("cache-control")).toBe("private, max-age=300");
+    expect(response.headers.get("cache-control")).toBe("private, max-age=31536000, immutable");
     expect(new Uint8Array(await response.arrayBuffer())).toEqual(PNG_BYTES);
+  });
+
+  it("answers 404 for the version of an earlier publish, so its URL is never served a newer image", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const playId = await seedPlay({ playbookId, position: 0 });
+    const { token } = await createViewLink(owner, playbookId);
+    await publish(owner, playbookId);
+    await callApi(`/plays/${playId}`, { as: owner, method: "PATCH", body: { version: 1 } });
+    await publish(owner, playbookId);
+
+    const earlier = await callView(`/${token}/img/${playId}?v=1`);
+    const current = await callView(`/${token}/img/${playId}?v=2`);
+    const unversioned = await callView(`/${token}/img/${playId}`);
+
+    expect([earlier.status, current.status, unversioned.status]).toEqual([404, 200, 404]);
   });
 
   it("answers 404 for a play that is not in the snapshot, even when its image exists", async () => {
@@ -319,10 +338,10 @@ describe("GET /v/:token/img/:playId", () => {
     const added = await seedPlay({ playbookId, position: 1 });
     await uploadSnapshotImage(playbookId, added, 1, PNG_BYTES, { as: owner });
 
-    const response = await callView(`/${token}/img/${added}`);
+    const response = await callView(`/${token}/img/${added}?v=1`);
 
     expect(response.status).toBe(404);
-    expect((await callView(`/${token}/img/${published}`)).status).toBe(200);
+    expect((await callView(`/${token}/img/${published}?v=1`)).status).toBe(200);
   });
 
   it("answers 401 without the unlock cookie when the link has a password, and 200 with it", async () => {
@@ -332,12 +351,12 @@ describe("GET /v/:token/img/:playId", () => {
     const { token } = await createViewLink(owner, playbookId, "fourth-down");
     await publish(owner, playbookId);
 
-    const locked = await callView(`/${token}/img/${playId}`);
+    const locked = await callView(`/${token}/img/${playId}?v=1`);
     const unlock = await callView(`/${token}/unlock`, {
       method: "POST",
       body: { password: "fourth-down" },
     });
-    const unlocked = await callView(`/${token}/img/${playId}`, {
+    const unlocked = await callView(`/${token}/img/${playId}?v=1`, {
       cookie: unlockCookieOf(unlock),
     });
 

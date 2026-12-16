@@ -48,8 +48,8 @@ The Worker tests run inside that runtime too, through `@cloudflare/vitest-plugin
 | `/v/<token>` | view | The view page. Password prompt first when the link has one |
 | `/v/<token>/print` | view | The print layout |
 | `/api/*` | worker | JSON API |
-| `/v/<token>/snapshot.json` | worker | The current snapshot for the view page: title, notes, and play ids, no image keys |
-| `/v/<token>/img/<play id>` | worker | Diagram image of the current snapshot |
+| `/v/<token>/snapshot.json` | worker | The current snapshot for the view page: title, notes, play ids, and the version of each image, no image keys |
+| `/v/<token>/img/<play id>?v=<version>` | worker | Diagram image of the current snapshot |
 | `/v/<token>/unlock` | worker | `POST { password }`; a correct password sets the unlock cookie |
 
 The landing page and the application are kept on different routes so that `/` can grow into a marketing page without sharing a screen with the playbook list. `/` reads the session through Better Auth's React client and sends a signed-in user to `/playbooks`; the pages that need a session sit under one layout route (`RequireSession`) that renders nothing until the session is known, then the header with the user's name and sign-out, or a redirect to `/`.
@@ -163,13 +163,13 @@ Images are stored under `snapshots/<playbook id>/<play id>/<version>.png`. The s
 
 ## The view page
 
-The Worker answers three routes under `/v/<token>` without a session (`src/worker/view.ts`): `snapshot.json` (the title and the items' titles, notes, and play ids, no image keys), `img/<play id>` (the image from R2, streamed with `Cache-Control: private, max-age=300`), and `POST unlock`. Every one resolves the view link first. An unknown token and a revoked one both answer 404, so a revoked link reads as gone and a probe cannot tell a token that once worked from a random one. When the link has a password and the request carries no valid unlock cookie, the data routes answer 401: the page has to tell a locked link from a missing one to show the prompt, and a token that is known to exist is worth nothing without the password.
+The Worker answers three routes under `/v/<token>` without a session (`src/worker/view.ts`): `snapshot.json` (the title and the items' titles, notes, play ids, and versions, no image keys), `img/<play id>?v=<version>` (the image from R2), and `POST unlock`. Every one resolves the view link first. An unknown token and a revoked one both answer 404, so a revoked link reads as gone and a probe cannot tell a token that once worked from a random one. When the link has a password and the request carries no valid unlock cookie, the data routes answer 401: the page has to tell a locked link from a missing one to show the prompt, and a token that is known to exist is worth nothing without the password.
 
 `POST /v/<token>/unlock` with `{ password }` verifies the PBKDF2 hash. A wrong password answers 401 `wrong_password`. Attempts are counted per token in `unlock_attempts`, a fixed window of 10 minutes and 10 failed attempts; the eleventh answers 429 `too_many_attempts` before the password is looked at. Two isolates reading the row at once can let one extra attempt through; the limit is against guessing, not a quota, and the table rather than an in-memory map was chosen because an isolate's memory is per machine and per lifetime, so a map would reset on every cold start and never be shared between points of presence. A correct password sets the cookie `view_unlock`: HttpOnly, Secure, SameSite=Lax, scoped to the path `/v/<token>`, for a year. Its value is an HMAC-SHA-256 with `BETTER_AUTH_SECRET` over the token, the link's row id, and the password hash, so it cannot be made up, it stops working when the link is regenerated (new row) or the password changes, and the Worker keeps no unlock state. A link without a password answers 204 to unlock and sets nothing.
 
 The page itself (the view entry, the next step of Phase 4) fetches `snapshot.json` and shows a grid of thumbnails with titles. Tapping one opens that play full width with the note under it. Swiping or the arrows move to the previous or next play. The current play id is in the URL hash, so the browser's back button and a copied URL land on the same play.
 
-Images are served by the Worker rather than a public bucket so that the password applies to them too.
+Images are served by the Worker rather than a public bucket so that the password applies to them too. The image route answers only the version the snapshot holds for the play and 404 for any other, so a URL names one picture for good and is served with `Cache-Control: private, max-age=31536000, immutable`: a phone downloads each diagram once, and a play published again has a new URL, where a URL without the version would keep showing the cached picture of the earlier publish under the new title. `snapshot.json` is `no-store`, so the page always learns the current versions.
 
 The print layout at `/v/<token>/print` is the same data with `@page` CSS: a cover page with the title and table of contents, then one landscape page per play. PDF generation is left to the browser.
 

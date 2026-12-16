@@ -16,6 +16,7 @@ export const viewRoutes = new Hono<{ Bindings: Env }>();
 
 const UNLOCK_COOKIE = "view_unlock";
 const UNLOCK_COOKIE_MAX_AGE_S = 365 * 24 * 60 * 60;
+const IMAGE_MAX_AGE_S = 365 * 24 * 60 * 60;
 // About 10 attempts per 10 minutes per token, counted in a fixed window. Two isolates reading the
 // same row at once can let one extra attempt through; the limit is against guessing, not a quota.
 const UNLOCK_WINDOW_MS = 10 * 60 * 1000;
@@ -131,27 +132,37 @@ viewRoutes.get("/:token/snapshot.json", async (c) => {
         ? null
         : {
             publishedAt: snapshot.publishedAt,
-            items: snapshot.items.map(({ playId, title, notes }) => ({ playId, title, notes })),
+            items: snapshot.items.map(({ playId, title, notes, version }) => ({
+              playId,
+              title,
+              notes,
+              version,
+            })),
           },
   });
 });
 
 // Streams the image of a play in the current snapshot. Served by the Worker rather than a public
-// bucket so that the password applies to the images too.
+// bucket so that the password applies to the images too. The version in the query has to be the
+// one the snapshot holds: the URL then names one picture for good, which is what lets a phone keep
+// it, and a republished play gets a new URL instead of the cached picture of the old one.
 viewRoutes.get("/:token/img/:playId", async (c) => {
   const db = createDb(c.env.DB);
   const link = await findActiveViewLink(db, c.req.param("token"));
   await requireUnlocked(c, link);
 
   const snapshot = await findCurrentSnapshot(db, link.playbookId);
-  const item = snapshot?.items.find((candidate) => candidate.playId === c.req.param("playId"));
+  const version = Number(c.req.query("v"));
+  const item = snapshot?.items.find(
+    (candidate) => candidate.playId === c.req.param("playId") && candidate.version === version,
+  );
   if (item === undefined) throw apiError(404, "not_found");
   const object = await c.env.SNAPSHOTS.get(item.imageKey);
   if (object === null) throw apiError(404, "not_found");
 
   return c.body(object.body, 200, {
     "content-type": "image/png",
-    "cache-control": "private, max-age=300",
+    "cache-control": `private, max-age=${IMAGE_MAX_AGE_S}, immutable`,
     etag: object.httpEtag,
   });
 });
