@@ -7,19 +7,19 @@ Assumptions confirmed: `airraid` is private; the production host is `airraid.yam
 
 ## Phase 0: can start now, in parallel
 
-- [ ] `playmaker`: add `renderPlayToPng(data, options)` to the public API, document it in README and `docs/design.md`, release 0.4.0. Open as https://github.com/yamat47/playmaker/pull/143
+- [x] `playmaker`: add `renderPlayToPng(data, options)` to the public API, document it in README and `docs/design.md`, release 0.4.0. Airraid depends on `^0.4.0` and publishes with it
 - [x] `github-toolkit`: create the repository `yamat47/airraid` with the usual scaffolding (imported skills including `react-patterns`, `.claude` rules, Dependabot, the update-skills workflow). The repository exists; the scaffolding is in Phase 1
 - [x] `infra-github`: declare `airraid` (private, branch protection on `main`, the Actions environment `deploy` restricted to `main`) and the repository variable `CLOUDFLARE_ACCOUNT_ID`. PR #40 merged and applied. The token itself is not declared there; the owner creates the environment secret in Phase 5
-- [ ] `infra-yamat47`: Cloudflare resources for airraid: D1 database `airraid`, R2 bucket `airraid-snapshots` (https://github.com/yamat47/infra-yamat47/pull/74). The custom domain was left out; the Worker stays on workers.dev
+- [x] `infra-yamat47`: Cloudflare resources for airraid: D1 database `airraid`, R2 bucket `airraid-snapshots`, both with the location hint `apac` (https://github.com/yamat47/infra-yamat47/pull/74). The apply job of the Cloudflare stack has succeeded on `main` since (last seen 2026-12-04). The custom domain was left out; the Worker stays on workers.dev
 - [ ] Google Cloud (manual): OAuth consent screen (external, basic scopes only) and a web client with the redirect URIs `http://localhost:5175/api/auth/callback/google` (the host port of `make up`) and `https://airraid.yamat47.workers.dev/api/auth/callback/google`. The client id and secret go into `.dev.vars` (see `.dev.vars.example`) and `wrangler secret`
 
 ## Phase 1: `airraid` skeleton (needs the repository)
 
-- [ ] Project layout from `docs/design.md`: `src/web` (two Vite entries), `src/worker` (Hono), `src/shared`, `drizzle/`, `wrangler.jsonc` with static assets, D1 and R2 bindings
-- [ ] Toolchain as in the library: pnpm, TypeScript strict, Biome, Docker image and `Makefile` (`check`, `test`, `typecheck`, `lint`, `fix`, `build`, `up`, `down`), `docker/cloud-session-setup.sh`
-- [ ] `docs/prd.md`, `docs/design.md`, `CLAUDE.md`, `.claude/rules/testing.md`
-- [ ] Install the skills from github-toolkit (the list is also in `CLAUDE.md`). The owner runs this on their machine,
-  because `gh skill` is not available in cloud sessions:
+- [x] Project layout from `docs/design.md`: `src/web` (two Vite entries), `src/worker` (Hono), `src/shared`, `drizzle/`, `wrangler.jsonc` with static assets, D1 and R2 bindings
+- [x] Toolchain as in the library: pnpm, TypeScript strict, Biome, Docker image and `Makefile` (`check`, `test`, `typecheck`, `lint`, `fix`, `build`, `up`, `down`), `docker/cloud-session-setup.sh`
+- [x] `docs/prd.md`, `docs/design.md`, `CLAUDE.md`, `.claude/rules/testing.md`
+- [ ] Install the skills from github-toolkit (the list is also in `CLAUDE.md`). `.claude/skills/` does not exist yet, so a session
+  started in this repository has none of them. The owner runs this on their machine, because `gh skill` is not available in cloud sessions:
   ```sh
   gh skill install yamat47/github-toolkit writing-conventions --agent claude-code --scope project
   gh skill install yamat47/github-toolkit typescript-idioms --agent claude-code --scope project
@@ -35,8 +35,8 @@ Assumptions confirmed: `airraid` is private; the production host is `airraid.yam
   ```
 - [ ] Enable "Allow GitHub Actions to create and approve pull requests" (Settings > Actions > General) before the first run of the update-skills workflow
 - [x] Replace the placeholder `database_id` in `wrangler.jsonc` with the id of the D1 database from Phase 0
-- [ ] CI workflow: typecheck, lint, worker tests, build. Playwright is added in Phase 4
-- [ ] A placeholder landing page at `/` and the Worker answering `/api/health`
+- [x] CI workflow: typecheck, lint, worker tests, build. Playwright is added in Phase 4
+- [x] A placeholder landing page at `/` and the Worker answering `/api/health`
 
 ## Phase 2: accounts and data
 
@@ -75,20 +75,28 @@ Done in the repository:
 
 The owner, in this order:
 
-- [ ] `infra-yamat47`: https://github.com/yamat47/infra-yamat47/pull/74 is merged, but its apply needs the `apply` token re-issued with Workers R2 Storage Edit (the README of the Cloudflare stack lists the permissions). If the apply has not succeeded yet, re-issue the token and rerun it, so that the database `airraid` and the bucket `airraid-snapshots` exist
-- [ ] Review the privacy policy and the terms and fill in `OPERATOR_NAME`, `CONTACT_EMAIL`, and `COURT_OF_VENUE` in `src/web/editor/legal/operator.ts`. The pages must be live before the consent screen is published
+- [ ] Confirm that the Cloudflare account is on the Workers Paid plan. Verifying a view link password takes about 20 ms of CPU (`docs/design.md`, "Data"), and the Free plan allows 10 ms per request, half of what one check needs
+- [ ] Review the privacy policy and the terms and fill in `OPERATOR_NAME`, `CONTACT_EMAIL`, and `COURT_OF_VENUE` in `src/web/editor/legal/operator.ts`. Until then the two pages show the placeholder names as they are. They must be filled in before the consent screen is published
 - [ ] Set the three secrets on the Worker, once, from a machine with a Cloudflare login (the Worker does not have to exist yet; `wrangler secret put` creates a draft):
   ```sh
   pnpm exec wrangler secret put BETTER_AUTH_SECRET     # openssl rand -base64 32
   pnpm exec wrangler secret put GOOGLE_CLIENT_ID
   pnpm exec wrangler secret put GOOGLE_CLIENT_SECRET
   ```
-- [ ] Create the secret `CLOUDFLARE_API_TOKEN` in the `deploy` environment of the airraid repository (Settings > Environments) with a Cloudflare API token that has Workers Scripts, D1, and Workers R2 Storage Edit. infra-github declares the environment and the repository variable `CLOUDFLARE_ACCOUNT_ID`, not the secret
-- [ ] First deploy: merge this stack into `main` and watch the Deploy workflow. Check `https://airraid.yamat47.workers.dev/api/health`, then sign in
+- [ ] Create the secret `CLOUDFLARE_API_TOKEN` in the `deploy` environment of the airraid repository (Settings > Environments) with a Cloudflare API token that has Workers Scripts, D1, and Workers R2 Storage Edit. infra-github declares the environment (only `main` may use it) and the repository variable `CLOUDFLARE_ACCOUNT_ID`, not the secret
+- [ ] First deploy: merge this stack into `main` and watch the Deploy workflow. Check `https://airraid.yamat47.workers.dev/api/health`, then sign in. The Google client needs the redirect URI below for the sign-in to complete
+- [ ] `make setup`, then `make e2e`, on the owner's machine: the development image gets Chromium for the Playwright flow, and the image could not be rebuilt in a cloud session. If the `node` user cannot start Chromium, add `chmod -R 777 /ms-playwright` after the install in `docker/Dockerfile`
 - [ ] Google OAuth consent screen to "In production" with the redirect URI `https://airraid.yamat47.workers.dev/api/auth/callback/google` on the web client and these URLs on the consent screen:
   - Application home page: `https://airraid.yamat47.workers.dev/`
   - Privacy policy: `https://airraid.yamat47.workers.dev/privacy`
   - Terms of service: `https://airraid.yamat47.workers.dev/terms`
-- [ ] Custom domain decision: stay on workers.dev, or point a name under `yamat47.me` (Route 53) at the Worker. A move changes `BETTER_AUTH_URL`, the redirect URI, the consent screen URLs, `homepage` in `package.json`, and the URL in `deploy.yml` together
-- [ ] First real playbook: 20 plays, published, opened on a phone, printed to PDF. Fix what that shows
+
+After the first deploy:
+
+- [ ] First real playbook on the deployed site, against PRD 6: 20 plays built without instructions, published, opened on a phone, printed to PDF, and two coaches editing different plays on the same evening. Fix what that shows, one issue each; how a diagram looks (the wave of a motion, the arrow of each kind of route) is fixed in `playmaker`, released, and taken in here
+- [ ] Seen on a 20-play playbook on the dev server, to settle while using the real one:
+  - The print page puts the diagram on the left two thirds of the sheet and leaves the lower third empty; a larger diagram with the note under or beside it would use the page
+  - "Print / Save as PDF" does not wait for the images, so on a slow connection the dialog can open before the last diagrams have arrived
+  - Two view links can become active when "Create view link" is pressed twice at once; a unique index on the active link per playbook (and the same for the invite link) would make the schema keep the rule
+- [ ] Custom domain decision, last: stay on workers.dev, or point a name under `yamat47.me` (Route 53) at the Worker. A move changes `BETTER_AUTH_URL`, the redirect URI, the consent screen URLs, `homepage` in `package.json`, and the URL in `deploy.yml` together. The Worker would then answer on two hosts, so either workers.dev is turned off or its origin is added to `trustedOrigins` in `src/worker/auth.ts`
 - [ ] `playmaker` README and `playmaker-demo` footer: mention Airraid as the product built on the library
