@@ -1,7 +1,8 @@
+import { useLayoutEffect } from "react";
 import type { ViewSnapshotResponse } from "../../shared/api";
 import { imageUrl } from "./api";
 import { describePlayCount, formatPublishedAt } from "./format";
-import { openPlay } from "./playHash";
+import { openPlay, readOverviewScrollY } from "./playHash";
 
 type OverviewProps = {
   readonly token: string;
@@ -13,6 +14,13 @@ type OverviewProps = {
 // numbered because the coach ordered them and the print layout's table of contents uses the same
 // numbers, so "play 7" means the same thing on the field and on paper.
 export function Overview({ token, title, snapshot }: OverviewProps) {
+  // Back from a play lands where the grid was left. The overview is unmounted while a play is open,
+  // so the browser has nothing to restore by itself; the thumbnails keep their frames before the
+  // images load, so the page is already tall enough when this runs.
+  useLayoutEffect(() => {
+    window.scrollTo(0, readOverviewScrollY());
+  }, []);
+
   return (
     <main className="overview">
       <header className="overview-header">
