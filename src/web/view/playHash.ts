@@ -48,7 +48,7 @@ function readHistoryState(): Readonly<Record<string, unknown>> {
 }
 
 function wasOpenedFromOverview(): boolean {
-  return readHistoryState()["openedFromOverview"] === true;
+  return readHistoryState().openedFromOverview === true;
 }
 
 // The overview is not on the page while a play is open, so the browser cannot bring its scroll
@@ -60,7 +60,7 @@ window.history.scrollRestoration = "manual";
  * that never opened one. It is kept in the entry itself, so back and forward each find their own.
  */
 export function readOverviewScrollY(): number {
-  const scrollY = readHistoryState()["overviewScrollY"];
+  const scrollY = readHistoryState().overviewScrollY;
   return typeof scrollY === "number" ? scrollY : 0;
 }
 
