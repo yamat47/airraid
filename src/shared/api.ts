@@ -127,3 +127,100 @@ export type JoinResponse = {
   readonly playbookId: string;
   readonly role: Role;
 };
+
+// A view link as the owner sees it: the token, from which the page builds /v/<token>, and whether a
+// password guards it. The password itself never comes back.
+export type ViewLink = {
+  readonly token: string;
+  readonly hasPassword: boolean;
+};
+
+export type ViewLinkResponse = {
+  readonly viewLink: ViewLink | null;
+};
+
+export const VIEW_PASSWORD_MIN_LENGTH = 4;
+export const VIEW_PASSWORD_MAX_LENGTH = 100;
+const ViewPassword = z.string().min(VIEW_PASSWORD_MIN_LENGTH).max(VIEW_PASSWORD_MAX_LENGTH);
+
+export const CreateViewLinkRequest = z.object({ password: ViewPassword.optional() });
+export type CreateViewLinkRequest = z.infer<typeof CreateViewLinkRequest>;
+
+// `null` clears the password.
+export const UpdateViewLinkRequest = z.object({ password: ViewPassword.nullable() });
+export type UpdateViewLinkRequest = z.infer<typeof UpdateViewLinkRequest>;
+
+// One entry of snapshots.items: a copy of the play at publish time, not a reference to the row
+// ("Data" in docs/design.md). `version` is the play's version the image was rendered from; the
+// publish plan compares it with the row to decide whether the image is rendered again.
+export const SnapshotItem = z.object({
+  playId: z.string().min(1),
+  title: PlayTitle,
+  notes: PlayNotes,
+  version: z.int().positive(),
+  imageKey: z.string().min(1),
+});
+export type SnapshotItem = z.infer<typeof SnapshotItem>;
+
+export const SNAPSHOT_IMAGE_MAX_BYTES = 2 * 1024 * 1024;
+
+export const CreateSnapshotRequest = z.object({
+  items: z
+    .array(SnapshotItem)
+    .refine((items) => new Set(items.map((item) => item.playId)).size === items.length),
+});
+export type CreateSnapshotRequest = z.infer<typeof CreateSnapshotRequest>;
+
+// What publishing needs per play: the row to render, the key its image has or will have, and
+// whether the image must be rendered (no snapshot item for the play, or its version differs).
+export type PublishPlanPlay = {
+  readonly play: Play;
+  readonly imageKey: string;
+  readonly needsImage: boolean;
+};
+
+export type PublishPlanResponse = {
+  readonly plays: readonly PublishPlanPlay[];
+};
+
+export type SnapshotImageResponse = {
+  readonly imageKey: string;
+};
+
+// The current snapshot as the editor needs it for the "Unpublished changes" indicator.
+export type SnapshotSummaryItem = {
+  readonly playId: string;
+  readonly version: number;
+};
+
+export type SnapshotSummary = {
+  readonly publishedAt: number;
+  readonly items: readonly SnapshotSummaryItem[];
+};
+
+export type SnapshotResponse = {
+  readonly snapshot: SnapshotSummary | null;
+};
+
+// The password a viewer types. Any length is accepted here: the limits above are for setting one,
+// and a wrong length is just a wrong password.
+export const UnlockViewRequest = z.object({ password: z.string().max(1000) });
+export type UnlockViewRequest = z.infer<typeof UnlockViewRequest>;
+
+// What the view page reads at /v/<token>/snapshot.json. Image keys stay on the Worker; the page
+// loads /v/<token>/img/<play id>?v=<version>, and the version changes when the play is published
+// again, so a cached image is never the one of an earlier publish.
+export type ViewSnapshotItem = {
+  readonly playId: string;
+  readonly title: string;
+  readonly notes: string;
+  readonly version: number;
+};
+
+export type ViewSnapshotResponse = {
+  readonly title: string;
+  readonly snapshot: {
+    readonly publishedAt: number;
+    readonly items: readonly ViewSnapshotItem[];
+  } | null;
+};

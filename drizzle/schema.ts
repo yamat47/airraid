@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
-import type { StoredPlayData } from "../src/shared/api";
+import type { SnapshotItem, StoredPlayData } from "../src/shared/api";
 import { ROLES } from "../src/shared/roles";
 
 // Better Auth's tables, as its Drizzle generator writes them for sqlite (better-auth 1.7). The property
@@ -161,11 +161,11 @@ export const snapshots = sqliteTable(
   (table) => [index("snapshots_playbook_id_idx").on(table.playbookId)],
 );
 
-// One entry of snapshots.items: a copy of the play at publish time, not a reference to the row
-// ("Data" in docs/design.md). The type moves to src/shared when the view page reads it in Phase 4.
-export type SnapshotItem = {
-  readonly playId: string;
-  readonly title: string;
-  readonly notes: string;
-  readonly imageKey: string;
-};
+// Failed password attempts per view link token ("The view page" in docs/design.md). One row per token:
+// the count inside the current window and when the window started. Rows of revoked tokens stay;
+// they are a few bytes and nothing reads them again.
+export const unlockAttempts = sqliteTable("unlock_attempts", {
+  token: text("token").primaryKey(),
+  count: integer("count").notNull(),
+  windowStartedAt: integer("window_started_at").notNull(),
+});

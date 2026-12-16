@@ -9,7 +9,7 @@ import {
   type PlaysResponse,
 } from "../shared/api";
 import { callApi } from "./test-support/api";
-import { seedPlay, seedPlaybook } from "./test-support/playbooks";
+import { imageKeyOf, PNG_BYTES, seedPlay, seedPlaybook } from "./test-support/playbooks";
 import { signInUser } from "./test-support/users";
 
 async function countRows(table: string, playbookId: string): Promise<number> {
@@ -129,6 +129,22 @@ describe("DELETE /api/playbooks/:id", () => {
     expect(await countRows("playbooks", playbookId)).toBe(0);
     expect(await countRows("plays", playbookId)).toBe(0);
     expect(await countRows("memberships", playbookId)).toBe(0);
+  });
+
+  it("deletes the published images of the playbook and leaves those of other playbooks", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const otherPlaybookId = await seedPlaybook({ ownerId: owner.id });
+    const imageKey = imageKeyOf(playbookId, crypto.randomUUID(), 1);
+    const otherImageKey = imageKeyOf(otherPlaybookId, crypto.randomUUID(), 1);
+    await env.SNAPSHOTS.put(imageKey, PNG_BYTES);
+    await env.SNAPSHOTS.put(otherImageKey, PNG_BYTES);
+
+    const response = await callApi(`/playbooks/${playbookId}`, { as: owner, method: "DELETE" });
+
+    expect(response.status).toBe(204);
+    expect(await env.SNAPSHOTS.head(imageKey)).toBeNull();
+    expect(await env.SNAPSHOTS.head(otherImageKey)).not.toBeNull();
   });
 
   it("answers 403 to an editor and keeps the playbook", async () => {

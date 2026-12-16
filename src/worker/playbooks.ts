@@ -13,8 +13,10 @@ import {
 import { authorize } from "./authorize";
 import { createDb } from "./db";
 import { membershipRoutes } from "./members";
+import { deleteSnapshotImages, publishingRoutes } from "./publishing";
 import { apiError, parseJsonBody } from "./request";
 import { requireSession, type SignedInEnv } from "./session";
+import { viewLinkRoutes } from "./view-links";
 
 // /api/playbooks: the playbooks of the signed-in user, and the plays inside one playbook. A single play
 // is addressed through /api/plays (plays.ts).
@@ -22,6 +24,8 @@ export const playbookRoutes = new Hono<SignedInEnv>();
 
 playbookRoutes.use(requireSession);
 playbookRoutes.route("/", membershipRoutes);
+playbookRoutes.route("/", viewLinkRoutes);
+playbookRoutes.route("/", publishingRoutes);
 
 // The owner is a membership row like an editor, so one query on memberships lists both kinds.
 playbookRoutes.get("/", async (c) => {
@@ -87,6 +91,9 @@ playbookRoutes.delete("/:id", async (c) => {
   const playbookId = c.req.param("id");
   await authorize(db, { userId: c.var.user.id, playbookId, action: "delete-playbook" });
 
+  // The images go first: the rows are what finds them, so a failure after the rows were gone would
+  // leave objects nothing points at, while a failure here leaves a playbook the owner can delete again.
+  await deleteSnapshotImages(c.env.SNAPSHOTS, playbookId);
   await db.delete(playbooks).where(eq(playbooks.id, playbookId));
 
   return c.body(null, 204);
