@@ -75,7 +75,6 @@ Done in the repository:
 
 The owner, in this order:
 
-- [ ] Confirm that the Cloudflare account is on the Workers Paid plan. Verifying a view link password takes about 20 ms of CPU (`docs/design.md`, "Data"), and the Free plan allows 10 ms per request, half of what one check needs
 - [ ] Review the privacy policy and the terms and fill in `OPERATOR_NAME`, `CONTACT_EMAIL`, and `COURT_OF_VENUE` in `src/web/editor/legal/operator.ts`. Until then the two pages show the placeholder names as they are. They must be filled in before the consent screen is published
 - [ ] Set the three secrets on the Worker, once, from a machine with a Cloudflare login (the Worker does not have to exist yet; `wrangler secret put` creates a draft):
   ```sh
@@ -93,6 +92,7 @@ The owner, in this order:
 
 After the first deploy:
 
+- [ ] The Worker runs on the Workers Free plan (the owner's decision of 2026-12-16; the use is small), where a request has 10 ms of CPU. The PBKDF2 count was lowered to 20,000 for it (`docs/design.md`, "Data"); nothing else was measured against the limit, because CPU time on Cloudflare cannot be measured from a development machine. After signing in, publishing the 20 plays, and unlocking a link with a password, open the Worker's Metrics > Errors > Invocation Statuses in the Cloudflare dashboard and look for `Exceeded CPU Time Limits`. A request that runs over answers Error 1102 to the browser
 - [ ] First real playbook on the deployed site, against PRD 6: 20 plays built without instructions, published, opened on a phone, printed to PDF, and two coaches editing different plays on the same evening. Fix what that shows, one issue each; how a diagram looks (the wave of a motion, the arrow of each kind of route) is fixed in `playmaker`, released, and taken in here
 - [ ] Seen on a 20-play playbook on the dev server, to settle while using the real one:
   - The print page puts the diagram on the left two thirds of the sheet and leaves the lower third empty; a larger diagram with the note under or beside it would use the page
