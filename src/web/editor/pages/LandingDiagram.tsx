@@ -61,7 +61,7 @@ export function LandingDiagram() {
         {/* H: dig */}
         <path d="M155 180V86H262" markerEnd={arrow} />
         {/* Y: hitch */}
-        <path d="M375 180V118L366 127" markerEnd={arrow} />
+        <path d="M375 180V112L360 131" markerEnd={arrow} />
         {/* Z: corner */}
         <path d="M455 172V60L515 18" markerEnd={arrow} />
         {/* Back: swing */}
