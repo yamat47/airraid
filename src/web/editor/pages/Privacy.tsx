@@ -5,7 +5,7 @@ import { CONTACT_EMAIL, OPERATOR_NAME } from "../legal/operator";
 // sharing something else, this page changes in the same pull request.
 export function Privacy() {
   return (
-    <LegalPage title="Privacy policy" updatedOn="2026-11-08">
+    <LegalPage title="Privacy policy" updatedOn="2026-12-16">
       <p>
         Airraid is run by {OPERATOR_NAME} (the operator). This page says what Airraid stores about
         you, why, and how to have it deleted. It covers coaches, who sign in, and players, who open
@@ -60,10 +60,10 @@ export function Privacy() {
 
       <h2>Deleting data</h2>
       <p>
-        The owner of a playbook deletes it from the playbook list; its plays, its members, and its
-        links go with it. The published images of a deleted playbook stay in storage until the
-        operator removes them; nothing points at them once the playbook is gone. To delete your
-        account and the playbooks you own, write to the operator at the address below.
+        The owner of a playbook deletes it from the playbook list; its plays, its members, its
+        links, and the images of its published plays go with it. Publishing a playbook again removes
+        the images of the plays it replaces. To delete your account and the playbooks you own, write
+        to the operator at the address below.
       </p>
 
       <h2>Contact</h2>
