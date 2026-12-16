@@ -58,6 +58,11 @@ else
 	$(PNPM) run test
 endif
 
+.PHONY: e2e
+e2e: ## Run the Playwright flow against the dev server with local D1 and R2. ARGS= passes options
+	@test -f .dev.vars || cp e2e/dev.vars .dev.vars
+	$(PNPM) run e2e $(ARGS)
+
 .PHONY: typecheck
 typecheck: ## Generate the Worker types and typecheck
 	$(PNPM) run typecheck

@@ -61,9 +61,9 @@ Assumptions to confirm: `airraid` is private; the production host is `airraid.ya
 - [x] Publish: `publish-plan`, render changed plays with `renderPlayToPng` at 1600 px, upload to R2, create the snapshot. "Unpublished changes" indicator
 - [x] View links: create, password (PBKDF2), revoke, regenerate
 - [x] The Worker side of the view page: `snapshot.json`, the image route, and `unlock` with the per-token rate limit and the cookie
-- [ ] View entry `/v/<token>`: password prompt, thumbnail grid, single play with swipe and hash
-- [ ] Print layout `/v/<token>/print`: cover with table of contents, one landscape page per play
-- [ ] Playwright flow: sign in, create, edit, publish, open the view link in a second context, open the print layout. Add it to CI
+- [x] View entry `/v/<token>`: password prompt, thumbnail grid, single play with swipe and hash
+- [x] Print layout `/v/<token>/print`: cover with table of contents, one landscape page per play
+- [x] Playwright flow: sign in, create, edit, publish, open the view link in a second context, open the print layout. Add it to CI
 
 ## Phase 5: release
 

@@ -22,12 +22,19 @@ ENV pnpm_config_store_dir=/home/node/.local/share/pnpm/store
 # The Makefile checks this and calls pnpm directly instead of going through docker compose
 ENV IN_CONTAINER=1
 
+# Chromium for the Playwright flow (make e2e) is installed by the playwright of the version pinned in package.json,
+# since Debian's chromium drifts from what playwright expects. The default install location is root's home,
+# which the node user running the flow cannot read, so point at a shared location
+ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+
 # Bake the same pnpm version as packageManager into the image. If they differ, pnpm re-downloads
 # the specified version on every start, and with docker compose run --rm that happens every time.
 # package.json changes on every dependency update and invalidates this layer's cache, so keep it as the last layer
 COPY package.json /tmp/package.json
 RUN npm install -g "$(node -p "require('/tmp/package.json').packageManager")" \
-  && rm -rf /root/.npm /tmp/package.json
+  && npx -y "playwright@$(node -p "require('/tmp/package.json').devDependencies['@playwright/test']")" \
+    install --with-deps chromium \
+  && rm -rf /var/lib/apt/lists/* /root/.npm /tmp/package.json
 
 USER node
 WORKDIR /workspace
