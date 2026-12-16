@@ -235,7 +235,6 @@ function ViewLinkSection({
   onCopy,
   onChange,
 }: ViewLinkSectionProps) {
-  const passwordId = useId();
   const [isAddingPassword, setIsAddingPassword] = useState(false);
   const [password, setPassword] = useState("");
   const hasPassword = viewLink?.hasPassword ?? false;
@@ -329,7 +328,6 @@ function ViewLinkSection({
               <>
                 {hasPassword && <span className="muted">A password is set.</span>}
                 <input
-                  id={passwordId}
                   type="password"
                   value={password}
                   minLength={VIEW_PASSWORD_MIN_LENGTH}

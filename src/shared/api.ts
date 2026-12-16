@@ -208,11 +208,13 @@ export const UnlockViewRequest = z.object({ password: z.string().max(1000) });
 export type UnlockViewRequest = z.infer<typeof UnlockViewRequest>;
 
 // What the view page reads at /v/<token>/snapshot.json. Image keys stay on the Worker; the page
-// loads /v/<token>/img/<play id>.
+// loads /v/<token>/img/<play id>?v=<version>, and the version changes when the play is published
+// again, so a cached image is never the one of an earlier publish.
 export type ViewSnapshotItem = {
   readonly playId: string;
   readonly title: string;
   readonly notes: string;
+  readonly version: number;
 };
 
 export type ViewSnapshotResponse = {

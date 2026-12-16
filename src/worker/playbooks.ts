@@ -13,7 +13,7 @@ import {
 import { authorize } from "./authorize";
 import { createDb } from "./db";
 import { membershipRoutes } from "./members";
-import { publishingRoutes } from "./publishing";
+import { deleteSnapshotImages, publishingRoutes } from "./publishing";
 import { apiError, parseJsonBody } from "./request";
 import { requireSession, type SignedInEnv } from "./session";
 import { viewLinkRoutes } from "./view-links";
@@ -91,6 +91,9 @@ playbookRoutes.delete("/:id", async (c) => {
   const playbookId = c.req.param("id");
   await authorize(db, { userId: c.var.user.id, playbookId, action: "delete-playbook" });
 
+  // The images go first: the rows are what finds them, so a failure after the rows were gone would
+  // leave objects nothing points at, while a failure here leaves a playbook the owner can delete again.
+  await deleteSnapshotImages(c.env.SNAPSHOTS, playbookId);
   await db.delete(playbooks).where(eq(playbooks.id, playbookId));
 
   return c.body(null, 204);
