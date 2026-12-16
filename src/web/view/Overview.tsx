@@ -40,7 +40,7 @@ export function Overview({ token, title, snapshot }: OverviewProps) {
                 }}
               >
                 <span className="play-thumb">
-                  <img src={imageUrl(token, item.playId)} alt="" loading="lazy" />
+                  <img src={imageUrl(token, item)} alt="" loading="lazy" />
                 </span>
                 <span className="play-card-label">
                   <span className="play-number">{index + 1}</span>

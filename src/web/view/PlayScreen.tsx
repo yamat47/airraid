@@ -82,7 +82,7 @@ export function PlayScreen({ token, items, index }: PlayScreenProps) {
         }}
       >
         <div className="play-stage">
-          <img src={imageUrl(token, item.playId)} alt={`Diagram of ${item.title}`} />
+          <img src={imageUrl(token, item)} alt={`Diagram of ${item.title}`} />
         </div>
         <div className="play-text">
           <h1>

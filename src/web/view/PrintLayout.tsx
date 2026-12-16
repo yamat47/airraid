@@ -44,7 +44,7 @@ export function PrintLayout({ token, title, snapshot }: PrintLayoutProps) {
             {item.title}
           </h2>
           <div className="sheet-play-body">
-            <img src={imageUrl(token, item.playId)} alt={`Diagram of ${item.title}`} />
+            <img src={imageUrl(token, item)} alt={`Diagram of ${item.title}`} />
             {item.notes.trim() !== "" && <p className="sheet-play-notes">{item.notes}</p>}
           </div>
         </section>
