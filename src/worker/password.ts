@@ -3,7 +3,9 @@ import { fromBase64Url, randomBytes, toBase64Url } from "./base64url";
 // PBKDF2-HMAC-SHA-256 through WebCrypto, which is what the Worker runtime has without a dependency
 // ("Data" in docs/design.md). The count is what the Workers Free plan leaves room for: a request
 // has 10 ms of CPU there, and 20,000 iterations take about 2.5 ms in workerd, where 100,000 take
-// about 14 ms. The count is written into the hash, so raising it later leaves old hashes valid.
+// about 14 ms. The measurements behind the number, and how to repeat them, are in
+// https://github.com/yamat47/airraid/pull/20. The count is written into the hash, so raising it
+// later leaves old hashes valid.
 const ALGORITHM = "pbkdf2-sha256";
 const ITERATIONS = 20_000;
 const SALT_BYTES = 16;
