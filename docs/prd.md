@@ -34,7 +34,7 @@ Players open a link on a phone. They have no account. They need to find a play q
 
 ### 3.2 Playbooks and plays
 
-- A playbook is an ordered list of plays with a title
+- A playbook is an ordered list of plays with a title. The owner can change the title, and players see the new one at once
 - A play has a title (required), a free-text note, and a `PlayData`. The note is where assignments and reminders go. It is not structured
 - Plays are added, edited, renamed, reordered, and deleted inside the playbook. Edits are saved as they happen
 - The editor shows whether the latest edit is saved, in flight, or in conflict with another editor's save
@@ -47,6 +47,7 @@ Players open a link on a phone. They have no account. They need to find a play q
 | Publish | yes | yes |
 | View link, password, revoke and regenerate | yes | |
 | Invite link, remove members | yes | |
+| Rename the playbook | yes | |
 | Delete the playbook | yes | |
 
 - An editor joins by opening an invite link and signing in. The owner can revoke the invite link

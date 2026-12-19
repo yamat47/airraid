@@ -218,13 +218,39 @@
   color: var(--color-ink);
 }
 
-.editor-title {
+/* The title and its rename button share what the toolbar has left; the title gives way first. */
+.editor-heading {
   flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.editor-title {
+  min-width: 0;
   margin: 0;
   font-size: 1.125rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.editor-title-rename {
+  flex: 1;
+  min-width: 0;
+  max-width: 32rem;
+  padding: 0.25rem 0.375rem;
+  font: inherit;
+  font-size: 1.125rem;
+  font-weight: 700;
+  border: 1px solid var(--color-field);
+  border-radius: var(--radius);
+}
+
+.editor-title-rename:focus {
+  outline: 2px solid var(--color-field);
+  outline-offset: 0;
 }
 
 .editor-notice {
