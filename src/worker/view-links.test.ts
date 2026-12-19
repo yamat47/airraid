@@ -97,6 +97,19 @@ describe("GET /api/playbooks/:id/view-link", () => {
     expect(response.status).toBe(200);
     expect(await response.json<ViewLinkResponse>()).toEqual({ viewLink: null });
   });
+
+  it("answers the active link's token and whether it has a password, and nothing else", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const { token } = await createViewLink(owner, playbookId, "fourth-down");
+
+    const response = await callApi(`/playbooks/${playbookId}/view-link`, { as: owner });
+
+    expect(response.status).toBe(200);
+    expect(await response.json<ViewLinkResponse>()).toEqual({
+      viewLink: { token, hasPassword: true },
+    });
+  });
 });
 
 describe("PATCH /api/playbooks/:id/view-link", () => {

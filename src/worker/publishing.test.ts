@@ -48,6 +48,61 @@ async function publish(as: TestUser, playbookId: string) {
   });
 }
 
+describe("the publishing routes", () => {
+  it.each([
+    ["GET", "/publish-plan"],
+    ["GET", "/snapshot"],
+  ] as const)(
+    "answer 404 to a signed-in user who is not a member on %s %s",
+    async (method, path) => {
+      const owner = await signInUser("Owner");
+      const stranger = await signInUser("Stranger");
+      const playbookId = await seedPlaybook({ ownerId: owner.id });
+      await seedPlay({ playbookId, position: 0 });
+      await publish(owner, playbookId);
+
+      const response = await callApi(`/playbooks/${playbookId}${path}`, { as: stranger, method });
+
+      expect(response.status).toBe(404);
+      expect(await response.json<ApiErrorResponse>()).toEqual({ error: "not_found" });
+    },
+  );
+
+  it("answer 404 to a signed-in user who is not a member on an image upload, and store nothing", async () => {
+    const owner = await signInUser("Owner");
+    const stranger = await signInUser("Stranger");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const playId = await seedPlay({ playbookId, position: 0 });
+
+    const response = await uploadSnapshotImage(playbookId, playId, 1, PNG_BYTES, { as: stranger });
+
+    expect(response.status).toBe(404);
+    expect(await response.json<ApiErrorResponse>()).toEqual({ error: "not_found" });
+    expect(await env.SNAPSHOTS.head(imageKeyOf(playbookId, playId, 1))).toBeNull();
+  });
+
+  it("answer 404 to a signed-in user who is not a member on a publish, and keep the snapshot", async () => {
+    const owner = await signInUser("Owner");
+    const stranger = await signInUser("Stranger");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const playId = await seedPlay({ playbookId, position: 0, title: "Mesh" });
+    await seedSnapshot({ playbookId, items: [] });
+    // The image is there, so the membership is the only thing that can stop the publish.
+    const imageKey = imageKeyOf(playbookId, playId, 1);
+    await env.SNAPSHOTS.put(imageKey, PNG_BYTES);
+
+    const response = await callApi(`/playbooks/${playbookId}/snapshots`, {
+      as: stranger,
+      method: "POST",
+      body: { items: [{ playId, title: "Mesh", notes: "", version: 1, imageKey }] },
+    });
+
+    expect(response.status).toBe(404);
+    expect(await response.json<ApiErrorResponse>()).toEqual({ error: "not_found" });
+    expect(await readSnapshots(playbookId)).toEqual([[]]);
+  });
+});
+
 describe("GET /api/playbooks/:id/publish-plan", () => {
   it("asks for every image when nothing was published", async () => {
     const owner = await signInUser("Owner");
@@ -413,5 +468,19 @@ describe("GET /v/:token/img/:playId", () => {
     expect(locked.status).toBe(401);
     expect(unlocked.status).toBe(200);
     expect(unlocked.headers.get("content-type")).toBe("image/png");
+  });
+
+  it("answers 404 for the image once the link is revoked", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const playId = await seedPlay({ playbookId, position: 0 });
+    const { token } = await createViewLink(owner, playbookId);
+    await publish(owner, playbookId);
+    await callApi(`/playbooks/${playbookId}/view-link`, { as: owner, method: "DELETE" });
+
+    const response = await callView(`/${token}/img/${playId}?v=1`);
+
+    expect(response.status).toBe(404);
+    expect(await response.json<ApiErrorResponse>()).toEqual({ error: "not_found" });
   });
 });

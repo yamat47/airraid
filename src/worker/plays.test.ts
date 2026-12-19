@@ -35,6 +35,44 @@ describe("PATCH /api/plays/:id", () => {
     });
   });
 
+  it("keeps the title and the data when the request leaves them out", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const playId = await seedPlay({ playbookId, position: 0, title: "Mesh" });
+
+    const response = await callApi(`/plays/${playId}`, {
+      as: owner,
+      method: "PATCH",
+      body: { version: 1, notes: "Y motions" },
+    });
+
+    expect(response.status).toBe(200);
+    expect(await readPlay(playId)).toEqual({
+      title: "Mesh",
+      notes: "Y motions",
+      data: "{}",
+      version: 2,
+    });
+  });
+
+  it.each([
+    ["the title is blank", { version: 1, title: "   " }],
+    ["the version is missing", { title: "Mesh Right" }],
+    ["the version is zero", { version: 0, title: "Mesh Right" }],
+    ["the version is not a whole number", { version: 1.5, title: "Mesh Right" }],
+    ["the version is a string", { version: "1", title: "Mesh Right" }],
+  ])("answers 400 and leaves the play unchanged when %s", async (_case, body) => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const playId = await seedPlay({ playbookId, position: 0, title: "Mesh" });
+
+    const response = await callApi(`/plays/${playId}`, { as: owner, method: "PATCH", body });
+
+    expect(response.status).toBe(400);
+    expect(await response.json<ApiErrorResponse>()).toEqual({ error: "invalid_body" });
+    expect(await readPlay(playId)).toMatchObject({ title: "Mesh", version: 1 });
+  });
+
   it("answers 409 with the current row and leaves it unchanged when the version is stale", async () => {
     const owner = await signInUser("Owner");
     const playbookId = await seedPlaybook({ ownerId: owner.id });
@@ -68,6 +106,35 @@ describe("PATCH /api/plays/:id", () => {
     expect(response.status).toBe(404);
     expect(await response.json<ApiErrorResponse>()).toEqual({ error: "not_found" });
     expect(await readPlay(playId)).toMatchObject({ title: "Mesh", version: 1 });
+  });
+});
+
+describe("the play routes", () => {
+  it.each([
+    ["PATCH", { version: 1, title: "Taken over" }],
+    ["DELETE", undefined],
+  ] as const)("answer 401 without a session on %s", async (method, body) => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const playId = await seedPlay({ playbookId, position: 0, title: "Mesh" });
+
+    const response = await callApi(`/plays/${playId}`, { method, body });
+
+    expect(response.status).toBe(401);
+    expect(await response.json<ApiErrorResponse>()).toEqual({ error: "unauthorized" });
+    expect(await readPlay(playId)).toMatchObject({ title: "Mesh", version: 1 });
+  });
+
+  it.each([
+    ["PATCH", { version: 1, title: "Nobody's" }],
+    ["DELETE", undefined],
+  ] as const)("answer 404 for a play that does not exist on %s", async (method, body) => {
+    const coach = await signInUser("Coach");
+
+    const response = await callApi(`/plays/${crypto.randomUUID()}`, { as: coach, method, body });
+
+    expect(response.status).toBe(404);
+    expect(await response.json<ApiErrorResponse>()).toEqual({ error: "not_found" });
   });
 });
 
