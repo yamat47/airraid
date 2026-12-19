@@ -35,7 +35,7 @@ type ActiveViewLink = {
 
 // An unknown token and a revoked one both answer 404, so a revoked link reads as gone and a probe
 // cannot tell a token that once worked from a random one.
-async function findActiveViewLink(db: Db, token: string): Promise<ActiveViewLink> {
+async function requireActiveViewLink(db: Db, token: string): Promise<ActiveViewLink> {
   const link = await db.query.viewLinks.findFirst({
     columns: { id: true, playbookId: true, token: true, passwordHash: true },
     where: and(eq(viewLinks.token, token), isNull(viewLinks.revokedAt)),
@@ -109,7 +109,7 @@ async function releaseUnlockAttempt(db: Db, token: string): Promise<void> {
 
 viewRoutes.post("/:token/unlock", async (c) => {
   const db = createDb(c.env.DB);
-  const link = await findActiveViewLink(db, c.req.param("token"));
+  const link = await requireActiveViewLink(db, c.req.param("token"));
   const body = await parseJsonBody(c, UnlockViewRequest);
   if (link.passwordHash === null) return c.body(null, 204);
 
@@ -133,7 +133,7 @@ viewRoutes.post("/:token/unlock", async (c) => {
 
 viewRoutes.get("/:token/snapshot.json", async (c) => {
   const db = createDb(c.env.DB);
-  const link = await findActiveViewLink(db, c.req.param("token"));
+  const link = await requireActiveViewLink(db, c.req.param("token"));
   await requireUnlocked(c, link);
 
   const [playbook, snapshot] = await Promise.all([
@@ -169,7 +169,7 @@ viewRoutes.get("/:token/snapshot.json", async (c) => {
 // it, and a republished play gets a new URL instead of the cached picture of the old one.
 viewRoutes.get("/:token/img/:playId", async (c) => {
   const db = createDb(c.env.DB);
-  const link = await findActiveViewLink(db, c.req.param("token"));
+  const link = await requireActiveViewLink(db, c.req.param("token"));
   await requireUnlocked(c, link);
 
   const snapshot = await findCurrentSnapshot(db, link.playbookId);

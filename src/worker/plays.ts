@@ -13,7 +13,7 @@ export const playRoutes = new Hono<SignedInEnv>();
 
 playRoutes.use(requireSession);
 
-async function findPlay(db: Db, playId: string) {
+async function requirePlay(db: Db, playId: string) {
   const play = await db.query.plays.findFirst({ where: eq(plays.id, playId) });
   if (play === undefined) throw apiError(404, "not_found");
   return play;
@@ -23,7 +23,7 @@ async function findPlay(db: Db, playId: string) {
 // sent, and a miss means another editor saved first, so the client gets the current row to resolve it.
 playRoutes.patch("/:id", async (c) => {
   const db = createDb(c.env.DB);
-  const play = await findPlay(db, c.req.param("id"));
+  const play = await requirePlay(db, c.req.param("id"));
   await authorize(db, {
     userId: c.var.user.id,
     playbookId: play.playbookId,
@@ -48,13 +48,13 @@ playRoutes.patch("/:id", async (c) => {
     return c.json<PlayResponse>({ play: updated });
   }
 
-  const current = await findPlay(db, play.id);
+  const current = await requirePlay(db, play.id);
   return c.json<PlayConflictResponse>({ error: "version_conflict", play: current }, 409);
 });
 
 playRoutes.delete("/:id", async (c) => {
   const db = createDb(c.env.DB);
-  const play = await findPlay(db, c.req.param("id"));
+  const play = await requirePlay(db, c.req.param("id"));
   await authorize(db, {
     userId: c.var.user.id,
     playbookId: play.playbookId,

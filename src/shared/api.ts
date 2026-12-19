@@ -245,7 +245,10 @@ export type SnapshotResponse = {
 // The password a viewer types. The limits above are for setting one; here a length outside them is
 // just a wrong password. The cap is only on what a route without a session hashes: past it the
 // request is refused as invalid, without counting as an attempt.
-export const UnlockViewRequest = z.object({ password: z.string().max(1000) });
+export const UNLOCK_PASSWORD_MAX_LENGTH = 1000;
+export const UnlockViewRequest = z.object({
+  password: z.string().max(UNLOCK_PASSWORD_MAX_LENGTH),
+});
 export type UnlockViewRequest = z.infer<typeof UnlockViewRequest>;
 
 // What the view page reads at /v/<token>/snapshot.json. Image keys stay on the Worker; the page
