@@ -9,9 +9,35 @@ export type HealthResponse = {
   readonly status: "ok";
 };
 
-// Every error answer has this shape; `error` is a stable code such as "not_found", not a sentence.
+// Every code an error answer carries, with its status in "API" of docs/design.md. The Worker can
+// throw no other, and a page that compares against one is checked against this list.
+export const API_ERROR_CODES = [
+  "unauthorized",
+  "forbidden",
+  "not_found",
+  "invalid_json",
+  "invalid_body",
+  "play_ids_mismatch",
+  "owner_not_removable",
+  "invalid_version",
+  "invalid_image_key",
+  "unknown_image_key",
+  "unsupported_media_type",
+  "payload_too_large",
+  "version_conflict",
+  "wrong_password",
+  "too_many_attempts",
+  "internal_error",
+] as const;
+export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
+
+export function isApiErrorCode(value: unknown): value is ApiErrorCode {
+  return (API_ERROR_CODES as readonly unknown[]).includes(value);
+}
+
+// Every error answer has this shape; `error` is a stable code, not a sentence.
 export type ApiErrorResponse = {
-  readonly error: string;
+  readonly error: ApiErrorCode;
 };
 
 export const PLAYBOOK_TITLE_MAX_LENGTH = 200;
@@ -57,8 +83,15 @@ export const PatchPlayRequest = z.object({
 });
 export type PatchPlayRequest = z.infer<typeof PatchPlayRequest>;
 
+// The version of a play as a query parameter carries it. Number() would also read "1e0", "0x1",
+// and " 1" as 1, and each would then be one more address for the same image.
+export const PlayVersionText = z
+  .string()
+  .regex(/^[1-9]\d*$/)
+  .transform(Number);
+
 // Every play of the playbook, in the new order.
-export const ReorderPlaysRequest = z.object({ playIds: z.array(z.string()).min(1) });
+export const ReorderPlaysRequest = z.object({ playIds: z.array(z.uuid()).min(1) });
 export type ReorderPlaysRequest = z.infer<typeof ReorderPlaysRequest>;
 
 export type Playbook = {
@@ -163,7 +196,8 @@ export type UpdateViewLinkRequest = z.infer<typeof UpdateViewLinkRequest>;
 // ("Data" in docs/design.md). `version` is the play's version the image was rendered from; the
 // publish plan compares it with the row to decide whether the image is rendered again.
 export const SnapshotItem = z.object({
-  playId: z.string().min(1),
+  // A UUID like every id the Worker makes. Anything longer would only fail later, as an R2 key
+  playId: z.uuid(),
   title: PlayTitle,
   notes: PlayNotes,
   version: z.int().positive(),
@@ -197,10 +231,7 @@ export type SnapshotImageResponse = {
 };
 
 // The current snapshot as the editor needs it for the "Unpublished changes" indicator.
-export type SnapshotSummaryItem = {
-  readonly playId: string;
-  readonly version: number;
-};
+export type SnapshotSummaryItem = Readonly<Pick<SnapshotItem, "playId" | "version">>;
 
 export type SnapshotSummary = {
   readonly publishedAt: number;
@@ -220,12 +251,7 @@ export type UnlockViewRequest = z.infer<typeof UnlockViewRequest>;
 // What the view page reads at /v/<token>/snapshot.json. Image keys stay on the Worker; the page
 // loads /v/<token>/img/<play id>?v=<version>, and the version changes when the play is published
 // again, so a cached image is never the one of an earlier publish.
-export type ViewSnapshotItem = {
-  readonly playId: string;
-  readonly title: string;
-  readonly notes: string;
-  readonly version: number;
-};
+export type ViewSnapshotItem = Readonly<Omit<SnapshotItem, "imageKey">>;
 
 export type ViewSnapshotResponse = {
   readonly title: string;

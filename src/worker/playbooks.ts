@@ -116,6 +116,9 @@ playbookRoutes.delete("/:id", async (c) => {
   // leave objects nothing points at, while a failure here leaves a playbook the owner can delete again.
   await deleteSnapshotImages(c.env.SNAPSHOTS, playbookId);
   await db.delete(playbooks).where(eq(playbooks.id, playbookId));
+  // Once more: an upload that was let in before the rows went can have written its image after
+  // the first sweep, and with the playbook gone nothing would ever delete it.
+  await deleteSnapshotImages(c.env.SNAPSHOTS, playbookId);
 
   return c.body(null, 204);
 });

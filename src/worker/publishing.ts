@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import { plays, snapshots } from "../../drizzle/schema";
 import {
   CreateSnapshotRequest,
+  PlayVersionText,
   type PublishPlanResponse,
   SNAPSHOT_IMAGE_MAX_BYTES,
   type SnapshotImageResponse,
@@ -135,8 +136,9 @@ publishingRoutes.put("/:id/snapshot-images/:playId", async (c) => {
   const playId = c.req.param("playId");
   await authorize(db, { userId: c.var.user.id, playbookId, action: "publish" });
 
-  const version = Number(c.req.query("version"));
-  if (!Number.isInteger(version) || version <= 0) throw apiError(400, "invalid_version");
+  const parsedVersion = PlayVersionText.safeParse(c.req.query("version"));
+  if (!parsedVersion.success) throw apiError(400, "invalid_version");
+  const version = parsedVersion.data;
   const play = await db.query.plays.findFirst({
     columns: { id: true, version: true },
     where: and(eq(plays.id, playId), eq(plays.playbookId, playbookId)),
