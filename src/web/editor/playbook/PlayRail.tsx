@@ -78,46 +78,48 @@ export function PlayRail({
                 <span className="play-item-text">{play.title}</span>
               </button>
             )}
-            <div className="play-item-actions">
-              <button
-                type="button"
-                className="icon-button"
-                aria-label={`Rename ${play.title}`}
-                title="Rename"
-                onClick={() => setRenamingId(play.id)}
-              >
-                <RenameIcon />
-              </button>
-              <button
-                type="button"
-                className="icon-button"
-                aria-label={`Move ${play.title} up`}
-                title="Move up"
-                disabled={index === 0}
-                onClick={() => onMove(play.id, -1)}
-              >
-                <ChevronIcon direction="up" />
-              </button>
-              <button
-                type="button"
-                className="icon-button"
-                aria-label={`Move ${play.title} down`}
-                title="Move down"
-                disabled={index === plays.length - 1}
-                onClick={() => onMove(play.id, 1)}
-              >
-                <ChevronIcon direction="down" />
-              </button>
-              <button
-                type="button"
-                className="icon-button icon-button-danger"
-                aria-label={`Delete ${play.title}`}
-                title="Delete"
-                onClick={() => onDelete(play.id)}
-              >
-                <DeleteIcon />
-              </button>
-            </div>
+            {play.id === selectedPlayId && (
+              <div className="play-item-actions">
+                <button
+                  type="button"
+                  className="icon-button"
+                  aria-label={`Rename ${play.title}`}
+                  title="Rename"
+                  onClick={() => setRenamingId(play.id)}
+                >
+                  <RenameIcon />
+                </button>
+                <button
+                  type="button"
+                  className="icon-button"
+                  aria-label={`Move ${play.title} up`}
+                  title="Move up"
+                  disabled={index === 0}
+                  onClick={() => onMove(play.id, -1)}
+                >
+                  <ChevronIcon direction="up" />
+                </button>
+                <button
+                  type="button"
+                  className="icon-button"
+                  aria-label={`Move ${play.title} down`}
+                  title="Move down"
+                  disabled={index === plays.length - 1}
+                  onClick={() => onMove(play.id, 1)}
+                >
+                  <ChevronIcon direction="down" />
+                </button>
+                <button
+                  type="button"
+                  className="icon-button icon-button-danger"
+                  aria-label={`Delete ${play.title}`}
+                  title="Delete"
+                  onClick={() => onDelete(play.id)}
+                >
+                  <DeleteIcon />
+                </button>
+              </div>
+            )}
           </li>
         ))}
       </ol>
