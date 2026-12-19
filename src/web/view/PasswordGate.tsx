@@ -69,6 +69,8 @@ export function PasswordGate({ token, onUnlocked }: PasswordGateProps) {
         <input
           ref={inputRef}
           id={passwordId}
+          // biome-ignore lint/a11y/noAutofocus: the field is the only control on the screen
+          autoFocus
           type="password"
           value={password}
           autoComplete="current-password"

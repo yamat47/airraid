@@ -109,7 +109,7 @@ export function PlayScreen({ token, items, index }: PlayScreenProps) {
       <nav className="play-nav" aria-label="Previous and next play">
         <button
           type="button"
-          className="view-button play-nav-button"
+          className="view-button"
           disabled={previous === undefined}
           onClick={() => previous !== undefined && moveToPlay(previous.playId)}
         >
@@ -117,7 +117,7 @@ export function PlayScreen({ token, items, index }: PlayScreenProps) {
         </button>
         <button
           type="button"
-          className="view-button play-nav-button"
+          className="view-button"
           disabled={next === undefined}
           onClick={() => next !== undefined && moveToPlay(next.playId)}
         >

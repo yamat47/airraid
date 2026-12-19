@@ -38,9 +38,11 @@
 }
 
 .page {
+  width: 100%;
   max-width: 60rem;
   margin: 0 auto;
   padding: var(--space-3) var(--space-2);
+  overflow: auto;
 }
 
 .page h1 {
@@ -70,7 +72,8 @@
   color: var(--color-chalk);
 }
 
-.app-header-brand {
+.app-header-brand,
+.wordmark {
   color: inherit;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -90,11 +93,6 @@
   display: flex;
   flex-direction: column;
   height: 100dvh;
-}
-
-.page {
-  width: 100%;
-  overflow: auto;
 }
 
 .page-title-row {
@@ -271,7 +269,8 @@
   padding: var(--space-3);
 }
 
-.save-status {
+.save-status,
+.publish-status {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
@@ -590,14 +589,6 @@
   gap: var(--space-1);
 }
 
-.publish-status {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  font-size: 0.875rem;
-  color: var(--color-muted);
-}
-
 .publish-status a {
   color: var(--color-field);
 }
@@ -616,14 +607,7 @@
   letter-spacing: 0.02em;
 }
 
-.view-link-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1);
-  margin-top: var(--space-1);
-}
-
+.view-link-actions,
 .view-link-password {
   display: flex;
   flex-wrap: wrap;
@@ -648,14 +632,6 @@
 
 /* The pages outside the application: the landing page and the legal pages. They scroll as a
    document, unlike the editor, so they opt out of the fixed-height root. */
-.wordmark {
-  color: inherit;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  text-decoration: none;
-}
-
 .site-footer {
   max-width: 72rem;
   margin: 0 auto;

@@ -22,7 +22,7 @@ export function Overview({ token, title, snapshot }: OverviewProps) {
   }, []);
 
   return (
-    <main className="overview">
+    <main>
       <header className="overview-header">
         <h1>{title}</h1>
         <p className="overview-meta">
@@ -43,6 +43,9 @@ export function Overview({ token, title, snapshot }: OverviewProps) {
                 className="play-card"
                 href={`#${encodeURIComponent(item.playId)}`}
                 onClick={(event) => {
+                  // A click with a modifier asks the browser for a new tab or window, which the
+                  // link's own address gives it.
+                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                   event.preventDefault();
                   openPlay(item.playId);
                 }}
