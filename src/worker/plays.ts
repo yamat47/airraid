@@ -6,6 +6,7 @@ import { authorize } from "./authorize";
 import { createDb, type Db } from "./db";
 import { apiError, parseJsonBody } from "./request";
 import { requireSession, type SignedInEnv } from "./session";
+import { touchPlaybook } from "./touch-playbook";
 
 // /api/plays: one play. The play's playbook decides who may touch it.
 export const playRoutes = new Hono<SignedInEnv>();
@@ -41,7 +42,11 @@ playRoutes.patch("/:id", async (c) => {
     })
     .where(and(eq(plays.id, play.id), eq(plays.version, body.version)))
     .returning();
-  if (updated !== undefined) return c.json<PlayResponse>({ play: updated });
+  if (updated !== undefined) {
+    // After the write and only when it applied: a save that lost to another editor changed nothing.
+    await touchPlaybook(db, updated.playbookId, updated.updatedAt);
+    return c.json<PlayResponse>({ play: updated });
+  }
 
   const current = await findPlay(db, play.id);
   return c.json<PlayConflictResponse>({ error: "version_conflict", play: current }, 409);
@@ -56,7 +61,10 @@ playRoutes.delete("/:id", async (c) => {
     action: "edit-plays",
   });
 
-  await db.delete(plays).where(eq(plays.id, play.id));
+  await db.batch([
+    db.delete(plays).where(eq(plays.id, play.id)),
+    touchPlaybook(db, play.playbookId, Date.now()),
+  ]);
 
   return c.body(null, 204);
 });
