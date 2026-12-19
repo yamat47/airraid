@@ -1,0 +1,17 @@
+import { Link } from "react-router";
+
+// Every path outside /api and /v gets the editor entry from the Worker, so an address no route
+// matches arrives here, not at a 404 of the Worker.
+export function NotFound() {
+  return (
+    <main className="field-screen">
+      <div>
+        <h1>Airraid</h1>
+        <p>There is no page at this address.</p>
+        <Link to="/" className="button">
+          Go to Airraid
+        </Link>
+      </div>
+    </main>
+  );
+}
