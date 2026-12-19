@@ -33,7 +33,10 @@ export function Join() {
   }, [isSignedIn, inviteToken, navigate]);
 
   const signIn = () => {
-    void authClient.signIn.social({ provider: "google", callbackURL: `/join/${inviteToken}` });
+    void authClient.signIn.social({
+      provider: "google",
+      callbackURL: `/join/${encodeURIComponent(inviteToken)}`,
+    });
   };
 
   if (isPending) return null;
