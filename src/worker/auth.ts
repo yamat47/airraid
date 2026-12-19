@@ -21,10 +21,6 @@ function createAuth(env: Env) {
         clientSecret: env.GOOGLE_CLIENT_SECRET,
       },
     },
-    // BETTER_AUTH_URL is trusted by itself. The workers.dev host is added because the Worker answers
-    // there too, before the custom domain exists; sign-in still completes on BETTER_AUTH_URL, which
-    // is the redirect URI registered with Google.
-    trustedOrigins: ["https://airraid.*.workers.dev"],
     telemetry: { enabled: false },
   });
 }

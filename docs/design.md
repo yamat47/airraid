@@ -35,13 +35,14 @@ The Worker tests run inside that runtime too, through `@cloudflare/vitest-plugin
 
 ### Configuration
 
-`BETTER_AUTH_URL` is a var in `wrangler.jsonc`: it is the origin Better Auth builds the Google redirect URI from, so it is also where sign-in completes. The secrets (`BETTER_AUTH_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`) are set with `wrangler secret` in production and read from `.dev.vars` (gitignored, copied from `.dev.vars.example`) by `make up`. `wrangler types` only sees the secrets on a machine that has a `.dev.vars`, so `src/worker/env.d.ts` declares them on `Env` by hand. The Google client needs `<BETTER_AUTH_URL>/api/auth/callback/google` among its redirect URIs for every origin it serves.
+`BETTER_AUTH_URL` is a var in `wrangler.jsonc`: it is the origin Better Auth builds the Google redirect URI from, so it is also where sign-in completes. In production it is `https://airraid.yamat47.workers.dev`. The Worker stays on workers.dev because the `yamat47.me` zone is on Route 53 and a custom domain is a separate decision (infra-yamat47); moving it changes this var, the redirect URI of the Google client, and the URLs on the consent screen together. The secrets (`BETTER_AUTH_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`) are set once with `wrangler secret put <NAME>` before the first deploy (wrangler creates a draft Worker to hold them when none exists yet), and read from `.dev.vars` (gitignored, copied from `.dev.vars.example`) by `make up`. `wrangler types` only sees the secrets on a machine that has a `.dev.vars`, so `src/worker/env.d.ts` declares them on `Env` by hand. The Google client needs `<BETTER_AUTH_URL>/api/auth/callback/google` among its redirect URIs for every origin it serves. The D1 database and the R2 bucket named in `wrangler.jsonc` are created by infra-yamat47, not by the deploy: `wrangler deploy` binds them and fails when one is missing.
 
 ## Routes
 
 | Route | Entry | Contents |
 |---|---|---|
-| `/` | editor | Landing page. A signed-in user is redirected to `/playbooks` |
+| `/` | editor | Landing page: what Airraid does, the sign-in button, links to the legal pages. A signed-in user is redirected to `/playbooks` |
+| `/privacy`, `/terms` | editor | The privacy policy and the terms of use, static text dated at the top. The operator's name, the contact address, and the court of venue are constants in `src/web/editor/legal/operator.ts` |
 | `/playbooks` | editor | The user's playbooks (owned and joined), and "New playbook". Requires sign-in |
 | `/playbooks/<id>` | editor | The editor page |
 | `/join/<token>` | editor | Invite link. Sign in, then join as editor and go to the playbook. It sits outside `RequireSession`, which would send a signed-out user to `/` and lose the token; the page shows the sign-in button itself with the same path as `callbackURL` |
@@ -52,7 +53,7 @@ The Worker tests run inside that runtime too, through `@cloudflare/vitest-plugin
 | `/v/<token>/img/<play id>?v=<version>` | worker | Diagram image of the current snapshot |
 | `/v/<token>/unlock` | worker | `POST { password }`; a correct password sets the unlock cookie |
 
-The landing page and the application are kept on different routes so that `/` can grow into a marketing page without sharing a screen with the playbook list. `/` reads the session through Better Auth's React client and sends a signed-in user to `/playbooks`; the pages that need a session sit under one layout route (`RequireSession`) that renders nothing until the session is known, then the header with the user's name and sign-out, or a redirect to `/`.
+The landing page and the application are kept on different routes so that `/` can grow without sharing a screen with the playbook list. `/` reads the session through Better Auth's React client and sends a signed-in user to `/playbooks`; the pages that need a session sit under one layout route (`RequireSession`) that renders nothing until the session is known, then the header with the user's name and sign-out, or a redirect to `/`.
 
 The view entry is separate so that a phone downloads neither React Router's editor routes nor the library. The two entries share the design tokens and nothing else.
 
@@ -197,7 +198,13 @@ Nothing else. The view page does not load the library, so the library stays desk
 
 ## Deployment
 
-GitHub Actions runs typecheck, lint, the Worker tests, and the build in one job, the Playwright flow in a second job so a browser failure is read on its own, and `wrangler deploy` on main. Migrations run with `wrangler d1 migrations apply` in the same job before the deploy.
+`ci.yml` runs on every push and pull request: typecheck, lint, the Worker tests, the build, and `wrangler deploy --dry-run` in one job, and the Playwright flow in a second job so a browser failure is read on its own. The dry run bundles the Worker the build wrote and validates its configuration without credentials, so a broken `wrangler.jsonc` fails before it reaches `main`.
+
+`deploy.yml` runs on a push to `main`, and by hand through `workflow_dispatch`. It repeats typecheck, lint, and the Worker tests, applies the migrations with `wrangler d1 migrations apply DB --remote` (`pnpm run db:migrate:remote`), then builds and runs `wrangler deploy` (`pnpm run deploy`). The migrations go first so the new Worker never meets an old schema, which means a migration has to be one the running Worker tolerates for the minute between the two steps (additive, in practice). A migration that fails stops the run before the deploy, so the current Worker keeps serving; the migration files applied before the failing one stay applied (D1 applies them one file at a time), and the fix is a new migration forward, not a rollback. One rollout runs at a time and is never cancelled (`concurrency` without `cancel-in-progress`), so a second push waits for the first to land.
+
+The job runs in the GitHub environment `deploy`, which only `main` may use (infra-github). The Cloudflare API token is a secret of that environment, created by the owner by hand, and the account id a repository variable declared by infra-github, so a pull request that edits a workflow cannot reach the token. The deploy does not wait for the CI run of the same commit: `workflow_run` would turn the deploy into a privileged workflow keyed on another workflow's name, and the checks it would wait for are short, so they are run again in the job that deploys. What CI adds beyond them is the Playwright flow, which gates the merge rather than the deploy.
+
+Before the first deploy the owner creates the D1 database and the R2 bucket (infra-yamat47), puts the Cloudflare API token into the `deploy` environment, and sets the three secrets with `wrangler secret put` (see Configuration). Nothing in a development session talks to the account.
 
 ## What Airraid does not have
 
