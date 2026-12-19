@@ -7,6 +7,12 @@
   outline-offset: 2px;
 }
 
+/* On the field green the accent ring has too little contrast (2.5:1), so there it is chalk. */
+.overview-header :focus-visible,
+.play-bar :focus-visible {
+  outline-color: var(--color-chalk);
+}
+
 .view-button {
   min-height: 2.75rem;
   padding: 0.625rem 1.25rem;
@@ -50,6 +56,7 @@
   margin: 0;
   font-size: 1.5rem;
   line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 
 .view-notice p {
@@ -98,9 +105,10 @@
   background: white;
 }
 
+/* The page's focus ring stays on the field: after a wrong password the border is the accent color
+   focused or not, and the ring is then the only sign of where the focus is. */
 .view-gate-form input:focus {
   border-color: var(--color-field);
-  outline: none;
 }
 
 .view-gate-form input[aria-invalid="true"] {
@@ -178,12 +186,12 @@
 
 /* The box keeps the aspect ratio of the library's default field window (53 yards across, 30 deep)
    so the grid is laid out before the images arrive; a red-zone image is taller and sits inside the
-   same green, which is the color of its own margin. */
+   same white, which is the color of its own margin. */
 .play-thumb {
   display: block;
   aspect-ratio: 53 / 30;
   border-radius: var(--radius);
-  background: var(--color-field);
+  background: var(--color-surface);
   overflow: hidden;
 }
 
@@ -263,8 +271,9 @@
   touch-action: auto;
 }
 
+/* The white of the diagram, which is narrower than a wide screen and continues to its edges. */
 .play-stage {
-  background: var(--color-field);
+  background: var(--color-surface);
 }
 
 /* Until the image arrives it holds the height of the default field window, so the title and the
@@ -349,13 +358,14 @@
   content: "\2039\00a0";
 }
 
+/* A sheet is at least as tall as the paper is and grows with what it holds: cutting it at the
+   ratio would hide on the screen what the printed page shows, a long note or a long list. */
 .sheet {
   aspect-ratio: 297 / 210;
   margin-bottom: var(--space-2);
   padding: 6%;
   border: 1px solid var(--color-line);
   background: white;
-  overflow: hidden;
 }
 
 .sheet-cover h1 {
@@ -386,6 +396,13 @@
   align-items: baseline;
   break-inside: avoid;
   border-bottom: 1px solid var(--color-line);
+}
+
+/* A flex item is as wide as its longest word unless told otherwise, and a title without a space
+   would run into the next column. */
+.sheet-toc li span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 /* The title spans the sheet and the diagram takes the width the note column leaves, so the sheet
@@ -440,7 +457,6 @@
     margin: 0;
     padding: 0;
     border: 0;
-    overflow: visible;
     break-after: page;
   }
 

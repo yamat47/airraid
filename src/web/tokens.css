@@ -5,6 +5,8 @@
   --color-ink: #1c1b18;
   --color-muted: #6b6a62;
   --color-paper: #faf8f2;
+  /* The white the library draws a diagram on, so a frame around one continues its margin. */
+  --color-surface: #fff;
   --color-line: #d9d4c7;
   --color-accent: #c8402f;
   --font-sans: "Helvetica Neue", Arial, system-ui, sans-serif;
