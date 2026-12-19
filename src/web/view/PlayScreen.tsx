@@ -43,7 +43,9 @@ export function PlayScreen({ token, items, index, onImageError }: PlayScreenProp
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      // With a modifier the key is the browser's or the selection's: Shift with an arrow extends
+      // a selection in the note.
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       if (event.key === "ArrowLeft" && previous !== undefined) moveToPlay(previous.playId);
       if (event.key === "ArrowRight" && next !== undefined) moveToPlay(next.playId);
       if (event.key === "Escape") closePlay();

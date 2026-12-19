@@ -102,7 +102,7 @@
   font-size: 1.125rem;
   border: 2px solid var(--color-line);
   border-radius: var(--radius);
-  background: white;
+  background: var(--color-surface);
 }
 
 /* The page's focus ring stays on the field: after a wrong password the border is the accent color
@@ -369,7 +369,7 @@
   margin-bottom: var(--space-2);
   padding: 6%;
   border: 1px solid var(--color-line);
-  background: white;
+  background: var(--color-surface);
 }
 
 .sheet-cover h1 {
@@ -444,7 +444,7 @@
 
 @media print {
   body {
-    background: white;
+    background: var(--color-surface);
   }
 
   .print {

@@ -5,10 +5,16 @@
   --color-ink: #1c1b18;
   --color-muted: #6b6a62;
   --color-paper: #faf8f2;
-  /* The white the library draws a diagram on, so a frame around one continues its margin. */
+  /* The white of what holds content: a field, a panel, a printed sheet, and a diagram. The library
+     draws a diagram on this white, so a frame around one continues its margin. */
   --color-surface: #fff;
   --color-line: #d9d4c7;
   --color-accent: #c8402f;
+  /* A warning: something the coach should read and nothing is broken. The ink has 5.1:1 on the
+     background and 5.7:1 on the surface. */
+  --color-warn-bg: #fdf3d6;
+  --color-warn-line: #e3c56b;
+  --color-warn-ink: #8a5f00;
   --font-sans: "Helvetica Neue", Arial, system-ui, sans-serif;
   --space-1: 0.5rem;
   --space-2: 1rem;
