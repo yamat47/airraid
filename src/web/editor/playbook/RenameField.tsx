@@ -23,7 +23,11 @@ export function RenameField({ value, label, className, maxLength, onCommit }: Re
     onCommit(next);
   };
 
+  // The Enter that confirms a kana-to-kanji conversion and the Escape that cancels one belong to
+  // the input method, not to the field. Chrome and Firefox mark them with isComposing; Safari sends
+  // the confirming Enter after the composition has ended, and only its keyCode 229 tells it apart.
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
     if (event.key === "Enter") commit(text);
     if (event.key === "Escape") commit(value);
   };
