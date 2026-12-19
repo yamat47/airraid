@@ -11,7 +11,8 @@ on:
 permissions:
   contents: read
 
-# A rollout in progress finishes before the next one starts.
+# A rollout in progress finishes before the next one starts. One that is still waiting is replaced
+# by a newer one, whose commit contains it.
 concurrency:
   group: ${{ github.workflow }}
   cancel-in-progress: false

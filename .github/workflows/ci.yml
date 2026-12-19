@@ -6,9 +6,11 @@ on:
   pull_request:
 
 # A new push to a pull request cancels the run of the older one. A run on main is left to finish:
-# its commit is already deployed, and its result is what says which merge broke main
+# its commit is already deployed, and its result is what says which merge broke main. Not cancelling
+# is not enough for that: a group holds one run in progress and one waiting, and a third replaces the
+# one that waits. So on main every commit is a group of its own
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
