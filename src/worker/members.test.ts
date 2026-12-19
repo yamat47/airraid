@@ -240,6 +240,23 @@ describe("POST /api/join/:token", () => {
     ]);
   });
 
+  it("adds one membership when the same user's requests arrive at the same time", async () => {
+    const owner = await signInUser("Owner");
+    const newcomer = await signInUser("Newcomer");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const token = await seedInviteLink({ playbookId });
+
+    const responses = await Promise.all(
+      [1, 2, 3].map(() => callApi(`/join/${token}`, { as: newcomer, method: "POST" })),
+    );
+
+    expect(responses.map((response) => response.status).sort()).toEqual([200, 200, 201]);
+    expect(await readMemberships(playbookId)).toEqual([
+      [owner.id, "owner"],
+      [newcomer.id, "editor"],
+    ]);
+  });
+
   it("answers 404 for a revoked token and adds nobody", async () => {
     const owner = await signInUser("Owner");
     const newcomer = await signInUser("Newcomer");
