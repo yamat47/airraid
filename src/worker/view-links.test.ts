@@ -55,31 +55,42 @@ describe("the view link routes", () => {
 });
 
 describe("POST /api/playbooks/:id/view-link", () => {
-  it("creates a link without a password and answers the same link on the next call", async () => {
+  it("creates a link without a password", async () => {
     const owner = await signInUser("Owner");
     const playbookId = await seedPlaybook({ ownerId: owner.id });
 
-    const first = await callApi(`/playbooks/${playbookId}/view-link`, {
-      as: owner,
-      method: "POST",
-      body: {},
-    });
-    const second = await callApi(`/playbooks/${playbookId}/view-link`, {
+    const response = await callApi(`/playbooks/${playbookId}/view-link`, {
       as: owner,
       method: "POST",
       body: {},
     });
 
-    expect(first.status).toBe(201);
-    expect(second.status).toBe(200);
-    const { viewLink } = await first.json<ViewLinkResponse>();
+    expect(response.status).toBe(201);
+    const { viewLink } = await response.json<ViewLinkResponse>();
     expect(viewLink).toEqual({
       token: expect.stringMatching(/^[A-Za-z0-9_-]{32}$/),
       hasPassword: false,
     });
-    expect(await second.json<ViewLinkResponse>()).toEqual({ viewLink });
     expect(await readViewLinks(playbookId)).toEqual([
       { token: viewLink?.token, password_hash: null, revoked_at: null },
+    ]);
+  });
+
+  it("answers the active link, with its password left alone, when a link exists", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const existing = await createViewLink(owner, playbookId);
+
+    const response = await callApi(`/playbooks/${playbookId}/view-link`, {
+      as: owner,
+      method: "POST",
+      body: { password: "fourth-down" },
+    });
+
+    expect(response.status).toBe(200);
+    expect(await response.json<ViewLinkResponse>()).toEqual({ viewLink: existing });
+    expect(await readViewLinks(playbookId)).toEqual([
+      { token: existing.token, password_hash: null, revoked_at: null },
     ]);
   });
 
