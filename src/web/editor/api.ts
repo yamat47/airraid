@@ -44,12 +44,18 @@ type SendOptions = {
   readonly method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
   readonly body?: unknown;
   readonly signal?: AbortSignal | undefined;
+  /** Lets the browser finish the request after the page is gone. Bodies over 64 KiB are refused. */
+  readonly keepalive?: boolean;
 };
 
-async function send(path: string, { method = "GET", body, signal }: SendOptions = {}) {
+async function send(
+  path: string,
+  { method = "GET", body, signal, keepalive = false }: SendOptions = {},
+) {
   return fetch(`/api${path}`, {
     method,
     signal: signal ?? null,
+    keepalive,
     ...(body === undefined
       ? {}
       : { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
@@ -117,10 +123,16 @@ export function reorderPlays(
 export type PatchPlayResult =
   | { readonly outcome: "saved"; readonly play: Play }
   // Another editor saved first; `play` is their row (docs/design.md, "Conflicts").
-  | { readonly outcome: "conflict"; readonly play: Play };
+  | { readonly outcome: "conflict"; readonly play: Play }
+  // The play is not there any more: deleted, or the caller is no longer in its playbook.
+  | { readonly outcome: "gone" };
 
-export async function patchPlay(playId: string, body: PatchPlayRequest): Promise<PatchPlayResult> {
-  const response = await send(`/plays/${playId}`, { method: "PATCH", body });
+export async function patchPlay(
+  playId: string,
+  body: PatchPlayRequest,
+  { keepalive = false }: Pick<SendOptions, "keepalive"> = {},
+): Promise<PatchPlayResult> {
+  const response = await send(`/plays/${playId}`, { method: "PATCH", body, keepalive });
   if (response.ok) {
     const { play } = (await response.json()) as PlayResponse;
     return { outcome: "saved", play };
@@ -129,6 +141,7 @@ export async function patchPlay(playId: string, body: PatchPlayRequest): Promise
     const { play } = (await response.json()) as PlayConflictResponse;
     return { outcome: "conflict", play };
   }
+  if (response.status === 404) return { outcome: "gone" };
   throw await toApiError(response);
 }
 
