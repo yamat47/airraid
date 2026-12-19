@@ -128,8 +128,8 @@
 }
 
 .notice-warn {
-  background: #fdf3d6;
-  border-color: #e3c56b;
+  background: var(--color-warn-bg);
+  border-color: var(--color-warn-line);
 }
 
 .button-primary {
@@ -162,7 +162,7 @@
   padding: var(--space-1) var(--space-2);
   border: 1px solid var(--color-line);
   border-radius: var(--radius);
-  background: white;
+  background: var(--color-surface);
 }
 
 .playbook-link {
@@ -200,7 +200,7 @@
   min-height: 3.25rem;
   padding: var(--space-1) var(--space-2);
   border-bottom: 1px solid var(--color-line);
-  background: white;
+  background: var(--color-surface);
 }
 
 .editor-back {
@@ -283,7 +283,7 @@
 }
 
 .save-status-warn {
-  color: #9a6b00;
+  color: var(--color-warn-ink);
 }
 
 .save-status-error {
@@ -295,7 +295,7 @@
   flex-direction: column;
   min-height: 0;
   border-right: 1px solid var(--color-line);
-  background: white;
+  background: var(--color-surface);
 }
 
 .play-rail-header {
@@ -387,7 +387,7 @@
   display: flex;
   align-items: center;
   padding-left: var(--space-2);
-  background: linear-gradient(to right, transparent, white var(--space-2));
+  background: linear-gradient(to right, transparent, var(--color-surface) var(--space-2));
   opacity: 0;
   pointer-events: none;
 }
@@ -443,7 +443,7 @@
   min-height: 0;
   padding: var(--space-2);
   border-left: 1px solid var(--color-line);
-  background: white;
+  background: var(--color-surface);
 }
 
 .field {
@@ -494,7 +494,7 @@
   border: 0;
   border-radius: var(--radius);
   color: var(--color-ink);
-  background: white;
+  background: var(--color-surface);
   box-shadow: 0 20px 50px rgb(0 0 0 / 0.25);
 }
 
@@ -600,8 +600,8 @@
 .publish-badge {
   padding: 0.125rem 0.5rem;
   border-radius: 999px;
-  background: #fdf3d6;
-  color: #9a6b00;
+  background: var(--color-warn-bg);
+  color: var(--color-warn-ink);
   font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.02em;
