@@ -1,4 +1,4 @@
-import { asc, desc, eq, getTableColumns, max } from "drizzle-orm";
+import { asc, desc, eq, getTableColumns, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { memberships, playbooks, plays } from "../../drizzle/schema";
 import {
@@ -129,21 +129,27 @@ playbookRoutes.post("/:id/plays", async (c) => {
   await authorize(db, { userId: c.var.user.id, playbookId, action: "edit-plays" });
   const body = await parseJsonBody(c, CreatePlayRequest);
 
-  const [last] = await db
-    .select({ position: max(plays.position) })
-    .from(plays)
-    .where(eq(plays.playbookId, playbookId));
-  const play = {
-    id: crypto.randomUUID(),
-    playbookId,
-    position: (last?.position ?? -1) + 1,
-    title: body.title,
-    notes: body.notes,
-    data: body.data,
-    version: 1,
-    updatedAt: Date.now(),
-  };
-  await db.batch([db.insert(plays).values(play), touchPlaybook(db, playbookId, play.updatedAt)]);
+  // The position is worked out by the insert itself. Read first and written after, two plays added
+  // at the same moment both took the place after the last one.
+  const updatedAt = Date.now();
+  const [inserted] = await db.batch([
+    db
+      .insert(plays)
+      .values({
+        id: crypto.randomUUID(),
+        playbookId,
+        position: sql`(select coalesce(max(${plays.position}), -1) + 1 from ${plays} where ${plays.playbookId} = ${playbookId})`,
+        title: body.title,
+        notes: body.notes,
+        data: body.data,
+        version: 1,
+        updatedAt,
+      })
+      .returning(),
+    touchPlaybook(db, playbookId, updatedAt),
+  ]);
+  const [play] = inserted;
+  if (play === undefined) throw new Error("the insert returned no play");
 
   return c.json<PlayResponse>({ play }, 201);
 });

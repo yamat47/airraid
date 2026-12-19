@@ -402,6 +402,33 @@ describe("POST /api/playbooks/:id/plays", () => {
     expect(row).toEqual({ position: 1, data: '{"players":[]}' });
   });
 
+  it("gives plays added at the same moment places of their own", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    await seedPlay({ playbookId, position: 0 });
+
+    const responses = await Promise.all(
+      ["Mesh", "Smash", "Stick"].map((title) =>
+        callApi(`/playbooks/${playbookId}/plays`, {
+          as: owner,
+          method: "POST",
+          body: { title, data: {} },
+        }),
+      ),
+    );
+
+    const answered = await Promise.all(
+      responses.map(async (response) => (await response.json<PlayResponse>()).play.position),
+    );
+    const rows = await env.DB.prepare(
+      "select position from plays where playbook_id = ? order by position",
+    )
+      .bind(playbookId)
+      .all<{ position: number }>();
+    expect(answered.sort()).toEqual([1, 2, 3]);
+    expect(rows.results.map((row) => row.position)).toEqual([0, 1, 2, 3]);
+  });
+
   it("answers 404 to a signed-in user who is not a member", async () => {
     const owner = await signInUser("Owner");
     const stranger = await signInUser("Stranger");
