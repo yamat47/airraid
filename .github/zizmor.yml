@@ -6,5 +6,5 @@ rules:
   unpinned-uses:
     config:
       policies:
-        "yamat47/*": ref-pin
+        "yamat47/github-toolkit/*": ref-pin
         "*": hash-pin

@@ -14,12 +14,13 @@ on:
     - cron: "0 0 * * 1"
   workflow_dispatch:
 
-permissions:
-  contents: write
-  pull-requests: write
+permissions: {}
 
 jobs:
   update:
+    permissions:
+      contents: write # pushes the update branch
+      pull-requests: write # opens the pull request
     uses: yamat47/github-toolkit/.github/workflows/update-skills.yml@main
     with:
       commit-message: "chore(claude): update the github-toolkit skills"

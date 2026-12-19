@@ -5,10 +5,11 @@ on:
     branches: [main]
   pull_request:
 
-# Cancel the running older run when a new push arrives on the same branch
+# A new push to a pull request cancels the run of the older one. A run on main is left to finish:
+# its commit is already deployed, and its result is what says which merge broke main
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -39,6 +40,17 @@ jobs:
 
       - name: Lint (Biome)
         run: pnpm run lint
+
+      - name: Check that the migrations carry the schema
+        # The tests and production run the SQL in drizzle/migrations, and the Worker is typed from
+        # drizzle/schema.ts. An index or a constraint added to the schema alone passes both and
+        # deploys nothing. drizzle-kit writes a migration for such a change, so a file it writes
+        # here is the difference. It asks a question on a possible rename, hence the timeout
+        timeout-minutes: 2
+        run: |
+          pnpm run db:generate
+          git status --porcelain -- drizzle/migrations
+          test -z "$(git status --porcelain -- drizzle/migrations)"
 
       - name: Test (Vitest in workerd)
         run: pnpm run test
@@ -84,9 +96,10 @@ jobs:
           path: playwright-report
           retention-days: 7
 
-  # Checks how the workflows are written. zizmor finds missing permissions, script injection,
-  # actions not pinned by SHA, and so on. The repository is private, so the findings are printed
-  # as annotations instead of being uploaded to the security tab
+  # Checks how the workflows are written. actionlint finds what does not parse or type-check as a
+  # workflow; zizmor finds missing permissions, script injection, actions not pinned by SHA, and so
+  # on. The repository is private, so the findings are printed as annotations instead of being
+  # uploaded to the security tab
   lint-workflows:
     name: lint workflows (zizmor)
     runs-on: ubuntu-latest
@@ -97,8 +110,14 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: actionlint
+        run: docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color
+
       - name: zizmor
         uses: yamat47/github-toolkit/actions/zizmor@main
         with:
+          # A named version: a release with a new audit would otherwise turn main and every pull
+          # request red with no change in this repository
+          version: 1.30.1
           advanced-security: "false"
           annotations: "true"

@@ -15,7 +15,7 @@ Only Docker is needed on the host. Every command goes through `make`; `make help
 ```sh
 make setup   # build the image and install dependencies
 make up      # dev server at http://localhost:5175 (the Worker runs inside Vite, with local D1 and R2)
-make check   # typecheck, lint, tests, build: the same as CI
+make check   # typecheck, lint, tests, build, deploy dry run; CI also runs make e2e
 ```
 
 Sign-in with Google needs a `.dev.vars` next to `wrangler.jsonc`: copy `.dev.vars.example`, generate
