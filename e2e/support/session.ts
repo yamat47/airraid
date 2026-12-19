@@ -21,7 +21,8 @@ function readAuthVars(): { readonly url: string; readonly secret: string } {
 }
 
 // wrangler reads the same .wrangler/state the dev server persists to, so the rows are there for the
-// next request. The values are UUIDs and a name this file chose; nothing user-typed is interpolated.
+// next request. The values are UUIDs and the name the spec passes, which goes into the statement as
+// it is and so must not hold a quote; nothing user-typed is interpolated.
 function executeLocalD1(sql: string): void {
   execFileSync("pnpm", ["exec", "wrangler", "d1", "execute", "DB", "--local", "--command", sql], {
     stdio: ["ignore", "ignore", "inherit"],

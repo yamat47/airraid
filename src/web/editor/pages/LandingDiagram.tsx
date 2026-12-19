@@ -13,8 +13,8 @@ const HASH_YS = Array.from({ length: HEIGHT / YARD - 1 }, (_, i) => (i + 1) * YA
 const PLAYER_RADIUS = 9;
 
 // Chalk on the field green, in the vocabulary of the editor: circles for the offense, a square for
-// the center, routes with an arrowhead, and the short bar of a pass block. The play is the one the
-// Playwright flow draws, a smash concept: the Z runs a corner, the slot a hitch.
+// the center, routes with an arrowhead, and the short bar of a pass block. The play is a smash
+// concept, the name the Playwright flow gives its second play: the Z runs a corner, the slot a hitch.
 export function LandingDiagram() {
   const arrowId = useId();
   const arrow = `url(#${arrowId})`;

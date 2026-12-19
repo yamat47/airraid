@@ -1,5 +1,6 @@
-// The JSON API under /api, shared by the Worker that serves it and the pages that call it: the request
-// schemas, which the Worker parses at the boundary, and the response shapes, which the pages read.
+// The JSON API under /api and the answers of the view routes under /v, shared by the Worker that
+// serves them and the pages that call them: the request schemas, which the Worker parses at the
+// boundary, and the response shapes, which the pages read.
 
 import { z } from "zod";
 import type { Role } from "./roles";
@@ -209,8 +210,9 @@ export type SnapshotResponse = {
   readonly snapshot: SnapshotSummary | null;
 };
 
-// The password a viewer types. Any length is accepted here: the limits above are for setting one,
-// and a wrong length is just a wrong password.
+// The password a viewer types. The limits above are for setting one; here a length outside them is
+// just a wrong password. The cap is only on what a route without a session hashes: past it the
+// request is refused as invalid, without counting as an attempt.
 export const UnlockViewRequest = z.object({ password: z.string().max(1000) });
 export type UnlockViewRequest = z.infer<typeof UnlockViewRequest>;
 

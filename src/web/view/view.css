@@ -308,7 +308,7 @@
   background: var(--color-paper);
 }
 
-/* With a keyboard at hand the buttons can sit under the note; stuck to the bottom they would cover it. */
+/* On a wide screen the buttons can sit under the note; stuck to the bottom they would cover it. */
 @media (min-width: 48rem) {
   .play-nav {
     position: static;
