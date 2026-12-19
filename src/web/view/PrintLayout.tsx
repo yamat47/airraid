@@ -7,6 +7,7 @@ type PrintLayoutProps = {
   readonly token: string;
   readonly title: string;
   readonly snapshot: NonNullable<ViewSnapshotResponse["snapshot"]>;
+  readonly onImageError: () => void;
 };
 
 // /v/<token>/print: a cover with the table of contents, then one landscape page per play
@@ -14,7 +15,7 @@ type PrintLayoutProps = {
 // The images are not lazy here: every page has to be loaded when the dialog opens. The button waits
 // for them, since a dialog opened early prints the pages whose diagram has not arrived as blanks.
 // An image that fails counts as arrived, so one broken diagram does not hold the others back.
-export function PrintLayout({ token, title, snapshot }: PrintLayoutProps) {
+export function PrintLayout({ token, title, snapshot, onImageError }: PrintLayoutProps) {
   const [settledCount, setSettledCount] = useState(0);
   const pendingCount = snapshot.items.length - settledCount;
   const settle = () => setSettledCount((count) => count + 1);
@@ -62,7 +63,10 @@ export function PrintLayout({ token, title, snapshot }: PrintLayoutProps) {
               src={imageUrl(token, item)}
               alt={`Diagram of ${item.title}`}
               onLoad={settle}
-              onError={settle}
+              onError={() => {
+                settle();
+                onImageError();
+              }}
             />
             {item.notes.trim() !== "" && <p className="sheet-play-notes">{item.notes}</p>}
           </div>

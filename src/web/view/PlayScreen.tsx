@@ -7,6 +7,7 @@ type PlayScreenProps = {
   readonly token: string;
   readonly items: readonly ViewSnapshotItem[];
   readonly index: number;
+  readonly onImageError: () => void;
 };
 
 // A horizontal move of this many pixels, clearly more horizontal than vertical, counts as a swipe.
@@ -21,7 +22,7 @@ type PointerStart = {
 
 // One play, full width, with the note under it. The previous and next play are a swipe, the arrow
 // keys, or the buttons away; the hash store decides what back does (playHash.ts).
-export function PlayScreen({ token, items, index }: PlayScreenProps) {
+export function PlayScreen({ token, items, index, onImageError }: PlayScreenProps) {
   const item = items[index];
   const previous = items[index - 1];
   const next = items[index + 1];
@@ -92,7 +93,11 @@ export function PlayScreen({ token, items, index }: PlayScreenProps) {
         }}
       >
         <div className="play-stage">
-          <img src={imageUrl(token, item)} alt={`Diagram of ${item.title}`} />
+          <img
+            src={imageUrl(token, item)}
+            alt={`Diagram of ${item.title}`}
+            onError={onImageError}
+          />
         </div>
         <div className="play-text">
           <h1>
