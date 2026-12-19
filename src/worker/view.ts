@@ -2,7 +2,12 @@ import { and, eq, isNull } from "drizzle-orm";
 import { type Context, Hono } from "hono";
 import { getCookie, setCookie } from "hono/cookie";
 import { playbooks, unlockAttempts, viewLinks } from "../../drizzle/schema";
-import { type ApiErrorResponse, UnlockViewRequest, type ViewSnapshotResponse } from "../shared/api";
+import {
+  type ApiErrorResponse,
+  PlayVersionText,
+  UnlockViewRequest,
+  type ViewSnapshotResponse,
+} from "../shared/api";
 import { toBase64Url } from "./base64url";
 import { createDb, type Db } from "./db";
 import { verifyPassword } from "./password";
@@ -152,9 +157,12 @@ viewRoutes.get("/:token/img/:playId", async (c) => {
   await requireUnlocked(c, link);
 
   const snapshot = await findCurrentSnapshot(db, link.playbookId);
-  const version = Number(c.req.query("v"));
+  const version = PlayVersionText.safeParse(c.req.query("v"));
   const item = snapshot?.items.find(
-    (candidate) => candidate.playId === c.req.param("playId") && candidate.version === version,
+    (candidate) =>
+      candidate.playId === c.req.param("playId") &&
+      version.success &&
+      candidate.version === version.data,
   );
   if (item === undefined) throw apiError(404, "not_found");
   const object = await c.env.SNAPSHOTS.get(item.imageKey);
