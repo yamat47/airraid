@@ -259,11 +259,11 @@
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: 16rem minmax(0, 1fr) 16rem;
+  grid-template-columns: 16rem minmax(0, 1fr);
 }
 
 .editor-empty {
-  grid-column: 2 / -1;
+  grid-column: 2;
   display: grid;
   place-items: center;
   padding: var(--space-3);
@@ -429,20 +429,55 @@
   color: var(--color-accent);
 }
 
-.play-diagram {
+/* The play takes everything the rail leaves: the diagram on top, the title and the notes in a strip
+   under it. Beside the diagram they took a column of its width, and the field, which is as wide as
+   it is allowed to be, was drawn at half the size the screen had room for. */
+.play-column {
+  container-type: size;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   min-height: 0;
+  overflow-y: auto;
+
+  /* What the library puts around its stage, which the page cannot ask it for: this element's
+     padding, the property panel (220px) and the gap before it across, and the toolbar and the gap
+     under it down. The toolbar wraps onto a second row in a narrow column. */
+  --diagram-chrome-x: calc(2 * var(--space-2) + 232px);
+  --diagram-chrome-y: calc(2 * var(--space-2) + 3.75rem);
+  --details-min-height: 10.5rem;
+}
+
+@container (max-width: 61rem) {
+  .play-diagram {
+    --diagram-chrome-y: calc(2 * var(--space-2) + 6.25rem);
+  }
+}
+
+/* As tall as the midfield window (53 yards across, 30 deep) is at the width the stage gets, so the
+   field fills the stage with no band above or below it; less when the strip under it would be left
+   without its four lines of notes. The library fits the field into whatever it is given, so a
+   shorter stage draws a smaller field, and the deeper red zone windows are drawn a little narrower. */
+.play-diagram {
+  flex: none;
+  height: min(
+    calc((100cqw - var(--diagram-chrome-x)) * 30 / 53 + var(--diagram-chrome-y)),
+    calc(100cqh - var(--details-min-height))
+  );
+  min-width: 0;
+  min-height: 18rem;
   padding: var(--space-2);
   overflow: hidden;
 }
 
 .play-details {
-  display: flex;
-  flex-direction: column;
+  flex: 1;
+  display: grid;
+  grid-template-columns: 16rem minmax(0, 1fr);
   gap: var(--space-2);
-  min-height: 0;
+  min-height: var(--details-min-height);
   padding: var(--space-2);
-  border-left: 1px solid var(--color-line);
+  border-top: 1px solid var(--color-line);
   background: var(--color-surface);
 }
 
@@ -476,7 +511,7 @@
 
 .field textarea {
   flex: 1;
-  min-height: 10rem;
+  min-height: 0;
   resize: none;
   line-height: 1.5;
 }
