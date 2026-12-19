@@ -1,5 +1,12 @@
 import { sql } from "drizzle-orm";
-import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import {
+  index,
+  integer,
+  primaryKey,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/sqlite-core";
 import type { SnapshotItem, StoredPlayData } from "../src/shared/api";
 import { ROLES } from "../src/shared/roles";
 
@@ -129,24 +136,43 @@ export const memberships = sqliteTable(
   ],
 );
 
-export const inviteLinks = sqliteTable("invite_links", {
-  id: text("id").primaryKey(),
-  playbookId: text("playbook_id")
-    .notNull()
-    .references(() => playbooks.id, { onDelete: "cascade" }),
-  token: text("token").notNull().unique(),
-  revokedAt: integer("revoked_at"),
-});
+// A playbook has at most one invite link and one view link that are not revoked. The partial
+// unique indexes keep that rule against two creates at once, which a lookup before the insert
+// cannot; the routes that create a link rely on them (ON CONFLICT).
+export const inviteLinks = sqliteTable(
+  "invite_links",
+  {
+    id: text("id").primaryKey(),
+    playbookId: text("playbook_id")
+      .notNull()
+      .references(() => playbooks.id, { onDelete: "cascade" }),
+    token: text("token").notNull().unique(),
+    revokedAt: integer("revoked_at"),
+  },
+  (table) => [
+    uniqueIndex("invite_links_active_playbook_id_unique")
+      .on(table.playbookId)
+      .where(sql`${table.revokedAt} is null`),
+  ],
+);
 
-export const viewLinks = sqliteTable("view_links", {
-  id: text("id").primaryKey(),
-  playbookId: text("playbook_id")
-    .notNull()
-    .references(() => playbooks.id, { onDelete: "cascade" }),
-  token: text("token").notNull().unique(),
-  passwordHash: text("password_hash"),
-  revokedAt: integer("revoked_at"),
-});
+export const viewLinks = sqliteTable(
+  "view_links",
+  {
+    id: text("id").primaryKey(),
+    playbookId: text("playbook_id")
+      .notNull()
+      .references(() => playbooks.id, { onDelete: "cascade" }),
+    token: text("token").notNull().unique(),
+    passwordHash: text("password_hash"),
+    revokedAt: integer("revoked_at"),
+  },
+  (table) => [
+    uniqueIndex("view_links_active_playbook_id_unique")
+      .on(table.playbookId)
+      .where(sql`${table.revokedAt} is null`),
+  ],
+);
 
 export const snapshots = sqliteTable(
   "snapshots",
