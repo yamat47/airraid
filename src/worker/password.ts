@@ -47,8 +47,16 @@ export async function verifyPassword(password: string, stored: string): Promise<
   }
   const iterations = Number(iterationsText);
   if (!Number.isInteger(iterations) || iterations <= 0) return false;
-  const expected = fromBase64Url(hashText);
-  const actual = await derive(password, fromBase64Url(saltText), iterations);
+  let salt: Uint8Array;
+  let expected: Uint8Array;
+  try {
+    salt = fromBase64Url(saltText);
+    expected = fromBase64Url(hashText);
+  } catch {
+    // atob throws on text that is not base64.
+    return false;
+  }
+  const actual = await derive(password, salt, iterations);
   return (
     expected.byteLength === actual.byteLength && crypto.subtle.timingSafeEqual(expected, actual)
   );

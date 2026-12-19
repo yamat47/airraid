@@ -6,7 +6,7 @@ import { authorize } from "./authorize";
 import { randomBytes, toBase64Url } from "./base64url";
 import { createDb, type Db } from "./db";
 import { hashPassword } from "./password";
-import { parseJsonBody } from "./request";
+import { apiError, parseJsonBody } from "./request";
 import type { SignedInEnv } from "./session";
 
 // /api/playbooks/<id>/view-link: the link viewers open (PRD 3.5). Owner only, like the invite link.
@@ -94,7 +94,7 @@ viewLinkRoutes.patch("/:id/view-link", async (c) => {
   const body = await parseJsonBody(c, UpdateViewLinkRequest);
 
   const existing = await findActiveViewLink(db, playbookId);
-  if (existing === undefined) return c.json<ViewLinkResponse>({ viewLink: null }, 404);
+  if (existing === undefined) throw apiError(404, "not_found");
 
   const passwordHash = body.password === null ? null : await hashPassword(body.password);
   await db.update(viewLinks).set({ passwordHash }).where(eq(viewLinks.id, existing.id));
@@ -104,13 +104,16 @@ viewLinkRoutes.patch("/:id/view-link", async (c) => {
 
 // A new token under the same password, so that a link that leaked stops working without the owner
 // typing the password again. Revoking and inserting are one batch: no moment has two active links.
+// Without an active link there is no password to carry over, and a dialog left open in another tab
+// would otherwise get an open link back after a revoke.
 viewLinkRoutes.post("/:id/view-link/regenerate", async (c) => {
   const db = createDb(c.env.DB);
   const playbookId = c.req.param("id");
   await authorize(db, { userId: c.var.user.id, playbookId, action: "manage-view-link" });
 
   const existing = await findActiveViewLink(db, playbookId);
-  const { link, query } = insertViewLink(db, playbookId, existing?.passwordHash ?? null);
+  if (existing === undefined) throw apiError(404, "not_found");
+  const { link, query } = insertViewLink(db, playbookId, existing.passwordHash);
   await db.batch([revokeActiveViewLink(db, playbookId), query]);
 
   return c.json<ViewLinkResponse>(toResponse(link), 201);

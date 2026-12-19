@@ -128,20 +128,28 @@ joinRoutes.post("/:token", async (c) => {
   });
   if (link === undefined) throw apiError(404, "not_found");
 
+  // The membership is the primary key, so a second request for the same user (the link opened in
+  // two tabs) inserts nothing, and both answer the row that is there.
+  const joined = await db
+    .insert(memberships)
+    .values({
+      playbookId: link.playbookId,
+      userId: c.var.user.id,
+      role: "editor",
+      createdAt: Date.now(),
+    })
+    .onConflictDoNothing()
+    .returning({ role: memberships.role });
+  if (joined.length > 0) {
+    return c.json<JoinResponse>({ playbookId: link.playbookId, role: "editor" }, 201);
+  }
+
   const existing = await db.query.memberships.findFirst({
     columns: { role: true },
     where: and(eq(memberships.playbookId, link.playbookId), eq(memberships.userId, c.var.user.id)),
   });
-  if (existing !== undefined) {
-    return c.json<JoinResponse>({ playbookId: link.playbookId, role: existing.role });
-  }
+  // Removed between the two statements: the link is still active, so opening it again joins.
+  if (existing === undefined) throw apiError(404, "not_found");
 
-  await db.insert(memberships).values({
-    playbookId: link.playbookId,
-    userId: c.var.user.id,
-    role: "editor",
-    createdAt: Date.now(),
-  });
-
-  return c.json<JoinResponse>({ playbookId: link.playbookId, role: "editor" }, 201);
+  return c.json<JoinResponse>({ playbookId: link.playbookId, role: existing.role });
 });

@@ -170,6 +170,7 @@ describe("PATCH /api/playbooks/:id/view-link", () => {
     });
 
     expect(response.status).toBe(404);
+    expect(await response.json<ApiErrorResponse>()).toEqual({ error: "not_found" });
   });
 });
 
@@ -194,6 +195,24 @@ describe("POST /api/playbooks/:id/view-link/regenerate", () => {
     ]);
     expect((await callView(`/${old.token}/snapshot.json`)).status).toBe(404);
     expect((await callView(`/${viewLink?.token}/snapshot.json`)).status).toBe(401);
+  });
+
+  it("answers 404 and creates no link when none is active", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const revoked = await createViewLink(owner, playbookId, "fourth-down");
+    await callApi(`/playbooks/${playbookId}/view-link`, { as: owner, method: "DELETE" });
+
+    const response = await callApi(`/playbooks/${playbookId}/view-link/regenerate`, {
+      as: owner,
+      method: "POST",
+    });
+
+    expect(response.status).toBe(404);
+    expect(await response.json<ApiErrorResponse>()).toEqual({ error: "not_found" });
+    expect(await readViewLinks(playbookId)).toMatchObject([
+      { token: revoked.token, revoked_at: expect.any(Number) },
+    ]);
   });
 });
 
@@ -233,6 +252,23 @@ describe("POST /v/:token/unlock", () => {
     expect(response.status).toBe(401);
     expect(await response.json<ApiErrorResponse>()).toEqual({ error: "wrong_password" });
     expect(response.headers.get("set-cookie")).toBeNull();
+  });
+
+  it("answers 401 to any password when the stored hash is not base64", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const { token } = await createViewLink(owner, playbookId, "fourth-down");
+    await env.DB.prepare("update view_links set password_hash = ? where token = ?")
+      .bind("pbkdf2-sha256$20000$!!!$???", token)
+      .run();
+
+    const response = await callView(`/${token}/unlock`, {
+      method: "POST",
+      body: { password: "fourth-down" },
+    });
+
+    expect(response.status).toBe(401);
+    expect(await response.json<ApiErrorResponse>()).toEqual({ error: "wrong_password" });
   });
 
   it("sets a cookie for the right password that opens snapshot.json", async () => {

@@ -28,9 +28,10 @@ const PlayNotes = z.string().max(PLAY_NOTES_MAX_LENGTH);
 // is `unknown` rather than the schema's JSON type: that type has an index signature, which the
 // library's PlayData interface does not satisfy, and the only reader of the value is the library.
 export type StoredPlayData = unknown;
+// `null` is JSON too, but the column is NOT NULL and Drizzle stores a null value as SQL NULL.
 export const StoredPlayData: z.ZodType<StoredPlayData> = z
   .json()
-  .refine((data) => JSON.stringify(data).length <= PLAY_DATA_MAX_LENGTH);
+  .refine((data) => data !== null && JSON.stringify(data).length <= PLAY_DATA_MAX_LENGTH);
 
 export const CreatePlaybookRequest = z.object({ title: PlaybookTitle });
 export type CreatePlaybookRequest = z.infer<typeof CreatePlaybookRequest>;

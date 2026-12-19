@@ -297,6 +297,21 @@ describe("POST /api/playbooks/:id/plays", () => {
     expect(await response.json<ApiErrorResponse>()).toEqual({ error: "invalid_body" });
     expect(await countRows("plays", playbookId)).toBe(0);
   });
+
+  it("answers 400 and stores nothing when the data is null", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+
+    const response = await callApi(`/playbooks/${playbookId}/plays`, {
+      as: owner,
+      method: "POST",
+      body: { title: "Mesh", data: null },
+    });
+
+    expect(response.status).toBe(400);
+    expect(await response.json<ApiErrorResponse>()).toEqual({ error: "invalid_body" });
+    expect(await countRows("plays", playbookId)).toBe(0);
+  });
 });
 
 describe("PUT /api/playbooks/:id/play-order", () => {
