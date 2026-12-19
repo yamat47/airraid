@@ -12,9 +12,12 @@ type PlaybookTitleProps = {
 // renamed in the rail; a blank title or the same one changes nothing.
 export function PlaybookTitle({ title, canRename, onRename }: PlaybookTitleProps) {
   const [isRenaming, setIsRenaming] = useState(false);
+  // Whether the rename button takes the focus back when the field closes on Enter or Escape.
+  const [shouldRefocus, setShouldRefocus] = useState(false);
 
-  const commit = (typed: string) => {
+  const commit = (typed: string, via: "key" | "blur") => {
     setIsRenaming(false);
+    setShouldRefocus(via === "key");
     const next = typed.trim();
     if (next !== "" && next !== title) onRename(next);
   };
@@ -40,6 +43,8 @@ export function PlaybookTitle({ title, canRename, onRename }: PlaybookTitleProps
         <button
           type="button"
           className="icon-button"
+          // biome-ignore lint/a11y/noAutofocus: the button takes back the focus its rename field held
+          autoFocus={shouldRefocus}
           aria-label="Rename the playbook"
           title="Rename"
           onClick={() => setIsRenaming(true)}

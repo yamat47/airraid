@@ -3,7 +3,7 @@
 // success shape, so a page handles failures in one place.
 
 import type {
-  ApiErrorResponse,
+  ApiErrorCode,
   CreatePlaybookRequest,
   CreatePlayRequest,
   CreateSnapshotRequest,
@@ -27,12 +27,14 @@ import type {
   UpdateViewLinkRequest,
   ViewLinkResponse,
 } from "../../shared/api";
+import { isApiErrorCode } from "../../shared/api";
 
 export class ApiError extends Error {
   readonly status: number;
-  readonly code: string;
+  /** The code the answer carried, or "unknown" for an answer without one (a proxy page, no body). */
+  readonly code: ApiErrorCode | "unknown";
 
-  constructor(status: number, code: string) {
+  constructor(status: number, code: ApiErrorCode | "unknown") {
     super(`${status} ${code}`);
     this.name = "ApiError";
     this.status = status;
@@ -72,10 +74,17 @@ async function send(
 // A failed answer carries { error: <code> } (docs/design.md, "API"); anything else (a proxy page,
 // an empty body) is reported under the status alone.
 async function toApiError(response: Response): Promise<ApiError> {
-  let code = "unknown";
+  let code: ApiError["code"] = "unknown";
   try {
-    const body = (await response.json()) as Partial<ApiErrorResponse>;
-    if (typeof body.error === "string") code = body.error;
+    const body: unknown = await response.json();
+    if (
+      typeof body === "object" &&
+      body !== null &&
+      "error" in body &&
+      isApiErrorCode(body.error)
+    ) {
+      code = body.error;
+    }
   } catch {
     // Not JSON, so the status is all there is.
   }
