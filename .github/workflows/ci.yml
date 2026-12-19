@@ -73,11 +73,6 @@ jobs:
         # The browser is cached per playwright version; on a cache hit, only the OS packages are reinstalled
         uses: yamat47/github-toolkit/actions/setup-playwright-chromium@main
 
-      - name: Write the dummy .dev.vars
-        # The dev server reads the secrets from .dev.vars, and the flow signs its session cookie with the same
-        # secret. Google is never called, so the values only have to exist (e2e/dev.vars)
-        run: cp e2e/dev.vars .dev.vars
-
       - name: Playwright flow
         run: pnpm run e2e
 
