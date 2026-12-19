@@ -25,9 +25,13 @@ export function PlayRail({
   onDelete,
 }: PlayRailProps) {
   const [renamingId, setRenamingId] = useState<string | null>(null);
+  // The play whose row takes the focus back when its rename field closes on Enter or Escape. The
+  // field is removed with the focus in it, which would otherwise fall to the page.
+  const [refocusId, setRefocusId] = useState<string | null>(null);
 
-  const commitRename = (play: Play, title: string) => {
+  const commitRename = (play: Play, title: string, via: "key" | "blur") => {
     setRenamingId(null);
+    setRefocusId(via === "key" ? play.id : null);
     const trimmed = title.trim();
     if (trimmed !== "" && trimmed !== play.title) onRename(play.id, trimmed);
   };
@@ -58,12 +62,14 @@ export function PlayRail({
                 label="Play title"
                 value={play.title}
                 maxLength={PLAY_TITLE_MAX_LENGTH}
-                onCommit={(title) => commitRename(play, title)}
+                onCommit={(title, via) => commitRename(play, title, via)}
               />
             ) : (
               <button
                 type="button"
                 className="play-item-title"
+                // biome-ignore lint/a11y/noAutofocus: the row takes back the focus its rename field held
+                autoFocus={play.id === refocusId}
                 aria-current={play.id === selectedPlayId ? "true" : undefined}
                 onClick={() => onSelect(play.id)}
                 onDoubleClick={() => setRenamingId(play.id)}

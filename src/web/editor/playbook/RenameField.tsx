@@ -6,8 +6,12 @@ type RenameFieldProps = {
   readonly label: string;
   readonly className: string;
   readonly maxLength?: number;
-  /** Called once, with the typed text on Enter or on leaving the field, or with `value` on Escape. */
-  readonly onCommit: (value: string) => void;
+  /**
+   * Called once, with the typed text on Enter or on leaving the field, or with `value` on Escape.
+   * `via` says which: after a key the focus is still the field's to hand back, and after a blur it
+   * is already where the user put it.
+   */
+  readonly onCommit: (value: string, via: "key" | "blur") => void;
 };
 
 // A title edited in place. Enter and leaving the field commit; Escape keeps the old text. Only the
@@ -17,10 +21,10 @@ export function RenameField({ value, label, className, maxLength, onCommit }: Re
   const [text, setText] = useState(value);
   const isCommittedRef = useRef(false);
 
-  const commit = (next: string) => {
+  const commit = (next: string, via: "key" | "blur") => {
     if (isCommittedRef.current) return;
     isCommittedRef.current = true;
-    onCommit(next);
+    onCommit(next, via);
   };
 
   // The Enter that confirms a kana-to-kanji conversion and the Escape that cancels one belong to
@@ -28,8 +32,11 @@ export function RenameField({ value, label, className, maxLength, onCommit }: Re
   // the confirming Enter after the composition has ended, and only its keyCode 229 tells it apart.
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.nativeEvent.isComposing || event.keyCode === 229) return;
-    if (event.key === "Enter") commit(text);
-    if (event.key === "Escape") commit(value);
+    if (event.key !== "Enter" && event.key !== "Escape") return;
+    // The key is used up here. Its keypress would otherwise go to whatever has the focus by then,
+    // the control that takes it back, and Enter on a button presses it.
+    event.preventDefault();
+    commit(event.key === "Enter" ? text : value, "key");
   };
 
   return (
@@ -41,7 +48,7 @@ export function RenameField({ value, label, className, maxLength, onCommit }: Re
       value={text}
       maxLength={maxLength}
       onChange={(event) => setText(event.target.value)}
-      onBlur={() => commit(text)}
+      onBlur={() => commit(text, "blur")}
       onKeyDown={handleKeyDown}
       onFocus={(event) => event.target.select()}
     />
