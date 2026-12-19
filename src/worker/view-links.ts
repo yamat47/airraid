@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { viewLinks } from "../../drizzle/schema";
 import { CreateViewLinkRequest, UpdateViewLinkRequest, type ViewLinkResponse } from "../shared/api";
@@ -58,7 +58,9 @@ viewLinkRoutes.get("/:id/view-link", async (c) => {
 });
 
 // At most one link is active per playbook. A second call answers the one that exists and leaves its
-// password alone; PATCH changes the password.
+// password alone; PATCH changes the password. The lookup saves the hash when a link is there; what
+// keeps two calls at once from both creating one is the unique index, and the insert then answers
+// the row that won.
 viewLinkRoutes.post("/:id/view-link", async (c) => {
   const db = createDb(c.env.DB);
   const playbookId = c.req.param("id");
@@ -70,9 +72,17 @@ viewLinkRoutes.post("/:id/view-link", async (c) => {
 
   const passwordHash = body.password === undefined ? null : await hashPassword(body.password);
   const { link, query } = insertViewLink(db, playbookId, passwordHash);
-  await query;
+  const [active] = await query
+    .onConflictDoUpdate({
+      target: viewLinks.playbookId,
+      targetWhere: isNull(viewLinks.revokedAt),
+      // Changes nothing: DO UPDATE, unlike DO NOTHING, lets RETURNING answer the row already there.
+      set: { playbookId: sql`excluded.playbook_id` },
+    })
+    .returning({ token: viewLinks.token, passwordHash: viewLinks.passwordHash });
+  if (active === undefined) throw new Error("the view link was neither created nor found");
 
-  return c.json<ViewLinkResponse>(toResponse(link), 201);
+  return c.json<ViewLinkResponse>(toResponse(active), active.token === link.token ? 201 : 200);
 });
 
 // Sets or clears the password of the active link. The token stays, so the link already sent out

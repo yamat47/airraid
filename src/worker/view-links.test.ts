@@ -83,6 +83,25 @@ describe("POST /api/playbooks/:id/view-link", () => {
     ]);
   });
 
+  it("answers one link to calls that arrive at the same time, and leaves one active row", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+
+    const responses = await Promise.all(
+      [1, 2, 3].map(() =>
+        callApi(`/playbooks/${playbookId}/view-link`, { as: owner, method: "POST", body: {} }),
+      ),
+    );
+
+    const tokens = await Promise.all(
+      responses.map(async (response) => (await response.json<ViewLinkResponse>()).viewLink?.token),
+    );
+    const active = (await readViewLinks(playbookId)).filter((row) => row.revoked_at === null);
+    expect(responses.map((response) => response.status).sort()).toEqual([200, 200, 201]);
+    expect(active.map((row) => row.token)).toEqual([tokens[0]]);
+    expect(new Set(tokens).size).toBe(1);
+  });
+
   it("stores a PBKDF2 hash of the password and never answers the password", async () => {
     const owner = await signInUser("Owner");
     const playbookId = await seedPlaybook({ ownerId: owner.id });

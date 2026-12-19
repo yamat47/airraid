@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { inviteLinks, memberships, user } from "../../drizzle/schema";
 import type { InviteLinkResponse, JoinResponse, MembersResponse } from "../shared/api";
@@ -74,19 +74,27 @@ membershipRoutes.get("/:id/invite-link", async (c) => {
 });
 
 // At most one link is active per playbook, so a second call returns the one that exists instead of
-// making a second token that would have to be revoked separately.
+// making a second token that would have to be revoked separately. The unique index decides between
+// two calls at once, and the insert answers the row that won.
 membershipRoutes.post("/:id/invite-link", async (c) => {
   const db = createDb(c.env.DB);
   const playbookId = c.req.param("id");
   await authorize(db, { userId: c.var.user.id, playbookId, action: "manage-members" });
 
-  const existing = await findActiveInviteLink(db, playbookId);
-  if (existing !== undefined) return c.json<InviteLinkResponse>({ inviteLink: existing });
+  const token = crypto.randomUUID();
+  const [active] = await db
+    .insert(inviteLinks)
+    .values({ id: crypto.randomUUID(), playbookId, token })
+    .onConflictDoUpdate({
+      target: inviteLinks.playbookId,
+      targetWhere: isNull(inviteLinks.revokedAt),
+      // Changes nothing: DO UPDATE, unlike DO NOTHING, lets RETURNING answer the row already there.
+      set: { playbookId: sql`excluded.playbook_id` },
+    })
+    .returning({ token: inviteLinks.token });
+  if (active === undefined) throw new Error("the invite link was neither created nor found");
 
-  const inviteLink = { token: crypto.randomUUID() };
-  await db.insert(inviteLinks).values({ id: crypto.randomUUID(), playbookId, ...inviteLink });
-
-  return c.json<InviteLinkResponse>({ inviteLink }, 201);
+  return c.json<InviteLinkResponse>({ inviteLink: active }, active.token === token ? 201 : 200);
 });
 
 // Revoking keeps the row with revoked_at set, so the token cannot be reissued by accident.
