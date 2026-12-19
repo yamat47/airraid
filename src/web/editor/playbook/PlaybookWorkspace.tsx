@@ -1,5 +1,5 @@
 import { migratePlayData, type PlayData } from "@yamat47/playmaker";
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Link } from "react-router";
 import {
   PLAY_TITLE_MAX_LENGTH,
@@ -37,11 +37,26 @@ function toLoaded(play: Play | undefined): LoadedPlay | null {
   return play === undefined ? null : { playId: play.id, data: play.data };
 }
 
+// The title under which a local copy is kept next to (or in place of) another editor's play.
+function copyTitleOf(title: string): string {
+  return `${title.slice(0, PLAY_TITLE_MAX_LENGTH - " (copy)".length)} (copy)`;
+}
+
 function insertAfter(plays: readonly Play[], play: Play, afterId: string): Play[] {
   const index = plays.findIndex((p) => p.id === afterId);
   const next = plays.filter((p) => p.id !== play.id);
   next.splice(index === -1 ? next.length : index + 1, 0, play);
   return next;
+}
+
+// The plays in the order of `playIds`. A play the order does not name goes to the end, where the
+// Worker puts a play it has just added.
+function orderedBy(plays: readonly Play[], playIds: readonly string[]): Play[] {
+  const rank = (play: Play) => {
+    const index = playIds.indexOf(play.id);
+    return index === -1 ? playIds.length : index;
+  };
+  return [...plays].sort((a, b) => rank(a) - rank(b));
 }
 
 // The editor page: the rail, one diagram, the details panel, and the saver that ties them to the API.
@@ -51,10 +66,20 @@ export function PlaybookWorkspace({ playbook, role, initialPlays }: PlaybookWork
   const [loaded, setLoaded] = useState<LoadedPlay | null>(() => toLoaded(initialPlays[0]));
   const [notice, setNotice] = useState<string | null>(null);
   const [isShareOpen, setIsShareOpen] = useState(false);
+  const [isAddingPlay, setIsAddingPlay] = useState(false);
   // Undefined until the Worker answered, and left so when it did not: the badge then stays off
   // rather than claiming either way, and publishing still works.
   const [snapshot, setSnapshot] = useState<SnapshotSummary | null | undefined>(undefined);
   const canShare = isRoleAllowed(role, "manage-members");
+  // The order the Worker holds, as far as this page knows: the one loaded, read again, or last
+  // accepted. A move that cannot be saved goes back to it.
+  const savedOrderRef = useRef<readonly string[]>(initialPlays.map((play) => play.id));
+  // One order request at a time. Two that are out together can be applied in either order, and the
+  // rail would then show an order the Worker does not have.
+  const orderQueueRef = useRef<{ isSending: boolean; wanted: readonly string[] | null }>({
+    isSending: false,
+    wanted: null,
+  });
 
   useEffect(() => {
     const controller = new AbortController();
@@ -77,30 +102,70 @@ export function PlaybookWorkspace({ playbook, role, initialPlays }: PlaybookWork
     onConflict: (local, server) => {
       void resolveConflict(local, server);
     },
+    onGone: (local) => {
+      void keepDeletedPlay(local);
+    },
   });
 
   const selectedPlay = plays.find((play) => play.id === loaded?.playId) ?? null;
 
-  // The list on the screen is the one loaded with the page. When the Worker says the order does
-  // not match (another editor added or deleted a play), the list is read again; plays with edits
-  // still on their way keep what the page holds. The diagram reloads when the play it shows was
-  // replaced, so it does not keep drawing a diagram the panel no longer describes.
-  const refreshPlays = async () => {
-    const { plays: serverPlays } = await getPlaybook(playbook.id);
-    setPlays((current) =>
-      serverPlays.map((serverPlay) => {
-        const localPlay = current.find((play) => play.id === serverPlay.id);
-        return localPlay !== undefined && localPlay.version === serverPlay.version
-          ? localPlay
-          : serverPlay;
-      }),
-    );
-    setLoaded((current) => {
-      const shown = serverPlays.find((play) => play.id === current?.playId);
-      if (shown === undefined) return toLoaded(serverPlays[0]);
-      const localShown = plays.find((play) => play.id === shown.id);
-      return localShown?.version === shown.version ? current : toLoaded(shown);
+  // Runs when the answer arrives, so it is an effect event: it reads the list and the shown play of
+  // the latest render, not of the render that sent the request. A local play is kept unless the
+  // Worker's row is ahead of it: at the same version it may hold edits still on their way, and
+  // ahead of the row it holds a save that landed after the row was read. The diagram reloads only
+  // when the play it shows was replaced, so it never drops strokes the list still has.
+  const applyServerPlays = useEffectEvent((serverPlays: readonly Play[]) => {
+    const merged = serverPlays.map((serverPlay) => {
+      const localPlay = plays.find((play) => play.id === serverPlay.id);
+      return localPlay !== undefined && localPlay.version >= serverPlay.version
+        ? localPlay
+        : serverPlay;
     });
+    savedOrderRef.current = merged.map((play) => play.id);
+    setPlays(merged);
+    const shown = merged.find((play) => play.id === loaded?.playId);
+    if (shown === undefined) setLoaded(toLoaded(merged[0]));
+    else if (!plays.includes(shown)) setLoaded(toLoaded(shown));
+  });
+
+  // The list on the screen is the one loaded with the page. It is read again when the Worker says
+  // the order does not match (another editor added or deleted a play) and after a publish, which
+  // may have published another editor's saves.
+  const refreshPlays = async (): Promise<boolean> => {
+    try {
+      const { plays: serverPlays } = await getPlaybook(playbook.id);
+      applyServerPlays(serverPlays);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  // Sends the order, or leaves it for the request that is out to send when it answers, so the
+  // Worker gets the orders one after the other and ends on the last one.
+  const saveOrder = async (playIds: readonly string[], failureNotice: string) => {
+    const queue = orderQueueRef.current;
+    queue.wanted = playIds;
+    if (queue.isSending) return;
+    queue.isSending = true;
+    try {
+      while (queue.wanted !== null) {
+        const sending = queue.wanted;
+        queue.wanted = null;
+        await reorderPlays(playbook.id, { playIds: [...sending] });
+        savedOrderRef.current = sending;
+      }
+    } catch (error) {
+      queue.wanted = null;
+      const isMismatch = error instanceof ApiError && error.code === "play_ids_mismatch";
+      if (isMismatch && (await refreshPlays())) return;
+      // The rail goes back to the order the Worker holds: it would otherwise show one that a
+      // reload, another coach, and the players never see.
+      setPlays((current) => orderedBy(current, savedOrderRef.current));
+      setNotice(failureNotice);
+    } finally {
+      queue.isSending = false;
+    }
   };
 
   const updatePlay = (playId: string, changes: PlayChanges) => {
@@ -122,7 +187,7 @@ export function PlaybookWorkspace({ playbook, role, initialPlays }: PlaybookWork
   const resolveConflict = async (local: Play, server: Play) => {
     setPlays((current) => current.map((play) => (play.id === server.id ? server : play)));
     setLoaded((current) => (current?.playId === server.id ? toLoaded(server) : current));
-    const copyTitle = `${local.title.slice(0, PLAY_TITLE_MAX_LENGTH - " (copy)".length)} (copy)`;
+    const copyTitle = copyTitleOf(local.title);
     let copy: Play;
     try {
       const copyRequest = { title: copyTitle, notes: local.notes, data: local.data };
@@ -137,18 +202,10 @@ export function PlaybookWorkspace({ playbook, role, initialPlays }: PlaybookWork
     setNotice(
       `Another coach saved "${server.title}" first. Your version is kept as "${copyTitle}".`,
     );
-    try {
-      const playIds = insertAfter(plays, copy, server.id).map((play) => play.id);
-      await reorderPlays(playbook.id, { playIds });
-    } catch (error) {
-      if (error instanceof ApiError && error.code === "play_ids_mismatch") {
-        await refreshPlays();
-      } else {
-        setNotice(
-          `Another coach saved "${server.title}" first. Your version is kept as "${copyTitle}" at the end of the list; its place could not be saved.`,
-        );
-      }
-    }
+    await saveOrder(
+      insertAfter(plays, copy, server.id).map((play) => play.id),
+      `Another coach saved "${server.title}" first. Your version is kept as "${copyTitle}" at the end of the list; its place could not be saved.`,
+    );
   };
 
   // The new title shows at once and goes back if the Worker does not take it.
@@ -161,12 +218,36 @@ export function PlaybookWorkspace({ playbook, role, initialPlays }: PlaybookWork
     });
   };
 
+  // A save found its play gone: another coach deleted it while this page still showed it. The rule
+  // is the one of a conflict: the local copy is kept as a new play, so neither coach's work is
+  // decided by the other. When the copy cannot be made either, the playbook itself is out of reach.
+  const keepDeletedPlay = async (local: Play) => {
+    // The play leaves the list before the copy is asked for: an edit typed into it meanwhile
+    // would find it gone a second time and leave a second copy.
+    setPlays((current) => current.filter((play) => play.id !== local.id));
+    setLoaded((current) => (current?.playId === local.id ? null : current));
+    const copyTitle = copyTitleOf(local.title);
+    try {
+      const copyRequest = { title: copyTitle, notes: local.notes, data: local.data };
+      const { play: copy } = await createPlay(playbook.id, copyRequest);
+      setPlays((current) => [...current, copy]);
+      setLoaded((current) => current ?? toLoaded(copy));
+      setNotice(`Another coach deleted "${local.title}". Your version is kept as "${copyTitle}".`);
+    } catch {
+      setLoaded((current) => current ?? toLoaded(plays.find((play) => play.id !== local.id)));
+      setNotice(
+        `"${local.title}" is no longer in this playbook, and your version could not be kept as a copy.`,
+      );
+    }
+  };
+
   const selectPlay = (playId: string) => {
     if (playId === loaded?.playId) return;
     setLoaded(toLoaded(plays.find((play) => play.id === playId)));
   };
 
   const addPlay = () => {
+    setIsAddingPlay(true);
     createPlay(playbook.id, {
       title: `Play ${plays.length + 1}`,
       notes: "",
@@ -176,27 +257,26 @@ export function PlaybookWorkspace({ playbook, role, initialPlays }: PlaybookWork
         setPlays((current) => [...current, play]);
         setLoaded(toLoaded(play));
       })
-      .catch(() => setNotice("The play could not be added. Try again."));
+      .catch(() => setNotice("The play could not be added. Try again."))
+      .finally(() => setIsAddingPlay(false));
   };
 
   const movePlay = (playId: string, direction: -1 | 1) => {
     const index = plays.findIndex((play) => play.id === playId);
     const target = index + direction;
     if (index === -1 || target < 0 || target >= plays.length) return;
-    const ordered = [...plays];
-    const [moved] = ordered.splice(index, 1);
-    if (moved === undefined) return;
-    ordered.splice(target, 0, moved);
-    setPlays(ordered);
-    reorderPlays(playbook.id, { playIds: ordered.map((play) => play.id) }).catch(
-      (error: unknown) => {
-        if (error instanceof ApiError && error.code === "play_ids_mismatch") {
-          void refreshPlays();
-        } else {
-          setNotice("The new order could not be saved. Try again.");
-        }
-      },
-    );
+    const playIds = plays.map((play) => play.id);
+    playIds.splice(target, 0, ...playIds.splice(index, 1));
+    setPlays((current) => orderedBy(current, playIds));
+    void saveOrder(playIds, "The new order could not be saved. Try again.");
+  };
+
+  // The publish took the Worker's rows, which can be ahead of this page's when another coach saved
+  // since it was loaded. The list is read again before the badge compares it with the snapshot,
+  // or the badge would say "Unpublished changes" about what was just published.
+  const handlePublished = async (published: SnapshotSummary) => {
+    await refreshPlays();
+    setSnapshot(published);
   };
 
   const removePlay = (playId: string) => {
@@ -232,7 +312,7 @@ export function PlaybookWorkspace({ playbook, role, initialPlays }: PlaybookWork
           plays={plays}
           snapshot={snapshot}
           canReadViewLink={isRoleAllowed(role, "manage-view-link")}
-          onPublished={setSnapshot}
+          onPublished={handlePublished}
         />
         {canShare && (
           <button
@@ -261,6 +341,7 @@ export function PlaybookWorkspace({ playbook, role, initialPlays }: PlaybookWork
           plays={plays}
           selectedPlayId={loaded?.playId ?? null}
           onSelect={selectPlay}
+          isAdding={isAddingPlay}
           onAdd={addPlay}
           onRename={(playId, title) => updatePlay(playId, { title })}
           onMove={movePlay}

@@ -130,6 +130,27 @@ describe("POST /api/playbooks/:id/invite-link", () => {
     ]);
   });
 
+  it("answers one link to calls that arrive at the same time, and leaves one active row", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+
+    const responses = await Promise.all(
+      [1, 2, 3].map(() =>
+        callApi(`/playbooks/${playbookId}/invite-link`, { as: owner, method: "POST" }),
+      ),
+    );
+
+    const tokens = await Promise.all(
+      responses.map(
+        async (response) => (await response.json<InviteLinkResponse>()).inviteLink?.token,
+      ),
+    );
+    const active = (await readInviteLinks(playbookId)).filter((row) => row.revoked_at === null);
+    expect(responses.map((response) => response.status).sort()).toEqual([200, 200, 201]);
+    expect(active.map((row) => row.token)).toEqual([tokens[0]]);
+    expect(new Set(tokens).size).toBe(1);
+  });
+
   it("answers 403 to an editor and creates nothing", async () => {
     const owner = await signInUser("Owner");
     const editor = await signInUser("Editor");
@@ -237,6 +258,23 @@ describe("POST /api/join/:token", () => {
     expect(await readMemberships(playbookId)).toEqual([
       [owner.id, "owner"],
       [editor.id, "editor"],
+    ]);
+  });
+
+  it("adds one membership when the same user's requests arrive at the same time", async () => {
+    const owner = await signInUser("Owner");
+    const newcomer = await signInUser("Newcomer");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const token = await seedInviteLink({ playbookId });
+
+    const responses = await Promise.all(
+      [1, 2, 3].map(() => callApi(`/join/${token}`, { as: newcomer, method: "POST" })),
+    );
+
+    expect(responses.map((response) => response.status).sort()).toEqual([200, 200, 201]);
+    expect(await readMemberships(playbookId)).toEqual([
+      [owner.id, "owner"],
+      [newcomer.id, "editor"],
     ]);
   });
 

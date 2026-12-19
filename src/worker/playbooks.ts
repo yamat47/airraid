@@ -18,6 +18,7 @@ import { membershipRoutes } from "./members";
 import { deleteSnapshotImages, publishingRoutes } from "./publishing";
 import { apiError, parseJsonBody } from "./request";
 import { requireSession, type SignedInEnv } from "./session";
+import { touchPlaybook } from "./touch-playbook";
 import { viewLinkRoutes } from "./view-links";
 
 // /api/playbooks: the playbooks of the signed-in user, and the plays inside one playbook. A single play
@@ -139,7 +140,7 @@ playbookRoutes.post("/:id/plays", async (c) => {
     version: 1,
     updatedAt: Date.now(),
   };
-  await db.insert(plays).values(play);
+  await db.batch([db.insert(plays).values(play), touchPlaybook(db, playbookId, play.updatedAt)]);
 
   return c.json<PlayResponse>({ play }, 201);
 });
@@ -164,11 +165,12 @@ playbookRoutes.put("/:id/play-order", async (c) => {
     body.playIds.every((id) => currentIds.has(id));
   if (!isSameSet) throw apiError(400, "play_ids_mismatch");
 
-  const [first, ...rest] = body.playIds.map((id, position) =>
-    db.update(plays).set({ position }).where(eq(plays.id, id)),
-  );
-  if (first === undefined) throw apiError(400, "play_ids_mismatch");
-  await db.batch([first, ...rest]);
+  await db.batch([
+    touchPlaybook(db, playbookId, Date.now()),
+    ...body.playIds.map((id, position) =>
+      db.update(plays).set({ position }).where(eq(plays.id, id)),
+    ),
+  ]);
 
   const playRows = await db.query.plays.findMany({
     where: eq(plays.playbookId, playbookId),

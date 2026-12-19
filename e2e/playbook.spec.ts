@@ -54,6 +54,17 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     return url;
   });
 
+  await test.step("a crafted invite link does not reach another route of the API", async () => {
+    // The browser reads a backslash in a path as a slash, so this token would resolve to the
+    // regenerate route if the page put it into the path as it is. The player's steps below open the
+    // link created above, which is the check that it was not replaced.
+    const playbookId = new URL(page.url()).pathname.split("/").at(-1);
+    const tab = await page.context().newPage();
+    await tab.goto(`/join/..%5Cplaybooks%5C${playbookId}%5Cview-link%5Cregenerate`);
+    await expect(tab.getByText("This invite link is no longer valid")).toBeVisible();
+    await tab.close();
+  });
+
   // The player's context is a phone: the swipe layout and the sticky previous and next bar
   // are what PRD 2.2 describes, and the desktop project would not show them.
   const player = await browser.newContext(devices["iPhone 15"]);

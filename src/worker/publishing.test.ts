@@ -156,6 +156,23 @@ describe("PUT /api/playbooks/:id/snapshot-images/:playId", () => {
     expect(await env.SNAPSHOTS.head(imageKeyOf(playbookId, playId, 1))).toBeNull();
   });
 
+  it("answers 413 to a body that never ends and declares no length", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const playId = await seedPlay({ playbookId, position: 0 });
+    const endless = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        controller.enqueue(new Uint8Array(64 * 1024));
+      },
+    });
+
+    const response = await uploadSnapshotImage(playbookId, playId, 1, endless, { as: owner });
+
+    expect(response.status).toBe(413);
+    expect(await response.json<ApiErrorResponse>()).toEqual({ error: "payload_too_large" });
+    expect(await env.SNAPSHOTS.head(imageKeyOf(playbookId, playId, 1))).toBeNull();
+  });
+
   it("answers 404 for a play of another playbook", async () => {
     const owner = await signInUser("Owner");
     const playbookId = await seedPlaybook({ ownerId: owner.id });

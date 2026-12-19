@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { viewLinks } from "../../drizzle/schema";
 import { CreateViewLinkRequest, UpdateViewLinkRequest, type ViewLinkResponse } from "../shared/api";
@@ -6,7 +6,7 @@ import { authorize } from "./authorize";
 import { randomBytes, toBase64Url } from "./base64url";
 import { createDb, type Db } from "./db";
 import { hashPassword } from "./password";
-import { parseJsonBody } from "./request";
+import { apiError, parseJsonBody } from "./request";
 import type { SignedInEnv } from "./session";
 
 // /api/playbooks/<id>/view-link: the link viewers open (PRD 3.5). Owner only, like the invite link.
@@ -58,7 +58,9 @@ viewLinkRoutes.get("/:id/view-link", async (c) => {
 });
 
 // At most one link is active per playbook. A second call answers the one that exists and leaves its
-// password alone; PATCH changes the password.
+// password alone; PATCH changes the password. The lookup saves the hash when a link is there; what
+// keeps two calls at once from both creating one is the unique index, and the insert then answers
+// the row that won.
 viewLinkRoutes.post("/:id/view-link", async (c) => {
   const db = createDb(c.env.DB);
   const playbookId = c.req.param("id");
@@ -70,9 +72,17 @@ viewLinkRoutes.post("/:id/view-link", async (c) => {
 
   const passwordHash = body.password === undefined ? null : await hashPassword(body.password);
   const { link, query } = insertViewLink(db, playbookId, passwordHash);
-  await query;
+  const [active] = await query
+    .onConflictDoUpdate({
+      target: viewLinks.playbookId,
+      targetWhere: isNull(viewLinks.revokedAt),
+      // Changes nothing: DO UPDATE, unlike DO NOTHING, lets RETURNING answer the row already there.
+      set: { playbookId: sql`excluded.playbook_id` },
+    })
+    .returning({ token: viewLinks.token, passwordHash: viewLinks.passwordHash });
+  if (active === undefined) throw new Error("the view link was neither created nor found");
 
-  return c.json<ViewLinkResponse>(toResponse(link), 201);
+  return c.json<ViewLinkResponse>(toResponse(active), active.token === link.token ? 201 : 200);
 });
 
 // Sets or clears the password of the active link. The token stays, so the link already sent out
@@ -84,7 +94,7 @@ viewLinkRoutes.patch("/:id/view-link", async (c) => {
   const body = await parseJsonBody(c, UpdateViewLinkRequest);
 
   const existing = await findActiveViewLink(db, playbookId);
-  if (existing === undefined) return c.json<ViewLinkResponse>({ viewLink: null }, 404);
+  if (existing === undefined) throw apiError(404, "not_found");
 
   const passwordHash = body.password === null ? null : await hashPassword(body.password);
   await db.update(viewLinks).set({ passwordHash }).where(eq(viewLinks.id, existing.id));
@@ -94,13 +104,16 @@ viewLinkRoutes.patch("/:id/view-link", async (c) => {
 
 // A new token under the same password, so that a link that leaked stops working without the owner
 // typing the password again. Revoking and inserting are one batch: no moment has two active links.
+// Without an active link there is no password to carry over, and a dialog left open in another tab
+// would otherwise get an open link back after a revoke.
 viewLinkRoutes.post("/:id/view-link/regenerate", async (c) => {
   const db = createDb(c.env.DB);
   const playbookId = c.req.param("id");
   await authorize(db, { userId: c.var.user.id, playbookId, action: "manage-view-link" });
 
   const existing = await findActiveViewLink(db, playbookId);
-  const { link, query } = insertViewLink(db, playbookId, existing?.passwordHash ?? null);
+  if (existing === undefined) throw apiError(404, "not_found");
+  const { link, query } = insertViewLink(db, playbookId, existing.passwordHash);
   await db.batch([revokeActiveViewLink(db, playbookId), query]);
 
   return c.json<ViewLinkResponse>(toResponse(link), 201);

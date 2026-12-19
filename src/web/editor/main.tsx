@@ -5,6 +5,7 @@ import "../tokens.css";
 import "./editor.css";
 import { Join } from "./pages/Join";
 import { Landing } from "./pages/Landing";
+import { NotFound } from "./pages/NotFound";
 import { PlaybookEditor } from "./pages/PlaybookEditor";
 import { Playbooks } from "./pages/Playbooks";
 import { Privacy } from "./pages/Privacy";
@@ -27,6 +28,7 @@ createRoot(container).render(
           <Route path="/playbooks" element={<Playbooks />} />
           <Route path="/playbooks/:id" element={<PlaybookEditor />} />
         </Route>
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>
   </StrictMode>,

@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { Play } from "../../../shared/api";
-import { patchPlay } from "../api";
+import { type PatchPlayResult, patchPlay } from "../api";
 
 // How long the page waits after the last edit before it sends the play ("Saving" in docs/design.md).
 export const SAVE_DEBOUNCE_MS = 800;
@@ -19,9 +19,14 @@ export type PlayChanges = Partial<Pick<Play, "title" | "notes" | "data">>;
 type PendingSave = {
   // The most recent local copy, the one the next request sends
   latest: Play;
-  // Edited since the last request went out
+  // Edited since the last request went out, or that request failed
   isDirty: boolean;
   isInFlight: boolean;
+  // The last request failed and nothing was sent since
+  hasFailed: boolean;
+  // What the failed requests carried. A request can be written although its answer never arrived,
+  // and the next one then meets that row as a conflict; these tell it apart from another editor's.
+  unconfirmed: Play[];
   timer: ReturnType<typeof setTimeout> | undefined;
 };
 
@@ -30,6 +35,8 @@ type UsePlaySaverOptions = {
   readonly onSaved: (saved: Play) => void;
   /** Another editor saved first. `local` is this page's copy, `server` is theirs. */
   readonly onConflict: (local: Play, server: Play) => void;
+  /** The play is no longer on the Worker: another editor deleted it. `local` is this page's copy. */
+  readonly onGone: (local: Play) => void;
 };
 
 export type PlaySaver = {
@@ -40,92 +47,155 @@ export type PlaySaver = {
    * waiting, so two edits in one tick both reach the server.
    */
   readonly scheduleSave: (current: Play, changes: PlayChanges) => void;
-  /** Sends every play whose last save failed. */
+  /** Sends every play that is waiting, the ones whose last save failed included. */
   readonly retry: () => void;
-  /** Drops what is waiting for a play that no longer exists. */
+  /** Drops what is waiting for a play this page deleted. An answer still on its way is ignored. */
   readonly discard: (playId: string) => void;
 };
 
 // A title cleared in the field stays on the screen but is not sent: the Worker rejects a blank one,
 // and the previous title is what the row keeps until a new one is typed.
-function sendPlay(play: Play) {
-  return patchPlay(play.id, {
-    version: play.version,
-    title: play.title.trim() === "" ? undefined : play.title,
-    notes: play.notes,
-    data: play.data,
-  });
+function sentTitle(play: Play): string | undefined {
+  const title = play.title.trim();
+  return title === "" ? undefined : title;
 }
 
+function sendPlay(play: Play, isLeaving: boolean) {
+  return patchPlay(
+    play.id,
+    { version: play.version, title: sentTitle(play), notes: play.notes, data: play.data },
+    { keepalive: isLeaving },
+  );
+}
+
+// Whether the row is what one of this page's requests wrote: the content it sent, one version on.
+function isWriteOf(sent: Play, row: Play): boolean {
+  const title = sentTitle(sent);
+  return (
+    row.version === sent.version + 1 &&
+    row.notes === sent.notes &&
+    (title === undefined || row.title === title) &&
+    JSON.stringify(row.data) === JSON.stringify(sent.data)
+  );
+}
+
+type SettledOutcome = "idle" | "saved" | "conflict";
+
+// A failure is kept per play, not as the outcome of the latest request: a later save of another
+// play that goes through must not hide the one that did not.
 function deriveStatus(
   pending: ReadonlyMap<string, PendingSave>,
-  lastOutcome: SaveStatus,
+  lastOutcome: SettledOutcome,
 ): SaveStatus {
-  let isAnyPending = false;
+  let hasFailed = false;
+  let isAnyDirty = false;
   for (const save of pending.values()) {
     if (save.isInFlight) return "saving";
-    if (save.isDirty) isAnyPending = true;
+    if (save.hasFailed) hasFailed = true;
+    if (save.isDirty) isAnyDirty = true;
   }
-  if (isAnyPending && lastOutcome !== "error") return "pending";
+  if (hasFailed) return "error";
+  if (isAnyDirty) return "pending";
   return lastOutcome;
 }
 
 // The debounced PATCH behind the editor. The timers and the in-flight requests live in a ref: they are
 // not rendered, and a request that ends after the page moved on must not touch React state.
-export function usePlaySaver({ onSaved, onConflict }: UsePlaySaverOptions): PlaySaver {
+export function usePlaySaver({ onSaved, onConflict, onGone }: UsePlaySaverOptions): PlaySaver {
   const pendingRef = useRef(new Map<string, PendingSave>());
   // The version each play reached through this page's saves. An edit made between a save's answer
   // and the render that shows it still carries the version before that save; the higher of the two
   // is the row's, so it is sent instead of turning that edit into a conflict.
   const writtenVersionsRef = useRef(new Map<string, number>());
-  const lastOutcomeRef = useRef<SaveStatus>("idle");
+  const lastOutcomeRef = useRef<SettledOutcome>("idle");
   const isMountedRef = useRef(false);
   const [status, setStatus] = useState<SaveStatus>("idle");
   // The answers arrive from timers and requests, so the callbacks are read through effect events:
   // the workspace's handlers of the latest render, not of the render that scheduled the save.
   const notifySaved = useEffectEvent(onSaved);
   const notifyConflict = useEffectEvent(onConflict);
+  const notifyGone = useEffectEvent(onGone);
 
   const publishStatus = () => {
     if (!isMountedRef.current) return;
     setStatus(deriveStatus(pendingRef.current, lastOutcomeRef.current));
   };
 
-  const flush = async (playId: string) => {
+  // The row is at `row.version` with this page's content, as far as `isUpToDate` says: edits made
+  // while the request was out, or the content a lost answer left behind, go with the next request.
+  const settleSaved = (playId: string, save: PendingSave, row: Play, isUpToDate: boolean) => {
+    save.latest = { ...save.latest, version: row.version, updatedAt: row.updatedAt };
+    save.unconfirmed = [];
+    if (!isUpToDate) save.isDirty = true;
+    writtenVersionsRef.current.set(playId, row.version);
+    lastOutcomeRef.current = "saved";
+    notifySaved(row);
+    if (save.isDirty) void flush(playId);
+    else pendingRef.current.delete(playId);
+    // A request went through, so the Worker is reachable again: the saves that failed go too.
+    for (const [otherId, other] of pendingRef.current) {
+      if (other.hasFailed) void flush(otherId);
+    }
+  };
+
+  const flush = async (playId: string, { isLeaving = false } = {}) => {
     const save = pendingRef.current.get(playId);
     if (save === undefined || save.isInFlight || !save.isDirty) return;
-    const sending = save.latest;
+    const sent = save.latest;
     save.isInFlight = true;
     save.isDirty = false;
+    save.hasFailed = false;
     publishStatus();
 
+    let result: PatchPlayResult | undefined;
     try {
-      const result = await sendPlay(sending);
-      save.isInFlight = false;
-      if (result.outcome === "saved") {
-        // Edits made while the request was out go with the next one, on top of the version just written.
-        save.latest = {
-          ...save.latest,
-          version: result.play.version,
-          updatedAt: result.play.updatedAt,
-        };
-        writtenVersionsRef.current.set(playId, result.play.version);
-        lastOutcomeRef.current = "saved";
-        notifySaved(result.play);
-        if (save.isDirty) void flush(playId);
-        else pendingRef.current.delete(playId);
-      } else {
+      result = await sendPlay(sent, isLeaving);
+    } catch {
+      result = undefined;
+    }
+    save.isInFlight = false;
+    // The play was deleted on this page while the request was out, so its answer has nothing to
+    // update, and a conflict must not bring the play back as a copy.
+    if (pendingRef.current.get(playId) !== save) return;
+
+    if (result === undefined) {
+      save.isDirty = true;
+      save.hasFailed = true;
+      save.unconfirmed.push(sent);
+    } else {
+      settle(playId, save, sent, result);
+    }
+    publishStatus();
+  };
+
+  const settle = (playId: string, save: PendingSave, sent: Play, result: PatchPlayResult) => {
+    switch (result.outcome) {
+      case "saved":
+        settleSaved(playId, save, result.play, true);
+        return;
+      case "conflict": {
+        const row = result.play;
+        const ownWrite = [sent, ...save.unconfirmed].find((candidate) => isWriteOf(candidate, row));
+        if (ownWrite !== undefined) {
+          settleSaved(playId, save, row, ownWrite === sent);
+          return;
+        }
         pendingRef.current.delete(playId);
         writtenVersionsRef.current.delete(playId);
         lastOutcomeRef.current = "conflict";
-        notifyConflict(save.latest, result.play);
+        notifyConflict(save.latest, row);
+        return;
       }
-    } catch {
-      save.isInFlight = false;
-      save.isDirty = true;
-      lastOutcomeRef.current = "error";
+      case "gone":
+        pendingRef.current.delete(playId);
+        writtenVersionsRef.current.delete(playId);
+        notifyGone(save.latest);
+        return;
+      default: {
+        const exhaustive: never = result;
+        return exhaustive;
+      }
     }
-    publishStatus();
   };
 
   const scheduleSave = (current: Play, changes: PlayChanges) => {
@@ -135,6 +205,8 @@ export function usePlaySaver({ onSaved, onConflict }: UsePlaySaverOptions): Play
       latest: { ...current, version: Math.max(current.version, writtenVersion) },
       isDirty: false,
       isInFlight: false,
+      hasFailed: false,
+      unconfirmed: [],
       timer: undefined,
     };
     save.latest = { ...save.latest, ...changes };
@@ -160,23 +232,33 @@ export function usePlaySaver({ onSaved, onConflict }: UsePlaySaverOptions): Play
     publishStatus();
   };
 
+  // Leaving the page sends what is still waiting, whether its timer is running or its last attempt
+  // failed. It goes through the same path as any save, so a conflict found on the way out still
+  // keeps the local copy; only the status has nowhere to be shown. A play whose request is out
+  // stays in the map: that request's answer sends the edits made since.
+  const sendWaiting = useEffectEvent((isLeaving: boolean) => {
+    for (const [playId, save] of pendingRef.current) {
+      if (save.timer !== undefined) clearTimeout(save.timer);
+      save.timer = undefined;
+      void flush(playId, { isLeaving });
+    }
+  });
+
   useEffect(() => {
     isMountedRef.current = true;
-    const pending = pendingRef.current;
     return () => {
       isMountedRef.current = false;
-      // Leaving the page sends what is still waiting, whether its timer is running or its last
-      // attempt failed, instead of dropping it. A play whose request is out stays in the map: that
-      // request's answer sends the edits made since, on top of the version it wrote. The outcome has
-      // nowhere to be shown any more, so a conflict or a failure here is left for the next visit.
-      for (const [playId, save] of pending) {
-        if (save.timer !== undefined) clearTimeout(save.timer);
-        save.timer = undefined;
-        if (save.isInFlight) continue;
-        pending.delete(playId);
-        if (save.isDirty) sendPlay(save.latest).catch(() => undefined);
-      }
+      sendWaiting(false);
     };
+  }, []);
+
+  // Closing or reloading the tab unmounts nothing, so the same is done on pagehide, with requests
+  // the browser finishes after the page is gone (keepalive). The prompt stays as well: a request
+  // that is out or one the browser refuses to keep alive (a body over 64 KiB) can still be lost.
+  useEffect(() => {
+    const onPageHide = () => sendWaiting(true);
+    window.addEventListener("pagehide", onPageHide);
+    return () => window.removeEventListener("pagehide", onPageHide);
   }, []);
 
   const hasUnsavedChanges = status === "pending" || status === "saving" || status === "error";

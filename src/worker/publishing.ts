@@ -67,6 +67,34 @@ function isPng(bytes: Uint8Array): boolean {
   return PNG_SIGNATURE.every((byte, index) => bytes[index] === byte);
 }
 
+// The body up to `limit` bytes, or undefined once it holds more. It stops reading there: a body
+// sent without a Content-Length would otherwise be held in memory whole before its size is known.
+async function readBodyUpTo(
+  body: ReadableStream<Uint8Array> | null,
+  limit: number,
+): Promise<Uint8Array | undefined> {
+  if (body === null) return new Uint8Array();
+  const reader = body.getReader();
+  const chunks: Uint8Array[] = [];
+  let length = 0;
+  for (let read = await reader.read(); !read.done; read = await reader.read()) {
+    length += read.value.byteLength;
+    if (length > limit) {
+      await reader.cancel();
+      return undefined;
+    }
+    chunks.push(read.value);
+  }
+
+  const bytes = new Uint8Array(length);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return bytes;
+}
+
 publishingRoutes.get("/:id/publish-plan", async (c) => {
   const db = createDb(c.env.DB);
   const playbookId = c.req.param("id");
@@ -117,10 +145,12 @@ publishingRoutes.put("/:id/snapshot-images/:playId", async (c) => {
   if (play.version !== version) throw apiError(409, "version_conflict");
 
   if (c.req.header("content-type") !== "image/png") throw apiError(415, "unsupported_media_type");
+  // A declared length over the limit is refused before anything is read. The length can also be
+  // absent or understated, so the read itself stops at the limit.
   const declaredLength = Number(c.req.header("content-length"));
   if (declaredLength > SNAPSHOT_IMAGE_MAX_BYTES) throw apiError(413, "payload_too_large");
-  const bytes = new Uint8Array(await c.req.arrayBuffer());
-  if (bytes.byteLength > SNAPSHOT_IMAGE_MAX_BYTES) throw apiError(413, "payload_too_large");
+  const bytes = await readBodyUpTo(c.req.raw.body, SNAPSHOT_IMAGE_MAX_BYTES);
+  if (bytes === undefined) throw apiError(413, "payload_too_large");
   if (!isPng(bytes)) throw apiError(415, "unsupported_media_type");
 
   const imageKey = snapshotImageKey(playbookId, playId, version);

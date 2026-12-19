@@ -23,6 +23,23 @@ async function countRows(table: string, playbookId: string): Promise<number> {
   return row?.n ?? 0;
 }
 
+// A time long before any test runs, so that a write that moves the playbook's time is told apart
+// from the seed, which writes "now".
+const LONG_AGO = 1_000;
+
+async function setUpdatedAt(playbookId: string, updatedAt: number): Promise<void> {
+  await env.DB.prepare("update playbooks set updated_at = ? where id = ?")
+    .bind(updatedAt, playbookId)
+    .run();
+}
+
+async function readUpdatedAt(playbookId: string): Promise<number | undefined> {
+  const row = await env.DB.prepare("select updated_at from playbooks where id = ?")
+    .bind(playbookId)
+    .first<{ updated_at: number }>();
+  return row?.updated_at;
+}
+
 describe("GET /api/playbooks", () => {
   it("answers 401 without a session", async () => {
     const response = await callApi("/playbooks");
@@ -50,6 +67,89 @@ describe("GET /api/playbooks", () => {
       { title: "Mine", role: "owner" },
       { title: "Shared", role: "editor" },
     ]);
+  });
+
+  it("lists the playbook whose play was saved last before one renamed earlier", async () => {
+    const coach = await signInUser("Coach");
+    const drawnIn = await seedPlaybook({ ownerId: coach.id, title: "Drawn in today" });
+    const renamed = await seedPlaybook({ ownerId: coach.id, title: "Renamed last week" });
+    await setUpdatedAt(drawnIn, LONG_AGO);
+    await setUpdatedAt(renamed, LONG_AGO + 1);
+    const playId = await seedPlay({ playbookId: drawnIn, position: 0 });
+    await callApi(`/plays/${playId}`, { as: coach, method: "PATCH", body: { version: 1 } });
+
+    const response = await callApi("/playbooks", { as: coach });
+
+    const { playbooks } = await response.json<PlaybookListResponse>();
+    expect(playbooks.map(({ title }) => title)).toEqual(["Drawn in today", "Renamed last week"]);
+  });
+});
+
+describe("the playbook's updated time", () => {
+  it.each([
+    [
+      "a play is added",
+      (playbookId: string) => ({
+        path: `/playbooks/${playbookId}/plays`,
+        method: "POST" as const,
+        body: { title: "Mesh", data: {} },
+      }),
+    ],
+    [
+      "a play is saved",
+      (_playbookId: string, [first]: readonly string[]) => ({
+        path: `/plays/${first}`,
+        method: "PATCH" as const,
+        body: { version: 1, notes: "Y motions" },
+      }),
+    ],
+    [
+      "the plays are reordered",
+      (playbookId: string, [first, second]: readonly string[]) => ({
+        path: `/playbooks/${playbookId}/play-order`,
+        method: "PUT" as const,
+        body: { playIds: [second, first] },
+      }),
+    ],
+    [
+      "a play is deleted",
+      (_playbookId: string, [first]: readonly string[]) => ({
+        path: `/plays/${first}`,
+        method: "DELETE" as const,
+        body: undefined,
+      }),
+    ],
+  ])("moves when %s", async (_case, request) => {
+    const editor = await signInUser("Editor");
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id, editorIds: [editor.id] });
+    const playIds = [
+      await seedPlay({ playbookId, position: 0 }),
+      await seedPlay({ playbookId, position: 1 }),
+    ];
+    await setUpdatedAt(playbookId, LONG_AGO);
+    const { path, method, body } = request(playbookId, playIds);
+
+    const response = await callApi(path, { as: editor, method, body });
+
+    expect(response.ok).toBe(true);
+    expect(await readUpdatedAt(playbookId)).toBeGreaterThan(LONG_AGO);
+  });
+
+  it("stays when a save loses to another editor's", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const playId = await seedPlay({ playbookId, position: 0, version: 3 });
+    await setUpdatedAt(playbookId, LONG_AGO);
+
+    const response = await callApi(`/plays/${playId}`, {
+      as: owner,
+      method: "PATCH",
+      body: { version: 2, notes: "Stale edit" },
+    });
+
+    expect(response.status).toBe(409);
+    expect(await readUpdatedAt(playbookId)).toBe(LONG_AGO);
   });
 });
 
@@ -291,6 +391,21 @@ describe("POST /api/playbooks/:id/plays", () => {
       as: owner,
       method: "POST",
       body: { title: "Mesh", data: { routes: "x".repeat(PLAY_DATA_MAX_LENGTH) } },
+    });
+
+    expect(response.status).toBe(400);
+    expect(await response.json<ApiErrorResponse>()).toEqual({ error: "invalid_body" });
+    expect(await countRows("plays", playbookId)).toBe(0);
+  });
+
+  it("answers 400 and stores nothing when the data is null", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+
+    const response = await callApi(`/playbooks/${playbookId}/plays`, {
+      as: owner,
+      method: "POST",
+      body: { title: "Mesh", data: null },
     });
 
     expect(response.status).toBe(400);

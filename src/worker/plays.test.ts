@@ -53,6 +53,22 @@ describe("PATCH /api/plays/:id", () => {
     expect(await readPlay(playId)).toMatchObject({ title: "Mesh", version: 3 });
   });
 
+  it("answers 400 and leaves the play unchanged when the data is null", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const playId = await seedPlay({ playbookId, position: 0, title: "Mesh" });
+
+    const response = await callApi(`/plays/${playId}`, {
+      as: owner,
+      method: "PATCH",
+      body: { version: 1, data: null },
+    });
+
+    expect(response.status).toBe(400);
+    expect(await response.json<ApiErrorResponse>()).toEqual({ error: "invalid_body" });
+    expect(await readPlay(playId)).toMatchObject({ data: "{}", version: 1 });
+  });
+
   it("answers 404 to a signed-in user who is not a member of the play's playbook", async () => {
     const owner = await signInUser("Owner");
     const stranger = await signInUser("Stranger");
