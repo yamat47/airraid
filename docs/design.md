@@ -48,12 +48,13 @@ The Worker tests run inside that runtime too, through `@cloudflare/vitest-plugin
 | `/join/<token>` | editor | Invite link. Sign in, then join as editor and go to the playbook. It sits outside `RequireSession`, which would send a signed-out user to `/` and lose the token; the page shows the sign-in button itself with the same path as `callbackURL` |
 | `/v/<token>` | view | The view page. Password prompt first when the link has one |
 | `/v/<token>/print` | view | The print layout |
+| any other path | editor | "There is no page at this address", with a link to `/`. The Worker serves the editor entry for every path outside `/api` and `/v`, so an unknown address is the router's to answer |
 | `/api/*` | worker | JSON API |
 | `/v/<token>/snapshot.json` | worker | The current snapshot for the view page: title, notes, play ids, and the version of each image, no image keys |
 | `/v/<token>/img/<play id>?v=<version>` | worker | Diagram image of the current snapshot |
 | `/v/<token>/unlock` | worker | `POST { password }`; a correct password sets the unlock cookie |
 
-The landing page and the application are kept on different routes so that `/` can grow without sharing a screen with the playbook list. `/` reads the session through Better Auth's React client and sends a signed-in user to `/playbooks`; the pages that need a session sit under one layout route (`RequireSession`) that renders nothing until the session is known, then the header with the user's name and sign-out, or a redirect to `/`.
+The landing page and the application are kept on different routes so that `/` can grow without sharing a screen with the playbook list. `/` reads the session through Better Auth's React client and sends a signed-in user to `/playbooks`; the pages that need a session sit under one layout route (`RequireSession`) that renders nothing until the session is known, then the header with the user's name and sign-out, or a redirect to `/`. When the request for the session fails, it says so and asks for a reload: a failed request does not mean the user is signed out, and the redirect would drop the address they came for.
 
 The view entry is separate so that a phone downloads neither React Router's editor routes nor the library. The two entries share the design tokens and nothing else.
 
