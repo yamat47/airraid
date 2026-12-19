@@ -11,7 +11,7 @@ Assumptions confirmed: `airraid` is private; the production host is `airraid.yam
 - [x] `github-toolkit`: create the repository `yamat47/airraid` with the usual scaffolding (imported skills including `react-patterns`, `.claude` rules, Dependabot, the update-skills workflow). The repository exists; the scaffolding is in Phase 1
 - [x] `infra-github`: declare `airraid` (private, branch protection on `main`, the Actions environment `deploy` restricted to `main`) and the repository variable `CLOUDFLARE_ACCOUNT_ID`. PR #40 merged and applied. The token itself is not declared there; the owner creates the environment secret in Phase 5
 - [x] `infra-yamat47`: Cloudflare resources for airraid: D1 database `airraid`, R2 bucket `airraid-snapshots`, both with the location hint `apac` (https://github.com/yamat47/infra-yamat47/pull/74). The apply job of the Cloudflare stack has succeeded on `main` since (last seen 2026-12-04). The custom domain was left out; the Worker stays on workers.dev
-- [ ] Google Cloud (manual): OAuth consent screen (external, basic scopes only) and a web client with the redirect URIs `http://localhost:5175/api/auth/callback/google` (the host port of `make up`) and `https://airraid.yamat47.workers.dev/api/auth/callback/google`. The client id and secret go into `.dev.vars` (see `.dev.vars.example`) and `wrangler secret`
+- [x] Google Cloud (manual): the project `yamat47-airraid` (declared in infra-yamat47), OAuth consent screen (external, basic scopes only, publishing status Testing) and a web client with the redirect URIs `http://localhost:5175/api/auth/callback/google` (the host port of `make up`) and `https://airraid.yamat47.workers.dev/api/auth/callback/google`. The client id and secret go into `.dev.vars` (see `.dev.vars.example`) and `wrangler secret`
 
 ## Phase 1: `airraid` skeleton (needs the repository)
 
@@ -41,7 +41,7 @@ Assumptions confirmed: `airraid` is private; the production host is `airraid.yam
 ## Phase 2: accounts and data
 
 - [x] Better Auth with the Google provider, sessions in D1. Secrets (`BETTER_AUTH_SECRET`, Google client id and secret) set with `wrangler secret`, never in the repository
-- [ ] Set the three secrets on the deployed Worker with `wrangler secret put` (the owner, once the Google client exists; the commands are in Phase 5)
+- [x] Set the three secrets on the deployed Worker with `wrangler secret put` (the owner, once the Google client exists; the commands are in Phase 5)
 - [x] `/` redirects signed-in users to `/playbooks`; `/playbooks` requires sign-in
 - [x] Drizzle schema and migrations: `playbooks`, `plays`, `memberships`, `invite_links`, `view_links`, `snapshots`
 - [x] `authorize(user, playbook, action)` and the playbook and play API (create, list, read, patch with optimistic locking, reorder, delete)
@@ -76,14 +76,14 @@ Done in the repository:
 The owner, in this order:
 
 - [ ] Review the privacy policy and the terms and fill in `OPERATOR_NAME`, `CONTACT_EMAIL`, and `COURT_OF_VENUE` in `src/web/editor/legal/operator.ts`. Until then the two pages show the placeholder names as they are. They must be filled in before the consent screen is published
-- [ ] Set the three secrets on the Worker, once, from a machine with a Cloudflare login (the Worker does not have to exist yet; `wrangler secret put` creates a draft):
+- [x] Set the three secrets on the Worker, once, from a machine with a Cloudflare login (the Worker does not have to exist yet; `wrangler secret put` creates a draft):
   ```sh
   pnpm exec wrangler secret put BETTER_AUTH_SECRET     # openssl rand -base64 32
   pnpm exec wrangler secret put GOOGLE_CLIENT_ID
   pnpm exec wrangler secret put GOOGLE_CLIENT_SECRET
   ```
-- [ ] Create the secret `CLOUDFLARE_API_TOKEN` in the `deploy` environment of the airraid repository (Settings > Environments) with a Cloudflare API token that has Workers Scripts, D1, and Workers R2 Storage Edit. infra-github declares the environment (only `main` may use it) and the repository variable `CLOUDFLARE_ACCOUNT_ID`, not the secret
-- [ ] First deploy: merge this stack into `main` and watch the Deploy workflow. Check `https://airraid.yamat47.workers.dev/api/health`, then sign in. The Google client needs the redirect URI below for the sign-in to complete
+- [x] Create the secret `CLOUDFLARE_API_TOKEN` in the `deploy` environment of the airraid repository (Settings > Environments) with a Cloudflare API token that has Workers Scripts, D1, and Workers R2 Storage Edit. infra-github declares the environment (only `main` may use it) and the repository variable `CLOUDFLARE_ACCOUNT_ID`, not the secret
+- [x] First deploy: the Deploy workflow ran on the merge of #6 (2026-12-19), `https://airraid.yamat47.workers.dev/api/health` answers, and the owner signed in with Google
 - [ ] `make setup`, then `make e2e`, on the owner's machine: the development image gets Chromium for the Playwright flow, and the image could not be rebuilt in a cloud session. If the `node` user cannot start Chromium, add `chmod -R 777 /ms-playwright` after the install in `docker/Dockerfile`
 - [ ] Google OAuth consent screen to "In production" with the redirect URI `https://airraid.yamat47.workers.dev/api/auth/callback/google` on the web client and these URLs on the consent screen:
   - Application home page: `https://airraid.yamat47.workers.dev/`
