@@ -15,6 +15,20 @@ async function readViewLinks(playbookId: string) {
   return rows.results;
 }
 
+const ELEVEN_MINUTES_MS = 11 * 60 * 1000;
+
+// Writes the row the unlock route counts in, as earlier attempts on the link would have left it.
+async function seedUnlockAttempts(
+  token: string,
+  { count, windowStartedAt }: { readonly count: number; readonly windowStartedAt: number },
+) {
+  await env.DB.prepare(
+    "insert into unlock_attempts (token, count, window_started_at) values (?, ?, ?)",
+  )
+    .bind(token, count, windowStartedAt)
+    .run();
+}
+
 describe("the view link routes", () => {
   it.each([
     ["GET", "/view-link"],
@@ -288,6 +302,80 @@ describe("POST /v/:token/unlock", () => {
     expect(limited.status).toBe(429);
     expect(await limited.json<ApiErrorResponse>()).toEqual({ error: "too_many_attempts" });
     expect(limited.headers.get("set-cookie")).toBeNull();
+  });
+
+  it("counts every wrong password of a burst, so ten of fifteen sent at once are checked", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const { token } = await createViewLink(owner, playbookId, "fourth-down");
+
+    const responses = await Promise.all(
+      Array.from({ length: 15 }, (_, attempt) =>
+        callView(`/${token}/unlock`, { method: "POST", body: { password: `guess-${attempt}` } }),
+      ),
+    );
+
+    const statuses = responses.map((response) => response.status);
+    expect(statuses.filter((status) => status === 401)).toHaveLength(10);
+    expect(statuses.filter((status) => status === 429)).toHaveLength(5);
+  });
+
+  it("does not count the right password as one of the ten attempts", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const { token } = await createViewLink(owner, playbookId, "fourth-down");
+    for (let attempt = 0; attempt < 9; attempt++) {
+      await callView(`/${token}/unlock`, {
+        method: "POST",
+        body: { password: `guess-${attempt}` },
+      });
+    }
+    await callView(`/${token}/unlock`, { method: "POST", body: { password: "fourth-down" } });
+
+    const tenthWrong = await callView(`/${token}/unlock`, {
+      method: "POST",
+      body: { password: "third-down" },
+    });
+
+    expect(tenthWrong.status).toBe(401);
+    expect(await tenthWrong.json<ApiErrorResponse>()).toEqual({ error: "wrong_password" });
+  });
+
+  it("accepts the right password again once the ten-minute window has passed", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const { token } = await createViewLink(owner, playbookId, "fourth-down");
+    await seedUnlockAttempts(token, { count: 10, windowStartedAt: Date.now() - ELEVEN_MINUTES_MS });
+
+    const response = await callView(`/${token}/unlock`, {
+      method: "POST",
+      body: { password: "fourth-down" },
+    });
+
+    expect(response.status).toBe(204);
+    expect(response.headers.get("set-cookie")).toMatch(/^view_unlock=/);
+  });
+
+  it("starts a new window with the first wrong password after the old one has passed", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const { token } = await createViewLink(owner, playbookId, "fourth-down");
+    const oldWindowStartedAt = Date.now() - ELEVEN_MINUTES_MS;
+    await seedUnlockAttempts(token, { count: 10, windowStartedAt: oldWindowStartedAt });
+
+    const response = await callView(`/${token}/unlock`, {
+      method: "POST",
+      body: { password: "third-down" },
+    });
+
+    expect(response.status).toBe(401);
+    const row = await env.DB.prepare(
+      "select count, window_started_at from unlock_attempts where token = ?",
+    )
+      .bind(token)
+      .first<{ count: number; window_started_at: number }>();
+    expect(row?.count).toBe(1);
+    expect(row?.window_started_at).toBeGreaterThan(oldWindowStartedAt);
   });
 
   it("answers 404 for an unknown token without counting an attempt", async () => {
