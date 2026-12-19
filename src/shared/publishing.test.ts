@@ -9,16 +9,17 @@ const published = [
 ];
 
 describe("hasUnpublishedChanges", () => {
+  // The expected answer is the second column, where the title's second %s reads it.
   it.each([
-    ["nothing was published", [mesh, smash], null, true],
-    ["the plays are the ones published, in the same order", [mesh, smash], published, false],
-    ["no play exists and the snapshot is empty", [], [], false],
-    ["a play was saved since", [{ ...mesh, version: 3 }, smash], published, true],
-    ["the plays were reordered", [smash, mesh], published, true],
-    ["a play was added", [mesh, smash, { id: "flood", version: 1 }], published, true],
-    ["a play was deleted", [mesh], published, true],
-    ["a play was replaced by another", [mesh, { id: "flood", version: 1 }], published, true],
-  ] as const)("when %s, answers %s", (_case, plays, snapshotItems, expected) => {
+    ["nothing was published", true, [mesh, smash], null],
+    ["the plays are the ones published, in the same order", false, [mesh, smash], published],
+    ["no play exists and the snapshot is empty", false, [], []],
+    ["a play was saved since", true, [{ ...mesh, version: 3 }, smash], published],
+    ["the plays were reordered", true, [smash, mesh], published],
+    ["a play was added", true, [mesh, smash, { id: "flood", version: 1 }], published],
+    ["a play was deleted", true, [mesh], published],
+    ["a play was replaced by another", true, [mesh, { id: "flood", version: 1 }], published],
+  ] as const)("when %s, answers %s", (_case, expected, plays, snapshotItems) => {
     expect(hasUnpublishedChanges(plays, snapshotItems)).toBe(expected);
   });
 });

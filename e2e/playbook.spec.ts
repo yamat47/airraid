@@ -20,8 +20,12 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
   browser,
 }) => {
   await signInAs(page.context(), "Coach");
+  // The flow answers the prompt for the title and nothing else. An alert is how the pages report
+  // a failed request, so one that appears is the failure to read, not a dialog to click away.
   page.on("dialog", (dialog) => {
-    void (dialog.type() === "prompt" ? dialog.accept(PLAYBOOK_TITLE) : dialog.accept());
+    if (dialog.type() !== "prompt")
+      throw new Error(`unexpected ${dialog.type()}: ${dialog.message()}`);
+    void dialog.accept(PLAYBOOK_TITLE);
   });
 
   await test.step("create a playbook with two plays and publish it", async () => {
@@ -117,6 +121,11 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
       "F: hitch",
     );
     await expect(playerPage.getByRole("button", { name: "Print / Save as PDF" })).toBeVisible();
+    // The button also turns up when every diagram failed, so one of them is checked to have drawn:
+    // the print layout reads the images behind the password with the same cookie.
+    await expect(
+      playerPage.getByRole("img", { name: `Diagram of ${SECOND_PLAY_TITLE}` }),
+    ).toHaveJSProperty("naturalWidth", 1600);
   });
 
   await player.close();

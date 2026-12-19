@@ -121,24 +121,31 @@ describe("PUT /api/playbooks/:id/snapshot-images/:playId", () => {
     expect(new Uint8Array((await object?.arrayBuffer()) ?? new ArrayBuffer(0))).toEqual(PNG_BYTES);
   });
 
-  it("rejects a body that is not a PNG, by content type and by content, and stores nothing", async () => {
+  it("answers 415 to a content type other than image/png and stores nothing", async () => {
     const owner = await signInUser("Owner");
     const playbookId = await seedPlaybook({ ownerId: owner.id });
     const playId = await seedPlay({ playbookId, position: 0 });
 
-    const jpeg = await uploadSnapshotImage(playbookId, playId, 1, PNG_BYTES, {
+    const response = await uploadSnapshotImage(playbookId, playId, 1, PNG_BYTES, {
       as: owner,
       contentType: "image/jpeg",
     });
-    const text = await uploadSnapshotImage(
-      playbookId,
-      playId,
-      1,
-      new TextEncoder().encode("<svg/>"),
-      { as: owner },
-    );
 
-    expect([jpeg.status, text.status]).toEqual([415, 415]);
+    expect(response.status).toBe(415);
+    expect(await response.json<ApiErrorResponse>()).toEqual({ error: "unsupported_media_type" });
+    expect(await env.SNAPSHOTS.head(imageKeyOf(playbookId, playId, 1))).toBeNull();
+  });
+
+  it("answers 415 to a body that says image/png and is not a PNG, and stores nothing", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const playId = await seedPlay({ playbookId, position: 0 });
+    const svg = new TextEncoder().encode("<svg/>");
+
+    const response = await uploadSnapshotImage(playbookId, playId, 1, svg, { as: owner });
+
+    expect(response.status).toBe(415);
+    expect(await response.json<ApiErrorResponse>()).toEqual({ error: "unsupported_media_type" });
     expect(await env.SNAPSHOTS.head(imageKeyOf(playbookId, playId, 1))).toBeNull();
   });
 
@@ -155,6 +162,23 @@ describe("PUT /api/playbooks/:id/snapshot-images/:playId", () => {
     expect(await response.json<ApiErrorResponse>()).toEqual({ error: "payload_too_large" });
     expect(await env.SNAPSHOTS.head(imageKeyOf(playbookId, playId, 1))).toBeNull();
   });
+
+  it.each(["0", "-1", "1.5", "one", ""])(
+    "answers 400 invalid_version when the version in the query is %j",
+    async (version) => {
+      const owner = await signInUser("Owner");
+      const playbookId = await seedPlaybook({ ownerId: owner.id });
+      const playId = await seedPlay({ playbookId, position: 0 });
+
+      const response = await callApi(
+        `/playbooks/${playbookId}/snapshot-images/${playId}?version=${version}`,
+        { as: owner, method: "PUT" },
+      );
+
+      expect(response.status).toBe(400);
+      expect(await response.json<ApiErrorResponse>()).toEqual({ error: "invalid_version" });
+    },
+  );
 
   it("answers 404 for a play of another playbook", async () => {
     const owner = await signInUser("Owner");
@@ -303,37 +327,45 @@ describe("POST /api/playbooks/:id/snapshots", () => {
 });
 
 describe("GET /api/playbooks/:id/snapshot", () => {
-  it("answers null before the first publish and the items' versions after it", async () => {
+  it("answers null before the first publish", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    await seedPlay({ playbookId, position: 0 });
+
+    const response = await callApi(`/playbooks/${playbookId}/snapshot`, { as: owner });
+
+    expect(response.status).toBe(200);
+    expect(await response.json<SnapshotResponse>()).toEqual({ snapshot: null });
+  });
+
+  it("answers the published time and the version of every item after a publish", async () => {
     const owner = await signInUser("Owner");
     const playbookId = await seedPlaybook({ ownerId: owner.id });
     const playId = await seedPlay({ playbookId, position: 0, version: 4 });
-
-    const before = await callApi(`/playbooks/${playbookId}/snapshot`, { as: owner });
     await publish(owner, playbookId);
-    const after = await callApi(`/playbooks/${playbookId}/snapshot`, { as: owner });
 
-    expect(await before.json<SnapshotResponse>()).toEqual({ snapshot: null });
-    expect(await after.json<SnapshotResponse>()).toEqual({
+    const response = await callApi(`/playbooks/${playbookId}/snapshot`, { as: owner });
+
+    expect(await response.json<SnapshotResponse>()).toEqual({
       snapshot: { publishedAt: expect.any(Number), items: [{ playId, version: 4 }] },
     });
   });
 });
 
 describe("the published snapshot", () => {
-  it("keeps what was published when the play is edited afterwards, and the plan flags the play", async () => {
+  it("keeps what was published when the play is edited afterwards", async () => {
     const owner = await signInUser("Owner");
     const playbookId = await seedPlaybook({ ownerId: owner.id, title: "Week 1" });
     const playId = await seedPlay({ playbookId, position: 0, title: "Mesh" });
     const { token } = await createViewLink(owner, playbookId);
     await publish(owner, playbookId);
-
     await callApi(`/plays/${playId}`, {
       as: owner,
       method: "PATCH",
       body: { version: 1, title: "Mesh Right", notes: "Changed after publishing" },
     });
+
     const view = await callView(`/${token}/snapshot.json`);
-    const plan = await callApi(`/playbooks/${playbookId}/publish-plan`, { as: owner });
 
     expect(await view.json<ViewSnapshotResponse>()).toEqual({
       title: "Week 1",
@@ -342,6 +374,21 @@ describe("the published snapshot", () => {
         items: [{ playId, title: "Mesh", notes: "", version: 1 }],
       },
     });
+  });
+
+  it("is behind the play once the play is edited, so the plan asks for its image again", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const playId = await seedPlay({ playbookId, position: 0, title: "Mesh" });
+    await publish(owner, playbookId);
+    await callApi(`/plays/${playId}`, {
+      as: owner,
+      method: "PATCH",
+      body: { version: 1, notes: "Changed after publishing" },
+    });
+
+    const plan = await callApi(`/playbooks/${playbookId}/publish-plan`, { as: owner });
+
     const { plays } = await plan.json<PublishPlanResponse>();
     expect(plays.map(({ play, needsImage }) => [play.version, needsImage])).toEqual([[2, true]]);
   });
