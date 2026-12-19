@@ -1,4 +1,4 @@
-# Deploys the Worker from main: the D1 migrations first, then wrangler deploy. CI starts on the same
+# Deploys the Worker from main: the D1 migrations first, then cf deploy. CI starts on the same
 # push and runs in parallel, so the checks that decide whether the Worker works, the build included,
 # are repeated here before anything reaches the account (docs/design.md, "Deployment").
 name: Deploy
@@ -58,8 +58,8 @@ jobs:
       - name: Build (Vite, client and Worker)
         run: pnpm run build
 
-      - name: Check the deploy configuration (wrangler deploy --dry-run)
-        run: pnpm exec wrangler deploy --dry-run
+      - name: Check the deploy configuration (cf deploy --dry-run)
+        run: pnpm exec cf deploy --prebuilt --dry-run
 
       # The migrations go first so the new Worker never meets an old schema. A migration that fails
       # stops the run before the deploy, so the current Worker keeps serving; the migration files
@@ -71,7 +71,9 @@ jobs:
         run: pnpm run db:migrate:remote
 
       - name: Deploy
-        # wrangler deploy reads the configuration the build wrote (dist/airraid/wrangler.json)
+        # --prebuilt uploads what the build step wrote (.cloudflare/output), so nothing is built
+        # next to the credential. Without a terminal cf does not ask before it overwrites: it stops
+        # when the Worker was last changed from the dashboard or through the API
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}

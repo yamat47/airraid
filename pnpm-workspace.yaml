@@ -1,6 +1,6 @@
 # pnpm 12 ignores build scripts by default and fails install when any are unapproved.
-# Explicitly allow the scripts for the native binaries: esbuild (vite, vitest, wrangler) and
-# workerd (the Workers runtime that wrangler, the Vite plugin, and the Vitest plugin run locally).
+# Explicitly allow the scripts for the native binaries: esbuild (vite, vitest) and
+# workerd (the Workers runtime that cf, the Vite plugin, and the Vitest plugin run locally).
 allowBuilds:
   esbuild: true
   workerd: true

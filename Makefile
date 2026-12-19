@@ -47,7 +47,7 @@ logs: ## Follow the dev server logs
 	$(COMPOSE) logs -f dev
 
 .PHONY: build
-build: ## Build the client and the Worker (dist/)
+build: ## Build the client and the Worker (.cloudflare/output/)
 	$(PNPM) run build
 
 .PHONY: test

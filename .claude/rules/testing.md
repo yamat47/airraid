@@ -49,4 +49,4 @@ Verify the API by sending requests to the Worker running in workerd through `@cl
 ## Running
 
 - `make test` (all tests), `make test FILE=src/worker/api.test.ts` (one file), `make e2e` (the flow)
-- `make typecheck` regenerates `worker-configuration.d.ts` from `wrangler.jsonc`; run it after changing a binding so the tests see the new `Env`
+- `make typecheck` writes `.cloudflare/types/index.d.ts`, which infers `Env` from `cloudflare.config.ts`, so a binding added there reaches the tests' `Env`

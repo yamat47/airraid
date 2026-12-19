@@ -58,7 +58,7 @@
       "Bash(tsc:*)",
       "Bash(biome:*)",
       "Bash(vite:*)",
-      "Bash(wrangler:*)",
+      "Bash(cf:*)",
       "Bash(drizzle-kit:*)",
       "Bash(playwright:*)"
     ]

@@ -8,9 +8,9 @@ export default defineConfig(async () => {
 
   return {
     plugins: [
-      // The tests run inside workerd with the bindings from wrangler.jsonc, against local D1 and R2.
+      // The tests run inside workerd with the bindings from cloudflare.config.ts, against local D1 and R2.
       cloudflareTest({
-        wrangler: { configPath: "./wrangler.jsonc" },
+        config: true,
         miniflare: {
           // Fixed values so that a .dev.vars on the machine does not change what the tests see. Google is
           // never called: the tests seed sessions directly (src/worker/test-support/users.ts).
