@@ -20,6 +20,14 @@ async function readMemberships(playbookId: string) {
   return rows.results.map((row) => [row.user_id, row.role]);
 }
 
+async function setJoinedAt(playbookId: string, userId: string, joinedAt: number): Promise<void> {
+  await env.DB.prepare(
+    "update memberships set created_at = ? where playbook_id = ? and user_id = ?",
+  )
+    .bind(joinedAt, playbookId, userId)
+    .run();
+}
+
 async function readInviteLinks(playbookId: string) {
   const rows = await env.DB.prepare(
     "select token, revoked_at from invite_links where playbook_id = ?",
@@ -30,18 +38,28 @@ async function readInviteLinks(playbookId: string) {
 }
 
 describe("GET /api/playbooks/:id/members", () => {
-  it("lists the owner first and then the editors, to an editor as well as to the owner", async () => {
+  it("lists the owner first and then the editors in the order they joined, to an editor too", async () => {
     const owner = await signInUser("Owner");
-    const editor = await signInUser("Editor");
-    const playbookId = await seedPlaybook({ ownerId: owner.id, editorIds: [editor.id] });
+    const joinedSecond = await signInUser("Joined second");
+    const joinedFirst = await signInUser("Joined first");
+    const playbookId = await seedPlaybook({
+      ownerId: owner.id,
+      editorIds: [joinedSecond.id, joinedFirst.id],
+    });
+    // The seed writes every membership at the same instant; the owner's is made the latest, so
+    // that neither rule (the owner first, the editors by their time) can stand in for the other.
+    await setJoinedAt(playbookId, joinedFirst.id, 1_000);
+    await setJoinedAt(playbookId, joinedSecond.id, 2_000);
+    await setJoinedAt(playbookId, owner.id, 3_000);
 
-    const response = await callApi(`/playbooks/${playbookId}/members`, { as: editor });
+    const response = await callApi(`/playbooks/${playbookId}/members`, { as: joinedSecond });
 
     expect(response.status).toBe(200);
     const { members } = await response.json<MembersResponse>();
     expect(members.map(({ userId, name, role }) => ({ userId, name, role }))).toEqual([
       { userId: owner.id, name: "Owner", role: "owner" },
-      { userId: editor.id, name: "Editor", role: "editor" },
+      { userId: joinedFirst.id, name: "Joined first", role: "editor" },
+      { userId: joinedSecond.id, name: "Joined second", role: "editor" },
     ]);
   });
 
@@ -188,6 +206,30 @@ describe("GET /api/playbooks/:id/invite-link", () => {
 
     expect(response.status).toBe(200);
     expect(await response.json<InviteLinkResponse>()).toEqual({ inviteLink: null });
+  });
+
+  it("answers 403 to an editor, who would otherwise read the token that admits anyone", async () => {
+    const owner = await signInUser("Owner");
+    const editor = await signInUser("Editor");
+    const playbookId = await seedPlaybook({ ownerId: owner.id, editorIds: [editor.id] });
+    await seedInviteLink({ playbookId });
+
+    const response = await callApi(`/playbooks/${playbookId}/invite-link`, { as: editor });
+
+    expect(response.status).toBe(403);
+    expect(await response.json<ApiErrorResponse>()).toEqual({ error: "forbidden" });
+  });
+
+  it("answers 404 to a signed-in user who is not a member", async () => {
+    const owner = await signInUser("Owner");
+    const stranger = await signInUser("Stranger");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    await seedInviteLink({ playbookId });
+
+    const response = await callApi(`/playbooks/${playbookId}/invite-link`, { as: stranger });
+
+    expect(response.status).toBe(404);
+    expect(await response.json<ApiErrorResponse>()).toEqual({ error: "not_found" });
   });
 });
 

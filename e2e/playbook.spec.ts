@@ -43,7 +43,9 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await waitForSave(page);
 
     await page.getByRole("button", { name: "Publish" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Published" })).toBeVisible();
+    // Anchored and case-sensitive: a failed publish leaves "Unpublished changes" in the same
+    // element, which a plain "Published" would match.
+    await expect(page.getByRole("status").filter({ hasText: /^Published/ })).toBeVisible();
   });
 
   const viewUrl = await test.step("create the view link", async () => {

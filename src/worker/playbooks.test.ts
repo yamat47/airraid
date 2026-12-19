@@ -11,7 +11,14 @@ import {
   type ViewSnapshotResponse,
 } from "../shared/api";
 import { callApi, callView } from "./test-support/api";
-import { imageKeyOf, PNG_BYTES, seedPlay, seedPlaybook } from "./test-support/playbooks";
+import {
+  imageKeyOf,
+  PNG_BYTES,
+  seedInviteLink,
+  seedPlay,
+  seedPlaybook,
+  seedSnapshot,
+} from "./test-support/playbooks";
 import { signInUser } from "./test-support/users";
 import { createViewLink } from "./test-support/view-links";
 
@@ -190,6 +197,17 @@ describe("POST /api/playbooks", () => {
   });
 });
 
+describe("a request body that is not JSON", () => {
+  it("answers 400 invalid_json", async () => {
+    const coach = await signInUser("Coach");
+
+    const response = await callApi("/playbooks", { as: coach, method: "POST" });
+
+    expect(response.status).toBe(400);
+    expect(await response.json<ApiErrorResponse>()).toEqual({ error: "invalid_json" });
+  });
+});
+
 describe("GET /api/playbooks/:id", () => {
   it("returns the playbook with its plays in position order", async () => {
     const coach = await signInUser("Coach");
@@ -326,6 +344,22 @@ describe("DELETE /api/playbooks/:id", () => {
     expect(await env.SNAPSHOTS.head(otherImageKey)).not.toBeNull();
   });
 
+  it("deletes the view link, the invite link, and the snapshot with the playbook", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const { token } = await createViewLink(owner, playbookId);
+    await seedInviteLink({ playbookId });
+    await seedSnapshot({ playbookId, items: [] });
+
+    const response = await callApi(`/playbooks/${playbookId}`, { as: owner, method: "DELETE" });
+
+    expect(response.status).toBe(204);
+    expect(await countRows("view_links", playbookId)).toBe(0);
+    expect(await countRows("invite_links", playbookId)).toBe(0);
+    expect(await countRows("snapshots", playbookId)).toBe(0);
+    expect((await callView(`/${token}/snapshot.json`)).status).toBe(404);
+  });
+
   it("answers 403 to an editor and keeps the playbook", async () => {
     const owner = await signInUser("Owner");
     const editor = await signInUser("Editor");
@@ -443,26 +477,36 @@ describe("PUT /api/playbooks/:id/play-order", () => {
     expect(rows.results.map((row) => row.title)).toEqual(["Third", "First", "Second"]);
   });
 
-  it("answers 400 and changes nothing when the ids are not exactly the playbook's plays", async () => {
+  it.each([
+    ["a play is missing", (first: string) => [first]],
+    ["an id is repeated", (first: string) => [first, first]],
+    ["an id belongs to another playbook", (first: string, foreign: string) => [first, foreign]],
+  ])("answers 400 and changes nothing when %s", async (_case, requestedIds) => {
     const owner = await signInUser("Owner");
     const playbookId = await seedPlaybook({ ownerId: owner.id });
     const first = await seedPlay({ playbookId, position: 0, title: "First" });
     await seedPlay({ playbookId, position: 1, title: "Second" });
+    const otherPlaybookId = await seedPlaybook({ ownerId: owner.id });
+    const foreign = await seedPlay({ playbookId: otherPlaybookId, position: 7, title: "Foreign" });
 
     const response = await callApi(`/playbooks/${playbookId}/play-order`, {
       as: owner,
       method: "PUT",
-      body: { playIds: [first] },
+      body: { playIds: requestedIds(first, foreign) },
     });
 
     expect(response.status).toBe(400);
     expect(await response.json<ApiErrorResponse>()).toEqual({ error: "play_ids_mismatch" });
     const rows = await env.DB.prepare(
-      "select title from plays where playbook_id = ? order by position",
+      "select title, position from plays where playbook_id in (?, ?) order by title",
     )
-      .bind(playbookId)
-      .all<{ title: string }>();
-    expect(rows.results.map((row) => row.title)).toEqual(["First", "Second"]);
+      .bind(playbookId, otherPlaybookId)
+      .all<{ title: string; position: number }>();
+    expect(rows.results).toEqual([
+      { title: "First", position: 0 },
+      { title: "Foreign", position: 7 },
+      { title: "Second", position: 1 },
+    ]);
   });
 
   it("answers 404 and changes nothing for a signed-in user who is not a member", async () => {
