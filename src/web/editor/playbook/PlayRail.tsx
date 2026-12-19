@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { Play } from "../../../shared/api";
+import { PLAY_TITLE_MAX_LENGTH, type Play } from "../../../shared/api";
 import { RenameField, RenameIcon } from "./RenameField";
 
 type PlayRailProps = {
@@ -49,6 +49,7 @@ export function PlayRail({
                 className="play-item-rename"
                 label="Play title"
                 value={play.title}
+                maxLength={PLAY_TITLE_MAX_LENGTH}
                 onCommit={(title) => commitRename(play, title)}
               />
             ) : (
