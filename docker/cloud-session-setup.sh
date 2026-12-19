@@ -32,10 +32,16 @@ if [ "pnpm@$(pnpm --version 2>/dev/null || true)" != "$package_manager" ]; then
 fi
 
 # The Makefile checks IN_CONTAINER and calls pnpm directly instead of going through docker compose.
+# The Chromium in the container is of one Playwright version and the repository pins another, so
+# Playwright cannot find it by itself; the flow uses the executable CHROMIUM_PATH names
+# (playwright.config.ts).
 if [ -n "${CLAUDE_ENV_FILE:-}" ]; then
   {
     echo "export PATH=\"$node_prefix/bin:\$PATH\""
     echo "export IN_CONTAINER=1"
+    if [ -x /opt/pw-browsers/chromium ]; then
+      echo "export CHROMIUM_PATH=/opt/pw-browsers/chromium"
+    fi
   } >> "$CLAUDE_ENV_FILE"
 fi
 

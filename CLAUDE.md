@@ -95,5 +95,7 @@ the `Makefile` invokes it from the host with `docker compose -f docker/compose.y
 - Deploying (the build, `pnpm run db:migrate:remote`, then `pnpm run deploy`) and anything that talks to the Cloudflare account are done by `.github/workflows/deploy.yml` from `main` (`docs/design.md`, "Deployment"), not from a development session
 - Docker does not run in the cloud version of Claude Code. The SessionStart hook (`docker/cloud-session-setup.sh`)
   installs the Node from `.node-version`, pnpm, and the dependencies, and sets `IN_CONTAINER=1`, so make works as is.
-  The host-only targets that operate Docker (`setup` `up` `down` `logs` `sh` `clean`) are not available, though, and the hook
-  does not install Chromium: `make e2e` there needs `PLAYWRIGHT_BROWSERS_PATH` pointing at a browser install of the pinned Playwright version
+  The host-only targets that operate Docker (`setup` `up` `down` `logs` `sh` `clean`) are not available, though. The hook
+  does not install Chromium either: it sets `CHROMIUM_PATH` to the Chromium the session ships, and `make e2e` runs on that one
+  whatever version of Playwright the repository pins. A session started in another repository sets the three variables itself
+  (`PATH` with the Node of `.node-version` first, `IN_CONTAINER=1`, `CHROMIUM_PATH=/opt/pw-browsers/chromium`)
