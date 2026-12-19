@@ -48,11 +48,12 @@ export function callView(
 }
 
 // Uploads bytes as the diagram image of a play, the request the publish flow sends after rendering.
+// A stream goes out without a Content-Length, as a chunked upload does.
 export function uploadSnapshotImage(
   playbookId: string,
   playId: string,
   version: number,
-  bytes: Uint8Array,
+  bytes: Uint8Array | ReadableStream<Uint8Array>,
   { as, contentType = "image/png" }: { readonly as: TestUser; readonly contentType?: string },
 ): Promise<Response> {
   return SELF.fetch(
