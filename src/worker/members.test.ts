@@ -125,27 +125,36 @@ describe("DELETE /api/playbooks/:id/members/:userId", () => {
 });
 
 describe("POST /api/playbooks/:id/invite-link", () => {
-  it("creates one link for the owner and returns the same one on the next call", async () => {
+  it("creates a link for the owner", async () => {
     const owner = await signInUser("Owner");
     const playbookId = await seedPlaybook({ ownerId: owner.id });
 
-    const first = await callApi(`/playbooks/${playbookId}/invite-link`, {
-      as: owner,
-      method: "POST",
-    });
-    const second = await callApi(`/playbooks/${playbookId}/invite-link`, {
+    const response = await callApi(`/playbooks/${playbookId}/invite-link`, {
       as: owner,
       method: "POST",
     });
 
-    expect(first.status).toBe(201);
-    expect(second.status).toBe(200);
-    const { inviteLink } = await first.json<InviteLinkResponse>();
+    expect(response.status).toBe(201);
+    const { inviteLink } = await response.json<InviteLinkResponse>();
     expect(inviteLink?.token).toEqual(expect.any(String));
-    expect(await second.json<InviteLinkResponse>()).toEqual({ inviteLink });
     expect(await readInviteLinks(playbookId)).toEqual([
       { token: inviteLink?.token, revoked_at: null },
     ]);
+  });
+
+  it("answers the active link and creates no second one when a link exists", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const token = await seedInviteLink({ playbookId });
+
+    const response = await callApi(`/playbooks/${playbookId}/invite-link`, {
+      as: owner,
+      method: "POST",
+    });
+
+    expect(response.status).toBe(200);
+    expect(await response.json<InviteLinkResponse>()).toEqual({ inviteLink: { token } });
+    expect(await readInviteLinks(playbookId)).toEqual([{ token, revoked_at: null }]);
   });
 
   it("answers one link to calls that arrive at the same time, and leaves one active row", async () => {

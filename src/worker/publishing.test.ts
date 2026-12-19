@@ -513,25 +513,36 @@ describe("GET /v/:token/img/:playId", () => {
     expect((await callView(`/${token}/img/${published}?v=1`)).status).toBe(200);
   });
 
-  it("answers 401 without the unlock cookie when the link has a password, and 200 with it", async () => {
+  it("answers 401 without the unlock cookie when the link has a password", async () => {
     const owner = await signInUser("Owner");
     const playbookId = await seedPlaybook({ ownerId: owner.id });
     const playId = await seedPlay({ playbookId, position: 0 });
     const { token } = await createViewLink(owner, playbookId, "fourth-down");
     await publish(owner, playbookId);
 
-    const locked = await callView(`/${token}/img/${playId}?v=1`);
+    const response = await callView(`/${token}/img/${playId}?v=1`);
+
+    expect(response.status).toBe(401);
+    expect(await response.json<ApiErrorResponse>()).toEqual({ error: "unauthorized" });
+  });
+
+  it("serves the image of a link that has a password to a request with the unlock cookie", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const playId = await seedPlay({ playbookId, position: 0 });
+    const { token } = await createViewLink(owner, playbookId, "fourth-down");
+    await publish(owner, playbookId);
     const unlock = await callView(`/${token}/unlock`, {
       method: "POST",
       body: { password: "fourth-down" },
     });
-    const unlocked = await callView(`/${token}/img/${playId}?v=1`, {
+
+    const response = await callView(`/${token}/img/${playId}?v=1`, {
       cookie: unlockCookieOf(unlock),
     });
 
-    expect(locked.status).toBe(401);
-    expect(unlocked.status).toBe(200);
-    expect(unlocked.headers.get("content-type")).toBe("image/png");
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("image/png");
   });
 
   it("answers 404 for the image once the link is revoked", async () => {
