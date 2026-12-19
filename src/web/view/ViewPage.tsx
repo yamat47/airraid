@@ -16,7 +16,7 @@ type ViewPageProps = {
 // The password prompt, the missing link, and the empty playbook are screens of this page, not
 // errors, because a player meets them without anyone to ask.
 export function ViewPage({ token, layout }: ViewPageProps) {
-  const { state, reload } = useSnapshot(token);
+  const { state, reload, refresh } = useSnapshot(token);
   const title = state.status === "ready" ? state.playbook.title : null;
 
   useEffect(() => {
@@ -39,7 +39,14 @@ export function ViewPage({ token, layout }: ViewPageProps) {
         </Notice>
       );
     case "ready":
-      return <PublishedPlaybook token={token} playbook={state.playbook} layout={layout} />;
+      return (
+        <PublishedPlaybook
+          token={token}
+          playbook={state.playbook}
+          layout={layout}
+          onImageError={refresh}
+        />
+      );
     default: {
       const exhaustive: never = state;
       return exhaustive;
@@ -51,9 +58,14 @@ type PublishedPlaybookProps = {
   readonly token: string;
   readonly playbook: ViewSnapshotResponse;
   readonly layout: "screen" | "print";
+  /**
+   * A diagram did not load. The image route answers only the versions of the current snapshot, so
+   * the usual cause is a publish since this page read the snapshot, and reading it again fixes it.
+   */
+  readonly onImageError: () => void;
 };
 
-function PublishedPlaybook({ token, playbook, layout }: PublishedPlaybookProps) {
+function PublishedPlaybook({ token, playbook, layout, onImageError }: PublishedPlaybookProps) {
   const openPlayId = useOpenPlayId();
   const { title, snapshot } = playbook;
 
@@ -64,11 +76,31 @@ function PublishedPlaybook({ token, playbook, layout }: PublishedPlaybookProps) 
       </Notice>
     );
   }
-  if (layout === "print") return <PrintLayout token={token} title={title} snapshot={snapshot} />;
+  if (layout === "print") {
+    // Keyed by the publish, so the count of loaded diagrams starts over with a new set of images.
+    return (
+      <PrintLayout
+        key={snapshot.publishedAt}
+        token={token}
+        title={title}
+        snapshot={snapshot}
+        onImageError={onImageError}
+      />
+    );
+  }
 
   const openIndex = snapshot.items.findIndex((item) => item.playId === openPlayId);
-  if (openIndex === -1) return <Overview token={token} title={title} snapshot={snapshot} />;
-  return <PlayScreen token={token} items={snapshot.items} index={openIndex} />;
+  if (openIndex === -1) {
+    return <Overview token={token} title={title} snapshot={snapshot} onImageError={onImageError} />;
+  }
+  return (
+    <PlayScreen
+      token={token}
+      items={snapshot.items}
+      index={openIndex}
+      onImageError={onImageError}
+    />
+  );
 }
 
 type NoticeProps = {

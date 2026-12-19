@@ -8,12 +8,13 @@ type OverviewProps = {
   readonly token: string;
   readonly title: string;
   readonly snapshot: NonNullable<ViewSnapshotResponse["snapshot"]>;
+  readonly onImageError: () => void;
 };
 
 // The first screen: the playbook's title and every play as a numbered thumbnail. The plays are
 // numbered because the coach ordered them and the print layout's table of contents uses the same
 // numbers, so "play 7" means the same thing on the field and on paper.
-export function Overview({ token, title, snapshot }: OverviewProps) {
+export function Overview({ token, title, snapshot, onImageError }: OverviewProps) {
   // Back from a play lands where the grid was left. The overview is unmounted while a play is open,
   // so the browser has nothing to restore by itself; the thumbnails keep their frames before the
   // images load, so the page is already tall enough when this runs.
@@ -48,7 +49,7 @@ export function Overview({ token, title, snapshot }: OverviewProps) {
                 }}
               >
                 <span className="play-thumb">
-                  <img src={imageUrl(token, item)} alt="" loading="lazy" />
+                  <img src={imageUrl(token, item)} alt="" loading="lazy" onError={onImageError} />
                 </span>
                 <span className="play-card-label">
                   <span className="play-number">{index + 1}</span>
