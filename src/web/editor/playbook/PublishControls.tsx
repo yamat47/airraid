@@ -16,7 +16,8 @@ type PublishControlsProps = {
   readonly snapshot: SnapshotSummary | null | undefined;
   /** Whether the caller may read the view link, to offer the view page after publishing. */
   readonly canReadViewLink: boolean;
-  readonly onPublished: (snapshot: SnapshotSummary) => void;
+  /** Awaited before "Published" is shown, so the page can bring its plays in line first. */
+  readonly onPublished: (snapshot: SnapshotSummary) => Promise<void>;
 };
 
 // What to offer after a publish: the view page, a hint that no link exists yet, or nothing when
@@ -131,7 +132,7 @@ export function PublishControls({
       setState({ status: "saving" });
       const published = await createSnapshot(playbookId, { items });
       if (published.snapshot === null) throw new Error("the snapshot was not created");
-      onPublished(published.snapshot);
+      await onPublished(published.snapshot);
       const viewLink = canReadViewLink
         ? await findPublishedViewLink(playbookId)
         : { kind: "unknown" as const };
