@@ -35,6 +35,9 @@ export const StoredPlayData: z.ZodType<StoredPlayData> = z
 export const CreatePlaybookRequest = z.object({ title: PlaybookTitle });
 export type CreatePlaybookRequest = z.infer<typeof CreatePlaybookRequest>;
 
+export const RenamePlaybookRequest = z.object({ title: PlaybookTitle });
+export type RenamePlaybookRequest = z.infer<typeof RenamePlaybookRequest>;
+
 export const CreatePlayRequest = z.object({
   title: PlayTitle,
   notes: PlayNotes.default(""),
@@ -87,6 +90,10 @@ export type PlaybookResponse = {
   readonly playbook: Playbook;
   readonly role: Role;
   readonly plays: readonly Play[];
+};
+
+export type RenamePlaybookResponse = {
+  readonly playbook: Playbook;
 };
 
 export type PlayResponse = {

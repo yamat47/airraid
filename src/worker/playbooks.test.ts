@@ -7,10 +7,13 @@ import {
   type PlaybookResponse,
   type PlayResponse,
   type PlaysResponse,
+  type RenamePlaybookResponse,
+  type ViewSnapshotResponse,
 } from "../shared/api";
-import { callApi } from "./test-support/api";
+import { callApi, callView } from "./test-support/api";
 import { imageKeyOf, PNG_BYTES, seedPlay, seedPlaybook } from "./test-support/playbooks";
 import { signInUser } from "./test-support/users";
+import { createViewLink } from "./test-support/view-links";
 
 async function countRows(table: string, playbookId: string): Promise<number> {
   const column = table === "playbooks" ? "id" : "playbook_id";
@@ -113,6 +116,82 @@ describe("GET /api/playbooks/:id", () => {
 
     expect(response.status).toBe(404);
     expect(await response.json<ApiErrorResponse>()).toEqual({ error: "not_found" });
+  });
+});
+
+describe("PATCH /api/playbooks/:id", () => {
+  it("lets the owner rename the playbook and answers the row with the trimmed title", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id, title: "Week 3" });
+
+    const response = await callApi(`/playbooks/${playbookId}`, {
+      as: owner,
+      method: "PATCH",
+      body: { title: "  Week 3 vs Riverside " },
+    });
+
+    expect(response.status).toBe(200);
+    expect(await response.json<RenamePlaybookResponse>()).toMatchObject({
+      playbook: { id: playbookId, title: "Week 3 vs Riverside" },
+    });
+    const row = await env.DB.prepare("select title from playbooks where id = ?")
+      .bind(playbookId)
+      .first<{ title: string }>();
+    expect(row?.title).toBe("Week 3 vs Riverside");
+  });
+
+  it("answers 403 to an editor and keeps the title", async () => {
+    const owner = await signInUser("Owner");
+    const editor = await signInUser("Editor");
+    const playbookId = await seedPlaybook({
+      ownerId: owner.id,
+      title: "Week 3",
+      editorIds: [editor.id],
+    });
+
+    const response = await callApi(`/playbooks/${playbookId}`, {
+      as: editor,
+      method: "PATCH",
+      body: { title: "Renamed by an editor" },
+    });
+
+    expect(response.status).toBe(403);
+    const row = await env.DB.prepare("select title from playbooks where id = ?")
+      .bind(playbookId)
+      .first<{ title: string }>();
+    expect(row?.title).toBe("Week 3");
+  });
+
+  it("answers 400 to a blank title", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id, title: "Week 3" });
+
+    const response = await callApi(`/playbooks/${playbookId}`, {
+      as: owner,
+      method: "PATCH",
+      body: { title: "   " },
+    });
+
+    expect(response.status).toBe(400);
+    expect(await response.json<ApiErrorResponse>()).toEqual({ error: "invalid_body" });
+  });
+
+  it("shows the new title on the view page without a publish", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id, title: "Week 3" });
+    const { token } = await createViewLink(owner, playbookId);
+
+    await callApi(`/playbooks/${playbookId}`, {
+      as: owner,
+      method: "PATCH",
+      body: { title: "Week 3 vs Riverside" },
+    });
+    const view = await callView(`/${token}/snapshot.json`);
+
+    expect(await view.json<ViewSnapshotResponse>()).toEqual({
+      title: "Week 3 vs Riverside",
+      snapshot: null,
+    });
   });
 });
 

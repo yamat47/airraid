@@ -8,6 +8,8 @@ import {
   type PlaybookResponse,
   type PlayResponse,
   type PlaysResponse,
+  RenamePlaybookRequest,
+  type RenamePlaybookResponse,
   ReorderPlaysRequest,
 } from "../shared/api";
 import { authorize } from "./authorize";
@@ -83,6 +85,24 @@ playbookRoutes.get("/:id", async (c) => {
   });
 
   return c.json<PlaybookResponse>({ playbook, role, plays: playRows });
+});
+
+// The title is not part of a snapshot: the view page reads it from this row, so players see the new
+// title at once, without a publish. A title is a label on the playbook, not a draft of its plays.
+playbookRoutes.patch("/:id", async (c) => {
+  const db = createDb(c.env.DB);
+  const playbookId = c.req.param("id");
+  await authorize(db, { userId: c.var.user.id, playbookId, action: "rename-playbook" });
+  const body = await parseJsonBody(c, RenamePlaybookRequest);
+
+  const [playbook] = await db
+    .update(playbooks)
+    .set({ title: body.title, updatedAt: Date.now() })
+    .where(eq(playbooks.id, playbookId))
+    .returning();
+  if (playbook === undefined) throw apiError(404, "not_found");
+
+  return c.json<RenamePlaybookResponse>({ playbook });
 });
 
 // The foreign keys cascade, so the plays, memberships, links, and snapshots go with the playbook.

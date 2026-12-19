@@ -8,7 +8,16 @@ import {
   type SnapshotSummary,
 } from "../../../shared/api";
 import { isRoleAllowed, type Role } from "../../../shared/roles";
-import { ApiError, createPlay, deletePlay, getPlaybook, getSnapshot, reorderPlays } from "../api";
+import {
+  ApiError,
+  createPlay,
+  deletePlay,
+  getPlaybook,
+  getSnapshot,
+  renamePlaybook,
+  reorderPlays,
+} from "../api";
+import { PlaybookTitle } from "./PlaybookTitle";
 import { PlayDetails } from "./PlayDetails";
 import { type LoadedPlay, PlayDiagram } from "./PlayDiagram";
 import { PlayRail } from "./PlayRail";
@@ -37,6 +46,7 @@ function insertAfter(plays: readonly Play[], play: Play, afterId: string): Play[
 
 // The editor page: the rail, one diagram, the details panel, and the saver that ties them to the API.
 export function PlaybookWorkspace({ playbook, role, initialPlays }: PlaybookWorkspaceProps) {
+  const [title, setTitle] = useState(playbook.title);
   const [plays, setPlays] = useState<readonly Play[]>(initialPlays);
   const [loaded, setLoaded] = useState<LoadedPlay | null>(() => toLoaded(initialPlays[0]));
   const [notice, setNotice] = useState<string | null>(null);
@@ -141,6 +151,16 @@ export function PlaybookWorkspace({ playbook, role, initialPlays }: PlaybookWork
     }
   };
 
+  // The new title shows at once and goes back if the Worker does not take it.
+  const renameTo = (next: string) => {
+    const previous = title;
+    setTitle(next);
+    renamePlaybook(playbook.id, { title: next }).catch(() => {
+      setTitle(previous);
+      setNotice(`The playbook could not be renamed to "${next}". Try again.`);
+    });
+  };
+
   const selectPlay = (playId: string) => {
     if (playId === loaded?.playId) return;
     setLoaded(toLoaded(plays.find((play) => play.id === playId)));
@@ -201,7 +221,11 @@ export function PlaybookWorkspace({ playbook, role, initialPlays }: PlaybookWork
         <Link to="/playbooks" className="editor-back">
           Playbooks
         </Link>
-        <h1 className="editor-title">{playbook.title}</h1>
+        <PlaybookTitle
+          title={title}
+          canRename={isRoleAllowed(role, "rename-playbook")}
+          onRename={renameTo}
+        />
         <SaveStatus status={saver.status} onRetry={saver.retry} />
         <PublishControls
           playbookId={playbook.id}
@@ -255,7 +279,7 @@ export function PlaybookWorkspace({ playbook, role, initialPlays }: PlaybookWork
       </div>
       {canShare && (
         <ShareDialog
-          playbook={playbook}
+          playbook={{ ...playbook, title }}
           isOpen={isShareOpen}
           onClose={() => setIsShareOpen(false)}
         />

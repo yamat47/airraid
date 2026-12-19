@@ -19,6 +19,8 @@ import type {
   PlayResponse,
   PlaysResponse,
   PublishPlanResponse,
+  RenamePlaybookRequest,
+  RenamePlaybookResponse,
   ReorderPlaysRequest,
   SnapshotImageResponse,
   SnapshotResponse,
@@ -84,6 +86,13 @@ export function getPlaybooks(signal?: AbortSignal): Promise<PlaybookListResponse
 
 export function createPlaybook(body: CreatePlaybookRequest): Promise<PlaybookResponse> {
   return requestJson("/playbooks", { method: "POST", body });
+}
+
+export function renamePlaybook(
+  playbookId: string,
+  body: RenamePlaybookRequest,
+): Promise<RenamePlaybookResponse> {
+  return requestJson(`/playbooks/${playbookId}`, { method: "PATCH", body });
 }
 
 export function deletePlaybook(playbookId: string): Promise<void> {
