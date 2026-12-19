@@ -13,6 +13,8 @@ export async function createViewLink(
     method: "POST",
     body: password === undefined ? {} : { password },
   });
+  // An error answer has no `viewLink` at all, so the status is checked before the body is read as one.
+  if (!response.ok) throw new Error(`the view link was not created: ${response.status}`);
   const { viewLink } = await response.json<ViewLinkResponse>();
   if (viewLink === null) throw new Error("the view link was not created");
   return viewLink;

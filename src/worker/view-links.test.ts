@@ -146,30 +146,38 @@ describe("GET /api/playbooks/:id/view-link", () => {
 });
 
 describe("PATCH /api/playbooks/:id/view-link", () => {
-  it("sets a password on a link that had none and clears it with null", async () => {
+  it("sets a password on a link that had none, which locks the view page", async () => {
     const owner = await signInUser("Owner");
     const playbookId = await seedPlaybook({ ownerId: owner.id });
     const { token } = await createViewLink(owner, playbookId);
 
-    const set = await callApi(`/playbooks/${playbookId}/view-link`, {
+    const response = await callApi(`/playbooks/${playbookId}/view-link`, {
       as: owner,
       method: "PATCH",
       body: { password: "fourth-down" },
     });
-    const locked = await callView(`/${token}/snapshot.json`);
-    const cleared = await callApi(`/playbooks/${playbookId}/view-link`, {
+
+    expect(await response.json<ViewLinkResponse>()).toEqual({
+      viewLink: { token, hasPassword: true },
+    });
+    expect((await callView(`/${token}/snapshot.json`)).status).toBe(401);
+  });
+
+  it("clears the password with null, which opens the view page again", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const { token } = await createViewLink(owner, playbookId, "fourth-down");
+
+    const response = await callApi(`/playbooks/${playbookId}/view-link`, {
       as: owner,
       method: "PATCH",
       body: { password: null },
     });
-    const open = await callView(`/${token}/snapshot.json`);
 
-    expect(await set.json<ViewLinkResponse>()).toEqual({ viewLink: { token, hasPassword: true } });
-    expect(locked.status).toBe(401);
-    expect(await cleared.json<ViewLinkResponse>()).toEqual({
+    expect(await response.json<ViewLinkResponse>()).toEqual({
       viewLink: { token, hasPassword: false },
     });
-    expect(open.status).toBe(200);
+    expect((await callView(`/${token}/snapshot.json`)).status).toBe(200);
   });
 
   it("answers 404 when no link is active", async () => {
