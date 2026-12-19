@@ -350,10 +350,10 @@ export function PlaybookWorkspace({ playbook, role, initialPlays }: PlaybookWork
           onDelete={removePlay}
         />
         {loaded !== null && selectedPlay !== null ? (
-          <>
+          <div className="play-column">
             <PlayDiagram loaded={loaded} onChange={handleDiagramChange} />
             <PlayDetails play={selectedPlay} onChange={updatePlay} />
-          </>
+          </div>
         ) : (
           <div className="editor-empty">
             <p className="empty">Add a play to start drawing.</p>
