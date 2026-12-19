@@ -6,6 +6,8 @@ type PlayRailProps = {
   readonly plays: readonly Play[];
   readonly selectedPlayId: string | null;
   readonly onSelect: (playId: string) => void;
+  /** A play is being added: a second click would add a second one. */
+  readonly isAdding: boolean;
   readonly onAdd: () => void;
   readonly onRename: (playId: string, title: string) => void;
   readonly onMove: (playId: string, direction: -1 | 1) => void;
@@ -16,6 +18,7 @@ export function PlayRail({
   plays,
   selectedPlayId,
   onSelect,
+  isAdding,
   onAdd,
   onRename,
   onMove,
@@ -33,7 +36,12 @@ export function PlayRail({
     <nav className="play-rail" aria-label="Plays">
       <div className="play-rail-header">
         <h2>Plays</h2>
-        <button type="button" className="button button-small button-primary" onClick={onAdd}>
+        <button
+          type="button"
+          className="button button-small button-primary"
+          disabled={isAdding}
+          onClick={onAdd}
+        >
           Add play
         </button>
       </div>

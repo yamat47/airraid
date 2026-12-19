@@ -51,6 +51,7 @@ export function PlaybookWorkspace({ playbook, role, initialPlays }: PlaybookWork
   const [loaded, setLoaded] = useState<LoadedPlay | null>(() => toLoaded(initialPlays[0]));
   const [notice, setNotice] = useState<string | null>(null);
   const [isShareOpen, setIsShareOpen] = useState(false);
+  const [isAddingPlay, setIsAddingPlay] = useState(false);
   // Undefined until the Worker answered, and left so when it did not: the badge then stays off
   // rather than claiming either way, and publishing still works.
   const [snapshot, setSnapshot] = useState<SnapshotSummary | null | undefined>(undefined);
@@ -167,6 +168,7 @@ export function PlaybookWorkspace({ playbook, role, initialPlays }: PlaybookWork
   };
 
   const addPlay = () => {
+    setIsAddingPlay(true);
     createPlay(playbook.id, {
       title: `Play ${plays.length + 1}`,
       notes: "",
@@ -176,7 +178,8 @@ export function PlaybookWorkspace({ playbook, role, initialPlays }: PlaybookWork
         setPlays((current) => [...current, play]);
         setLoaded(toLoaded(play));
       })
-      .catch(() => setNotice("The play could not be added. Try again."));
+      .catch(() => setNotice("The play could not be added. Try again."))
+      .finally(() => setIsAddingPlay(false));
   };
 
   const movePlay = (playId: string, direction: -1 | 1) => {
@@ -261,6 +264,7 @@ export function PlaybookWorkspace({ playbook, role, initialPlays }: PlaybookWork
           plays={plays}
           selectedPlayId={loaded?.playId ?? null}
           onSelect={selectPlay}
+          isAdding={isAddingPlay}
           onAdd={addPlay}
           onRename={(playId, title) => updatePlay(playId, { title })}
           onMove={movePlay}

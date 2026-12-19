@@ -58,6 +58,7 @@ export function ShareDialog({ playbook, isOpen, onClose }: ShareDialogProps) {
   const titleId = useId();
   const [state, setState] = useState<SharingState>({ status: "loading" });
   const [copied, setCopied] = useState<"view" | "invite" | null>(null);
+  const [isCreatingInviteLink, setIsCreatingInviteLink] = useState(false);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -93,9 +94,11 @@ export function ShareDialog({ playbook, isOpen, onClose }: ShareDialogProps) {
   };
 
   const addInviteLink = () => {
+    setIsCreatingInviteLink(true);
     createInviteLink(playbook.id)
       .then(({ inviteLink }) => setInviteLink(inviteLink))
-      .catch(() => window.alert("The invite link could not be created. Try again."));
+      .catch(() => window.alert("The invite link could not be created. Try again."))
+      .finally(() => setIsCreatingInviteLink(false));
   };
 
   const dropInviteLink = () => {
@@ -155,7 +158,12 @@ export function ShareDialog({ playbook, isOpen, onClose }: ShareDialogProps) {
               reorder, and delete plays, and publish.
             </p>
             {state.inviteLink === null ? (
-              <button type="button" className="button button-small" onClick={addInviteLink}>
+              <button
+                type="button"
+                className="button button-small"
+                disabled={isCreatingInviteLink}
+                onClick={addInviteLink}
+              >
                 Create invite link
               </button>
             ) : (
@@ -237,13 +245,18 @@ function ViewLinkSection({
 }: ViewLinkSectionProps) {
   const [isAddingPassword, setIsAddingPassword] = useState(false);
   const [password, setPassword] = useState("");
+  // The request that is out, if any. Its control waits for the answer: a second click on "Create
+  // view link" would ask for a second link, and the password box would read as an ignored click.
+  const [pending, setPending] = useState<"create" | "password" | null>(null);
   const hasPassword = viewLink?.hasPassword ?? false;
   const isPasswordFormOpen = hasPassword || isAddingPassword;
 
   const create = () => {
+    setPending("create");
     createViewLink(playbookId, {})
       .then(({ viewLink: created }) => onChange(created))
-      .catch(() => window.alert("The view link could not be created. Try again."));
+      .catch(() => window.alert("The view link could not be created. Try again."))
+      .finally(() => setPending(null));
   };
 
   const togglePassword = (isChecked: boolean) => {
@@ -254,20 +267,24 @@ function ViewLinkSection({
     setIsAddingPassword(false);
     setPassword("");
     if (!hasPassword) return;
+    setPending("password");
     updateViewLink(playbookId, { password: null })
       .then(({ viewLink: updated }) => onChange(updated))
-      .catch(() => window.alert("The password could not be removed. Try again."));
+      .catch(() => window.alert("The password could not be removed. Try again."))
+      .finally(() => setPending(null));
   };
 
   const submitPassword = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    setPending("password");
     updateViewLink(playbookId, { password })
       .then(({ viewLink: updated }) => {
         onChange(updated);
         setIsAddingPassword(false);
         setPassword("");
       })
-      .catch(() => window.alert("The password could not be set. Try again."));
+      .catch(() => window.alert("The password could not be set. Try again."))
+      .finally(() => setPending(null));
   };
 
   const regenerate = () => {
@@ -298,7 +315,12 @@ function ViewLinkSection({
         Players open the view link on a phone and see the published snapshot. No account is needed.
       </p>
       {viewLink === null ? (
-        <button type="button" className="button button-small" onClick={create}>
+        <button
+          type="button"
+          className="button button-small"
+          disabled={pending === "create"}
+          onClick={create}
+        >
           Create view link
         </button>
       ) : (
@@ -320,6 +342,7 @@ function ViewLinkSection({
               <input
                 type="checkbox"
                 checked={isPasswordFormOpen}
+                disabled={pending === "password"}
                 onChange={(event) => togglePassword(event.target.checked)}
               />
               Require a password
@@ -338,7 +361,11 @@ function ViewLinkSection({
                   required
                   onChange={(event) => setPassword(event.target.value)}
                 />
-                <button type="submit" className="button button-small">
+                <button
+                  type="submit"
+                  className="button button-small"
+                  disabled={pending === "password"}
+                >
                   {hasPassword ? "Change password" : "Set password"}
                 </button>
               </>
