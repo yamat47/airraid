@@ -37,6 +37,11 @@ function toLoaded(play: Play | undefined): LoadedPlay | null {
   return play === undefined ? null : { playId: play.id, data: play.data };
 }
 
+// The title under which a local copy is kept next to (or in place of) another editor's play.
+function copyTitleOf(title: string): string {
+  return `${title.slice(0, PLAY_TITLE_MAX_LENGTH - " (copy)".length)} (copy)`;
+}
+
 function insertAfter(plays: readonly Play[], play: Play, afterId: string): Play[] {
   const index = plays.findIndex((p) => p.id === afterId);
   const next = plays.filter((p) => p.id !== play.id);
@@ -76,6 +81,9 @@ export function PlaybookWorkspace({ playbook, role, initialPlays }: PlaybookWork
     },
     onConflict: (local, server) => {
       void resolveConflict(local, server);
+    },
+    onGone: (local) => {
+      void keepDeletedPlay(local);
     },
   });
 
@@ -122,7 +130,7 @@ export function PlaybookWorkspace({ playbook, role, initialPlays }: PlaybookWork
   const resolveConflict = async (local: Play, server: Play) => {
     setPlays((current) => current.map((play) => (play.id === server.id ? server : play)));
     setLoaded((current) => (current?.playId === server.id ? toLoaded(server) : current));
-    const copyTitle = `${local.title.slice(0, PLAY_TITLE_MAX_LENGTH - " (copy)".length)} (copy)`;
+    const copyTitle = copyTitleOf(local.title);
     let copy: Play;
     try {
       const copyRequest = { title: copyTitle, notes: local.notes, data: local.data };
@@ -159,6 +167,29 @@ export function PlaybookWorkspace({ playbook, role, initialPlays }: PlaybookWork
       setTitle(previous);
       setNotice(`The playbook could not be renamed to "${next}". Try again.`);
     });
+  };
+
+  // A save found its play gone: another coach deleted it while this page still showed it. The rule
+  // is the one of a conflict: the local copy is kept as a new play, so neither coach's work is
+  // decided by the other. When the copy cannot be made either, the playbook itself is out of reach.
+  const keepDeletedPlay = async (local: Play) => {
+    // The play leaves the list before the copy is asked for: an edit typed into it meanwhile
+    // would find it gone a second time and leave a second copy.
+    setPlays((current) => current.filter((play) => play.id !== local.id));
+    setLoaded((current) => (current?.playId === local.id ? null : current));
+    const copyTitle = copyTitleOf(local.title);
+    try {
+      const copyRequest = { title: copyTitle, notes: local.notes, data: local.data };
+      const { play: copy } = await createPlay(playbook.id, copyRequest);
+      setPlays((current) => [...current, copy]);
+      setLoaded((current) => current ?? toLoaded(copy));
+      setNotice(`Another coach deleted "${local.title}". Your version is kept as "${copyTitle}".`);
+    } catch {
+      setLoaded((current) => current ?? toLoaded(plays.find((play) => play.id !== local.id)));
+      setNotice(
+        `"${local.title}" is no longer in this playbook, and your version could not be kept as a copy.`,
+      );
+    }
   };
 
   const selectPlay = (playId: string) => {
