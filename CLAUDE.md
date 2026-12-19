@@ -28,7 +28,7 @@ and the test conventions in `.claude/rules/testing.md` (loaded automatically whe
 |---|---|
 | `src/web/` | React application. `editor/` is the entry behind `index.html` (landing page, playbooks, editor), `view/` the entry behind `v.html` (the view page for players, served for `/v/*`), `tokens.css` the design tokens they share |
 | `src/worker/` | Hono application: routes under `/api`, `authorize`, and the `/v/*` handler that serves the view entry |
-| `src/shared/` | Types shared by both: API payloads, the roles table |
+| `src/shared/` | Types and code shared by both: the API payloads with their Zod schemas, the roles table, the rule for unpublished changes |
 | `drizzle/` | Schema (`schema.ts`) and the migrations drizzle-kit generates from it (`migrations/`) |
 | `e2e/` | The Playwright flow (`playbook.spec.ts`), its session helper, and the variables it runs on where no `.dev.vars` exists (`e2e/dev.vars`). `playwright.config.ts` at the root starts the dev server for it |
 | `public/` | Files copied to the site root as is |
@@ -55,7 +55,7 @@ the `Makefile` invokes it from the host with `docker compose -f docker/compose.y
 | Build the client and the Worker | `make build` (`dist/`) |
 | Generate a migration from the schema / apply migrations locally | `make db-generate NAME=<name>` / `make db-migrate` |
 | Add or update dependencies | `make pnpm ARGS="add -D <pkg>"` (the lockfile is also updated on the host) |
-| Other pnpm commands | `make pnpm ARGS="exec wrangler d1 info DB"` and so on |
+| Other pnpm commands | `make pnpm ARGS="exec wrangler d1 execute DB --local --command 'select count(*) from plays'"` and so on |
 | Dev server (the Worker runs inside Vite, with local D1 and R2) | `make up` (http://localhost:5175) / `make logs` / `make down` |
 | First run, or after changing the Dockerfile | `make setup` |
 
@@ -63,7 +63,7 @@ the `Makefile` invokes it from the host with `docker compose -f docker/compose.y
   (for example, the verification step in create-pr and the "changed gate" in test-audit are `make check`, and a single test file is `make test FILE=<file>`)
 - `make typecheck` first runs `wrangler types`, which writes `worker-configuration.d.ts` (gitignored) from `wrangler.jsonc`.
   Run it after changing a binding; the `Env` type the Worker and the tests use comes from there. The secrets are not in
-  `wrangler.jsonc`, so `src/worker/env.d.ts` declares them on `Env`; add a new secret there and in `.dev.vars.example`
+  `wrangler.jsonc`, so `src/worker/env.d.ts` declares them on `Env`; add a new secret there, in `.dev.vars.example`, in the bindings of `vitest.config.ts`, and in `e2e/dev.vars`
 - Sign-in needs `.dev.vars` (copy `.dev.vars.example`, gitignored): `BETTER_AUTH_SECRET`, and the Google client id and secret
   from the Phase 0 item in `docs/plans/todo.md`. The Worker tests do not read it; they seed sessions directly. The Playwright flow
   seeds its session too, but signs the cookie with the `BETTER_AUTH_SECRET` of `.dev.vars`, and leaves the file as it is; where none exists it runs the dev server on the values of `e2e/dev.vars` without creating one

@@ -61,6 +61,7 @@ The view entry is separate so that a phone downloads neither React Router's edit
 
 | Method and path | Action | Answer |
 |---|---|---|
+| `GET /api/health` | | `{ status: "ok" }`, without a session. The compose healthcheck and Playwright's `webServer` wait for it |
 | `GET /api/playbooks` | | The caller's playbooks with their role, most recently updated first |
 | `POST /api/playbooks` | | 201 with the playbook; the caller becomes its owner |
 | `GET /api/playbooks/<id>` | `view-playbook` | The playbook, the caller's role, and the plays in position order |
@@ -88,7 +89,7 @@ The view entry is separate so that a phone downloads neither React Router's edit
 
 Better Auth answers everything under `/api/auth/*` (the Google redirect and callback, the session endpoints its React client calls, sign-out).
 
-Request bodies are parsed with the Zod schemas in `src/shared/api.ts`, and the payload types are derived from them, so the Worker and the editor read one definition. Every error answer is `{ error: <code> }` with a stable code: `unauthorized` (401, no session), `not_found` (404), `forbidden` (403), `invalid_json` and `invalid_body` (400), `play_ids_mismatch` and `owner_not_removable` (400), `invalid_version`, `invalid_image_key`, and `unknown_image_key` (400, publishing), `unsupported_media_type` (415), `payload_too_large` (413), `version_conflict` (409; the PATCH adds the current `play` next to it, the image upload answers the code alone), `wrong_password` (401) and `too_many_attempts` (429) on the unlock route, `internal_error` (500). The handlers throw an `HTTPException` whose message is the code and `app.ts` shapes it; a handler that needs more than a code (the 409) builds the answer itself.
+Request bodies are parsed with the Zod schemas in `src/shared/api.ts`, and the payload types are derived from them, so the Worker and the editor read one definition. Every error answer is `{ error: <code> }` with a stable code: `unauthorized` (401: no session on the API, no unlock cookie on a view link that has a password), `not_found` (404), `forbidden` (403), `invalid_json` and `invalid_body` (400), `play_ids_mismatch` and `owner_not_removable` (400), `invalid_version`, `invalid_image_key`, and `unknown_image_key` (400, publishing), `unsupported_media_type` (415), `payload_too_large` (413), `version_conflict` (409; the PATCH adds the current `play` next to it, the image upload answers the code alone), `wrong_password` (401) and `too_many_attempts` (429) on the unlock route, `internal_error` (500). The handlers throw an `HTTPException` whose message is the code and `app.ts` shapes it; a handler that needs more than a code (the 409) builds the answer itself.
 
 ## Data
 
@@ -103,7 +104,7 @@ snapshots     id, playbook_id, published_at, items (JSON)
 unlock_attempts  token, count, window_started_at
 ```
 
-- Better Auth's tables are what its Drizzle generator writes for sqlite, with snake_case column names like the rest. `verification` stays empty with Google as the only provider, but the adapter expects it
+- Better Auth's tables are what its Drizzle generator writes for sqlite, with snake_case column names like the rest. `verification` holds one row per sign-in that is under way: Better Auth keeps the OAuth state there and deletes it at the callback, so an abandoned sign-in leaves its row until it expires
 - Ids are UUIDs the Worker generates (Better Auth generates its own), and the timestamps of Airraid's tables are Unix milliseconds, so a row goes to the API as it is read
 - `plays.data` is the `PlayData` the library emitted, stored as is. The library validates it on load (`restorePlayData`), so Airraid does not parse it beyond checking that it is JSON no longer than `PLAY_DATA_MAX_LENGTH` characters (a D1 row holds 2,000,000 bytes, and a play is a few kilobytes). Its TypeScript type is `unknown` for the same reason: the schema's JSON type carries an index signature that the library's `PlayData` interface does not satisfy, and nothing but the library reads the value. It is required: the editor has the library at hand when it creates a play (`migratePlayData({})` is the empty diagram), and the Worker has no notion of one
 - `invite_links` has at most one row per playbook that is not revoked, like `view_links`. The token is a UUID, and the page builds the URL (`/join/<token>`) from it, so the Worker does not know the site's origin
@@ -121,7 +122,7 @@ unlock_attempts  token, count, window_started_at
 
 The owner is also stored as a membership row with role `owner`, so listing a user's playbooks is one query on `memberships`.
 
-`POST /api/join/<token>` is the one route under a session that does not call `authorize`: the caller is not a member yet, and the active invite link is the authorization. The PRD's "Invite link, remove members" row is the `manage-members` action; the member list is `view-playbook`, so an editor sees who else is in the playbook.
+`POST /api/join/<token>` is the one route under a session that does not call `authorize`: the caller is not a member yet, and the active invite link is the authorization. The PRD's "Invite link, remove members" row is the `manage-members` action; the member list is `view-playbook`, so the API lets an editor read who else is in the playbook. The screen shows the list in the owner's Share dialog only.
 
 ## Editing
 
@@ -199,7 +200,7 @@ Nothing else. The view page does not load the library, so the library stays desk
 
 ## Deployment
 
-`ci.yml` runs on every push and pull request: typecheck, lint, the Worker tests, the build, and `wrangler deploy --dry-run` in one job, and the Playwright flow in a second job so a browser failure is read on its own. The dry run bundles the Worker the build wrote and validates its configuration without credentials, so a broken `wrangler.jsonc` fails before it reaches `main`.
+`ci.yml` runs on a push to `main` and on every pull request: typecheck, lint, the Worker tests, the build, and `wrangler deploy --dry-run` in one job, the Playwright flow in a second job so a browser failure is read on its own, and the workflow linters in a third. The dry run bundles the Worker the build wrote and validates its configuration without credentials, so a broken `wrangler.jsonc` fails before it reaches `main`.
 
 `deploy.yml` runs on a push to `main`, and by hand through `workflow_dispatch`. It repeats typecheck, lint, and the Worker tests, applies the migrations with `wrangler d1 migrations apply DB --remote` (`pnpm run db:migrate:remote`), then builds and runs `wrangler deploy` (`pnpm run deploy`). The migrations go first so the new Worker never meets an old schema, which means a migration has to be one the running Worker tolerates for the minute between the two steps (additive, in practice). A migration that fails stops the run before the deploy, so the current Worker keeps serving; the migration files applied before the failing one stay applied (D1 applies them one file at a time), and the fix is a new migration forward, not a rollback. One rollout runs at a time and is never cancelled (`concurrency` without `cancel-in-progress`), so a second push waits for the first to land.
 
