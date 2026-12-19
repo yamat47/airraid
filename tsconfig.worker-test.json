@@ -8,7 +8,6 @@
     "src/worker/**/*.test.ts",
     "src/shared/**/*.test.ts",
     "src/worker/test-support",
-    "src/worker/env.d.ts",
-    "worker-configuration.d.ts"
+    ".cloudflare/types/index.d.ts"
   ]
 }

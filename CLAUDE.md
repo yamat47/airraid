@@ -50,7 +50,7 @@ The `create-pr` and `writing-conventions` skills in this repository carry the sa
 | `public/` | Files copied to the site root as is |
 | `docker/` | Development image, compose, and the SessionStart hook for cloud sessions |
 | `docs/` | Requirements, design, and plans |
-| `wrangler.jsonc` | The Worker: bindings (`DB`, `SNAPSHOTS`, `ASSETS`), static assets, compatibility date |
+| `cloudflare.config.ts` | The Worker: bindings (`DB`, `SNAPSHOTS`, `ASSETS`), the secrets it requires, static assets, compatibility date |
 | `Makefile` | Entry point for development commands |
 
 Keep only in-progress plans in `docs/plans/`, and delete them when complete (the history stays in git).
@@ -59,7 +59,7 @@ Keep only in-progress plans in `docs/plans/`, and delete them when complete (the
 
 Node and pnpm are not installed on the host. The toolchain exists only inside the Docker container, and
 the `Makefile` invokes it from the host with `docker compose -f docker/compose.yaml run`.
-**Do not run `pnpm` `npm` `npx` `node` `vitest` `tsc` `biome` `vite` `wrangler` `drizzle-kit` `playwright` directly on the host** (`permissions.deny` in `.claude/settings.json` rejects them).
+**Do not run `pnpm` `npm` `npx` `node` `vitest` `tsc` `biome` `vite` `cf` `drizzle-kit` `playwright` directly on the host** (`permissions.deny` in `.claude/settings.json` rejects them).
 
 | Goal | Command |
 |---|---|
@@ -68,10 +68,10 @@ the `Makefile` invokes it from the host with `docker compose -f docker/compose.y
 | Tests for a single file | `make test FILE=src/worker/api.test.ts` |
 | The Playwright flow (starts the dev server with local D1 and R2) | `make e2e` (`make e2e ARGS="--trace on"` and so on) |
 | Type check / lint / auto-fix | `make typecheck` / `make lint` / `make fix` |
-| Build the client and the Worker | `make build` (`dist/`) |
+| Build the client and the Worker | `make build` (`.cloudflare/output/`) |
 | Generate a migration from the schema / apply migrations locally | `make db-generate NAME=<name>` / `make db-migrate` |
 | Add or update dependencies | `make pnpm ARGS="add -D <pkg>"` (the lockfile is also updated on the host) |
-| Other pnpm commands | `make pnpm ARGS="exec wrangler d1 execute DB --local --command 'select count(*) from plays'"` and so on |
+| Other pnpm commands | `make pnpm ARGS="run db:query:local --sql 'select count(*) from plays'"` and so on |
 | Dev server (the Worker runs inside Vite, with local D1 and R2) | `make up` (http://localhost:5175) / `make logs` / `make down` |
 | First run, or after changing the Dockerfile | `make setup` |
 
@@ -79,9 +79,10 @@ the `Makefile` invokes it from the host with `docker compose -f docker/compose.y
   (for example, the verification step in create-pr and the "changed gate" in test-audit are `make check`, and a single test file is `make test FILE=<file>`).
   CI runs more than `make check`: the Playwright flow (`make e2e`, needed when a screen, a label, or a route changes), a check that
   `make db-generate` writes nothing (needed when `drizzle/schema.ts` changes), and actionlint and zizmor on the workflows, which have no make target
-- `make typecheck` first runs `wrangler types`, which writes `worker-configuration.d.ts` (gitignored) from `wrangler.jsonc`.
-  Run it after changing a binding; the `Env` type the Worker and the tests use comes from there. The secrets are not in
-  `wrangler.jsonc`, so `src/worker/env.d.ts` declares them on `Env`; add a new secret there, in `.dev.vars.example`, in the bindings of `vitest.config.ts`, and in `e2e/dev.vars`
+- `make typecheck` first runs `cf workers types`, which writes `.cloudflare/types/index.d.ts` (gitignored). The `Env` type the Worker
+  and the tests use is inferred there from `cloudflare.config.ts`, the secrets included. Locally the Worker gets only what that file
+  declares, and a value from `.dev.vars` only for a binding declared as a secret; add a new secret there, in `.dev.vars.example`, in the bindings of `vitest.config.ts`, and in `e2e/dev.vars`
+- `cf d1` takes the database id and not the binding, so the `db:*` scripts in `package.json` repeat the id of `cloudflare.config.ts`
 - Sign-in needs `.dev.vars` (copy `.dev.vars.example`, gitignored): `BETTER_AUTH_SECRET`, and the Google client id and secret
   from the Phase 0 item in `docs/plans/todo.md`. The Worker tests do not read it; they seed sessions directly. The Playwright flow
   seeds its session too, but signs the cookie with the `BETTER_AUTH_SECRET` of `.dev.vars`, and leaves the file as it is; where none exists it runs the dev server on the values of `e2e/dev.vars` without creating one

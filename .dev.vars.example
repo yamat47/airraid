@@ -1,6 +1,7 @@
 # Copy this file to .dev.vars (gitignored) for make up. The Worker tests use fixed values from vitest.config.ts;
 # the Playwright flow reads .dev.vars to sign its session cookie and never writes it (without one it runs on e2e/dev.vars).
-# Production gets the same names through wrangler secret, except BETTER_AUTH_URL, which is a var in wrangler.jsonc.
+# Production gets the same names as secrets of the Worker, except BETTER_AUTH_URL, which is a text binding in
+# cloudflare.config.ts. The dev server reads a name from here only when cloudflare.config.ts declares it as a secret.
 BETTER_AUTH_URL=http://localhost:5175
 # openssl rand -base64 32
 BETTER_AUTH_SECRET=

@@ -3,8 +3,8 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
 export default defineConfig({
-  // The Cloudflare plugin runs the Worker from wrangler.jsonc inside the dev server, with local D1
-  // and R2, and builds the Worker next to the client bundle.
+  // The Cloudflare plugin runs the Worker from cloudflare.config.ts inside the dev server, with
+  // local D1 and R2, and builds the Worker and the client bundle into .cloudflare/output.
   plugins: [react(), cloudflare()],
   environments: {
     // Two entries: the editor (everything but /v/*) and the view page (/v/*), see docs/design.md.

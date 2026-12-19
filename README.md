@@ -18,26 +18,27 @@ make up      # dev server at http://localhost:5175 (the Worker runs inside Vite,
 make check   # typecheck, lint, tests, build, deploy dry run; CI also runs make e2e
 ```
 
-Sign-in with Google needs a `.dev.vars` next to `wrangler.jsonc`: copy `.dev.vars.example`, generate
+Sign-in with Google needs a `.dev.vars` next to `cloudflare.config.ts`: copy `.dev.vars.example`, generate
 `BETTER_AUTH_SECRET` with `openssl rand -base64 32`, and paste the client id and secret of a Google OAuth web client
 whose redirect URIs include `http://localhost:5175/api/auth/callback/google`. The file is gitignored.
 
 ## Deploy
 
 A push to `main` deploys the Worker to https://airraid.yamat47.workers.dev through `.github/workflows/deploy.yml`:
-the migrations are applied to the production D1 database, then `wrangler deploy` uploads the Worker and the client build.
+the migrations are applied to the production D1 database, then `cf deploy` uploads the Worker and the client build.
 The workflow runs in the GitHub environment `deploy`, which holds the Cloudflare API token; the account id is a repository
 variable. Nothing is deployed from a development machine.
 
 Before the first deploy, once and by hand:
 
 1. The D1 database `airraid` and the R2 bucket `airraid-snapshots` exist (declared in infra-yamat47)
-2. The three secrets are set on the Worker. `BETTER_AUTH_URL` is a var in `wrangler.jsonc`, not a secret
+2. The three secrets are set on the Worker; each command asks for the value. `BETTER_AUTH_URL` is a text binding in
+   `cloudflare.config.ts`, not a secret
 
    ```sh
-   pnpm exec wrangler secret put BETTER_AUTH_SECRET     # openssl rand -base64 32
-   pnpm exec wrangler secret put GOOGLE_CLIENT_ID
-   pnpm exec wrangler secret put GOOGLE_CLIENT_SECRET
+   pnpm exec cf workers secrets update BETTER_AUTH_SECRET --worker airraid --type secret_text     # openssl rand -base64 32
+   pnpm exec cf workers secrets update GOOGLE_CLIENT_ID --worker airraid --type secret_text
+   pnpm exec cf workers secrets update GOOGLE_CLIENT_SECRET --worker airraid --type secret_text
    ```
 
 3. The Google OAuth client lists `https://airraid.yamat47.workers.dev/api/auth/callback/google` among its redirect URIs,

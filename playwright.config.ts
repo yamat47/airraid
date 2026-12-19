@@ -6,13 +6,10 @@ import { loadDevVars } from "./e2e/support/dev-vars";
 const PORT = 5173;
 
 // A machine's own .dev.vars reaches the dev server by itself. Without one, the e2e values go in
-// through the environment, which wrangler reads only under CLOUDFLARE_INCLUDE_PROCESS_ENV and only
-// when no .dev.vars exists. The flag binds the whole environment of this one server into the local
-// Worker, not just these names; that is the price of leaving no file behind.
+// through the environment: the Vite plugin takes the secrets cloudflare.config.ts declares from
+// there when no .dev.vars exists, and binds nothing else of it.
 const devVars = loadDevVars();
-const serverEnv = devVars.isOwnFile
-  ? {}
-  : { ...devVars.values, CLOUDFLARE_INCLUDE_PROCESS_ENV: "true" };
+const serverEnv = devVars.isOwnFile ? {} : devVars.values;
 
 export default defineConfig({
   testDir: "e2e",

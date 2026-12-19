@@ -37,7 +37,7 @@ jobs:
           node-version-file: .node-version
 
       - name: Typecheck
-        # Generates worker-configuration.d.ts from wrangler.jsonc first (pnpm run types)
+        # Generates .cloudflare/types/index.d.ts from cloudflare.config.ts first (pnpm run types)
         run: pnpm run typecheck
 
       - name: Lint (Biome)
@@ -60,10 +60,10 @@ jobs:
       - name: Build (Vite, client and Worker)
         run: pnpm run build
 
-      - name: Check the deploy configuration (wrangler deploy --dry-run)
-        # Bundles the Worker the build wrote and validates its configuration without credentials, so a
-        # broken wrangler.jsonc fails here and not in the deploy from main (deploy.yml)
-        run: pnpm exec wrangler deploy --dry-run
+      - name: Check the deploy configuration (cf deploy --dry-run)
+        # Reads the Worker the build wrote and validates its configuration without credentials, so a
+        # broken cloudflare.config.ts fails here and not in the deploy from main (deploy.yml)
+        run: pnpm exec cf deploy --prebuilt --dry-run
 
   # The Playwright flow (e2e/playbook.spec.ts) against the Vite dev server with local D1 and R2.
   # Kept apart from verify so a browser failure is read on its own and the Worker tests stay fast

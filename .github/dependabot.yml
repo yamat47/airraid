@@ -1,7 +1,7 @@
 # Policy: always follow the latest (including majors).
 #  - minor / patch: one PR per group (production and development dependencies for npm), less noise
 #  - major: individual PRs (deliberately not grouped, so breaking changes are reviewed one at a time)
-#  - the Cloudflare toolchain (wrangler, the Vite plugin, the Vitest plugin) moves as one PR including majors:
+#  - the Cloudflare toolchain (cf, the Vite plugin, the Vitest plugin) moves as one PR including majors:
 #    they share the workerd and miniflare versions and only work together
 #  - vitest and @vitest/* alone: one PR including majors (they only work at the same version)
 # github-toolkit is referenced at @main, so the github-actions entry only covers actions pinned by SHA.
@@ -33,12 +33,12 @@ updates:
       # A dependency goes into the first matching group, so the named groups come before the broad ones.
       cloudflare:
         patterns:
-          - wrangler
+          - cf
           - "@cloudflare/*"
       cloudflare-security:
         applies-to: security-updates
         patterns:
-          - wrangler
+          - cf
           - "@cloudflare/*"
       vitest:
         patterns:
