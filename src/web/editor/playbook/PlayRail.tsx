@@ -64,6 +64,7 @@ export function PlayRail({
               <button
                 type="button"
                 className="play-item-title"
+                aria-current={play.id === selectedPlayId ? "true" : undefined}
                 onClick={() => onSelect(play.id)}
                 onDoubleClick={() => setRenamingId(play.id)}
               >

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import type { PlaybookListItem } from "../../../shared/api";
+import { isRoleAllowed } from "../../../shared/roles";
 import { createPlaybook, deletePlaybook, getPlaybooks } from "../api";
 
 type ListState =
@@ -74,7 +75,7 @@ export function Playbooks() {
                   Updated {dateFormat.format(playbook.updatedAt)} · {playbook.role}
                 </span>
               </Link>
-              {playbook.role === "owner" && (
+              {isRoleAllowed(playbook.role, "delete-playbook") && (
                 <button
                   type="button"
                   className="button button-small button-quiet"
