@@ -82,7 +82,6 @@ After the first deploy:
 - [ ] First real playbook on the deployed site, against PRD 6: 20 plays built without instructions, published, opened on a phone, printed to PDF, and two coaches editing different plays on the same evening. Fix what that shows, one issue each; how a diagram looks (the wave of a motion, the arrow of each kind of route) is fixed in `playmaker`, released, and taken in here
 - [ ] Seen on a 20-play playbook on the dev server, to settle while using the real one:
   - The print page puts the diagram on the left two thirds of the sheet and leaves the lower third empty; a larger diagram with the note under or beside it would use the page
-  - Two view links can become active when "Create view link" is pressed twice at once; a unique index on the active link per playbook (and the same for the invite link) would make the schema keep the rule
 - [ ] Custom domain decision, last: stay on workers.dev, or point a name under `yamat47.me` (Route 53) at the Worker. A move changes `BETTER_AUTH_URL`, the redirect URI, the consent screen URLs, `homepage` in `package.json`, and the URL in `deploy.yml` together. The Worker would then answer on two hosts, so either workers.dev is turned off or its origin is added to `trustedOrigins` in `src/worker/auth.ts`
 - [ ] `playmaker` README and `playmaker-demo` footer: mention Airraid as the product built on the library
 - [ ] Seen while drawing a playbook from nothing on the dev server, as a coach would (2026-12-19):
