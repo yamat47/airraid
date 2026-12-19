@@ -1,5 +1,5 @@
 # Policy: always follow the latest (including majors).
-#  - minor / patch: one PR per ecosystem (less noise)
+#  - minor / patch: one PR per group (production and development dependencies for npm), less noise
 #  - major: individual PRs (deliberately not grouped, so breaking changes are reviewed one at a time)
 #  - the Cloudflare toolchain (wrangler, the Vite plugin, the Vitest plugin) moves as one PR including majors:
 #    they share the workerd and miniflare versions and only work together
