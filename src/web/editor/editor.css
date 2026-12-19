@@ -327,8 +327,8 @@
 }
 
 .play-item {
-  position: relative;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   border-radius: var(--radius);
 }
@@ -376,30 +376,15 @@
   border-radius: var(--radius);
 }
 
-/* The actions lie over the right end of the row and appear when the row is hovered or one of them is
-   focused, so the title keeps the whole row and the rail reads as a list of titles. They stay in
-   the tab order while hidden, and the row shows them as soon as one has the focus. */
+/* The actions belong to the selected play and sit on a line of their own under its title, so every
+   other row is a title and nothing else: a click anywhere on it opens that play. Laid over the row
+   on hover, they took the right half of it, and a click there renamed, moved, or deleted. */
 .play-item-actions {
-  position: absolute;
-  top: 0;
-  right: 0.25rem;
-  bottom: 0;
+  flex-basis: 100%;
   display: flex;
   align-items: center;
-  padding-left: var(--space-2);
-  background: linear-gradient(to right, transparent, var(--color-surface) var(--space-2));
-  opacity: 0;
-  pointer-events: none;
-}
-
-.play-item-selected .play-item-actions {
-  background: linear-gradient(to right, transparent, var(--color-paper) var(--space-2));
-}
-
-.play-item-actions:focus-within,
-.play-item:hover .play-item-actions {
-  opacity: 1;
-  pointer-events: auto;
+  gap: 0.125rem;
+  padding: 0 0.5rem 0.375rem 2.5rem;
 }
 
 .icon-button {

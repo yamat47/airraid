@@ -98,6 +98,5 @@ After the first deploy:
   - A note of more than about 29 lines does not fit the play's printed page and runs on to the next in the same narrow column. Nothing is cut. It belongs with the decision about how the print page uses the sheet above
   - An editor has no way to leave a playbook, and no screen shows an editor who else is in it, although the API answers the member list to them
   - Signing out within the 800 ms pause after an edit, or while "Not saved" is shown, loses that edit: the session is gone before the workspace sends it. A save that answers 401 (the session ended elsewhere) still reads "Not saved" with a Retry that cannot work until the coach signs in again in another tab
-  - Hovering a row of the play rail puts the four action icons over its right half, so a click there lands on Rename, Move, or Delete, not on the play
   - The title typed into the "New playbook" prompt can be longer than 200 characters and then fails with the generic alert
   - To try on real devices: the pinch on the play screen on an iPhone and an Android phone, and typing a Japanese title into the rename field with an input method on macOS
