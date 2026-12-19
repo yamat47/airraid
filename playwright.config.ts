@@ -11,6 +11,13 @@ const PORT = 5173;
 const devVars = loadDevVars();
 const serverEnv = devVars.isOwnFile ? {} : devVars.values;
 
+// Playwright looks for the Chromium build of its own version. A cloud session ships one Chromium,
+// which stops matching at the next bump of @playwright/test and cannot be replaced there, so the
+// session names that executable in CHROMIUM_PATH (docker/cloud-session-setup.sh) and the flow runs
+// on it. Unset, as in CI and the development image, Playwright finds its own.
+const chromiumPath = process.env.CHROMIUM_PATH;
+const launchOptions = chromiumPath === undefined ? {} : { executablePath: chromiumPath };
+
 export default defineConfig({
   testDir: "e2e",
   // One flow against one local D1: a second worker would publish into the same database.
@@ -20,6 +27,7 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${PORT}`,
     trace: "retain-on-failure",
+    launchOptions,
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
