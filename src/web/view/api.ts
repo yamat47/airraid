@@ -17,7 +17,7 @@ export type UnlockResult = "unlocked" | "wrong-password" | "too-many-attempts" |
 // The version is part of the URL because the Worker answers an image as immutable: a play published
 // again gets a new URL, and the cached picture of the earlier publish is never shown for it.
 export function imageUrl(token: string, item: ViewSnapshotItem): string {
-  return `/v/${token}/img/${item.playId}?v=${item.version}`;
+  return `/v/${token}/img/${encodeURIComponent(item.playId)}?v=${item.version}`;
 }
 
 export async function fetchSnapshot(token: string, signal: AbortSignal): Promise<SnapshotResult> {
