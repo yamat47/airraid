@@ -73,7 +73,7 @@ the `Makefile` invokes it from the host with `docker compose -f docker/compose.y
 - Dependabot does not bump pnpm itself or Node (for Node, only the image is bumped). Change `packageManager` in `package.json` for pnpm,
   and `.node-version` and `docker/Dockerfile` for Node, then run `make setup` because they are baked into the image
 - Dependabot bumps `@playwright/test`, but the Chromium for the flow is baked into the image to match that version, so run `make setup` after a bump
-- Deploying (`pnpm run db:migrate:remote`, then `pnpm run deploy`) and anything that talks to the Cloudflare account are done by `.github/workflows/deploy.yml` from `main` (`docs/design.md`, "Deployment"), not from a development session
+- Deploying (the build, `pnpm run db:migrate:remote`, then `pnpm run deploy`) and anything that talks to the Cloudflare account are done by `.github/workflows/deploy.yml` from `main` (`docs/design.md`, "Deployment"), not from a development session
 - Docker does not run in the cloud version of Claude Code. The SessionStart hook (`docker/cloud-session-setup.sh`)
   installs the Node from `.node-version`, pnpm, and the dependencies, and sets `IN_CONTAINER=1`, so make works as is.
   The host-only targets that operate Docker (`setup` `up` `down` `logs` `sh` `clean`) are not available, though, and the hook
