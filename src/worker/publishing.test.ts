@@ -121,6 +121,23 @@ describe("PUT /api/playbooks/:id/snapshot-images/:playId", () => {
     expect(new Uint8Array((await object?.arrayBuffer()) ?? new ArrayBuffer(0))).toEqual(PNG_BYTES);
   });
 
+  it.each(["0", "-1", "1.5", "one", ""])(
+    "answers 400 invalid_version when the version in the query is %j",
+    async (version) => {
+      const owner = await signInUser("Owner");
+      const playbookId = await seedPlaybook({ ownerId: owner.id });
+      const playId = await seedPlay({ playbookId, position: 0 });
+
+      const response = await callApi(
+        `/playbooks/${playbookId}/snapshot-images/${playId}?version=${version}`,
+        { as: owner, method: "PUT" },
+      );
+
+      expect(response.status).toBe(400);
+      expect(await response.json<ApiErrorResponse>()).toEqual({ error: "invalid_version" });
+    },
+  );
+
   it("answers 415 to a content type other than image/png and stores nothing", async () => {
     const owner = await signInUser("Owner");
     const playbookId = await seedPlaybook({ ownerId: owner.id });
@@ -162,23 +179,6 @@ describe("PUT /api/playbooks/:id/snapshot-images/:playId", () => {
     expect(await response.json<ApiErrorResponse>()).toEqual({ error: "payload_too_large" });
     expect(await env.SNAPSHOTS.head(imageKeyOf(playbookId, playId, 1))).toBeNull();
   });
-
-  it.each(["0", "-1", "1.5", "one", ""])(
-    "answers 400 invalid_version when the version in the query is %j",
-    async (version) => {
-      const owner = await signInUser("Owner");
-      const playbookId = await seedPlaybook({ ownerId: owner.id });
-      const playId = await seedPlay({ playbookId, position: 0 });
-
-      const response = await callApi(
-        `/playbooks/${playbookId}/snapshot-images/${playId}?version=${version}`,
-        { as: owner, method: "PUT" },
-      );
-
-      expect(response.status).toBe(400);
-      expect(await response.json<ApiErrorResponse>()).toEqual({ error: "invalid_version" });
-    },
-  );
 
   it("answers 404 for a play of another playbook", async () => {
     const owner = await signInUser("Owner");
