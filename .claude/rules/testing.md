@@ -1,9 +1,11 @@
 ---
-description: Vitest test conventions. The Worker and the shared code are tested inside workerd against local D1 and R2; React components are not unit tested.
+description: Test conventions. The Worker and the shared code are tested with Vitest inside workerd against local D1 and R2; the screens are covered by one Playwright flow; React components are not unit tested.
 paths:
   - "src/**/*.test.ts"
   - "src/worker/test-support/**"
   - "vitest.config.ts"
+  - "e2e/**"
+  - "playwright.config.ts"
 ---
 
 # Test conventions
@@ -14,7 +16,7 @@ Tests attach to the behavior a client of the API sees, not to the parts of the i
 
 Verify the API by sending requests to the Worker running in workerd through `@cloudflare/vitest-plugin`.
 
-- Put them in `src/worker/<feature>.test.ts`, one file per feature (health, playbooks, plays, view links), not one per source file
+- Put them in `src/worker/<feature>.test.ts`, one file per feature (`api` for health and unknown paths, `members`, `playbooks`, `plays`, `publishing`, `view-links`), not one per source file
 - Send requests with `SELF.fetch` from `cloudflare:test`. It goes through the whole Worker, so routing, authorization, and the response shape are covered in one place
 - Read and seed data through `env.DB` and `env.SNAPSHOTS` from `cloudflare:test`. Storage is isolated per test file, not per test: what one test writes to D1 or R2 is there for the later tests of the same file, and nothing is rolled back between them. So every test seeds its own users and playbooks and scopes its assertions by their ids (`where playbook_id = ?`, a `list` under the playbook's prefix), never by what a whole table or the whole bucket holds. Tests do not clean up after themselves
 - Assert on the status, the JSON body typed with the shapes in `src/shared/`, and the rows the request left behind. Do not import handlers, middleware, or Drizzle queries from the tests
@@ -22,9 +24,16 @@ Verify the API by sending requests to the Worker running in workerd through `@cl
 
 ## What is not tested here
 
-- React components are not unit tested. They are adapters around the API and the library (`docs/design.md`, "Testing"); the Playwright flow of Phase 4 covers the screens
+- React components are not unit tested. They are adapters around the API and the library (`docs/design.md`, "Testing"); the Playwright flow covers the screens
 - Do not verify appearance with tests. Look at the page (`make up`)
-- No coverage gate yet. One is added when the Phase 2 API lands and there is something to measure
+- There is no coverage gate
+
+## The Playwright flow
+
+- One flow, `e2e/playbook.spec.ts`: a coach builds and publishes a playbook, a player opens it on a phone and on paper. A new screen or step joins that flow; a second spec is not added for it
+- Sign in with `signInAs` from `e2e/support/session.ts`, which seeds the user and the session into local D1. The flow never writes `.dev.vars`
+- Locate by role and by label, wait with web-first assertions (`await expect(locator).toBeVisible()`), and match text with an anchored expression where another text on the page contains it
+- What the API answers is the Worker tests' to check. The flow checks that the screens join up
 
 ## Style
 
@@ -34,10 +43,10 @@ Verify the API by sending requests to the Worker running in workerd through `@cl
 - One `it` verifies one behavior. Separate the arrange, act, and assert stages with blank lines, and do not write comments such as `// Arrange`
 - Do not write which coverage branch a test exercises in its name or comments. Write the behavior
 - Create spies with `vi.fn()` and verify them with `toHaveBeenCalledOnce` or `toHaveBeenCalledExactlyOnceWith`.
-  Do not monkey-patch or replace modules (`vi.mock`); outbound requests are declared with `fetchMock` from `cloudflare:test`
+  Do not monkey-patch or replace modules (`vi.mock`). The Worker makes no outbound request today: Google is never called, because the tests seed sessions
 - Put parts shared by multiple tests in `src/worker/test-support/`. It is type-checked with the tests (`tsconfig.worker-test.json`) and excluded from the Worker build
 
 ## Running
 
-- `make test` (all tests), `make test FILE=src/worker/api.test.ts` (one file)
+- `make test` (all tests), `make test FILE=src/worker/api.test.ts` (one file), `make e2e` (the flow)
 - `make typecheck` regenerates `worker-configuration.d.ts` from `wrangler.jsonc`; run it after changing a binding so the tests see the new `Env`

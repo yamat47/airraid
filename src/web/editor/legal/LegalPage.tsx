@@ -8,6 +8,8 @@ type LegalPageProps = {
   readonly children: ReactNode;
 };
 
+// `updatedOn` is an ISO day, which Date reads as midnight UTC. Formatted in the reader's own time
+// zone, it would show the day before to anyone west of UTC.
 const dateFormat = new Intl.DateTimeFormat("en", { dateStyle: "long", timeZone: "UTC" });
 
 // The frame of the privacy policy and the terms: the wordmark, the title with the date of the last

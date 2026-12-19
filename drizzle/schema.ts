@@ -12,8 +12,8 @@ import { ROLES } from "../src/shared/roles";
 
 // Better Auth's tables, as its Drizzle generator writes them for sqlite (better-auth 1.7). The property
 // names are the field names Better Auth reads through its adapter, so they stay as generated; the column
-// names are snake_case like the rest of the schema. Only Google sign-in is enabled, so `verification` and
-// `account.password` stay empty, but the adapter expects the tables to exist.
+// names are snake_case like the rest of the schema. Only Google sign-in is enabled, so `account.password`
+// stays empty, and `verification` holds only the OAuth state of a sign-in that is under way.
 const unixMillis = sql`(cast(unixepoch('subsecond') * 1000 as integer))`;
 
 export const user = sqliteTable("user", {
@@ -93,6 +93,8 @@ export const verification = sqliteTable(
 
 export const playbooks = sqliteTable("playbooks", {
   id: text("id").primaryKey(),
+  // No cascade, unlike every other reference: a playbook disappears only when its owner deletes it
+  // (PRD 4), so deleting a user who still owns one is refused.
   ownerId: text("owner_id")
     .notNull()
     .references(() => user.id),

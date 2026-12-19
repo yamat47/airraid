@@ -14,7 +14,7 @@ import type { SignedInEnv } from "./session";
 export const viewLinkRoutes = new Hono<SignedInEnv>();
 
 // 24 random bytes, 32 characters in base64url. A UUID would do for guessing resistance too; this is
-// shorter in the URL for the same 128 bits and more.
+// shorter in the URL than its 36 characters and carries 192 random bits to its 122.
 const TOKEN_BYTES = 24;
 
 function newToken(): string {
