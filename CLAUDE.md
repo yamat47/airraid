@@ -47,7 +47,7 @@ the `Makefile` invokes it from the host with `docker compose -f docker/compose.y
 
 | Goal | Command |
 |---|---|
-| Run every check CI runs | `make check` |
+| Typecheck, lint, the Worker tests, the build, and the deploy dry run: CI's `verify` job without its migration check | `make check` |
 | Tests (the Worker, inside workerd) | `make test` |
 | Tests for a single file | `make test FILE=src/worker/api.test.ts` |
 | The Playwright flow (starts the dev server with local D1 and R2) | `make e2e` (`make e2e ARGS="--trace on"` and so on) |
@@ -60,7 +60,9 @@ the `Makefile` invokes it from the host with `docker compose -f docker/compose.y
 | First run, or after changing the Dockerfile | `make setup` |
 
 - When a skill or agent procedure tells you to run `pnpm run <script>`, map it to the make target in the table above
-  (for example, the verification step in create-pr and the "changed gate" in test-audit are `make check`, and a single test file is `make test FILE=<file>`)
+  (for example, the verification step in create-pr and the "changed gate" in test-audit are `make check`, and a single test file is `make test FILE=<file>`).
+  CI runs more than `make check`: the Playwright flow (`make e2e`, needed when a screen, a label, or a route changes), a check that
+  `make db-generate` writes nothing (needed when `drizzle/schema.ts` changes), and actionlint and zizmor on the workflows, which have no make target
 - `make typecheck` first runs `wrangler types`, which writes `worker-configuration.d.ts` (gitignored) from `wrangler.jsonc`.
   Run it after changing a binding; the `Env` type the Worker and the tests use comes from there. The secrets are not in
   `wrangler.jsonc`, so `src/worker/env.d.ts` declares them on `Env`; add a new secret there and in `.dev.vars.example`

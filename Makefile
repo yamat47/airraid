@@ -75,7 +75,7 @@ fix: ## Auto-fix with Biome
 	$(PNPM) run lint:fix
 
 .PHONY: check
-check: ## The same verification as CI (typecheck / lint / test / build)
+check: ## What CI's verify job runs but the migration check (typecheck / lint / test / build / deploy dry run)
 	$(PNPM) run check
 
 .PHONY: db-generate
