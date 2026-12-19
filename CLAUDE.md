@@ -30,7 +30,7 @@ and the test conventions in `.claude/rules/testing.md` (loaded automatically whe
 | `src/worker/` | Hono application: routes under `/api`, `authorize`, and the `/v/*` handler that serves the view entry |
 | `src/shared/` | Types shared by both: API payloads, the roles table |
 | `drizzle/` | Schema (`schema.ts`) and the migrations drizzle-kit generates from it (`migrations/`) |
-| `e2e/` | The Playwright flow (`playbook.spec.ts`), its session helper, and the dummy `.dev.vars` for CI. `playwright.config.ts` at the root starts the dev server for it |
+| `e2e/` | The Playwright flow (`playbook.spec.ts`), its session helper, and the variables it runs on where no `.dev.vars` exists (`e2e/dev.vars`). `playwright.config.ts` at the root starts the dev server for it |
 | `public/` | Files copied to the site root as is |
 | `docker/` | Development image, compose, and the SessionStart hook for cloud sessions |
 | `docs/` | Requirements, design, and plans |
@@ -66,7 +66,7 @@ the `Makefile` invokes it from the host with `docker compose -f docker/compose.y
   `wrangler.jsonc`, so `src/worker/env.d.ts` declares them on `Env`; add a new secret there and in `.dev.vars.example`
 - Sign-in needs `.dev.vars` (copy `.dev.vars.example`, gitignored): `BETTER_AUTH_SECRET`, and the Google client id and secret
   from the Phase 0 item in `docs/plans/todo.md`. The Worker tests do not read it; they seed sessions directly. The Playwright flow
-  seeds its session too, but signs the cookie with the `BETTER_AUTH_SECRET` of `.dev.vars`, so `make e2e` copies `e2e/dev.vars` there when the file is missing
+  seeds its session too, but signs the cookie with the `BETTER_AUTH_SECRET` of `.dev.vars`, and leaves the file as it is; where none exists it runs the dev server on the values of `e2e/dev.vars` without creating one
 - The dev server listens on 5175 on the host (5173 inside the container), so it does not collide with the library's playground (5173) and the demo (5174)
 - `node_modules` lives inside a Docker volume. `node_modules/` on the host is an empty mount point, so
   use `make pnpm ARGS="exec ls node_modules/<pkg>"` when you need to read its contents

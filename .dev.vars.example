@@ -1,5 +1,5 @@
 # Copy this file to .dev.vars (gitignored) for make up. The Worker tests use fixed values from vitest.config.ts;
-# the Playwright flow reads .dev.vars to sign its session cookie (make e2e copies e2e/dev.vars when the file is missing).
+# the Playwright flow reads .dev.vars to sign its session cookie and never writes it (without one it runs on e2e/dev.vars).
 # Production gets the same names through wrangler secret, except BETTER_AUTH_URL, which is a var in wrangler.jsonc.
 BETTER_AUTH_URL=http://localhost:5175
 # openssl rand -base64 32
