@@ -1,4 +1,4 @@
-import { type PointerEvent, useEffect, useRef } from "react";
+import { type PointerEvent, useEffect, useRef, useSyncExternalStore } from "react";
 import type { ViewSnapshotItem } from "../../shared/api";
 import { imageUrl } from "./api";
 import { closePlay, moveToPlay } from "./playHash";
@@ -19,6 +19,16 @@ type PointerStart = {
   readonly y: number;
 };
 
+function subscribeToZoom(listener: () => void): () => void {
+  window.visualViewport?.addEventListener("resize", listener);
+  return () => window.visualViewport?.removeEventListener("resize", listener);
+}
+
+// A pinch leaves the scale a hair off 1 when the fingers come back together.
+function readIsZoomedIn(): boolean {
+  return (window.visualViewport?.scale ?? 1) > 1.01;
+}
+
 // One play, full width, with the note under it. The previous and next play are a swipe, the arrow
 // keys, or the buttons away; the hash store decides what back does (playHash.ts).
 export function PlayScreen({ token, items, index }: PlayScreenProps) {
@@ -26,6 +36,9 @@ export function PlayScreen({ token, items, index }: PlayScreenProps) {
   const previous = items[index - 1];
   const next = items[index + 1];
   const pointerStartRef = useRef<PointerStart | null>(null);
+  // Pinched in, the player is looking at a part of the diagram: the browser pans in every
+  // direction (view.css) and a sideways move is not a swipe.
+  const isZoomedIn = useSyncExternalStore(subscribeToZoom, readIsZoomedIn);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -59,13 +72,19 @@ export function PlayScreen({ token, items, index }: PlayScreenProps) {
   const onPointerDown = (event: PointerEvent<HTMLElement>) => {
     // A mouse drag selects the note; the swipe is for fingers and pens.
     if (event.pointerType === "mouse") return;
+    // A second finger makes the gesture a pinch, which is the browser's. Without this the finger
+    // that came down last decided the swipe, and a spread of two fingers changed the play.
+    if (!event.isPrimary) {
+      pointerStartRef.current = null;
+      return;
+    }
     pointerStartRef.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
   };
 
   const onPointerUp = (event: PointerEvent<HTMLElement>) => {
     const start = pointerStartRef.current;
     pointerStartRef.current = null;
-    if (start === null || start.pointerId !== event.pointerId) return;
+    if (start === null || start.pointerId !== event.pointerId || readIsZoomedIn()) return;
     const dx = event.clientX - start.x;
     const dy = event.clientY - start.y;
     if (Math.abs(dx) < SWIPE_MIN_PX || Math.abs(dx) < Math.abs(dy) * 1.5) return;
@@ -84,7 +103,7 @@ export function PlayScreen({ token, items, index }: PlayScreenProps) {
         </span>
       </nav>
       <article
-        className="play-body"
+        className={isZoomedIn ? "play-body play-body-zoomed" : "play-body"}
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUp}
         onPointerCancel={() => {
@@ -92,7 +111,9 @@ export function PlayScreen({ token, items, index }: PlayScreenProps) {
         }}
       >
         <div className="play-stage">
-          <img src={imageUrl(token, item)} alt={`Diagram of ${item.title}`} />
+          {/* Keyed by the play: an image given a new src keeps showing the old picture until the
+              new one has arrived, which would put the previous diagram under this title. */}
+          <img key={item.playId} src={imageUrl(token, item)} alt={`Diagram of ${item.title}`} />
         </div>
         <div className="play-text">
           <h1>

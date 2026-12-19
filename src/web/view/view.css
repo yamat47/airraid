@@ -251,10 +251,16 @@
   opacity: 0.75;
 }
 
-/* Horizontal moves are the swipe; the browser keeps vertical scrolling. */
+/* Horizontal moves are the swipe; the browser keeps vertical scrolling and the pinch, so a player
+   can zoom into a diagram. */
 .play-body {
   flex: 1;
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
+}
+
+/* Pinched in, the diagram has to pan sideways too. */
+.play-body-zoomed {
+  touch-action: auto;
 }
 
 .play-stage {
