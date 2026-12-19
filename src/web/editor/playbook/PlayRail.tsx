@@ -1,5 +1,6 @@
-import { type KeyboardEvent, useRef, useState } from "react";
+import { useState } from "react";
 import type { Play } from "../../../shared/api";
+import { RenameField, RenameIcon } from "./RenameField";
 
 type PlayRailProps = {
   readonly plays: readonly Play[];
@@ -44,7 +45,12 @@ export function PlayRail({
             className={play.id === selectedPlayId ? "play-item play-item-selected" : "play-item"}
           >
             {renamingId === play.id ? (
-              <RenameField play={play} onCommit={commitRename} />
+              <RenameField
+                className="play-item-rename"
+                label="Play title"
+                value={play.title}
+                onCommit={(title) => commitRename(play, title)}
+              />
             ) : (
               <button
                 type="button"
@@ -103,63 +109,11 @@ export function PlayRail({
   );
 }
 
-type RenameFieldProps = {
-  readonly play: Play;
-  readonly onCommit: (play: Play, title: string) => void;
-};
-
-// Enter and leaving the field commit; Escape keeps the old title. Only the first of them counts:
-// some browsers fire blur when the field is removed after Enter or Escape, and that blur must not
-// send the typed title after Escape dropped it.
-function RenameField({ play, onCommit }: RenameFieldProps) {
-  const [title, setTitle] = useState(play.title);
-  const isCommittedRef = useRef(false);
-
-  const commit = (nextTitle: string) => {
-    if (isCommittedRef.current) return;
-    isCommittedRef.current = true;
-    onCommit(play, nextTitle);
-  };
-
-  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Enter") commit(title);
-    if (event.key === "Escape") commit(play.title);
-  };
-
-  return (
-    <input
-      // biome-ignore lint/a11y/noAutofocus: the field replaces the title the user just chose to rename
-      autoFocus
-      className="play-item-rename"
-      aria-label="Play title"
-      value={title}
-      onChange={(event) => setTitle(event.target.value)}
-      onBlur={() => commit(title)}
-      onKeyDown={handleKeyDown}
-      onFocus={(event) => event.target.select()}
-    />
-  );
-}
-
 function ChevronIcon({ direction }: { readonly direction: "up" | "down" }) {
   const points = direction === "up" ? "4,10 8,6 12,10" : "4,6 8,10 12,6";
   return (
     <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
       <polyline points={points} fill="none" stroke="currentColor" strokeWidth="1.75" />
-    </svg>
-  );
-}
-
-function RenameIcon() {
-  return (
-    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-      <path
-        d="M11.5 2.5l2 2L5 13H3v-2z"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-      />
     </svg>
   );
 }
