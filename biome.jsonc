@@ -1,5 +1,7 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.6.6/schema.json",
+  // The schema of the installed version, not a URL with a version in it: Dependabot bumps the
+  // package and not that URL, and Biome reports the difference on every run.
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "vcs": {
     "enabled": true,
     "clientKind": "git",
