@@ -210,7 +210,9 @@ export function PlaybookWorkspace({ playbook, role, initialPlays }: PlaybookWork
     if (loaded?.playId === playId) {
       setLoaded(toLoaded(remaining[index] ?? remaining[index - 1]));
     }
-    deletePlay(playId).catch(() => {
+    deletePlay(playId).catch((error: unknown) => {
+      // Another coach deleted it first: it is gone, which is what was asked for.
+      if (error instanceof ApiError && error.status === 404) return;
       setNotice(`"${play.title}" could not be deleted. Reload the page to see what is there.`);
     });
   };

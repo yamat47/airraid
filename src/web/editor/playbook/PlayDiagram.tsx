@@ -19,7 +19,11 @@ type PlayDiagramProps = {
 export function PlayDiagram({ loaded, onChange }: PlayDiagramProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const playmakerRef = useRef<Playmaker | null>(null);
-  const handleChange = useEffectEvent((data: PlayData) => onChange(loaded.playId, data));
+  // The play whose diagram the instance holds. It follows the load below, not the render: between
+  // the render that names another play and the effect that loads it, an edit still belongs to the
+  // diagram on the screen, and reported under the new id it would overwrite that play.
+  const loadedPlayIdRef = useRef(loaded.playId);
+  const handleChange = useEffectEvent((data: PlayData) => onChange(loadedPlayIdRef.current, data));
 
   useEffect(() => {
     const container = containerRef.current;
@@ -40,7 +44,8 @@ export function PlayDiagram({ loaded, onChange }: PlayDiagramProps) {
   // history starts over and onChange stays quiet.
   useEffect(() => {
     playmakerRef.current?.restorePlayData(loaded.data);
-  }, [loaded.data]);
+    loadedPlayIdRef.current = loaded.playId;
+  }, [loaded.data, loaded.playId]);
 
   return <div ref={containerRef} className="play-diagram" />;
 }
