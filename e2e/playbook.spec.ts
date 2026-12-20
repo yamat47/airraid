@@ -9,6 +9,8 @@ import { signInAs } from "./support/session";
 // Local D1 keeps the users of earlier runs, and a user ID is taken once.
 const USER_HANDLE = `coach-${Date.now().toString(36)}`;
 const PLAYBOOK_TITLE = "Week 1 at Riverside";
+// The first play keeps the title it is created with.
+const FIRST_PLAY_TITLE = "Untitled play";
 const SECOND_PLAY_TITLE = "Smash";
 const SECOND_PLAY_NOTES = "Z: corner at 12\nF: hitch, sit against zone";
 const PASSWORD = "fourth-down";
@@ -22,13 +24,12 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
   browser,
 }) => {
   await signInAs(page.context(), "Coach");
-  // The flow answers the prompt for the title and nothing else. An alert is how the pages report
-  // a failed request, so one that appears is the failure to read, not a dialog to click away.
+  // An alert is how the pages report a failed request, so one that appears is the failure to
+  // read, not a dialog to click away.
   page.on("dialog", (dialog) => {
-    if (dialog.type() !== "prompt")
-      throw new Error(`unexpected ${dialog.type()}: ${dialog.message()}`);
-    void dialog.accept(PLAYBOOK_TITLE);
+    throw new Error(`unexpected ${dialog.type()}: ${dialog.message()}`);
   });
+  const rail = page.getByRole("navigation", { name: "Plays" });
 
   await test.step("choose a user ID after the first sign-in", async () => {
     await page.goto("/playbooks");
@@ -39,21 +40,28 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
   });
 
   await test.step("create a playbook with two plays and publish it", async () => {
-    await page.getByRole("button", { name: "New playbook" }).click();
+    // The playbook is created as it is, and its title is the first thing to type.
+    await page.getByRole("button", { name: "Add playbook" }).click();
+    await page.getByLabel("Playbook title").fill(PLAYBOOK_TITLE);
+    await page.getByLabel("Playbook title").press("Enter");
     await expect(page.getByRole("heading", { name: PLAYBOOK_TITLE })).toBeVisible();
 
-    await page.getByRole("button", { name: "Add play", exact: true }).click();
-    await expect(page.getByRole("button", { name: "1 Play 1", exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Add play", exact: true }).click();
-    await expect(page.getByRole("button", { name: "2 Play 2", exact: true })).toBeVisible();
+    await rail.getByRole("button", { name: "Add play" }).click();
+    await expect(rail.getByRole("button", { name: `1 ${FIRST_PLAY_TITLE}` })).toBeVisible();
+    await rail.getByRole("button", { name: "Add play" }).click();
+    await expect(rail.getByRole("button", { name: `2 ${FIRST_PLAY_TITLE}` })).toBeVisible();
 
-    await expect(page.getByLabel("Title")).toHaveValue("Play 2");
-    await page.getByLabel("Title").fill(SECOND_PLAY_TITLE);
+    await expect(page.getByLabel("Play title")).toHaveValue(FIRST_PLAY_TITLE);
+    await page.getByLabel("Play title").fill(SECOND_PLAY_TITLE);
     await page.getByLabel("Notes").fill(SECOND_PLAY_NOTES);
-    await expect(
-      page.getByRole("button", { name: `2 ${SECOND_PLAY_TITLE}`, exact: true }),
-    ).toBeVisible();
+    await expect(rail.getByRole("button", { name: `2 ${SECOND_PLAY_TITLE}` })).toBeVisible();
     await waitForSave(page);
+
+    // The handle of a row moves it with the arrow keys as well as by dragging.
+    await rail.getByRole("button", { name: `Move ${SECOND_PLAY_TITLE}` }).press("ArrowUp");
+    await expect(rail.getByRole("button", { name: `1 ${SECOND_PLAY_TITLE}` })).toBeVisible();
+    await rail.getByRole("button", { name: `Move ${SECOND_PLAY_TITLE}` }).press("ArrowDown");
+    await expect(rail.getByRole("button", { name: `2 ${SECOND_PLAY_TITLE}` })).toBeVisible();
 
     await page.getByRole("button", { name: "Publish" }).click();
     // Anchored and case-sensitive: a failed publish leaves "Unpublished changes" in the same
@@ -88,7 +96,7 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
   await test.step("a player reads the plays without an account", async () => {
     await playerPage.goto(viewUrl);
     await expect(playerPage.getByRole("heading", { name: PLAYBOOK_TITLE })).toBeVisible();
-    await expect(playerPage.getByRole("link", { name: /Play 1/ })).toBeVisible();
+    await expect(playerPage.getByRole("link", { name: FIRST_PLAY_TITLE })).toBeVisible();
 
     await playerPage.getByRole("link", { name: new RegExp(SECOND_PLAY_TITLE) }).click();
     await expect(playerPage.getByRole("heading", { level: 1 })).toContainText(SECOND_PLAY_TITLE);
@@ -102,11 +110,11 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await expect(playerPage.getByRole("button", { name: "Next" })).toBeDisabled();
 
     await playerPage.getByRole("button", { name: "Previous" }).click();
-    await expect(playerPage.getByRole("heading", { level: 1 })).toContainText("Play 1");
+    await expect(playerPage.getByRole("heading", { level: 1 })).toContainText(FIRST_PLAY_TITLE);
 
     const copied = await player.newPage();
     await copied.goto(playerPage.url());
-    await expect(copied.getByRole("heading", { level: 1 })).toContainText("Play 1");
+    await expect(copied.getByRole("heading", { level: 1 })).toContainText(FIRST_PLAY_TITLE);
     await copied.close();
 
     await playerPage.goBack();
@@ -137,8 +145,11 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await playerPage.goto(`${viewUrl}/print`);
     const cover = playerPage.getByRole("region", { name: "Cover", exact: true });
     await expect(cover.getByRole("heading", { name: PLAYBOOK_TITLE })).toBeVisible();
-    await expect(cover.getByRole("listitem")).toHaveText([/Play 1/, new RegExp(SECOND_PLAY_TITLE)]);
-    await expect(playerPage.getByRole("region", { name: "Play 1" })).toBeVisible();
+    await expect(cover.getByRole("listitem")).toHaveText([
+      new RegExp(FIRST_PLAY_TITLE),
+      new RegExp(SECOND_PLAY_TITLE),
+    ]);
+    await expect(playerPage.getByRole("region", { name: FIRST_PLAY_TITLE })).toBeVisible();
     await expect(playerPage.getByRole("region", { name: SECOND_PLAY_TITLE })).toContainText(
       "F: hitch",
     );

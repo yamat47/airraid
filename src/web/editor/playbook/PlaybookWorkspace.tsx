@@ -1,6 +1,5 @@
 import { migratePlayData, type PlayData } from "@yamat47/playmaker";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { Link } from "react-router";
 import {
   PLAY_TITLE_MAX_LENGTH,
   type Play,
@@ -8,6 +7,7 @@ import {
   type SnapshotSummary,
 } from "../../../shared/api";
 import { isRoleAllowed, type Role } from "../../../shared/roles";
+import { AppHeader } from "../AppHeader";
 import {
   ApiError,
   createPlay,
@@ -17,9 +17,12 @@ import {
   renamePlaybook,
   reorderPlays,
 } from "../api";
+import { PlusIcon } from "../ui/icons";
+import { PlaybookSwitcher } from "./PlaybookSwitcher";
 import { PlaybookTitle } from "./PlaybookTitle";
-import { PlayDetails } from "./PlayDetails";
 import { type LoadedPlay, PlayDiagram } from "./PlayDiagram";
+import { PlayHeader } from "./PlayHeader";
+import { PlayNotes } from "./PlayNotes";
 import { PlayRail } from "./PlayRail";
 import { PublishControls } from "./PublishControls";
 import { SaveStatus } from "./SaveStatus";
@@ -31,7 +34,12 @@ type PlaybookWorkspaceProps = {
   readonly role: Role;
   /** The plays as loaded; from here on the page owns them. */
   readonly initialPlays: readonly Play[];
+  /** The playbook was created a moment ago, so its title opens as a field to type the name into. */
+  readonly isNew: boolean;
 };
+
+// What a play is called until the coach names it.
+const NEW_PLAY_TITLE = "Untitled play";
 
 function toLoaded(play: Play | undefined): LoadedPlay | null {
   return play === undefined ? null : { playId: play.id, data: play.data };
@@ -59,8 +67,9 @@ function orderedBy(plays: readonly Play[], playIds: readonly string[]): Play[] {
   return [...plays].sort((a, b) => rank(a) - rank(b));
 }
 
-// The editor page: the rail, one diagram, the details panel, and the saver that ties them to the API.
-export function PlaybookWorkspace({ playbook, role, initialPlays }: PlaybookWorkspaceProps) {
+// The editor page: the header, the rail, and the open play (its title, its diagram, its notes), with
+// the saver that ties them to the API.
+export function PlaybookWorkspace({ playbook, role, initialPlays, isNew }: PlaybookWorkspaceProps) {
   const [title, setTitle] = useState(playbook.title);
   const [plays, setPlays] = useState<readonly Play[]>(initialPlays);
   const [loaded, setLoaded] = useState<LoadedPlay | null>(() => toLoaded(initialPlays[0]));
@@ -249,7 +258,7 @@ export function PlaybookWorkspace({ playbook, role, initialPlays }: PlaybookWork
   const addPlay = () => {
     setIsAddingPlay(true);
     createPlay(playbook.id, {
-      title: `Play ${plays.length + 1}`,
+      title: NEW_PLAY_TITLE,
       notes: "",
       data: migratePlayData({}),
     })
@@ -261,12 +270,7 @@ export function PlaybookWorkspace({ playbook, role, initialPlays }: PlaybookWork
       .finally(() => setIsAddingPlay(false));
   };
 
-  const movePlay = (playId: string, direction: -1 | 1) => {
-    const index = plays.findIndex((play) => play.id === playId);
-    const target = index + direction;
-    if (index === -1 || target < 0 || target >= plays.length) return;
-    const playIds = plays.map((play) => play.id);
-    playIds.splice(target, 0, ...playIds.splice(index, 1));
+  const reorder = (playIds: readonly string[]) => {
     setPlays((current) => orderedBy(current, playIds));
     void saveOrder(playIds, "The new order could not be saved. Try again.");
   };
@@ -298,16 +302,20 @@ export function PlaybookWorkspace({ playbook, role, initialPlays }: PlaybookWork
   };
 
   return (
-    <main className="editor">
-      <div className="editor-toolbar">
-        <Link to="/playbooks" className="editor-back">
-          Playbooks
-        </Link>
-        <PlaybookTitle
-          title={title}
-          canRename={isRoleAllowed(role, "rename-playbook")}
-          onRename={renameTo}
-        />
+    <>
+      <AppHeader
+        breadcrumb={
+          <>
+            <PlaybookTitle
+              title={title}
+              canRename={isRoleAllowed(role, "rename-playbook")}
+              startsRenaming={isNew}
+              onRename={renameTo}
+            />
+            <PlaybookSwitcher currentId={playbook.id} />
+          </>
+        }
+      >
         <SaveStatus status={saver.status} onRetry={saver.retry} />
         <PublishControls
           playbookId={playbook.id}
@@ -325,48 +333,61 @@ export function PlaybookWorkspace({ playbook, role, initialPlays }: PlaybookWork
             Share
           </button>
         )}
-      </div>
-      {notice !== null && (
-        <div className="notice notice-warn editor-notice" role="status">
-          <span>{notice}</span>
-          <button
-            type="button"
-            className="button button-small button-quiet"
-            onClick={() => setNotice(null)}
-          >
-            Dismiss
-          </button>
-        </div>
-      )}
-      <div className="editor-body">
-        <PlayRail
-          plays={plays}
-          selectedPlayId={loaded?.playId ?? null}
-          onSelect={selectPlay}
-          isAdding={isAddingPlay}
-          onAdd={addPlay}
-          onRename={(playId, title) => updatePlay(playId, { title })}
-          onMove={movePlay}
-          onDelete={removePlay}
-        />
-        {loaded !== null && selectedPlay !== null ? (
-          <div className="play-column">
-            <PlayDiagram loaded={loaded} onChange={handleDiagramChange} />
-            <PlayDetails play={selectedPlay} onChange={updatePlay} />
-          </div>
-        ) : (
-          <div className="editor-empty">
-            <p className="empty">Add a play to start drawing.</p>
+      </AppHeader>
+      <main className="editor">
+        {notice !== null && (
+          <div className="notice notice-warn editor-notice" role="status">
+            <span>{notice}</span>
+            <button
+              type="button"
+              className="button button-small button-quiet"
+              onClick={() => setNotice(null)}
+            >
+              Dismiss
+            </button>
           </div>
         )}
-      </div>
-      {canShare && (
-        <ShareDialog
-          playbook={{ ...playbook, title }}
-          isOpen={isShareOpen}
-          onClose={() => setIsShareOpen(false)}
-        />
-      )}
-    </main>
+        <div className="editor-body">
+          <PlayRail
+            plays={plays}
+            selectedPlayId={loaded?.playId ?? null}
+            onSelect={selectPlay}
+            isAdding={isAddingPlay}
+            onAdd={addPlay}
+            onReorder={reorder}
+          />
+          {loaded !== null && selectedPlay !== null ? (
+            <div className="play-column">
+              <PlayHeader play={selectedPlay} onChange={updatePlay} onDelete={removePlay} />
+              <PlayDiagram loaded={loaded} onChange={handleDiagramChange} />
+              <PlayNotes play={selectedPlay} onChange={updatePlay} />
+            </div>
+          ) : (
+            <div className="editor-empty">
+              <div className="empty">
+                <p>This playbook has no plays yet.</p>
+                <button
+                  type="button"
+                  className="button button-small button-primary button-with-icon"
+                  aria-label="Add play"
+                  disabled={isAddingPlay}
+                  onClick={addPlay}
+                >
+                  <PlusIcon />
+                  Add
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+        {canShare && (
+          <ShareDialog
+            playbook={{ ...playbook, title }}
+            isOpen={isShareOpen}
+            onClose={() => setIsShareOpen(false)}
+          />
+        )}
+      </main>
+    </>
   );
 }

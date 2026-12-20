@@ -1,6 +1,6 @@
-import { useState } from "react";
-import { PLAY_TITLE_MAX_LENGTH, type Play } from "../../../shared/api";
-import { RenameField, RenameIcon } from "./RenameField";
+import type { Play } from "../../../shared/api";
+import { GripIcon, PlusIcon } from "../ui/icons";
+import { useDragReorder } from "./useDragReorder";
 
 type PlayRailProps = {
   readonly plays: readonly Play[];
@@ -9,32 +9,22 @@ type PlayRailProps = {
   /** A play is being added: a second click would add a second one. */
   readonly isAdding: boolean;
   readonly onAdd: () => void;
-  readonly onRename: (playId: string, title: string) => void;
-  readonly onMove: (playId: string, direction: -1 | 1) => void;
-  readonly onDelete: (playId: string) => void;
+  /** Every play id in the new order. */
+  readonly onReorder: (playIds: readonly string[]) => void;
 };
 
+// The plays of the playbook, in order. A row is a title to open and a handle to drag; what is done
+// to a play (its title, deleting it) is on the play itself, next to the diagram.
 export function PlayRail({
   plays,
   selectedPlayId,
   onSelect,
   isAdding,
   onAdd,
-  onRename,
-  onMove,
-  onDelete,
+  onReorder,
 }: PlayRailProps) {
-  const [renamingId, setRenamingId] = useState<string | null>(null);
-  // The play whose row takes the focus back when its rename field closes on Enter or Escape. The
-  // field is removed with the focus in it, which would otherwise fall to the page.
-  const [refocusId, setRefocusId] = useState<string | null>(null);
-
-  const commitRename = (play: Play, title: string, via: "key" | "blur") => {
-    setRenamingId(null);
-    setRefocusId(via === "key" ? play.id : null);
-    const trimmed = title.trim();
-    if (trimmed !== "" && trimmed !== play.title) onRename(play.id, trimmed);
-  };
+  const reorder = useDragReorder({ ids: plays.map((play) => play.id), onReorder });
+  const playsById = new Map(plays.map((play) => [play.id, play]));
 
   return (
     <nav className="play-rail" aria-label="Plays">
@@ -42,110 +32,55 @@ export function PlayRail({
         <h2>Plays</h2>
         <button
           type="button"
-          className="button button-small button-primary"
+          className="icon-button"
+          aria-label="Add play"
+          title="Add"
           disabled={isAdding}
           onClick={onAdd}
         >
-          Add play
+          <PlusIcon />
         </button>
       </div>
       {plays.length === 0 && <p className="muted play-rail-empty">No plays yet.</p>}
-      <ol className="play-list">
-        {plays.map((play, index) => (
-          <li
-            key={play.id}
-            className={play.id === selectedPlayId ? "play-item play-item-selected" : "play-item"}
-          >
-            {renamingId === play.id ? (
-              <RenameField
-                className="play-item-rename"
-                label="Play title"
-                value={play.title}
-                maxLength={PLAY_TITLE_MAX_LENGTH}
-                onCommit={(title, via) => commitRename(play, title, via)}
-              />
-            ) : (
+      <ol ref={reorder.listRef} className="play-list">
+        {reorder.order.map((playId, index) => {
+          const play = playsById.get(playId);
+          if (play === undefined) return null;
+          const isSelected = play.id === selectedPlayId;
+          const className = [
+            "play-item",
+            isSelected ? "play-item-selected" : "",
+            play.id === reorder.draggingId ? "play-item-dragging" : "",
+          ]
+            .join(" ")
+            .trim();
+          return (
+            <li key={play.id} data-row-id={play.id} className={className}>
               <button
                 type="button"
                 className="play-item-title"
-                // biome-ignore lint/a11y/noAutofocus: the row takes back the focus its rename field held
-                autoFocus={play.id === refocusId}
-                aria-current={play.id === selectedPlayId ? "true" : undefined}
+                aria-current={isSelected ? "true" : undefined}
                 onClick={() => onSelect(play.id)}
-                onDoubleClick={() => setRenamingId(play.id)}
               >
                 <span className="play-item-number">{index + 1}</span>
                 <span className="play-item-text">{play.title}</span>
               </button>
-            )}
-            {play.id === selectedPlayId && (
-              <div className="play-item-actions">
-                <button
-                  type="button"
-                  className="icon-button"
-                  aria-label={`Rename ${play.title}`}
-                  title="Rename"
-                  onClick={() => setRenamingId(play.id)}
-                >
-                  <RenameIcon />
-                </button>
-                <button
-                  type="button"
-                  className="icon-button"
-                  aria-label={`Move ${play.title} up`}
-                  title="Move up"
-                  disabled={index === 0}
-                  onClick={() => onMove(play.id, -1)}
-                >
-                  <ChevronIcon direction="up" />
-                </button>
-                <button
-                  type="button"
-                  className="icon-button"
-                  aria-label={`Move ${play.title} down`}
-                  title="Move down"
-                  disabled={index === plays.length - 1}
-                  onClick={() => onMove(play.id, 1)}
-                >
-                  <ChevronIcon direction="down" />
-                </button>
-                <button
-                  type="button"
-                  className="icon-button icon-button-danger"
-                  aria-label={`Delete ${play.title}`}
-                  title="Delete"
-                  onClick={() => onDelete(play.id)}
-                >
-                  <DeleteIcon />
-                </button>
-              </div>
-            )}
-          </li>
-        ))}
+              <button
+                type="button"
+                className="play-item-handle"
+                aria-label={`Move ${play.title}`}
+                title="Drag to reorder"
+                {...reorder.handleProps(play.id, play.title)}
+              >
+                <GripIcon />
+              </button>
+            </li>
+          );
+        })}
       </ol>
+      <p className="visually-hidden" role="status">
+        {reorder.announcement}
+      </p>
     </nav>
-  );
-}
-
-function ChevronIcon({ direction }: { readonly direction: "up" | "down" }) {
-  const points = direction === "up" ? "4,10 8,6 12,10" : "4,6 8,10 12,6";
-  return (
-    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-      <polyline points={points} fill="none" stroke="currentColor" strokeWidth="1.75" />
-    </svg>
-  );
-}
-
-function DeleteIcon() {
-  return (
-    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-      <path
-        d="M3 4h10M6 4V2.5h4V4M4.5 4l.7 9h5.6l.7-9"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-      />
-    </svg>
   );
 }

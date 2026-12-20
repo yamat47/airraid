@@ -1,3 +1,4 @@
+import { AppHeader } from "../AppHeader";
 import { useProfile } from "../profile/ProfileContext";
 import { ProfileForm } from "../profile/ProfileForm";
 
@@ -9,19 +10,23 @@ export function Profile() {
   const { profile, setProfile } = useProfile();
 
   return (
-    <main className="page page-narrow">
-      <h1>Profile</h1>
-      <ProfileForm profile={profile} submitLabel="Save" onSaved={setProfile} />
-      <section className="page-section">
-        <h2>Sign-in</h2>
-        <ul className="plain-list">
-          {profile.providers.map((provider) => (
-            <li key={provider}>
-              {PROVIDER_NAMES[provider] ?? provider} <span className="muted">{profile.email}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
-    </main>
+    <>
+      <AppHeader />
+      <main className="page page-narrow">
+        <h1>Profile</h1>
+        <ProfileForm profile={profile} submitLabel="Save" onSaved={setProfile} />
+        <section className="page-section">
+          <h2>Sign-in</h2>
+          <ul className="plain-list">
+            {profile.providers.map((provider) => (
+              <li key={provider}>
+                {PROVIDER_NAMES[provider] ?? provider}{" "}
+                <span className="muted">{profile.email}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </main>
+    </>
   );
 }

@@ -1,14 +1,25 @@
+import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { authClient } from "./auth-client";
 import { useProfile } from "./profile/ProfileContext";
 import { usePopover } from "./ui/usePopover";
+
+type AppHeaderProps = {
+  /** What the page is about, after the wordmark: the open playbook. */
+  readonly breadcrumb?: ReactNode;
+  /** The page's own status and actions, before the account menu. */
+  readonly children?: ReactNode;
+};
 
 // The first character of the name, which can be a kanji or an emoji as well as a letter.
 function initialOf(name: string): string {
   return Array.from(name.trim())[0]?.toUpperCase() ?? "?";
 }
 
-export function AppHeader() {
+// The one row above every signed-in page: where the user is, what the page offers, and their
+// account. A page renders it itself, so the row carries that page's own controls and no second
+// toolbar is needed under it.
+export function AppHeader({ breadcrumb, children }: AppHeaderProps) {
   const { profile } = useProfile();
   const menu = usePopover({ align: "end" });
 
@@ -19,9 +30,20 @@ export function AppHeader() {
 
   return (
     <header className="app-header">
-      <Link to="/playbooks" className="app-header-brand">
-        Airraid
-      </Link>
+      <nav className="app-header-path" aria-label="Breadcrumb">
+        <Link to="/playbooks" className="app-header-brand">
+          Airraid
+        </Link>
+        {breadcrumb !== undefined && (
+          <>
+            <span className="app-header-separator" aria-hidden="true">
+              /
+            </span>
+            {breadcrumb}
+          </>
+        )}
+      </nav>
+      <div className="app-header-actions">{children}</div>
       <button
         type="button"
         className="avatar-button"

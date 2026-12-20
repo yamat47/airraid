@@ -79,19 +79,65 @@
   text-align: center;
 }
 
+.empty p {
+  margin: 0 0 var(--space-2);
+}
+
+.empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+}
+
+.empty .empty-note {
+  margin: var(--space-1) 0 0;
+  font-size: 0.875rem;
+}
+
+/* Read by a screen reader and not drawn: the text of a live region. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .button-small {
   padding: 0.375rem 0.875rem;
   font-size: 0.875rem;
 }
 
+.button-with-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+/* The one row above every signed-in page (AppHeader): the wordmark and the open playbook on the
+   left, the page's own status and actions, then the account. The same height on every page, so
+   the content under it does not move between pages. */
 .app-header {
+  flex: none;
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-2);
-  padding: var(--space-1) var(--space-2);
-  background: var(--color-field);
-  color: var(--color-chalk);
+  min-height: 3.25rem;
+  padding: 0 var(--space-2);
+  border-bottom: 1px solid var(--color-line);
+  background: var(--color-surface);
+}
+
+.app-header-path {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
 }
 
 .app-header-brand,
@@ -101,6 +147,68 @@
   letter-spacing: 0.04em;
   text-transform: uppercase;
   text-decoration: none;
+}
+
+.app-header-brand {
+  flex: none;
+  color: var(--color-field);
+}
+
+.app-header-separator {
+  color: var(--color-line);
+  font-size: 1.25rem;
+}
+
+/* The playbook's title gives way first when the row runs out of room. */
+.header-title {
+  min-width: 0;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.header-title-button {
+  max-width: 100%;
+  padding: 0.25rem 0.375rem;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  font: inherit;
+  color: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: text;
+}
+
+.header-title-button:hover {
+  background: var(--color-paper);
+  box-shadow: inset 0 0 0 1px var(--color-line);
+}
+
+.header-title-rename {
+  flex: 1;
+  min-width: 0;
+  max-width: 28rem;
+  padding: 0.25rem 0.375rem;
+  font: inherit;
+  font-weight: 600;
+  border: 1px solid var(--color-field);
+  border-radius: var(--radius);
+}
+
+.header-title-rename:focus {
+  outline: 2px solid var(--color-field);
+  outline-offset: 0;
+}
+
+.app-header-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
 }
 
 .avatar-button {
@@ -117,8 +225,8 @@
   width: 2rem;
   height: 2rem;
   border-radius: 50%;
-  background: var(--color-chalk);
-  color: var(--color-field);
+  background: var(--color-field);
+  color: var(--color-chalk);
   font-size: 0.875rem;
   font-weight: 700;
 }
@@ -176,6 +284,84 @@
 .menu-item:hover,
 .menu-item:focus-visible {
   background: var(--color-paper);
+}
+
+/* The playbook switcher: a search field over a list of links. */
+.switcher:popover-open {
+  display: flex;
+  flex-direction: column;
+  width: 20rem;
+  padding: 0;
+}
+
+.switcher-heading {
+  margin: 0;
+  padding: 0.625rem 0.75rem 0.375rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.switcher-search {
+  margin: 0 0.75rem 0.5rem;
+  padding: 0.375rem 0.5rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-paper);
+  font: inherit;
+  font-size: 0.875rem;
+}
+
+.switcher-search:focus {
+  outline: 2px solid var(--color-field);
+  outline-offset: 0;
+}
+
+.switcher-note {
+  margin: 0;
+  padding: 0.5rem 0.75rem 0.75rem;
+  font-size: 0.875rem;
+}
+
+.switcher-list {
+  max-height: 18rem;
+  margin: 0;
+  padding: 0.25rem;
+  overflow: auto;
+  border-top: 1px solid var(--color-line);
+  list-style: none;
+}
+
+.switcher-list:empty {
+  display: none;
+}
+
+.switcher-item {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.5rem;
+  border-radius: calc(var(--radius) - 2px);
+  color: inherit;
+  text-decoration: none;
+}
+
+.switcher-item:hover,
+.switcher-item:focus-visible {
+  background: var(--color-paper);
+}
+
+.switcher-check {
+  flex: none;
+  display: grid;
+  width: 1rem;
+  color: var(--color-field);
+}
+
+.switcher-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* The editor fills the viewport below the header, so the root is a column of fixed height and the
@@ -274,72 +460,13 @@
   text-decoration: underline;
 }
 
-/* The editor page: a toolbar, then three columns. The rail and the details panel have fixed widths
-   so that the diagram takes what is left and the library sizes itself to it. */
+/* The editor page under the header: the rail, then the open play. The rail has a fixed width, so
+   the play takes what is left and the library sizes the field to it. */
 .editor {
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
-}
-
-/* The same height with and without the Share button, so the diagram does not move between roles. */
-.editor-toolbar {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 3.25rem;
-  padding: var(--space-1) var(--space-2);
-  border-bottom: 1px solid var(--color-line);
-  background: var(--color-surface);
-}
-
-.editor-back {
-  color: var(--color-muted);
-  text-decoration: none;
-}
-
-.editor-back::before {
-  content: "\2039\00a0";
-}
-
-.editor-back:hover {
-  color: var(--color-ink);
-}
-
-/* The title and its rename button share what the toolbar has left; the title gives way first. */
-.editor-heading {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-}
-
-.editor-title {
-  min-width: 0;
-  margin: 0;
-  font-size: 1.125rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.editor-title-rename {
-  flex: 1;
-  min-width: 0;
-  max-width: 32rem;
-  padding: 0.25rem 0.375rem;
-  font: inherit;
-  font-size: 1.125rem;
-  font-weight: 700;
-  border: 1px solid var(--color-field);
-  border-radius: var(--radius);
-}
-
-.editor-title-rename:focus {
-  outline: 2px solid var(--color-field);
-  outline-offset: 0;
 }
 
 .editor-notice {
@@ -417,9 +544,9 @@
   overflow: auto;
 }
 
+/* A row is the title, which opens the play, and the handle that drags it to another place. */
 .play-item {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   border-radius: var(--radius);
 }
@@ -429,13 +556,21 @@
   box-shadow: inset 3px 0 0 var(--color-accent);
 }
 
+/* The row that is being dragged, in the place it would take if it were dropped now. */
+.play-item-dragging {
+  background: var(--color-surface);
+  box-shadow:
+    0 0 0 1px var(--color-field),
+    0 6px 16px rgb(28 27 24 / 0.18);
+}
+
 .play-item-title {
   flex: 1;
   display: flex;
   align-items: baseline;
   gap: var(--space-1);
   min-width: 0;
-  padding: 0.5rem 0.5rem 0.5rem 0.75rem;
+  padding: 0.5rem 0.25rem 0.5rem 0.75rem;
   border: 0;
   background: none;
   font: inherit;
@@ -457,25 +592,26 @@
   white-space: nowrap;
 }
 
-.play-item-rename {
-  flex: 1;
-  min-width: 0;
-  margin: 0.25rem 0.5rem;
-  padding: 0.25rem 0.375rem;
-  font: inherit;
-  border: 1px solid var(--color-field);
+/* touch-action: a finger on the handle drags the row and does not scroll the list. */
+.play-item-handle {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
   border-radius: var(--radius);
+  background: none;
+  color: var(--color-line);
+  cursor: grab;
+  touch-action: none;
 }
 
-/* The actions belong to the selected play and sit on a line of their own under its title, so every
-   other row is a title and nothing else: a click anywhere on it opens that play. Laid over the row
-   on hover, they took the right half of it, and a click there renamed, moved, or deleted. */
-.play-item-actions {
-  flex-basis: 100%;
-  display: flex;
-  align-items: center;
-  gap: 0.125rem;
-  padding: 0 0.5rem 0.375rem 2.5rem;
+.play-item-handle:focus-visible,
+.play-item-selected .play-item-handle,
+.play-item:hover .play-item-handle {
+  color: var(--color-muted);
 }
 
 .icon-button {
@@ -505,9 +641,9 @@
   color: var(--color-accent);
 }
 
-/* The play takes everything the rail leaves: the diagram on top, the title and the notes in a strip
-   under it. Beside the diagram they took a column of its width, and the field, which is as wide as
-   it is allowed to be, was drawn at half the size the screen had room for. */
+/* The play takes everything the rail leaves: its title, the diagram, and the notes under it. Beside
+   the diagram the notes took a column of its width, and the field, which is as wide as it is
+   allowed to be, was drawn at half the size the screen had room for. */
 .play-column {
   container-type: size;
   display: flex;
@@ -520,39 +656,80 @@
      padding, the property panel (220px) and the gap before it across, and the toolbar and the gap
      under it down. The toolbar wraps onto a second row in a narrow column. */
   --diagram-chrome-x: calc(2 * var(--space-2) + 232px);
-  --diagram-chrome-y: calc(2 * var(--space-2) + 3.75rem);
-  --details-min-height: 10.5rem;
+  --diagram-chrome-y: calc(var(--space-2) + 3.75rem);
+  --play-header-height: 3rem;
+  --notes-min-height: 9rem;
 }
 
 @container (max-width: 61rem) {
   .play-diagram {
-    --diagram-chrome-y: calc(2 * var(--space-2) + 6.25rem);
+    --diagram-chrome-y: calc(var(--space-2) + 6.25rem);
   }
 }
 
+/* The open play's own row: its title, typed in place, and what can be done to the play. */
+.play-header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: var(--play-header-height);
+  padding: 0 var(--space-2);
+}
+
+.play-title {
+  flex: 1;
+  min-width: 0;
+  padding: 0.25rem 0.375rem;
+  margin-left: -0.375rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: none;
+  font: inherit;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: inherit;
+  text-overflow: ellipsis;
+}
+
+.play-title:hover {
+  border-color: var(--color-line);
+}
+
+.play-title:focus {
+  border-color: var(--color-field);
+  background: var(--color-surface);
+  outline: 2px solid var(--color-field);
+  outline-offset: 0;
+}
+
+.play-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+}
+
 /* As tall as the midfield window (53 yards across, 30 deep) is at the width the stage gets, so the
-   field fills the stage with no band above or below it; less when the strip under it would be left
-   without its four lines of notes. The library fits the field into whatever it is given, so a
-   shorter stage draws a smaller field, and the deeper red zone windows are drawn a little narrower. */
+   field fills the stage with no band above or below it; less when the notes under it would be left
+   without their four lines. The library fits the field into whatever it is given, so a shorter
+   stage draws a smaller field, and the deeper red zone windows are drawn a little narrower. */
 .play-diagram {
   flex: none;
   height: min(
     calc((100cqw - var(--diagram-chrome-x)) * 30 / 53 + var(--diagram-chrome-y)),
-    calc(100cqh - var(--details-min-height))
+    calc(100cqh - var(--play-header-height) - var(--notes-min-height))
   );
   min-width: 0;
   min-height: 18rem;
-  padding: var(--space-2);
+  padding: 0 var(--space-2) var(--space-2);
   overflow: hidden;
 }
 
-.play-details {
+.play-notes {
   flex: 1;
-  display: grid;
-  grid-template-columns: 16rem minmax(0, 1fr);
-  gap: var(--space-2);
-  min-height: var(--details-min-height);
-  padding: var(--space-2);
+  min-height: var(--notes-min-height);
+  padding: var(--space-1) var(--space-2) var(--space-2);
   border-top: 1px solid var(--color-line);
   background: var(--color-surface);
 }
@@ -561,11 +738,6 @@
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
-}
-
-.field-grow {
-  flex: 1;
-  min-height: 0;
 }
 
 .field label {
@@ -669,8 +841,7 @@
 }
 
 .field input:focus,
-.field textarea:focus,
-.play-item-rename:focus {
+.field textarea:focus {
   outline: 2px solid var(--color-field);
   outline-offset: 0;
 }
@@ -1013,4 +1184,12 @@
   .home-points {
     grid-template-columns: 1fr 1fr;
   }
+}
+
+/* While a row is dragged (useDragReorder), the pointer keeps the grabbing hand over everything and
+   no text is selected on the way. The last rule of the file, so that it wins over the cursor a
+   control sets for itself at the same specificity. */
+.is-reordering * {
+  cursor: grabbing;
+  user-select: none;
 }

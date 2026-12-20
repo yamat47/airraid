@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useLocation, useParams } from "react-router";
 import type { PlaybookResponse } from "../../../shared/api";
+import { AppHeader } from "../AppHeader";
 import { ApiError, getPlaybook } from "../api";
 import { PlaybookWorkspace } from "../playbook/PlaybookWorkspace";
 
@@ -14,6 +15,8 @@ type EditorState =
 export function PlaybookEditor() {
   const { id } = useParams();
   const playbookId = id ?? "";
+  // Set by the list page on the navigation that follows "Add" (Playbooks.tsx).
+  const isNew = (useLocation().state as { isNew?: boolean } | null)?.isNew === true;
   const [state, setState] = useState<EditorState>({ status: "loading" });
 
   useEffect(() => {
@@ -31,22 +34,30 @@ export function PlaybookEditor() {
 
   switch (state.status) {
     case "loading":
-      return null;
+      return <AppHeader />;
     case "not-found":
       return (
-        <main className="page">
-          <h1>Playbook not found</h1>
-          <p>
-            It may have been deleted, or you are not a member of it.{" "}
-            <Link to="/playbooks">Back to your playbooks</Link>.
-          </p>
-        </main>
+        <>
+          <AppHeader />
+          <main className="page">
+            <h1>Playbook not found</h1>
+            <p>
+              It may have been deleted, or you are not a member of it.{" "}
+              <Link to="/playbooks">Back to your playbooks</Link>.
+            </p>
+          </main>
+        </>
       );
     case "error":
       return (
-        <main className="page">
-          <p className="notice notice-error">The playbook could not be loaded. Reload the page.</p>
-        </main>
+        <>
+          <AppHeader />
+          <main className="page">
+            <p className="notice notice-error">
+              The playbook could not be loaded. Reload the page.
+            </p>
+          </main>
+        </>
       );
     case "ready":
       return (
@@ -55,6 +66,7 @@ export function PlaybookEditor() {
           playbook={state.response.playbook}
           role={state.response.role}
           initialPlays={state.response.plays}
+          isNew={isNew}
         />
       );
     default: {
