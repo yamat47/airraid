@@ -346,16 +346,21 @@ export type SnapshotImageResponse = {
   readonly imageKey: string;
 };
 
-// The current snapshot as the editor needs it for the "Unpublished changes" indicator.
-export type SnapshotSummaryItem = Readonly<Pick<SnapshotItem, "playId" | "version" | "tags">>;
+// A published play as a page reads it. The key of its image stays on the Worker: a page loads the
+// image by play id and version, and the version changes when the play is published again, so a
+// cached image is never the one of an earlier publish.
+export type PublishedItem = Readonly<Omit<SnapshotItem, "imageKey">>;
 
-export type SnapshotSummary = {
+// What is published of a playbook: the plays as they were at that moment, in order.
+export type PublishedSnapshot = {
   readonly publishedAt: number;
-  readonly items: readonly SnapshotSummaryItem[];
+  readonly items: readonly PublishedItem[];
 };
 
+// The published version as a coach of the playbook reads it, at /api/playbooks/<id>/snapshot: what
+// the players see, shown in View, and what the "Unpublished changes" rule compares the plays with.
 export type SnapshotResponse = {
-  readonly snapshot: SnapshotSummary | null;
+  readonly snapshot: PublishedSnapshot | null;
 };
 
 // The password a viewer types. The limits above are for setting one; here a length outside them is
@@ -367,15 +372,9 @@ export const UnlockViewRequest = z.object({
 });
 export type UnlockViewRequest = z.infer<typeof UnlockViewRequest>;
 
-// What the view page reads at /v/<token>/snapshot.json. Image keys stay on the Worker; the page
-// loads /v/<token>/img/<play id>?v=<version>, and the version changes when the play is published
-// again, so a cached image is never the one of an earlier publish.
-export type ViewSnapshotItem = Readonly<Omit<SnapshotItem, "imageKey">>;
-
+// What the view page reads at /v/<token>/snapshot.json: the published version, and the title,
+// which is the playbook's own and not part of a snapshot.
 export type ViewSnapshotResponse = {
   readonly title: string;
-  readonly snapshot: {
-    readonly publishedAt: number;
-    readonly items: readonly ViewSnapshotItem[];
-  } | null;
+  readonly snapshot: PublishedSnapshot | null;
 };

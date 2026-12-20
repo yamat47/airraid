@@ -11,7 +11,7 @@ type EditorState =
   | { readonly status: "error" }
   | { readonly status: "ready"; readonly response: PlaybookResponse };
 
-// /playbooks/<id>: loads the playbook, then hands it to the workspace, which owns it from there.
+// /playbooks/<id>/edit: loads the playbook, then hands it to the workspace, which owns it from there.
 export function PlaybookEditor() {
   const { id } = useParams();
   const playbookId = id ?? "";

@@ -329,7 +329,10 @@ describe("POST /api/playbooks/:id/snapshots", () => {
 
     expect(response.status).toBe(201);
     expect(await response.json<SnapshotResponse>()).toEqual({
-      snapshot: { publishedAt: expect.any(Number), items: [{ playId, version: 1, tags: [] }] },
+      snapshot: {
+        publishedAt: expect.any(Number),
+        items: [{ playId, title: "Mesh", notes: "", version: 1, tags: [] }],
+      },
     });
     expect(await readSnapshots(playbookId)).toEqual([
       [
@@ -483,16 +486,20 @@ describe("GET /api/playbooks/:id/snapshot", () => {
     expect(await response.json<SnapshotResponse>()).toEqual({ snapshot: null });
   });
 
-  it("answers the published time and the version of every item after a publish", async () => {
+  it("answers the published time and every item as the players see it, to an editor too", async () => {
     const owner = await signInUser("Owner");
-    const playbookId = await seedPlaybook({ ownerId: owner.id });
-    const playId = await seedPlay({ playbookId, position: 0, version: 4 });
+    const editor = await signInUser("Editor");
+    const playbookId = await seedPlaybook({ ownerId: owner.id, editorIds: [editor.id] });
+    const playId = await seedPlay({ playbookId, position: 0, title: "Mesh", version: 4 });
     await publish(owner, playbookId);
 
-    const response = await callApi(`/playbooks/${playbookId}/snapshot`, { as: owner });
+    const response = await callApi(`/playbooks/${playbookId}/snapshot`, { as: editor });
 
     expect(await response.json<SnapshotResponse>()).toEqual({
-      snapshot: { publishedAt: expect.any(Number), items: [{ playId, version: 4, tags: [] }] },
+      snapshot: {
+        publishedAt: expect.any(Number),
+        items: [{ playId, title: "Mesh", notes: "", version: 4, tags: [] }],
+      },
     });
   });
 
@@ -516,8 +523,58 @@ describe("GET /api/playbooks/:id/snapshot", () => {
     const response = await callApi(`/playbooks/${playbookId}/snapshot`, { as: owner });
 
     expect(await response.json<SnapshotResponse>()).toEqual({
-      snapshot: { publishedAt: expect.any(Number), items: [{ playId, version: 1, tags: [] }] },
+      snapshot: {
+        publishedAt: expect.any(Number),
+        items: [{ playId, title: "Mesh", notes: "", version: 1, tags: [] }],
+      },
     });
+  });
+});
+
+describe("GET /api/playbooks/:id/snapshot-images/:playId", () => {
+  it("answers the published image of a play to a coach of the playbook, to be kept for good", async () => {
+    const owner = await signInUser("Owner");
+    const editor = await signInUser("Editor");
+    const playbookId = await seedPlaybook({ ownerId: owner.id, editorIds: [editor.id] });
+    const playId = await seedPlay({ playbookId, position: 0, version: 2 });
+    await publish(owner, playbookId);
+
+    const response = await callApi(`/playbooks/${playbookId}/snapshot-images/${playId}?v=2`, {
+      as: editor,
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("image/png");
+    expect(response.headers.get("cache-control")).toContain("immutable");
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(PNG_BYTES);
+  });
+
+  it("answers 404 for a version that is not the published one", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const playId = await seedPlay({ playbookId, position: 0, version: 2 });
+    await publish(owner, playbookId);
+
+    const response = await callApi(`/playbooks/${playbookId}/snapshot-images/${playId}?v=1`, {
+      as: owner,
+    });
+
+    expect(response.status).toBe(404);
+  });
+
+  it("answers 404 to a signed-in user who is not a member", async () => {
+    const owner = await signInUser("Owner");
+    const stranger = await signInUser("Stranger");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const playId = await seedPlay({ playbookId, position: 0 });
+    await publish(owner, playbookId);
+
+    const response = await callApi(`/playbooks/${playbookId}/snapshot-images/${playId}?v=1`, {
+      as: stranger,
+    });
+
+    expect(response.status).toBe(404);
+    expect(await response.json<ApiErrorResponse>()).toEqual({ error: "not_found" });
   });
 });
 

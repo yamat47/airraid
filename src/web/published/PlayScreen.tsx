@@ -1,14 +1,13 @@
 import { type PointerEvent, useEffect, useRef, useSyncExternalStore } from "react";
 import { TagChip } from "../tags/TagChip";
-import { imageUrl } from "./api";
-import { closePlay, moveToPlay } from "./playHash";
-import type { NumberedItem } from "./ViewPage";
+import type { NumberedItem, PlayNavigation, PublishedLinks } from "./types";
 
 type PlayScreenProps = {
-  readonly token: string;
   /** The plays to move among: all of them, or the ones the overview's filter showed. */
   readonly items: readonly NumberedItem[];
   readonly index: number;
+  readonly links: PublishedLinks;
+  readonly navigation: PlayNavigation;
   readonly onImageError: () => void;
 };
 
@@ -33,8 +32,9 @@ function readIsZoomedIn(): boolean {
 }
 
 // One play, full width, with the note under it. The previous and next play are a swipe, the arrow
-// keys, or the buttons away; the hash store decides what back does (playHash.ts).
-export function PlayScreen({ token, items, index, onImageError }: PlayScreenProps) {
+// keys, or the buttons away; the page's navigation decides what back does.
+export function PlayScreen({ items, index, links, navigation, onImageError }: PlayScreenProps) {
+  const { move: moveToPlay, close: closePlay } = navigation;
   const shown = items[index];
   const item = shown?.item;
   const previous = items[index - 1]?.item;
@@ -55,12 +55,12 @@ export function PlayScreen({ token, items, index, onImageError }: PlayScreenProp
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [previous, next]);
+  }, [previous, next, moveToPlay, closePlay]);
 
   // The plays one swipe away are fetched while this one is read, so the swipe shows a diagram and
   // not an empty frame. The Worker answers images as immutable, so each is downloaded once.
-  const previousUrl = previous === undefined ? null : imageUrl(token, previous);
-  const nextUrl = next === undefined ? null : imageUrl(token, next);
+  const previousUrl = previous === undefined ? null : links.imageUrl(previous);
+  const nextUrl = next === undefined ? null : links.imageUrl(next);
   useEffect(() => {
     for (const url of [previousUrl, nextUrl]) {
       if (url !== null) new Image().src = url;
@@ -121,7 +121,7 @@ export function PlayScreen({ token, items, index, onImageError }: PlayScreenProp
               new one has arrived, which would put the previous diagram under this title. */}
           <img
             key={item.playId}
-            src={imageUrl(token, item)}
+            src={links.imageUrl(item)}
             alt={`Diagram of ${item.title}`}
             onError={onImageError}
           />
@@ -132,16 +132,16 @@ export function PlayScreen({ token, items, index, onImageError }: PlayScreenProp
             {item.title}
           </h1>
           {item.tags.length > 0 && (
-            <p className="play-tags">
+            <p className="play-text-tags">
               {item.tags.map((tag) => (
                 <TagChip key={tag.name} tag={tag} />
               ))}
             </p>
           )}
           {item.notes.trim() === "" ? (
-            <p className="play-notes play-notes-empty">No notes for this play.</p>
+            <p className="play-text-notes play-text-notes-empty">No notes for this play.</p>
           ) : (
-            <p className="play-notes">{item.notes}</p>
+            <p className="play-text-notes">{item.notes}</p>
           )}
         </div>
       </article>

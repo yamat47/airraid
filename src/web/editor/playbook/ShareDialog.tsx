@@ -2,17 +2,17 @@ import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import {
   type InviteLink,
   type Member,
-  type Playbook,
+  type PublishedSnapshot,
   VIEW_PASSWORD_MAX_LENGTH,
   VIEW_PASSWORD_MIN_LENGTH,
   type ViewLink,
 } from "../../../shared/api";
+import { describePlayCount, formatPublishedAt } from "../../published/format";
 import {
   createInviteLink,
   createViewLink,
   getInviteLink,
   getMembers,
-  getViewLink,
   regenerateViewLink,
   removeMember,
   revokeInviteLink,
@@ -21,44 +21,56 @@ import {
 } from "../api";
 
 type ShareDialogProps = {
-  readonly playbook: Playbook;
+  readonly playbookId: string;
+  readonly title: string;
+  /** What is published, which is what a player with the link sees. */
+  readonly snapshot: PublishedSnapshot | null;
+  /** The players' link, which the page holds: its banner offers the same link. */
+  readonly viewLink: ViewLink | null;
+  readonly onViewLinkChange: (viewLink: ViewLink | null) => void;
   readonly isOpen: boolean;
   readonly onClose: () => void;
 };
 
-type SharingState =
+type CoachesState =
   | { readonly status: "loading" }
   | { readonly status: "error" }
   | {
       readonly status: "ready";
-      readonly viewLink: ViewLink | null;
       readonly inviteLink: InviteLink | null;
       readonly members: readonly Member[];
     };
+
+export function viewUrl(viewLink: ViewLink): string {
+  return new URL(`/v/${viewLink.token}`, window.location.origin).toString();
+}
 
 function inviteUrl(inviteLink: InviteLink): string {
   return new URL(`/join/${inviteLink.token}`, window.location.origin).toString();
 }
 
-function viewUrl(viewLink: ViewLink): string {
-  return new URL(`/v/${viewLink.token}`, window.location.origin).toString();
-}
-
-function copyToClipboard(text: string, onCopied: () => void) {
+export function copyToClipboard(text: string, onCopied: () => void) {
   navigator.clipboard
     .writeText(text)
     .then(onCopied)
     .catch(() => window.alert("The link could not be copied. Select it and copy it by hand."));
 }
 
-// The owner's sharing dialog (PRD 3.3): the view link for players, the invite link for coaches, and
-// the members. A native <dialog>, opened as a modal so that the page behind it is inert while it is up.
-export function ShareDialog({ playbook, isOpen, onClose }: ShareDialogProps) {
+// The owner's sharing dialog (PRD 3.3 and 3.5): who the playbook is shared with, in two groups. The
+// players read the published version through a link; the coaches edit the playbook after joining
+// through another. Each link is there while its switch is on. A native <dialog>, opened as a modal
+// so that the page behind it is inert while it is up.
+export function ShareDialog({
+  playbookId,
+  title,
+  snapshot,
+  viewLink,
+  onViewLinkChange,
+  isOpen,
+  onClose,
+}: ShareDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-  const [state, setState] = useState<SharingState>({ status: "loading" });
-  const [copied, setCopied] = useState<"view" | "invite" | null>(null);
-  const [isCreatingInviteLink, setIsCreatingInviteLink] = useState(false);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -67,56 +79,253 @@ export function ShareDialog({ playbook, isOpen, onClose }: ShareDialogProps) {
     return () => dialog.close();
   }, [isOpen]);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const controller = new AbortController();
-    setState({ status: "loading" });
-    Promise.all([
-      getViewLink(playbook.id, controller.signal),
-      getInviteLink(playbook.id, controller.signal),
-      getMembers(playbook.id, controller.signal),
-    ])
-      .then(([{ viewLink }, { inviteLink }, { members }]) =>
-        setState({ status: "ready", viewLink, inviteLink, members }),
+  return (
+    <dialog ref={dialogRef} className="dialog" onClose={onClose} aria-labelledby={titleId}>
+      <div className="dialog-header">
+        <h2 id={titleId}>Share "{title}"</h2>
+        <button type="button" className="button button-small button-quiet" onClick={onClose}>
+          Close
+        </button>
+      </div>
+      <p className="dialog-status muted">
+        {snapshot === null
+          ? "Nothing is published yet. Players see the playbook once it is published."
+          : `Published ${formatPublishedAt(snapshot.publishedAt)}, ${describePlayCount(snapshot.items.length)}. Players see this version.`}
+      </p>
+      <PlayersSection playbookId={playbookId} viewLink={viewLink} onChange={onViewLinkChange} />
+      {/* Mounted while open only, so every opening reads the members and the invite link again. */}
+      {isOpen && <CoachesSection playbookId={playbookId} title={title} />}
+    </dialog>
+  );
+}
+
+type SwitchProps = {
+  readonly label: string;
+  readonly isOn: boolean;
+  readonly isDisabled: boolean;
+  readonly onChange: (isOn: boolean) => void;
+};
+
+function Switch({ label, isOn, isDisabled, onChange }: SwitchProps) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      className="switch"
+      aria-label={label}
+      aria-checked={isOn}
+      disabled={isDisabled}
+      onClick={() => onChange(!isOn)}
+    />
+  );
+}
+
+type PlayersSectionProps = {
+  readonly playbookId: string;
+  readonly viewLink: ViewLink | null;
+  /** The link after a change the Worker confirmed; null once it is switched off. */
+  readonly onChange: (viewLink: ViewLink | null) => void;
+};
+
+// The players' side (PRD 3.5): the link they open, the password on it, and replacing it. The
+// link exists while the switch is on; switching it off revokes it.
+function PlayersSection({ playbookId, viewLink, onChange }: PlayersSectionProps) {
+  const passwordId = useId();
+  const [password, setPassword] = useState("");
+  const [isCopied, setIsCopied] = useState(false);
+  // The request that is out, if any. Its control waits for the answer: a second click on the
+  // switch would ask for a second link.
+  const [pending, setPending] = useState<"switch" | "password" | null>(null);
+  const hasPassword = viewLink?.hasPassword ?? false;
+
+  const change = (next: ViewLink | null) => {
+    setIsCopied(false);
+    onChange(next);
+  };
+
+  const switchTo = (isOn: boolean) => {
+    if (isOn) {
+      setPending("switch");
+      createViewLink(playbookId, {})
+        .then(({ viewLink: created }) => change(created))
+        .catch(() => window.alert("The link could not be switched on. Try again."))
+        .finally(() => setPending(null));
+      return;
+    }
+    const confirmed = window.confirm(
+      "Switch the players' link off? The link you sent out stops working, and switching it on again makes a new one.",
+    );
+    if (!confirmed) return;
+    setPending("switch");
+    revokeViewLink(playbookId)
+      .then(() => {
+        change(null);
+        setPassword("");
+      })
+      .catch(() => window.alert("The link could not be switched off. Try again."))
+      .finally(() => setPending(null));
+  };
+
+  const savePassword = (next: string | null) => {
+    setPending("password");
+    updateViewLink(playbookId, { password: next })
+      .then(({ viewLink: updated }) => {
+        change(updated);
+        setPassword("");
+      })
+      .catch(() =>
+        window.alert(
+          next === null
+            ? "The password could not be removed. Try again."
+            : "The password could not be set. Try again.",
+        ),
       )
+      .finally(() => setPending(null));
+  };
+
+  const submitPassword = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    savePassword(password);
+  };
+
+  const regenerate = () => {
+    const confirmed = window.confirm(
+      "Replace the players' link? The link you sent out stops working; the password stays.",
+    );
+    if (!confirmed) return;
+    regenerateViewLink(playbookId)
+      .then(({ viewLink: regenerated }) => change(regenerated))
+      .catch(() => window.alert("The link could not be replaced. Try again."));
+  };
+
+  return (
+    <section className="dialog-section">
+      <div className="dialog-section-header">
+        <h3>Players</h3>
+        <span className="muted">Can view</span>
+        <Switch
+          label="Players can view"
+          isOn={viewLink !== null}
+          isDisabled={pending === "switch"}
+          onChange={switchTo}
+        />
+      </div>
+      <p className="muted">
+        Anyone with the link reads the published version, on a phone or on paper. No account is
+        needed.
+      </p>
+      {viewLink !== null && (
+        <>
+          <div className="link-row">
+            <input
+              className="link-url"
+              readOnly
+              value={viewUrl(viewLink)}
+              aria-label="Players' link"
+              onFocus={(event) => event.target.select()}
+            />
+            <button
+              type="button"
+              className="button button-small"
+              onClick={() => copyToClipboard(viewUrl(viewLink), () => setIsCopied(true))}
+            >
+              {isCopied ? "Copied" : "Copy"}
+            </button>
+          </div>
+          <form className="link-option" onSubmit={submitPassword}>
+            <label htmlFor={passwordId}>Password</label>
+            <input
+              id={passwordId}
+              type="password"
+              value={password}
+              minLength={VIEW_PASSWORD_MIN_LENGTH}
+              maxLength={VIEW_PASSWORD_MAX_LENGTH}
+              placeholder={hasPassword ? "New password" : "None"}
+              autoComplete="new-password"
+              required
+              onChange={(event) => setPassword(event.target.value)}
+            />
+            <button type="submit" className="button button-small" disabled={pending === "password"}>
+              {hasPassword ? "Change" : "Set"}
+            </button>
+            {hasPassword && (
+              <>
+                <button
+                  type="button"
+                  className="button button-small button-quiet"
+                  disabled={pending === "password"}
+                  onClick={() => savePassword(null)}
+                >
+                  Remove
+                </button>
+                <span className="link-option-note muted">A password is set.</span>
+              </>
+            )}
+          </form>
+          <div className="link-option">
+            <span className="muted">A link that got out can be replaced.</span>
+            <button type="button" className="button button-small button-quiet" onClick={regenerate}>
+              Replace
+            </button>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+type CoachesSectionProps = {
+  readonly playbookId: string;
+  readonly title: string;
+};
+
+// The coaches' side (PRD 3.3): the invite link, there while its switch is on, and who has joined.
+function CoachesSection({ playbookId, title }: CoachesSectionProps) {
+  const [state, setState] = useState<CoachesState>({ status: "loading" });
+  const [isCopied, setIsCopied] = useState(false);
+  const [isSwitching, setIsSwitching] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    Promise.all([
+      getInviteLink(playbookId, controller.signal),
+      getMembers(playbookId, controller.signal),
+    ])
+      .then(([{ inviteLink }, { members }]) => setState({ status: "ready", inviteLink, members }))
       .catch(() => {
         if (!controller.signal.aborted) setState({ status: "error" });
       });
     return () => controller.abort();
-  }, [isOpen, playbook.id]);
-
-  const setViewLink = (viewLink: ViewLink | null) => {
-    setState((current) => (current.status === "ready" ? { ...current, viewLink } : current));
-  };
+  }, [playbookId]);
 
   const setInviteLink = (inviteLink: InviteLink | null) => {
+    setIsCopied(false);
     setState((current) => (current.status === "ready" ? { ...current, inviteLink } : current));
   };
 
-  const addInviteLink = () => {
-    setIsCreatingInviteLink(true);
-    createInviteLink(playbook.id)
-      .then(({ inviteLink }) => setInviteLink(inviteLink))
-      .catch(() => window.alert("The invite link could not be created. Try again."))
-      .finally(() => setIsCreatingInviteLink(false));
-  };
-
-  const dropInviteLink = () => {
+  const switchTo = (isOn: boolean) => {
+    if (isOn) {
+      setIsSwitching(true);
+      createInviteLink(playbookId)
+        .then(({ inviteLink }) => setInviteLink(inviteLink))
+        .catch(() => window.alert("The invite link could not be switched on. Try again."))
+        .finally(() => setIsSwitching(false));
+      return;
+    }
     const confirmed = window.confirm(
-      "Revoke the invite link? Coaches who already joined stay; the link stops working.",
+      "Switch the invite link off? Coaches who already joined stay; the link stops working.",
     );
     if (!confirmed) return;
-    revokeInviteLink(playbook.id)
-      .then(() => {
-        setInviteLink(null);
-        setCopied((current) => (current === "invite" ? null : current));
-      })
-      .catch(() => window.alert("The invite link could not be revoked. Try again."));
+    setIsSwitching(true);
+    revokeInviteLink(playbookId)
+      .then(() => setInviteLink(null))
+      .catch(() => window.alert("The invite link could not be switched off. Try again."))
+      .finally(() => setIsSwitching(false));
   };
 
   const dropMember = (member: Member) => {
-    if (!window.confirm(`Remove ${member.name} from "${playbook.title}"?`)) return;
-    removeMember(playbook.id, member.userId)
+    if (!window.confirm(`Remove ${member.name} from "${title}"?`)) return;
+    removeMember(playbookId, member.userId)
       .then(() => {
         setState((current) =>
           current.status === "ready"
@@ -127,259 +336,67 @@ export function ShareDialog({ playbook, isOpen, onClose }: ShareDialogProps) {
       .catch(() => window.alert(`${member.name} could not be removed. Try again.`));
   };
 
-  return (
-    <dialog ref={dialogRef} className="dialog" onClose={onClose} aria-labelledby={titleId}>
-      <div className="dialog-header">
-        <h2 id={titleId}>Share "{playbook.title}"</h2>
-        <button type="button" className="button button-small button-quiet" onClick={onClose}>
-          Close
-        </button>
-      </div>
-      {state.status === "loading" && <p className="muted">Loading.</p>}
-      {state.status === "error" && (
-        <p className="notice notice-error">The sharing settings could not be loaded.</p>
-      )}
-      {state.status === "ready" && (
-        <>
-          <ViewLinkSection
-            playbookId={playbook.id}
-            viewLink={state.viewLink}
-            copyLabel={copied === "view" ? "Copied" : "Copy"}
-            onCopy={(link) => copyToClipboard(viewUrl(link), () => setCopied("view"))}
-            onChange={(viewLink) => {
-              setViewLink(viewLink);
-              setCopied((current) => (current === "view" ? null : current));
-            }}
-          />
-          <section className="dialog-section">
-            <h3>Invite link</h3>
-            <p className="muted">
-              Anyone who opens the link and signs in joins as an editor. Editors draw, rename,
-              reorder, and delete plays, and publish.
-            </p>
-            {state.inviteLink === null ? (
-              <button
-                type="button"
-                className="button button-small"
-                disabled={isCreatingInviteLink}
-                onClick={addInviteLink}
-              >
-                Create invite link
-              </button>
-            ) : (
-              <div className="link-row">
-                <input
-                  className="link-url"
-                  readOnly
-                  value={inviteUrl(state.inviteLink)}
-                  aria-label="Invite link"
-                  onFocus={(event) => event.target.select()}
-                />
-                <button
-                  type="button"
-                  className="button button-small"
-                  onClick={() =>
-                    state.inviteLink !== null &&
-                    copyToClipboard(inviteUrl(state.inviteLink), () => setCopied("invite"))
-                  }
-                >
-                  {copied === "invite" ? "Copied" : "Copy"}
-                </button>
-                <button
-                  type="button"
-                  className="button button-small button-quiet"
-                  onClick={dropInviteLink}
-                >
-                  Revoke
-                </button>
-              </div>
-            )}
-          </section>
-          <section className="dialog-section">
-            <h3>Members</h3>
-            <ul className="member-list">
-              {state.members.map((member) => (
-                <li key={member.userId} className="member-item">
-                  <span className="member-name">
-                    {member.name}
-                    <span className="muted"> @{member.handle}</span>
-                  </span>
-                  <span className="member-role">{member.role}</span>
-                  {member.role === "editor" && (
-                    <button
-                      type="button"
-                      className="button button-small button-quiet"
-                      onClick={() => dropMember(member)}
-                    >
-                      Remove
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </section>
-        </>
-      )}
-    </dialog>
-  );
-}
-
-type ViewLinkSectionProps = {
-  readonly playbookId: string;
-  readonly viewLink: ViewLink | null;
-  readonly copyLabel: "Copy" | "Copied";
-  readonly onCopy: (viewLink: ViewLink) => void;
-  /** The link after a change the Worker confirmed; null once it is revoked. */
-  readonly onChange: (viewLink: ViewLink | null) => void;
-};
-
-// The view link (PRD 3.5): the URL players open, the password on it, and the two ways to stop it.
-// `isAddingPassword` holds the "Require a password" box checked while the password is still being
-// typed; once the Worker has it, the link's own `hasPassword` keeps the box checked.
-function ViewLinkSection({
-  playbookId,
-  viewLink,
-  copyLabel,
-  onCopy,
-  onChange,
-}: ViewLinkSectionProps) {
-  const [isAddingPassword, setIsAddingPassword] = useState(false);
-  const [password, setPassword] = useState("");
-  // The request that is out, if any. Its control waits for the answer: a second click on "Create
-  // view link" would ask for a second link, and the password box would read as an ignored click.
-  const [pending, setPending] = useState<"create" | "password" | null>(null);
-  const hasPassword = viewLink?.hasPassword ?? false;
-  const isPasswordFormOpen = hasPassword || isAddingPassword;
-
-  const create = () => {
-    setPending("create");
-    createViewLink(playbookId, {})
-      .then(({ viewLink: created }) => onChange(created))
-      .catch(() => window.alert("The view link could not be created. Try again."))
-      .finally(() => setPending(null));
-  };
-
-  const togglePassword = (isChecked: boolean) => {
-    if (isChecked) {
-      setIsAddingPassword(true);
-      return;
-    }
-    setIsAddingPassword(false);
-    setPassword("");
-    if (!hasPassword) return;
-    setPending("password");
-    updateViewLink(playbookId, { password: null })
-      .then(({ viewLink: updated }) => onChange(updated))
-      .catch(() => window.alert("The password could not be removed. Try again."))
-      .finally(() => setPending(null));
-  };
-
-  const submitPassword = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setPending("password");
-    updateViewLink(playbookId, { password })
-      .then(({ viewLink: updated }) => {
-        onChange(updated);
-        setIsAddingPassword(false);
-        setPassword("");
-      })
-      .catch(() => window.alert("The password could not be set. Try again."))
-      .finally(() => setPending(null));
-  };
-
-  const regenerate = () => {
-    const confirmed = window.confirm(
-      "Regenerate the view link? The link you sent out stops working; the password stays.",
-    );
-    if (!confirmed) return;
-    regenerateViewLink(playbookId)
-      .then(({ viewLink: regenerated }) => onChange(regenerated))
-      .catch(() => window.alert("The view link could not be regenerated. Try again."));
-  };
-
-  const revoke = () => {
-    if (!window.confirm("Revoke the view link? Players can no longer open the playbook.")) return;
-    revokeViewLink(playbookId)
-      .then(() => {
-        onChange(null);
-        setIsAddingPassword(false);
-        setPassword("");
-      })
-      .catch(() => window.alert("The view link could not be revoked. Try again."));
-  };
+  const inviteLink = state.status === "ready" ? state.inviteLink : null;
 
   return (
     <section className="dialog-section">
-      <h3>View link</h3>
+      <div className="dialog-section-header">
+        <h3>Coaches</h3>
+        <span className="muted">Can edit</span>
+        <Switch
+          label="Coaches can join"
+          isOn={inviteLink !== null}
+          isDisabled={state.status !== "ready" || isSwitching}
+          onChange={switchTo}
+        />
+      </div>
       <p className="muted">
-        Players open the view link on a phone and see the published snapshot. No account is needed.
+        Anyone who opens the invite link and signs in joins as an editor. Editors draw, tag,
+        reorder, and delete plays, and publish.
       </p>
-      {viewLink === null ? (
-        <button
-          type="button"
-          className="button button-small"
-          disabled={pending === "create"}
-          onClick={create}
-        >
-          Create view link
-        </button>
-      ) : (
-        <>
-          <div className="link-row">
-            <input
-              className="link-url"
-              readOnly
-              value={viewUrl(viewLink)}
-              aria-label="View link"
-              onFocus={(event) => event.target.select()}
-            />
-            <button type="button" className="button button-small" onClick={() => onCopy(viewLink)}>
-              {copyLabel}
-            </button>
-          </div>
-          <form className="view-link-password" onSubmit={submitPassword}>
-            <label>
-              <input
-                type="checkbox"
-                checked={isPasswordFormOpen}
-                disabled={pending === "password"}
-                onChange={(event) => togglePassword(event.target.checked)}
-              />
-              Require a password
-            </label>
-            {isPasswordFormOpen && (
-              <>
-                {hasPassword && <span className="muted">A password is set.</span>}
-                <input
-                  type="password"
-                  value={password}
-                  minLength={VIEW_PASSWORD_MIN_LENGTH}
-                  maxLength={VIEW_PASSWORD_MAX_LENGTH}
-                  placeholder={hasPassword ? "New password" : "Password"}
-                  aria-label={hasPassword ? "New password" : "Password"}
-                  autoComplete="new-password"
-                  required
-                  onChange={(event) => setPassword(event.target.value)}
-                />
+      {state.status === "loading" && <p className="muted">Loading.</p>}
+      {state.status === "error" && (
+        <p className="notice notice-error">The coaches could not be loaded.</p>
+      )}
+      {inviteLink !== null && (
+        <div className="link-row">
+          <input
+            className="link-url"
+            readOnly
+            value={inviteUrl(inviteLink)}
+            aria-label="Invite link"
+            onFocus={(event) => event.target.select()}
+          />
+          <button
+            type="button"
+            className="button button-small"
+            onClick={() => copyToClipboard(inviteUrl(inviteLink), () => setIsCopied(true))}
+          >
+            {isCopied ? "Copied" : "Copy"}
+          </button>
+        </div>
+      )}
+      {state.status === "ready" && (
+        <ul className="member-list">
+          {state.members.map((member) => (
+            <li key={member.userId} className="member-item">
+              <span className="member-name">
+                {member.name}
+                <span className="muted"> @{member.handle}</span>
+              </span>
+              <span className="member-role">{member.role}</span>
+              {member.role === "editor" && (
                 <button
-                  type="submit"
-                  className="button button-small"
-                  disabled={pending === "password"}
+                  type="button"
+                  className="button button-small button-quiet"
+                  onClick={() => dropMember(member)}
                 >
-                  {hasPassword ? "Change password" : "Set password"}
+                  Remove
                 </button>
-              </>
-            )}
-          </form>
-          <div className="view-link-actions">
-            <button type="button" className="button button-small button-quiet" onClick={regenerate}>
-              Regenerate link
-            </button>
-            <button type="button" className="button button-small button-quiet" onClick={revoke}>
-              Revoke link
-            </button>
-          </div>
-        </>
+              )}
+            </li>
+          ))}
+        </ul>
       )}
     </section>
   );

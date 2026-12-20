@@ -1,22 +1,22 @@
 import { useState } from "react";
-import type { ViewSnapshotResponse } from "../../shared/api";
+import type { PublishedSnapshot } from "../../shared/api";
 import { TagChip } from "../tags/TagChip";
-import { imageUrl } from "./api";
 import { describePlayCount, formatPublishedAt } from "./format";
+import type { PublishedLinks } from "./types";
 
 type PrintLayoutProps = {
-  readonly token: string;
   readonly title: string;
-  readonly snapshot: NonNullable<ViewSnapshotResponse["snapshot"]>;
+  readonly snapshot: PublishedSnapshot;
+  readonly links: PublishedLinks;
   readonly onImageError: () => void;
 };
 
-// /v/<token>/print: a cover with the table of contents, then one landscape page per play
+// The print layout: a cover with the table of contents, then one landscape page per play
 // (PRD 3.6). On screen the pages are previewed as sheets; the browser's print dialog makes the PDF.
 // The images are not lazy here: every page has to be loaded when the dialog opens. The button waits
 // for them, since a dialog opened early prints the pages whose diagram has not arrived as blanks.
 // An image that fails counts as arrived, so one broken diagram does not hold the others back.
-export function PrintLayout({ token, title, snapshot, onImageError }: PrintLayoutProps) {
+export function PrintLayout({ title, snapshot, links, onImageError }: PrintLayoutProps) {
   const [settledCount, setSettledCount] = useState(0);
   const pendingCount = snapshot.items.length - settledCount;
   const settle = () => setSettledCount((count) => count + 1);
@@ -24,7 +24,7 @@ export function PrintLayout({ token, title, snapshot, onImageError }: PrintLayou
   return (
     <main className="print">
       <div className="print-toolbar">
-        <a className="print-back" href={`/v/${token}`}>
+        <a className="print-back" href={links.overviewHref}>
           Back to the playbook
         </a>
         <button
@@ -64,7 +64,7 @@ export function PrintLayout({ token, title, snapshot, onImageError }: PrintLayou
           </h2>
           <div className="sheet-play-body">
             <img
-              src={imageUrl(token, item)}
+              src={links.imageUrl(item)}
               alt={`Diagram of ${item.title}`}
               onLoad={settle}
               onError={() => {

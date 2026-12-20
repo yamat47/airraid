@@ -3,12 +3,15 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter, Route, Routes } from "react-router";
 import "../tokens.css";
 import "../tags/tags.css";
+import "../published/published.css";
 import "./editor.css";
 import { Join } from "./pages/Join";
 import { Landing } from "./pages/Landing";
 import { NotFound } from "./pages/NotFound";
 import { PlaybookEditor } from "./pages/PlaybookEditor";
+import { PlaybookPrint } from "./pages/PlaybookPrint";
 import { Playbooks } from "./pages/Playbooks";
+import { PlaybookView } from "./pages/PlaybookView";
 import { Privacy } from "./pages/Privacy";
 import { Profile } from "./pages/Profile";
 import { Terms } from "./pages/Terms";
@@ -28,7 +31,9 @@ createRoot(container).render(
         <Route path="/join/:token" element={<Join />} />
         <Route element={<RequireSession />}>
           <Route path="/playbooks" element={<Playbooks />} />
-          <Route path="/playbooks/:id" element={<PlaybookEditor />} />
+          <Route path="/playbooks/:id" element={<PlaybookView />} />
+          <Route path="/playbooks/:id/edit" element={<PlaybookEditor />} />
+          <Route path="/playbooks/:id/print" element={<PlaybookPrint />} />
           <Route path="/profile" element={<Profile />} />
         </Route>
         <Route path="*" element={<NotFound />} />

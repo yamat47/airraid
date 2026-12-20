@@ -1,4 +1,4 @@
-import type { PublishedTag, SnapshotSummaryItem } from "./api";
+import type { PublishedItem, PublishedTag } from "./api";
 
 type PublishablePlay = {
   readonly id: string;
@@ -21,7 +21,7 @@ function hasSameTags(a: readonly PublishedTag[], b: readonly PublishedTag[]): bo
  */
 export function hasUnpublishedChanges(
   plays: readonly PublishablePlay[],
-  snapshotItems: readonly SnapshotSummaryItem[] | null,
+  snapshotItems: readonly Pick<PublishedItem, "playId" | "version" | "tags">[] | null,
 ): boolean {
   if (snapshotItems === null || snapshotItems.length !== plays.length) return true;
   return plays.some((play, index) => {

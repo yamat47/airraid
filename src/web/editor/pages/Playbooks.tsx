@@ -41,7 +41,9 @@ export function Playbooks() {
   const addPlaybook = () => {
     setIsCreating(true);
     createPlaybook({ title: NEW_PLAYBOOK_TITLE })
-      .then(({ playbook }) => navigate(`/playbooks/${playbook.id}`, { state: { isNew: true } }))
+      .then(({ playbook }) =>
+        navigate(`/playbooks/${playbook.id}/edit`, { state: { isNew: true } }),
+      )
       .catch(() => {
         setIsCreating(false);
         window.alert("The playbook could not be created. Try again.");
@@ -61,7 +63,7 @@ export function Playbooks() {
           data: preset.data,
         });
       }
-      await navigate(`/playbooks/${playbook.id}`);
+      await navigate(`/playbooks/${playbook.id}/edit`);
     } catch {
       setIsCreating(false);
       window.alert("The sample playbook could not be created. Try again.");

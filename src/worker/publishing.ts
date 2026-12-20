@@ -4,12 +4,12 @@ import { plays, snapshots } from "../../drizzle/schema";
 import {
   CreateSnapshotRequest,
   PlayVersionText,
+  type PublishedSnapshot,
   type PublishPlanResponse,
   SNAPSHOT_IMAGE_MAX_BYTES,
   type SnapshotImageResponse,
   type SnapshotItem,
   type SnapshotResponse,
-  type SnapshotSummary,
 } from "../shared/api";
 import { authorize } from "./authorize";
 import { createDb, type Db } from "./db";
@@ -59,14 +59,52 @@ export async function findCurrentSnapshot(db: Db, playbookId: string) {
   return { ...snapshot, items };
 }
 
-function toSummary(snapshot: {
+/** The snapshot as a page reads it: every item without the key of its image. */
+export function toPublished(snapshot: {
   publishedAt: number;
   items: readonly SnapshotItem[];
-}): SnapshotSummary {
+}): PublishedSnapshot {
   return {
     publishedAt: snapshot.publishedAt,
-    items: snapshot.items.map(({ playId, version, tags }) => ({ playId, version, tags })),
+    items: snapshot.items.map(({ imageKey: _imageKey, ...item }) => item),
   };
+}
+
+const IMAGE_MAX_AGE_S = 365 * 24 * 60 * 60;
+
+/**
+ * Streams the image of a play in the playbook's current snapshot, for a caller the route has let
+ * in already. The version has to be the one the snapshot holds for the play, and any other answers
+ * 404: the URL then names one picture for good, which is what lets a browser keep it, and a
+ * republished play gets a new URL instead of the cached picture of the old one.
+ */
+export async function serveSnapshotImage(
+  env: Env,
+  {
+    playbookId,
+    playId,
+    version,
+  }: { playbookId: string; playId: string; version: string | undefined },
+): Promise<Response> {
+  const snapshot = await findCurrentSnapshot(createDb(env.DB), playbookId);
+  const parsedVersion = PlayVersionText.safeParse(version);
+  const item = snapshot?.items.find(
+    (candidate) =>
+      candidate.playId === playId &&
+      parsedVersion.success &&
+      candidate.version === parsedVersion.data,
+  );
+  if (item === undefined) throw apiError(404, "not_found");
+  const object = await env.SNAPSHOTS.get(item.imageKey);
+  if (object === null) throw apiError(404, "not_found");
+
+  return new Response(object.body, {
+    headers: {
+      "content-type": "image/png",
+      "cache-control": `private, max-age=${IMAGE_MAX_AGE_S}, immutable`,
+      etag: object.httpEtag,
+    },
+  });
 }
 
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
@@ -222,7 +260,7 @@ publishingRoutes.post("/:id/snapshots", async (c) => {
     });
   }
 
-  return c.json<SnapshotResponse>({ snapshot: toSummary(snapshot) }, 201);
+  return c.json<SnapshotResponse>({ snapshot: toPublished(snapshot) }, 201);
 });
 
 publishingRoutes.get("/:id/snapshot", async (c) => {
@@ -233,6 +271,23 @@ publishingRoutes.get("/:id/snapshot", async (c) => {
   const snapshot = await findCurrentSnapshot(db, playbookId);
 
   return c.json<SnapshotResponse>({
-    snapshot: snapshot === undefined ? null : toSummary(snapshot),
+    snapshot: snapshot === undefined ? null : toPublished(snapshot),
+  });
+});
+
+// The image of a published play, for the coaches of the playbook: View shows them the published
+// version without a view link, and the membership is what lets them in.
+publishingRoutes.get("/:id/snapshot-images/:playId", async (c) => {
+  const playbookId = c.req.param("id");
+  await authorize(createDb(c.env.DB), {
+    userId: c.var.user.id,
+    playbookId,
+    action: "view-playbook",
+  });
+
+  return serveSnapshotImage(c.env, {
+    playbookId,
+    playId: c.req.param("playId"),
+    version: c.req.query("v"),
   });
 });

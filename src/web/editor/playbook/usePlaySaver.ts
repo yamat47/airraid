@@ -55,6 +55,12 @@ export type PlaySaver = {
    * and one still on its way is ignored.
    */
   readonly sendLast: (playId: string) => Promise<void>;
+  /**
+   * Sends every play that is waiting now and answers once nothing is waiting or out any more, with
+   * the status that was reached: "error" when a save failed, and what is on the Worker is then not
+   * all that is on the screen. For what has to work on the saved plays, such as a publish.
+   */
+  readonly whenSettled: () => Promise<SaveStatus>;
 };
 
 // A title cleared in the field stays on the screen but is not sent: the Worker rejects a blank one,
@@ -114,6 +120,8 @@ export function usePlaySaver({ onSaved, onConflict, onGone }: UsePlaySaverOption
   const lastOutcomeRef = useRef<SettledOutcome>("idle");
   const isMountedRef = useRef(false);
   const [status, setStatus] = useState<SaveStatus>("idle");
+  // Those waiting in whenSettled, answered by the next status that is neither pending nor saving.
+  const settledWaitersRef = useRef<((status: SaveStatus) => void)[]>([]);
   // The answers arrive from timers and requests, so the callbacks are read through effect events:
   // the workspace's handlers of the latest render, not of the render that scheduled the save.
   const notifySaved = useEffectEvent(onSaved);
@@ -121,8 +129,12 @@ export function usePlaySaver({ onSaved, onConflict, onGone }: UsePlaySaverOption
   const notifyGone = useEffectEvent(onGone);
 
   const publishStatus = () => {
+    const next = deriveStatus(pendingRef.current, lastOutcomeRef.current);
+    if (next !== "pending" && next !== "saving") {
+      for (const resolve of settledWaitersRef.current.splice(0)) resolve(next);
+    }
     if (!isMountedRef.current) return;
-    setStatus(deriveStatus(pendingRef.current, lastOutcomeRef.current));
+    setStatus(next);
   };
 
   // The row is at `row.version` with this page's content, as far as `isUpToDate` says: edits made
@@ -228,6 +240,18 @@ export function usePlaySaver({ onSaved, onConflict, onGone }: UsePlaySaverOption
     for (const playId of pendingRef.current.keys()) void flush(playId);
   };
 
+  const whenSettled = () =>
+    new Promise<SaveStatus>((resolve) => {
+      settledWaitersRef.current.push(resolve);
+      for (const [playId, save] of pendingRef.current) {
+        if (save.timer !== undefined) clearTimeout(save.timer);
+        save.timer = undefined;
+        void flush(playId);
+      }
+      // With nothing waiting no flush ran, and so nothing would answer.
+      publishStatus();
+    });
+
   const sendLast = async (playId: string) => {
     const save = pendingRef.current.get(playId);
     if (save?.timer !== undefined) clearTimeout(save.timer);
@@ -279,5 +303,5 @@ export function usePlaySaver({ onSaved, onConflict, onGone }: UsePlaySaverOption
     return () => window.removeEventListener("beforeunload", warn);
   }, [hasUnsavedChanges]);
 
-  return { status, scheduleSave, retry, sendLast };
+  return { status, scheduleSave, retry, sendLast, whenSettled };
 }

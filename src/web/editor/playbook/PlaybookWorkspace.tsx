@@ -1,13 +1,15 @@
 import { migratePlayData, type PlayData } from "@yamat47/playmaker";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useNavigate } from "react-router";
 import {
   type DeletedPlay,
   PLAY_TITLE_MAX_LENGTH,
   type Play,
   type Playbook,
-  type SnapshotSummary,
+  type PublishedSnapshot,
   type Tag,
 } from "../../../shared/api";
+import { hasUnpublishedChanges } from "../../../shared/publishing";
 import { isRoleAllowed, type Role } from "../../../shared/roles";
 import { AppHeader } from "../AppHeader";
 import {
@@ -23,17 +25,17 @@ import {
   setPlayHidden,
 } from "../api";
 import { PlusIcon } from "../ui/icons";
+import { ModeSwitch } from "./ModeSwitch";
 import { PlaybookSwitcher } from "./PlaybookSwitcher";
 import { PlaybookTitle } from "./PlaybookTitle";
 import { type LoadedPlay, PlayDiagram } from "./PlayDiagram";
 import { PlayHeader } from "./PlayHeader";
 import { PlayNotes } from "./PlayNotes";
 import { PlayRail } from "./PlayRail";
-import { PublishControls } from "./PublishControls";
 import { SaveStatus } from "./SaveStatus";
-import { ShareDialog } from "./ShareDialog";
 import { usePlaybookTags } from "./usePlaybookTags";
 import { type PlayChanges, usePlaySaver } from "./usePlaySaver";
+import { usePublish } from "./usePublish";
 
 type PlaybookWorkspaceProps = {
   readonly playbook: Playbook;
@@ -76,8 +78,9 @@ function orderedBy(plays: readonly Play[], playIds: readonly string[]): Play[] {
   return [...plays].sort((a, b) => rank(a) - rank(b));
 }
 
-// The editor page: the header, the rail, and the open play (its title, its diagram, its notes), with
-// the saver that ties them to the API.
+// Edit: the draft of a playbook. The header, the rail, and the open play (its title, its diagram,
+// its notes), with the saver that ties them to the API. Publishing from here makes the draft what
+// the players see and goes to View, which shows it.
 export function PlaybookWorkspace({
   playbook,
   role,
@@ -87,13 +90,14 @@ export function PlaybookWorkspace({
   initialPlayTagIds,
   isNew,
 }: PlaybookWorkspaceProps) {
+  const navigate = useNavigate();
   const [title, setTitle] = useState(playbook.title);
   const [plays, setPlays] = useState<readonly Play[]>(initialPlays);
   const [deletedPlays, setDeletedPlays] = useState<readonly DeletedPlay[]>(initialDeletedPlays);
   const [loaded, setLoaded] = useState<LoadedPlay | null>(() => toLoaded(initialPlays[0]));
   const [notice, setNotice] = useState<string | null>(null);
-  const [isShareOpen, setIsShareOpen] = useState(false);
   const [isAddingPlay, setIsAddingPlay] = useState(false);
+  const publisher = usePublish(playbook.id);
   const tagging = usePlaybookTags({
     playbookId: playbook.id,
     initialTags,
@@ -102,8 +106,7 @@ export function PlaybookWorkspace({
   });
   // Undefined until the Worker answered, and left so when it did not: the badge then stays off
   // rather than claiming either way, and publishing still works.
-  const [snapshot, setSnapshot] = useState<SnapshotSummary | null | undefined>(undefined);
-  const canShare = isRoleAllowed(role, "manage-members");
+  const [snapshot, setSnapshot] = useState<PublishedSnapshot | null | undefined>(undefined);
   // The order the Worker holds, as far as this page knows: the one loaded, read again, or last
   // accepted. A move that cannot be saved goes back to it.
   const savedOrderRef = useRef<readonly string[]>(initialPlays.map((play) => play.id));
@@ -149,6 +152,8 @@ export function PlaybookWorkspace({
       version: play.version,
       tags: tagging.publishedTagsOf(play.id),
     }));
+  const hasChanges =
+    snapshot !== undefined && hasUnpublishedChanges(publishedPlays, snapshot?.items ?? null);
 
   // Runs when the answer arrives, so it is an effect event: it reads the list and the shown play of
   // the latest render, not of the render that sent the request. A local play is kept unless the
@@ -308,12 +313,17 @@ export function PlaybookWorkspace({
     void saveOrder(playIds, "The new order could not be saved. Try again.");
   };
 
-  // The publish took the Worker's rows, which can be ahead of this page's when another coach saved
-  // since it was loaded. The list is read again before the badge compares it with the snapshot,
-  // or the badge would say "Unpublished changes" about what was just published.
-  const handlePublished = async (published: SnapshotSummary) => {
-    await refreshPlays();
-    setSnapshot(published);
+  // Publishing takes what is saved, so what is still waiting is sent first; a save that fails
+  // stops it, since the published version would then lack what the screen shows. Once published,
+  // the page goes to View, which is the published version.
+  const publish = async () => {
+    if ((await saver.whenSettled()) === "error") {
+      setNotice("The last changes could not be saved, so nothing was published. Try again.");
+      return;
+    }
+    const published = await publisher.publish();
+    if (published === null) return;
+    await navigate(`/playbooks/${playbook.id}`, { state: { justPublished: true } });
   };
 
   // Deleting asks nothing: the play goes to the deleted plays, where it can be restored.
@@ -388,22 +398,27 @@ export function PlaybookWorkspace({
         }
       >
         <SaveStatus status={saver.status} onRetry={saver.retry} />
-        <PublishControls
-          playbookId={playbook.id}
-          plays={publishedPlays}
-          snapshot={snapshot}
-          canReadViewLink={isRoleAllowed(role, "manage-view-link")}
-          onPublished={handlePublished}
-        />
-        {canShare && (
-          <button
-            type="button"
-            className="button button-small"
-            onClick={() => setIsShareOpen(true)}
-          >
-            Share
-          </button>
-        )}
+        <span className="publish-status" role="status">
+          {publisher.state.status === "error" ? (
+            <span className="publish-status-error">{publisher.message}</span>
+          ) : (
+            publisher.message
+          )}
+          {hasChanges && !publisher.isBusy && (
+            <span className="publish-badge">Unpublished changes</span>
+          )}
+        </span>
+        <ModeSwitch playbookId={playbook.id} mode="edit" canView={snapshot != null} />
+        <button
+          type="button"
+          className="button button-small button-primary"
+          // With everything published there is nothing for a publish to change.
+          disabled={publisher.isBusy || (snapshot !== undefined && !hasChanges)}
+          title={snapshot !== undefined && !hasChanges ? "Everything is published" : undefined}
+          onClick={() => void publish()}
+        >
+          Publish
+        </button>
       </AppHeader>
       <main className="editor">
         {notice !== null && (
@@ -465,13 +480,6 @@ export function PlaybookWorkspace({
             </div>
           )}
         </div>
-        {canShare && (
-          <ShareDialog
-            playbook={{ ...playbook, title }}
-            isOpen={isShareOpen}
-            onClose={() => setIsShareOpen(false)}
-          />
-        )}
       </main>
     </>
   );

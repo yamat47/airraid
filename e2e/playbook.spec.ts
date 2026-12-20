@@ -87,16 +87,20 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await page.getByRole("button", { name: "Hidden" }).click();
     await expect(rail.getByRole("button", { name: `${HIDDEN_PLAY_TITLE} (hidden)` })).toBeVisible();
 
+    // Publishing leaves Edit for View, which shows the coach what the players now see.
     await page.getByRole("button", { name: "Publish" }).click();
-    // Anchored and case-sensitive: a failed publish leaves "Unpublished changes" in the same
-    // element, which a plain "Published" would match.
-    await expect(page.getByRole("status").filter({ hasText: /^Published/ })).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: /^Published\./ })).toBeVisible();
+    await expect(page).toHaveURL(/\/playbooks\/[0-9a-f-]+$/);
+    await expect(page.getByRole("link", { name: `2 ${SECOND_PLAY_TITLE}` })).toBeVisible();
+    await expect(page.getByRole("link", { name: HIDDEN_PLAY_TITLE })).toHaveCount(0);
   });
 
-  const viewUrl = await test.step("create the view link", async () => {
-    await page.getByRole("button", { name: "Share" }).click();
-    await page.getByRole("button", { name: "Create view link" }).click();
-    const url = await page.getByLabel("View link").inputValue();
+  const viewUrl = await test.step("switch the players' link on", async () => {
+    // The banner of a fresh publish names the next step, since a link does not exist until the
+    // owner switches it on.
+    await page.getByRole("status").getByRole("button", { name: "Share" }).click();
+    await page.getByRole("switch", { name: "Players can view" }).click();
+    const url = await page.getByLabel("Players' link").inputValue();
     expect(url).toMatch(/\/v\/[A-Za-z0-9_-]{32}$/);
     return url;
   });
@@ -155,9 +159,8 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
   });
 
   await test.step("the coach sets a password and the player has to enter it", async () => {
-    await page.getByLabel("Require a password").check();
-    await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
-    await page.getByRole("button", { name: "Set password" }).click();
+    await page.getByLabel("Password").fill(PASSWORD);
+    await page.getByRole("button", { name: "Set", exact: true }).click();
     await expect(page.getByText("A password is set.")).toBeVisible();
 
     await playerPage.reload();
@@ -194,4 +197,26 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
   });
 
   await player.close();
+
+  await test.step("the coach prints the published version without a link", async () => {
+    await page.getByRole("button", { name: "Close" }).click();
+    await page.getByRole("link", { name: "PDF" }).click();
+    const cover = page.getByRole("region", { name: "Cover", exact: true });
+    await expect(cover.getByRole("heading", { name: PLAYBOOK_TITLE })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Print / Save as PDF" })).toBeVisible();
+    // Read behind the session, not behind the players' link and its password.
+    await expect(
+      page.getByRole("img", { name: `Diagram of ${SECOND_PLAY_TITLE}` }),
+    ).toHaveJSProperty("naturalWidth", 1600);
+  });
+
+  await test.step("Edit knows that everything is published", async () => {
+    await page.getByRole("link", { name: "Back to the playbook" }).click();
+    await page
+      .getByRole("navigation", { name: "Mode" })
+      .getByRole("link", { name: "Edit" })
+      .click();
+    await expect(rail.getByRole("button", { name: `2 ${SECOND_PLAY_TITLE}` })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Publish" })).toBeDisabled();
+  });
 });
