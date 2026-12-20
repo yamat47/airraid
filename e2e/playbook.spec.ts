@@ -13,6 +13,7 @@ const PLAYBOOK_TITLE = "Week 1 at Riverside";
 const FIRST_PLAY_TITLE = "Untitled play";
 const SECOND_PLAY_TITLE = "Smash";
 const SECOND_PLAY_NOTES = "Z: corner at 12\nF: hitch, sit against zone";
+const TAG = "3rd down";
 // A play the coach keeps to themselves: in the playbook, hidden from what is published.
 const HIDDEN_PLAY_TITLE = "Wrinkle for the rematch";
 const PASSWORD = "fourth-down";
@@ -58,6 +59,13 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await page.getByLabel("Notes").fill(SECOND_PLAY_NOTES);
     await expect(rail.getByRole("button", { name: `2 ${SECOND_PLAY_TITLE}` })).toBeVisible();
     await waitForSave(page);
+
+    // A tag is made where it is used, on the play, and goes on that play.
+    await page.getByRole("button", { name: "Tags", exact: true }).click();
+    await page.getByLabel("Find or create a tag").fill(TAG);
+    await page.getByLabel("Find or create a tag").press("Enter");
+    await expect(page.getByRole("list", { name: "Tags of the play" })).toHaveText(TAG);
+    await page.keyboard.press("Escape");
 
     // The handle of a row moves it with the arrow keys as well as by dragging.
     await rail.getByRole("button", { name: `Move ${SECOND_PLAY_TITLE}` }).press("ArrowUp");
@@ -114,6 +122,13 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await expect(playerPage.getByRole("heading", { name: PLAYBOOK_TITLE })).toBeVisible();
     await expect(playerPage.getByRole("link", { name: FIRST_PLAY_TITLE })).toBeVisible();
     await expect(playerPage.getByRole("link", { name: HIDDEN_PLAY_TITLE })).toHaveCount(0);
+
+    // The tag narrows the overview to the play that carries it, under the number it had.
+    await playerPage.getByRole("button", { name: TAG }).click();
+    await expect(playerPage.getByRole("link", { name: FIRST_PLAY_TITLE })).toHaveCount(0);
+    await expect(playerPage.getByRole("link", { name: `2 ${SECOND_PLAY_TITLE}` })).toBeVisible();
+    await playerPage.getByRole("button", { name: "Show all 2" }).click();
+    await expect(playerPage.getByRole("link", { name: FIRST_PLAY_TITLE })).toBeVisible();
 
     await playerPage.getByRole("link", { name: new RegExp(SECOND_PLAY_TITLE) }).click();
     await expect(playerPage.getByRole("heading", { level: 1 })).toContainText(SECOND_PLAY_TITLE);

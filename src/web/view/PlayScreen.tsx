@@ -1,11 +1,13 @@
 import { type PointerEvent, useEffect, useRef, useSyncExternalStore } from "react";
-import type { ViewSnapshotItem } from "../../shared/api";
+import { TagChip } from "../tags/TagChip";
 import { imageUrl } from "./api";
 import { closePlay, moveToPlay } from "./playHash";
+import type { NumberedItem } from "./ViewPage";
 
 type PlayScreenProps = {
   readonly token: string;
-  readonly items: readonly ViewSnapshotItem[];
+  /** The plays to move among: all of them, or the ones the overview's filter showed. */
+  readonly items: readonly NumberedItem[];
   readonly index: number;
   readonly onImageError: () => void;
 };
@@ -33,9 +35,10 @@ function readIsZoomedIn(): boolean {
 // One play, full width, with the note under it. The previous and next play are a swipe, the arrow
 // keys, or the buttons away; the hash store decides what back does (playHash.ts).
 export function PlayScreen({ token, items, index, onImageError }: PlayScreenProps) {
-  const item = items[index];
-  const previous = items[index - 1];
-  const next = items[index + 1];
+  const shown = items[index];
+  const item = shown?.item;
+  const previous = items[index - 1]?.item;
+  const next = items[index + 1]?.item;
   const pointerStartRef = useRef<PointerStart | null>(null);
   // Pinched in, the player is looking at a part of the diagram: the browser pans in every
   // direction (view.css) and a sideways move is not a swipe.
@@ -70,7 +73,7 @@ export function PlayScreen({ token, items, index, onImageError }: PlayScreenProp
     window.scrollTo(0, 0);
   }, [index]);
 
-  if (item === undefined) return null;
+  if (shown === undefined || item === undefined) return null;
 
   const onPointerDown = (event: PointerEvent<HTMLElement>) => {
     // A mouse drag selects the note; the swipe is for fingers and pens.
@@ -125,9 +128,16 @@ export function PlayScreen({ token, items, index, onImageError }: PlayScreenProp
         </div>
         <div className="play-text">
           <h1>
-            <span className="play-number">{index + 1}</span>
+            <span className="play-number">{shown.number}</span>
             {item.title}
           </h1>
+          {item.tags.length > 0 && (
+            <p className="play-tags">
+              {item.tags.map((tag) => (
+                <TagChip key={tag.name} tag={tag} />
+              ))}
+            </p>
+          )}
           {item.notes.trim() === "" ? (
             <p className="play-notes play-notes-empty">No notes for this play.</p>
           ) : (

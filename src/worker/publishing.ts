@@ -7,14 +7,15 @@ import {
   type PublishPlanResponse,
   SNAPSHOT_IMAGE_MAX_BYTES,
   type SnapshotImageResponse,
+  type SnapshotItem,
   type SnapshotResponse,
   type SnapshotSummary,
 } from "../shared/api";
-import { hasUnpublishedChanges } from "../shared/publishing";
 import { authorize } from "./authorize";
 import { createDb, type Db } from "./db";
 import { apiError, parseJsonBody } from "./request";
 import type { SignedInEnv } from "./session";
+import { findPublishedTags } from "./tags";
 
 // /api/playbooks/<id>/publish-plan, snapshot-images, snapshots, snapshot: the publish flow of
 // "Publishing" in docs/design.md, driven by the browser of the owner or editor who presses Publish.
@@ -44,21 +45,27 @@ export async function deleteSnapshotImages(bucket: R2Bucket, playbookId: string)
   }
 }
 
-/** The snapshot viewers see, or undefined when nothing was published. */
-export function findCurrentSnapshot(db: Db, playbookId: string) {
-  return db.query.snapshots.findFirst({
+/**
+ * The snapshot viewers see, or undefined when nothing was published. An item published before
+ * plays had tags holds none, and is read as carrying no tag.
+ */
+export async function findCurrentSnapshot(db: Db, playbookId: string) {
+  const snapshot = await db.query.snapshots.findFirst({
     where: eq(snapshots.playbookId, playbookId),
     orderBy: desc(snapshots.publishedAt),
   });
+  if (snapshot === undefined) return undefined;
+  const items: SnapshotItem[] = snapshot.items.map((item) => ({ ...item, tags: item.tags ?? [] }));
+  return { ...snapshot, items };
 }
 
 function toSummary(snapshot: {
   publishedAt: number;
-  items: readonly { playId: string; version: number }[];
+  items: readonly SnapshotItem[];
 }): SnapshotSummary {
   return {
     publishedAt: snapshot.publishedAt,
-    items: snapshot.items.map(({ playId, version }) => ({ playId, version })),
+    items: snapshot.items.map(({ playId, version, tags }) => ({ playId, version, tags })),
   };
 }
 
@@ -103,7 +110,7 @@ publishingRoutes.get("/:id/publish-plan", async (c) => {
 
   // What gets published: the plays of the playbook that are not hidden. A hidden play is in the
   // playbook for the coaches only, and a deleted one is not in it.
-  const [playRows, snapshot] = await Promise.all([
+  const [playRows, snapshot, publishedTags] = await Promise.all([
     db.query.plays.findMany({
       where: and(
         eq(plays.playbookId, playbookId),
@@ -113,19 +120,24 @@ publishingRoutes.get("/:id/publish-plan", async (c) => {
       orderBy: asc(plays.position),
     }),
     findCurrentSnapshot(db, playbookId),
+    findPublishedTags(db, playbookId),
   ]);
   const published = new Map(snapshot?.items.map((item) => [item.playId, item]));
 
+  // The image shows the diagram and nothing else, so it is rendered again only when the play was
+  // saved since: a play whose tags or place changed keeps the image it has.
   return c.json<PublishPlanResponse>({
     plays: playRows.map((play) => {
       const item = published.get(play.id);
-      if (item !== undefined && !hasUnpublishedChanges([play], [item])) {
-        return { play, imageKey: item.imageKey, needsImage: false };
+      const tags = publishedTags.get(play.id) ?? [];
+      if (item !== undefined && item.version === play.version) {
+        return { play, imageKey: item.imageKey, needsImage: false, tags };
       }
       return {
         play,
         imageKey: snapshotImageKey(playbookId, play.id, play.version),
         needsImage: true,
+        tags,
       };
     }),
   });

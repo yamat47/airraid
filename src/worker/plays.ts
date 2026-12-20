@@ -1,18 +1,21 @@
 import { and, asc, eq, gte, isNotNull, isNull, lt } from "drizzle-orm";
 import { Hono } from "hono";
-import { plays } from "../../drizzle/schema";
+import { plays, playTags } from "../../drizzle/schema";
 import {
   DELETED_PLAY_RETENTION_MS,
   PatchPlayRequest,
   type PlayConflictResponse,
   type PlayResponse,
   type PlaysResponse,
+  type PlayTagsResponse,
   SetPlayHiddenRequest,
+  SetPlayTagsRequest,
 } from "../shared/api";
 import { authorize } from "./authorize";
 import { createDb, type Db } from "./db";
 import { apiError, parseJsonBody } from "./request";
 import { requireProfile, requireSession, type SignedInEnv } from "./session";
+import { areTagsOf, findPlayTagIds } from "./tags";
 import { touchPlaybook } from "./touch-playbook";
 
 // /api/plays: one play of a playbook. /api/deleted-plays: one play that was deleted and can still
@@ -115,6 +118,30 @@ playRoutes.put("/:id/hidden", async (c) => {
   if (updated === undefined) throw apiError(404, "not_found");
 
   return c.json<PlayResponse>({ play: updated });
+});
+
+// The tags the play carries, replaced as a whole. Like hiding, it is not a save of the play: the
+// version stays. Every id has to be a tag of the play's playbook.
+playRoutes.put("/:id/tags", async (c) => {
+  const db = createDb(c.env.DB);
+  const play = await requirePlay(db, c.req.param("id"));
+  await authorize(db, {
+    userId: c.var.user.id,
+    playbookId: play.playbookId,
+    action: "edit-plays",
+  });
+  const body = await parseJsonBody(c, SetPlayTagsRequest);
+  if (!(await areTagsOf(db, play.playbookId, body.tagIds))) throw apiError(400, "unknown_tag");
+
+  await db.batch([
+    db.delete(playTags).where(eq(playTags.playId, play.id)),
+    ...body.tagIds.map((tagId) => db.insert(playTags).values({ playId: play.id, tagId })),
+    touchPlaybook(db, play.playbookId, Date.now()),
+  ]);
+
+  // Read back, so the answer has the tags in the playbook's order whatever order the request had.
+  const playTagIds = await findPlayTagIds(db, play.playbookId);
+  return c.json<PlayTagsResponse>({ tagIds: playTagIds[play.id] ?? [] });
 });
 
 // Deleting moves the play out of the playbook and keeps the row, so it can be restored for

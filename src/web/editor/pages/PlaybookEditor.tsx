@@ -67,6 +67,8 @@ export function PlaybookEditor() {
           role={state.response.role}
           initialPlays={state.response.plays}
           initialDeletedPlays={state.response.deletedPlays}
+          initialTags={state.response.tags}
+          initialPlayTagIds={state.response.playTagIds}
           isNew={isNew}
         />
       );

@@ -1,5 +1,5 @@
-import { useEffect } from "react";
-import type { ViewSnapshotResponse } from "../../shared/api";
+import { useEffect, useState } from "react";
+import type { PublishedTag, ViewSnapshotItem, ViewSnapshotResponse } from "../../shared/api";
 import { Overview } from "./Overview";
 import { PasswordGate } from "./PasswordGate";
 import { PlayScreen } from "./PlayScreen";
@@ -65,8 +65,28 @@ type PublishedPlaybookProps = {
   readonly onImageError: () => void;
 };
 
+/** A published play with the number it has in the playbook, which a filter does not change. */
+export type NumberedItem = {
+  readonly item: ViewSnapshotItem;
+  readonly number: number;
+};
+
+// The tags the published plays carry, each once, in the order they first appear.
+function tagsOf(items: readonly ViewSnapshotItem[]): PublishedTag[] {
+  const byName = new Map<string, PublishedTag>();
+  for (const item of items) {
+    for (const tag of item.tags) {
+      if (!byName.has(tag.name)) byName.set(tag.name, tag);
+    }
+  }
+  return [...byName.values()];
+}
+
 function PublishedPlaybook({ token, playbook, layout, onImageError }: PublishedPlaybookProps) {
   const openPlayId = useOpenPlayId();
+  // The names of the tags the overview is narrowed to. It is kept here and not in the overview,
+  // so a play opened from a narrowed overview moves among the plays that were on it.
+  const [filter, setFilter] = useState<readonly string[]>([]);
   const { title, snapshot } = playbook;
 
   if (snapshot === null) {
@@ -89,17 +109,35 @@ function PublishedPlaybook({ token, playbook, layout, onImageError }: PublishedP
     );
   }
 
-  const openIndex = snapshot.items.findIndex((item) => item.playId === openPlayId);
+  const tags = tagsOf(snapshot.items);
+  // A tag that the next publish no longer has drops out of the filter with it.
+  const activeFilter = filter.filter((name) => tags.some((tag) => tag.name === name));
+  const numbered = snapshot.items.map((item, index) => ({ item, number: index + 1 }));
+  const shown = numbered.filter(({ item }) =>
+    activeFilter.every((name) => item.tags.some((tag) => tag.name === name)),
+  );
+
+  // A play that the filter leaves out can still be opened by its address: it is then shown among
+  // all the plays.
+  const openAmong = shown.some(({ item }) => item.playId === openPlayId) ? shown : numbered;
+  const openIndex = openAmong.findIndex(({ item }) => item.playId === openPlayId);
   if (openIndex === -1) {
-    return <Overview token={token} title={title} snapshot={snapshot} onImageError={onImageError} />;
+    return (
+      <Overview
+        token={token}
+        title={title}
+        publishedAt={snapshot.publishedAt}
+        playCount={numbered.length}
+        items={shown}
+        tags={tags}
+        filter={activeFilter}
+        onFilterChange={setFilter}
+        onImageError={onImageError}
+      />
+    );
   }
   return (
-    <PlayScreen
-      token={token}
-      items={snapshot.items}
-      index={openIndex}
-      onImageError={onImageError}
-    />
+    <PlayScreen token={token} items={openAmong} index={openIndex} onImageError={onImageError} />
   );
 }
 

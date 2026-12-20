@@ -1,0 +1,16 @@
+import type { PublishedTag } from "../../shared/api";
+import type { TagColor } from "../../shared/tags";
+
+// A tag as a chip with its name, and as a dot where only the color fits (tags.css).
+
+export function TagChip({ tag }: { readonly tag: PublishedTag }) {
+  return (
+    <span className="tag" data-tag-color={tag.color}>
+      {tag.name}
+    </span>
+  );
+}
+
+export function TagDot({ color }: { readonly color: TagColor }) {
+  return <span className="tag-dot" data-tag-color={color} aria-hidden="true" />;
+}

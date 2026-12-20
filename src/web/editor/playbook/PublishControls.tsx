@@ -1,6 +1,6 @@
 import { migratePlayData, renderPlayToPng } from "@yamat47/playmaker";
 import { useState } from "react";
-import type { Play, SnapshotItem, SnapshotSummary } from "../../../shared/api";
+import type { PublishedTag, SnapshotItem, SnapshotSummary } from "../../../shared/api";
 import { hasUnpublishedChanges } from "../../../shared/publishing";
 import { ApiError, createSnapshot, getPublishPlan, getViewLink, uploadSnapshotImage } from "../api";
 
@@ -10,8 +10,15 @@ const IMAGE_WIDTH = 1600;
 
 type PublishControlsProps = {
   readonly playbookId: string;
-  /** The plays as the page holds them; their versions are compared with the snapshot. */
-  readonly plays: readonly Play[];
+  /**
+   * What a publish would take, as the page holds it: the plays that are not hidden, in order, each
+   * with its version and its tags, which are compared with the snapshot.
+   */
+  readonly plays: readonly {
+    readonly id: string;
+    readonly version: number;
+    readonly tags: readonly PublishedTag[];
+  }[];
   /** The current snapshot, null before the first publish, undefined while it is not known. */
   readonly snapshot: SnapshotSummary | null | undefined;
   /** Whether the caller may read the view link, to offer the view page after publishing. */
@@ -93,7 +100,7 @@ export function PublishControls({
     const total = plan.filter((entry) => entry.needsImage).length;
     const items: SnapshotItem[] = [];
     let done = 0;
-    for (const { play, needsImage, imageKey: plannedKey } of plan) {
+    for (const { play, needsImage, imageKey: plannedKey, tags } of plan) {
       let imageKey = plannedKey;
       if (needsImage) {
         setState({ status: "rendering", done, total });
@@ -112,6 +119,7 @@ export function PublishControls({
         notes: play.notes,
         version: play.version,
         imageKey,
+        tags: [...tags],
       });
     }
     return items;

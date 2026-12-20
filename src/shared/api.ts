@@ -4,6 +4,7 @@
 
 import { z } from "zod";
 import type { Role } from "./roles";
+import { TAG_COLORS } from "./tags";
 
 export type HealthResponse = {
   readonly status: "ok";
@@ -27,6 +28,8 @@ export const API_ERROR_CODES = [
   "payload_too_large",
   "version_conflict",
   "handle_taken",
+  "tag_name_taken",
+  "unknown_tag",
   "wrong_password",
   "too_many_attempts",
   "internal_error",
@@ -123,6 +126,31 @@ export const PlayVersionText = z
   .regex(/^[1-9]\d*$/)
   .transform(Number);
 
+export const TAG_NAME_MAX_LENGTH = 30;
+// A play carries a handful of tags; the cap only keeps a request from naming thousands.
+export const PLAY_TAGS_MAX = 20;
+
+const TagName = z.string().trim().min(1).max(TAG_NAME_MAX_LENGTH);
+const TagColorName = z.enum(TAG_COLORS);
+
+export const CreateTagRequest = z.object({ name: TagName, color: TagColorName });
+export type CreateTagRequest = z.infer<typeof CreateTagRequest>;
+
+// A new name, a new color, or both.
+export const UpdateTagRequest = z
+  .object({ name: TagName.optional(), color: TagColorName.optional() })
+  .refine((body) => body.name !== undefined || body.color !== undefined);
+export type UpdateTagRequest = z.infer<typeof UpdateTagRequest>;
+
+// Every tag the play carries from now on; one that is left out is taken off it.
+export const SetPlayTagsRequest = z.object({
+  tagIds: z
+    .array(z.uuid())
+    .max(PLAY_TAGS_MAX)
+    .refine((tagIds) => new Set(tagIds).size === tagIds.length),
+});
+export type SetPlayTagsRequest = z.infer<typeof SetPlayTagsRequest>;
+
 // Whether the play is left out of what is published.
 export const SetPlayHiddenRequest = z.object({ hidden: z.boolean() });
 export type SetPlayHiddenRequest = z.infer<typeof SetPlayHiddenRequest>;
@@ -165,6 +193,23 @@ export type DeletedPlay = {
   readonly deletedAt: number;
 };
 
+// A tag of a playbook: a name and one of TAG_COLORS, shared by the coaches of the playbook.
+export type Tag = {
+  readonly id: string;
+  readonly playbookId: string;
+  readonly name: string;
+  readonly color: z.infer<typeof TagColorName>;
+  readonly createdAt: number;
+};
+
+export type TagResponse = {
+  readonly tag: Tag;
+};
+
+export type PlayTagsResponse = {
+  readonly tagIds: readonly string[];
+};
+
 export type PlaybookListItem = Playbook & {
   readonly role: Role;
 };
@@ -180,6 +225,10 @@ export type PlaybookResponse = {
   readonly plays: readonly Play[];
   /** The plays deleted within DELETED_PLAY_RETENTION_MS, the last deleted first. */
   readonly deletedPlays: readonly DeletedPlay[];
+  /** The playbook's tags, in the order they were made. */
+  readonly tags: readonly Tag[];
+  /** The tags each play carries, by play id, in the order of `tags`. A play without tags has no entry. */
+  readonly playTagIds: Readonly<Record<string, readonly string[]>>;
 };
 
 export type RenamePlaybookResponse = {
@@ -251,6 +300,11 @@ export type UpdateViewLinkRequest = z.infer<typeof UpdateViewLinkRequest>;
 // One entry of snapshots.items: a copy of the play at publish time, not a reference to the row
 // ("Data" in docs/design.md). `version` is the play's version the image was rendered from; the
 // publish plan compares it with the row to decide whether the image is rendered again.
+// A tag as a snapshot holds it: the name and the color at publish time, not a reference to the
+// row, so renaming or deleting the tag afterwards does not change what viewers see.
+export const PublishedTag = z.object({ name: TagName, color: TagColorName });
+export type PublishedTag = z.infer<typeof PublishedTag>;
+
 export const SnapshotItem = z.object({
   // A UUID like every id the Worker makes. Anything longer would only fail later, as an R2 key
   playId: z.uuid(),
@@ -258,8 +312,12 @@ export const SnapshotItem = z.object({
   notes: PlayNotes,
   version: z.int().positive(),
   imageKey: z.string().min(1),
+  tags: z.array(PublishedTag).max(PLAY_TAGS_MAX).default([]),
 });
 export type SnapshotItem = z.infer<typeof SnapshotItem>;
+// An item as a row of `snapshots` can hold it: the snapshots published before plays had tags
+// carry none, and the Worker reads those as an empty list (findCurrentSnapshot).
+export type StoredSnapshotItem = z.input<typeof SnapshotItem>;
 
 export const SNAPSHOT_IMAGE_MAX_BYTES = 2 * 1024 * 1024;
 
@@ -276,6 +334,8 @@ export type PublishPlanPlay = {
   readonly play: Play;
   readonly imageKey: string;
   readonly needsImage: boolean;
+  /** The tags the play carries now, which the snapshot item takes as they are. */
+  readonly tags: readonly PublishedTag[];
 };
 
 export type PublishPlanResponse = {
@@ -287,7 +347,7 @@ export type SnapshotImageResponse = {
 };
 
 // The current snapshot as the editor needs it for the "Unpublished changes" indicator.
-export type SnapshotSummaryItem = Readonly<Pick<SnapshotItem, "playId" | "version">>;
+export type SnapshotSummaryItem = Readonly<Pick<SnapshotItem, "playId" | "version" | "tags">>;
 
 export type SnapshotSummary = {
   readonly publishedAt: number;

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { ViewSnapshotResponse } from "../../shared/api";
+import { TagChip } from "../tags/TagChip";
 import { imageUrl } from "./api";
 import { describePlayCount, formatPublishedAt } from "./format";
 
@@ -57,6 +58,9 @@ export function PrintLayout({ token, title, snapshot, onImageError }: PrintLayou
           <h2>
             <span className="play-number">{index + 1}</span>
             {item.title}
+            {item.tags.map((tag) => (
+              <TagChip key={tag.name} tag={tag} />
+            ))}
           </h2>
           <div className="sheet-play-body">
             <img

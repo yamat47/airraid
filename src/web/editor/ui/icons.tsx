@@ -75,6 +75,31 @@ export function EyeOffIcon(props: IconProps) {
   );
 }
 
+export function PencilIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M11.5 2.5l2 2L5 13H3v-2z" />
+    </Icon>
+  );
+}
+
+export function FilterIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M2.5 4h11M4.5 8h7M6.5 12h3" />
+    </Icon>
+  );
+}
+
+export function TagIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M2.5 2.5h5l6 6-5 5-6-6z" />
+      <circle cx="5.5" cy="5.5" r="0.75" fill="currentColor" stroke="none" />
+    </Icon>
+  );
+}
+
 // Six dots, the grip of something that is dragged.
 export function GripIcon(props: IconProps) {
   return (

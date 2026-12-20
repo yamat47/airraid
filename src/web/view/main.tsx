@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "../tokens.css";
+import "../tags/tags.css";
 import "./view.css";
 import { ViewPage } from "./ViewPage";
 

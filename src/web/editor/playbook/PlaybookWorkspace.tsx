@@ -6,6 +6,7 @@ import {
   type Play,
   type Playbook,
   type SnapshotSummary,
+  type Tag,
 } from "../../../shared/api";
 import { isRoleAllowed, type Role } from "../../../shared/roles";
 import { AppHeader } from "../AppHeader";
@@ -31,6 +32,7 @@ import { PlayRail } from "./PlayRail";
 import { PublishControls } from "./PublishControls";
 import { SaveStatus } from "./SaveStatus";
 import { ShareDialog } from "./ShareDialog";
+import { usePlaybookTags } from "./usePlaybookTags";
 import { type PlayChanges, usePlaySaver } from "./usePlaySaver";
 
 type PlaybookWorkspaceProps = {
@@ -39,6 +41,8 @@ type PlaybookWorkspaceProps = {
   /** The plays as loaded; from here on the page owns them. */
   readonly initialPlays: readonly Play[];
   readonly initialDeletedPlays: readonly DeletedPlay[];
+  readonly initialTags: readonly Tag[];
+  readonly initialPlayTagIds: Readonly<Record<string, readonly string[]>>;
   /** The playbook was created a moment ago, so its title opens as a field to type the name into. */
   readonly isNew: boolean;
 };
@@ -79,6 +83,8 @@ export function PlaybookWorkspace({
   role,
   initialPlays,
   initialDeletedPlays,
+  initialTags,
+  initialPlayTagIds,
   isNew,
 }: PlaybookWorkspaceProps) {
   const [title, setTitle] = useState(playbook.title);
@@ -88,6 +94,12 @@ export function PlaybookWorkspace({
   const [notice, setNotice] = useState<string | null>(null);
   const [isShareOpen, setIsShareOpen] = useState(false);
   const [isAddingPlay, setIsAddingPlay] = useState(false);
+  const tagging = usePlaybookTags({
+    playbookId: playbook.id,
+    initialTags,
+    initialPlayTagIds,
+    onFailure: setNotice,
+  });
   // Undefined until the Worker answered, and left so when it did not: the badge then stays off
   // rather than claiming either way, and publishing still works.
   const [snapshot, setSnapshot] = useState<SnapshotSummary | null | undefined>(undefined);
@@ -130,7 +142,13 @@ export function PlaybookWorkspace({
 
   const selectedPlay = plays.find((play) => play.id === loaded?.playId) ?? null;
   // What a publish takes: a hidden play is in the playbook for the coaches only.
-  const publishedPlays = plays.filter((play) => !play.hidden);
+  const publishedPlays = plays
+    .filter((play) => !play.hidden)
+    .map((play) => ({
+      id: play.id,
+      version: play.version,
+      tags: tagging.publishedTagsOf(play.id),
+    }));
 
   // Runs when the answer arrives, so it is an effect event: it reads the list and the shown play of
   // the latest render, not of the render that sent the request. A local play is kept unless the
@@ -156,8 +174,9 @@ export function PlaybookWorkspace({
   // may have published another editor's saves.
   const refreshPlays = async (): Promise<boolean> => {
     try {
-      const { plays: serverPlays } = await getPlaybook(playbook.id);
-      applyServerPlays(serverPlays);
+      const response = await getPlaybook(playbook.id);
+      applyServerPlays(response.plays);
+      tagging.replace(response.tags, response.playTagIds);
       return true;
     } catch {
       return false;
@@ -402,6 +421,8 @@ export function PlaybookWorkspace({
         <div className="editor-body">
           <PlayRail
             plays={plays}
+            tags={tagging.tags}
+            playTagIds={tagging.playTagIds}
             selectedPlayId={loaded?.playId ?? null}
             onSelect={selectPlay}
             isAdding={isAddingPlay}
@@ -415,7 +436,11 @@ export function PlaybookWorkspace({
             <div className="play-column">
               <PlayHeader
                 play={selectedPlay}
+                tags={tagging.tags}
+                tagIds={tagging.playTagIds[selectedPlay.id] ?? []}
                 onChange={updatePlay}
+                onTagsChange={tagging.setTagsOfPlay}
+                tagActions={tagging.tagActions}
                 onHiddenChange={setHidden}
                 onDelete={removePlay}
               />

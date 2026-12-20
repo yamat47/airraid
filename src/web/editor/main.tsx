@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Route, Routes } from "react-router";
 import "../tokens.css";
+import "../tags/tags.css";
 import "./editor.css";
 import { Join } from "./pages/Join";
 import { Landing } from "./pages/Landing";

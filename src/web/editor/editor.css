@@ -533,11 +533,22 @@
 }
 
 .play-rail-header h2 {
+  flex: 1;
   margin: 0;
   font-size: 0.875rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--color-muted);
+}
+
+/* The filter that is on, under the header: what the list is narrowed to and how to undo it. */
+.play-rail-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0 var(--space-2) var(--space-1);
+  font-size: 0.8125rem;
 }
 
 .play-rail-empty {
@@ -601,6 +612,16 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* The colors of the tags a play carries, after its title. */
+.play-item-tags {
+  flex: none;
+  align-self: center;
+  display: inline-flex;
+  gap: 0.1875rem;
+  margin-left: auto;
+  padding-left: 0.25rem;
 }
 
 /* A hidden play is in the playbook for the coaches only: its row steps back. */
@@ -682,9 +703,12 @@
   padding: 0 var(--space-2);
 }
 
+/* As wide as its text, so the tags follow the title and not the end of the row. field-sizing does
+   that where the browser has it; elsewhere the size attribute stands in (PlayHeader). */
 .play-title {
-  flex: 1;
-  min-width: 0;
+  flex: 0 1 auto;
+  field-sizing: content;
+  min-width: 4rem;
   padding: 0.25rem 0.375rem;
   margin-left: -0.375rem;
   border: 1px solid transparent;
@@ -708,11 +732,143 @@
   outline-offset: 0;
 }
 
+.play-tags {
+  flex: 0 1 auto;
+  min-width: 0;
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+
 .play-actions {
   flex: none;
   display: flex;
   align-items: center;
   gap: 0.125rem;
+  margin-left: auto;
+}
+
+/* The tag picker of a play and the tag filter of the rail: a list of tags to tick. */
+.tag-picker:popover-open,
+.tag-filter:popover-open {
+  display: flex;
+  flex-direction: column;
+  width: 16rem;
+  padding: 0.5rem;
+}
+
+.tag-picker-search {
+  width: 100%;
+  padding: 0.375rem 0.5rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-paper);
+  font: inherit;
+  font-size: 0.875rem;
+}
+
+.tag-picker-search:focus {
+  outline: 2px solid var(--color-field);
+  outline-offset: 0;
+}
+
+.tag-picker-list {
+  max-height: 16rem;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.tag-filter .tag-picker-list {
+  margin-top: 0;
+}
+
+.tag-picker-item {
+  display: flex;
+  align-items: center;
+  border-radius: calc(var(--radius) - 2px);
+}
+
+.tag-picker-item:hover {
+  background: var(--color-paper);
+}
+
+.tag-picker-choice {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.375rem 0.5rem;
+  cursor: pointer;
+}
+
+.tag-picker-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tag-picker-note {
+  margin: 0.5rem 0.25rem 0.25rem;
+  font-size: 0.875rem;
+}
+
+.tag-picker-create {
+  margin-top: 0.25rem;
+  padding: 0.375rem 0.5rem;
+  border: 0;
+  border-radius: calc(var(--radius) - 2px);
+  background: none;
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--color-field);
+  text-align: left;
+  cursor: pointer;
+}
+
+.tag-picker-create:hover:not(:disabled) {
+  background: var(--color-paper);
+}
+
+/* A tag opened for a change, in the place of its row. */
+.tag-editor {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.25rem 0;
+  padding: 0.5rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+}
+
+.tag-colors {
+  display: flex;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.tag-color {
+  width: 1.25rem;
+  height: 1.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--tag-dot);
+  cursor: pointer;
+}
+
+.tag-color[aria-pressed="true"] {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+.tag-editor-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 
 .play-hidden-note {

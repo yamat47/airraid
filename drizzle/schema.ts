@@ -7,8 +7,9 @@ import {
   text,
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
-import type { SnapshotItem, StoredPlayData } from "../src/shared/api";
+import type { StoredPlayData, StoredSnapshotItem } from "../src/shared/api";
 import { ROLES } from "../src/shared/roles";
+import { TAG_COLORS } from "../src/shared/tags";
 
 // Better Auth's tables, as its Drizzle generator writes them for sqlite (better-auth 1.7). The property
 // names are the field names Better Auth reads through its adapter, so they stay as generated; the column
@@ -129,6 +130,39 @@ export const plays = sqliteTable(
   (table) => [index("plays_playbook_id_idx").on(table.playbookId)],
 );
 
+// The tags of a playbook, which its coaches share, and which play carries which tag. A name is
+// taken once per playbook. Both tables go with the playbook, and a tag's rows in play_tags go
+// with the tag or with the play.
+export const tags = sqliteTable(
+  "tags",
+  {
+    id: text("id").primaryKey(),
+    playbookId: text("playbook_id")
+      .notNull()
+      .references(() => playbooks.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    color: text("color", { enum: TAG_COLORS }).notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (table) => [uniqueIndex("tags_playbook_id_name_unique").on(table.playbookId, table.name)],
+);
+
+export const playTags = sqliteTable(
+  "play_tags",
+  {
+    playId: text("play_id")
+      .notNull()
+      .references(() => plays.id, { onDelete: "cascade" }),
+    tagId: text("tag_id")
+      .notNull()
+      .references(() => tags.id, { onDelete: "cascade" }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.playId, table.tagId] }),
+    index("play_tags_tag_id_idx").on(table.tagId),
+  ],
+);
+
 export const memberships = sqliteTable(
   "memberships",
   {
@@ -193,7 +227,7 @@ export const snapshots = sqliteTable(
       .notNull()
       .references(() => playbooks.id, { onDelete: "cascade" }),
     publishedAt: integer("published_at").notNull(),
-    items: text("items", { mode: "json" }).$type<readonly SnapshotItem[]>().notNull(),
+    items: text("items", { mode: "json" }).$type<readonly StoredSnapshotItem[]>().notNull(),
   },
   (table) => [index("snapshots_playbook_id_idx").on(table.playbookId)],
 );

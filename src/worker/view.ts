@@ -153,11 +153,12 @@ viewRoutes.get("/:token/snapshot.json", async (c) => {
         ? null
         : {
             publishedAt: snapshot.publishedAt,
-            items: snapshot.items.map(({ playId, title, notes, version }) => ({
+            items: snapshot.items.map(({ playId, title, notes, version, tags }) => ({
               playId,
               title,
               notes,
               version,
+              tags,
             })),
           },
   });

@@ -20,6 +20,7 @@ import { findPlays } from "./plays";
 import { deleteSnapshotImages, publishingRoutes } from "./publishing";
 import { apiError, parseJsonBody } from "./request";
 import { requireProfile, requireSession, type SignedInEnv } from "./session";
+import { findPlayTagIds, findTags, playbookTagRoutes } from "./tags";
 import { touchPlaybook } from "./touch-playbook";
 import { viewLinkRoutes } from "./view-links";
 
@@ -31,6 +32,7 @@ playbookRoutes.use(requireSession, requireProfile);
 playbookRoutes.route("/", membershipRoutes);
 playbookRoutes.route("/", viewLinkRoutes);
 playbookRoutes.route("/", publishingRoutes);
+playbookRoutes.route("/", playbookTagRoutes);
 
 // The owner is a membership row like an editor, so one query on memberships lists both kinds.
 playbookRoutes.get("/", async (c) => {
@@ -68,7 +70,10 @@ playbookRoutes.post("/", async (c) => {
     }),
   ]);
 
-  return c.json<PlaybookResponse>({ playbook, role: "owner", plays: [], deletedPlays: [] }, 201);
+  return c.json<PlaybookResponse>(
+    { playbook, role: "owner", plays: [], deletedPlays: [], tags: [], playTagIds: {} },
+    201,
+  );
 });
 
 playbookRoutes.get("/:id", async (c) => {
@@ -82,8 +87,10 @@ playbookRoutes.get("/:id", async (c) => {
 
   const playbook = await db.query.playbooks.findFirst({ where: eq(playbooks.id, playbookId) });
   if (playbook === undefined) throw apiError(404, "not_found");
-  const [playRows, deletedPlays] = await Promise.all([
+  const [playRows, tagRows, playTagIds, deletedPlays] = await Promise.all([
     findPlays(db, playbookId),
+    findTags(db, playbookId),
+    findPlayTagIds(db, playbookId),
     // The cutoff is applied here as well as by the scheduled removal, which runs once a day: a
     // play is gone from the list the moment its retention is over.
     db
@@ -98,7 +105,14 @@ playbookRoutes.get("/:id", async (c) => {
       .orderBy(desc(plays.deletedAt)),
   ]);
 
-  return c.json<PlaybookResponse>({ playbook, role, plays: playRows, deletedPlays });
+  return c.json<PlaybookResponse>({
+    playbook,
+    role,
+    plays: playRows,
+    deletedPlays,
+    tags: tagRows,
+    playTagIds,
+  });
 });
 
 // The title is not part of a snapshot: the view page reads it from this row, so players see the new

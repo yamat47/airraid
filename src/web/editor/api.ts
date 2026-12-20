@@ -7,6 +7,7 @@ import type {
   CreatePlaybookRequest,
   CreatePlayRequest,
   CreateSnapshotRequest,
+  CreateTagRequest,
   CreateViewLinkRequest,
   InviteLinkResponse,
   JoinResponse,
@@ -18,15 +19,19 @@ import type {
   PlayConflictResponse,
   PlayResponse,
   PlaysResponse,
+  PlayTagsResponse,
   ProfileResponse,
   PublishPlanResponse,
   RenamePlaybookRequest,
   RenamePlaybookResponse,
   ReorderPlaysRequest,
   SetPlayHiddenRequest,
+  SetPlayTagsRequest,
   SnapshotImageResponse,
   SnapshotResponse,
+  TagResponse,
   UpdateProfileRequest,
+  UpdateTagRequest,
   UpdateViewLinkRequest,
   ViewLinkResponse,
 } from "../../shared/api";
@@ -187,6 +192,23 @@ export function restorePlay(playId: string): Promise<PlaysResponse> {
 
 export function deletePlayForever(playId: string): Promise<void> {
   return requestNoContent(apiPath`/deleted-plays/${playId}`, { method: "DELETE" });
+}
+
+export function createTag(playbookId: string, body: CreateTagRequest): Promise<TagResponse> {
+  return requestJson(apiPath`/playbooks/${playbookId}/tags`, { method: "POST", body });
+}
+
+export function updateTag(tagId: string, body: UpdateTagRequest): Promise<TagResponse> {
+  return requestJson(apiPath`/tags/${tagId}`, { method: "PATCH", body });
+}
+
+export function deleteTag(tagId: string): Promise<void> {
+  return requestNoContent(apiPath`/tags/${tagId}`, { method: "DELETE" });
+}
+
+/** Answers the tags the play carries from now on, in the playbook's order. */
+export function setPlayTags(playId: string, body: SetPlayTagsRequest): Promise<PlayTagsResponse> {
+  return requestJson(apiPath`/plays/${playId}/tags`, { method: "PUT", body });
 }
 
 export function getMembers(playbookId: string, signal?: AbortSignal): Promise<MembersResponse> {

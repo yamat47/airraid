@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
-import type { SnapshotItem } from "../../shared/api";
+import type { StoredSnapshotItem } from "../../shared/api";
 import type { Role } from "../../shared/roles";
+import type { TagColor } from "../../shared/tags";
 
 type SeedPlaybookOptions = {
   readonly ownerId: string;
@@ -82,13 +83,44 @@ export async function seedInviteLink({
   return token;
 }
 
+type SeedTagOptions = {
+  readonly playbookId: string;
+  readonly name: string;
+  readonly color?: TagColor;
+  /** The plays that carry the tag. */
+  readonly playIds?: readonly string[];
+  readonly createdAt?: number;
+};
+
+export async function seedTag({
+  playbookId,
+  name,
+  color = "gray",
+  playIds = [],
+  createdAt = Date.now(),
+}: SeedTagOptions): Promise<string> {
+  const id = crypto.randomUUID();
+
+  await env.DB.batch([
+    env.DB.prepare(
+      "insert into tags (id, playbook_id, name, color, created_at) values (?, ?, ?, ?, ?)",
+    ).bind(id, playbookId, name, color, createdAt),
+    ...playIds.map((playId) =>
+      env.DB.prepare("insert into play_tags (play_id, tag_id) values (?, ?)").bind(playId, id),
+    ),
+  ]);
+
+  return id;
+}
+
 // A PNG signature followed by three bytes that are no image: enough for the Worker, which checks
 // the signature only, and for a test to recognise its own upload.
 export const PNG_BYTES = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
 
 type SeedSnapshotOptions = {
   readonly playbookId: string;
-  readonly items: readonly SnapshotItem[];
+  /** As stored: an item may lack `tags`, as the ones published before tags existed do. */
+  readonly items: readonly StoredSnapshotItem[];
 };
 
 // Writes a snapshot row and the image behind every item, as a publish would have left them.
