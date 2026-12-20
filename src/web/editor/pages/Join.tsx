@@ -29,7 +29,7 @@ export function Join() {
         <div>
           <h1>Airraid</h1>
           <p>You have been invited to edit a playbook. Sign in to join it.</p>
-          <button type="button" className="button" onClick={signIn}>
+          <button type="button" className="button button-primary" onClick={signIn}>
             Sign in with Google
           </button>
         </div>
@@ -72,7 +72,7 @@ function JoinPlaybook({ inviteToken }: { readonly inviteToken: string }) {
         {state === "invalid" && (
           <>
             <p>This invite link is no longer valid. Ask the owner for a new one.</p>
-            <Link to="/playbooks" className="button">
+            <Link to="/playbooks" className="button button-primary">
               Your playbooks
             </Link>
           </>
