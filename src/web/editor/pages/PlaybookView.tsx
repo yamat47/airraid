@@ -28,6 +28,13 @@ type ViewState =
   | ({ readonly status: "ready" } & Loaded);
 
 /** Where a coach of the playbook reads its published version: the images behind the session. */
+// What was loaded, with the playbook it was loaded for. One page serves every /playbooks/<id>, and
+// an answer can arrive after the coach went on to another playbook.
+type Outcome = {
+  readonly playbookId: string;
+  readonly view: ViewState;
+};
+
 export function publishedLinks(playbookId: string): PublishedLinks {
   return {
     imageUrl: (item) =>
@@ -50,27 +57,35 @@ async function load(playbookId: string, signal?: AbortSignal): Promise<Loaded> {
 export function PlaybookView() {
   const { id } = useParams();
   const playbookId = id ?? "";
-  const [state, setState] = useState<ViewState>({ status: "loading" });
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
+  // Until the playbook in the address has answered, the page is loading, whatever it showed before.
+  const state: ViewState =
+    outcome?.playbookId === playbookId ? outcome.view : { status: "loading" };
 
   useEffect(() => {
     const controller = new AbortController();
-    setState({ status: "loading" });
     load(playbookId, controller.signal)
-      .then((loaded) => setState({ status: "ready", ...loaded }))
+      .then((loaded) => setOutcome({ playbookId, view: { status: "ready", ...loaded } }))
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
         const isNotFound = error instanceof ApiError && error.status === 404;
-        setState({ status: isNotFound ? "not-found" : "error" });
+        setOutcome({ playbookId, view: { status: isNotFound ? "not-found" : "error" } });
       });
     return () => controller.abort();
   }, [playbookId]);
 
   // Read again under the page, without passing through "loading": after a publish from here, and
-  // when a diagram did not load because another coach published meanwhile.
+  // when a diagram did not load because another coach published meanwhile. The answer is taken
+  // only while the page still shows the playbook it was asked for: a publish can end after the
+  // coach opened another one, and its answer must not put this playbook under that address.
   const refresh = async () => {
     try {
       const loaded = await load(playbookId);
-      setState({ status: "ready", ...loaded });
+      setOutcome((current) =>
+        current?.playbookId === playbookId && current.view.status === "ready"
+          ? { playbookId, view: { status: "ready", ...loaded } }
+          : current,
+      );
     } catch {
       // The page keeps what it shows: a failed request says nothing about the playbook.
     }

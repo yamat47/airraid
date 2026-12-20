@@ -219,4 +219,15 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await expect(rail.getByRole("button", { name: `2 ${SECOND_PLAY_TITLE}` })).toBeVisible();
     await expect(page.getByRole("button", { name: "Publish" })).toBeDisabled();
   });
+
+  await test.step("View says that Edit holds changes, right after an edit", async () => {
+    // No wait for "Saved": the View link sends what is still waiting before View reads the
+    // playbook, so the edit typed a moment ago is counted.
+    await page.getByLabel("Notes").fill("Y: corner, read the safety");
+    await page
+      .getByRole("navigation", { name: "Mode" })
+      .getByRole("link", { name: "View" })
+      .click();
+    await expect(page.getByText("Edit holds changes that are not published.")).toBeVisible();
+  });
 });

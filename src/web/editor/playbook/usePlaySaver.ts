@@ -16,6 +16,16 @@ export type SaveStatus =
 
 export type PlayChanges = Partial<Pick<Play, "title" | "notes" | "data">>;
 
+/** How the saves that whenSettled waited for ended. */
+export type SettledSaves =
+  // What is on the screen is on the Worker.
+  | "saved"
+  // A save failed, and what is on the Worker is not all that is on the screen.
+  | "failed"
+  // A save met another coach's version of its play, or found the play deleted. This page's version
+  // is not in that play: the workspace keeps it as a copy and says so.
+  | "displaced";
+
 type PendingSave = {
   // The most recent local copy, the one the next request sends
   latest: Play;
@@ -57,10 +67,9 @@ export type PlaySaver = {
   readonly sendLast: (playId: string) => Promise<void>;
   /**
    * Sends every play that is waiting now and answers once nothing is waiting or out any more, with
-   * the status that was reached: "error" when a save failed, and what is on the Worker is then not
-   * all that is on the screen. For what has to work on the saved plays, such as a publish.
+   * how the saves ended. For what has to work on the saved plays, such as a publish.
    */
-  readonly whenSettled: () => Promise<SaveStatus>;
+  readonly whenSettled: () => Promise<SettledSaves>;
 };
 
 // A title cleared in the field stays on the screen but is not sent: the Worker rejects a blank one,
@@ -120,8 +129,13 @@ export function usePlaySaver({ onSaved, onConflict, onGone }: UsePlaySaverOption
   const lastOutcomeRef = useRef<SettledOutcome>("idle");
   const isMountedRef = useRef(false);
   const [status, setStatus] = useState<SaveStatus>("idle");
+  // How many saves met another coach's row or a deleted play. The status cannot tell a waiter:
+  // "conflict" stays until the next save, and a deleted play changes no status.
+  const displacedCountRef = useRef(0);
   // Those waiting in whenSettled, answered by the next status that is neither pending nor saving.
-  const settledWaitersRef = useRef<((status: SaveStatus) => void)[]>([]);
+  const settledWaitersRef = useRef<
+    { readonly displacedBefore: number; readonly resolve: (settled: SettledSaves) => void }[]
+  >([]);
   // The answers arrive from timers and requests, so the callbacks are read through effect events:
   // the workspace's handlers of the latest render, not of the render that scheduled the save.
   const notifySaved = useEffectEvent(onSaved);
@@ -131,7 +145,10 @@ export function usePlaySaver({ onSaved, onConflict, onGone }: UsePlaySaverOption
   const publishStatus = () => {
     const next = deriveStatus(pendingRef.current, lastOutcomeRef.current);
     if (next !== "pending" && next !== "saving") {
-      for (const resolve of settledWaitersRef.current.splice(0)) resolve(next);
+      for (const waiter of settledWaitersRef.current.splice(0)) {
+        const wasDisplaced = displacedCountRef.current !== waiter.displacedBefore;
+        waiter.resolve(next === "error" ? "failed" : wasDisplaced ? "displaced" : "saved");
+      }
     }
     if (!isMountedRef.current) return;
     setStatus(next);
@@ -199,12 +216,14 @@ export function usePlaySaver({ onSaved, onConflict, onGone }: UsePlaySaverOption
         pendingRef.current.delete(playId);
         writtenVersionsRef.current.delete(playId);
         lastOutcomeRef.current = "conflict";
+        displacedCountRef.current += 1;
         notifyConflict(save.latest, row);
         return;
       }
       case "gone":
         pendingRef.current.delete(playId);
         writtenVersionsRef.current.delete(playId);
+        displacedCountRef.current += 1;
         notifyGone(save.latest);
         return;
       default: {
@@ -250,8 +269,8 @@ export function usePlaySaver({ onSaved, onConflict, onGone }: UsePlaySaverOption
   };
 
   const whenSettled = () =>
-    new Promise<SaveStatus>((resolve) => {
-      settledWaitersRef.current.push(resolve);
+    new Promise<SettledSaves>((resolve) => {
+      settledWaitersRef.current.push({ displacedBefore: displacedCountRef.current, resolve });
       flushWaiting();
       // With nothing waiting no flush ran, and so nothing would answer.
       publishStatus();
