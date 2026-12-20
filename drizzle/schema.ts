@@ -7,13 +7,15 @@ import {
   text,
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
-import type { SnapshotItem, StoredPlayData } from "../src/shared/api";
+import type { StoredPlayData, StoredSnapshotItem } from "../src/shared/api";
 import { ROLES } from "../src/shared/roles";
+import { TAG_COLORS } from "../src/shared/tags";
 
 // Better Auth's tables, as its Drizzle generator writes them for sqlite (better-auth 1.7). The property
 // names are the field names Better Auth reads through its adapter, so they stay as generated; the column
 // names are snake_case like the rest of the schema. Only Google sign-in is enabled, so `account.password`
 // stays empty, and `verification` holds only the OAuth state of a sign-in that is under way.
+// `user.handle` is Airraid's own column, which Better Auth knows as an additional field (src/worker/auth.ts).
 const unixMillis = sql`(cast(unixepoch('subsecond') * 1000 as integer))`;
 
 export const user = sqliteTable("user", {
@@ -22,6 +24,9 @@ export const user = sqliteTable("user", {
   email: text("email").notNull().unique(),
   emailVerified: integer("email_verified", { mode: "boolean" }).default(false).notNull(),
   image: text("image"),
+  // The user ID a coach chooses after the first sign-in ("Accounts" in docs/design.md). Null until
+  // then: Better Auth creates the row at the Google callback, before anything was chosen.
+  handle: text("handle").unique(),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).default(unixMillis).notNull(),
   updatedAt: integer("updated_at", { mode: "timestamp_ms" })
     .default(unixMillis)
@@ -116,8 +121,49 @@ export const plays = sqliteTable(
     data: text("data", { mode: "json" }).$type<StoredPlayData>().notNull(),
     version: integer("version").notNull(),
     updatedAt: integer("updated_at").notNull(),
+    // Left out of the published snapshot while set, and so of the view page and the PDF.
+    hidden: integer("hidden", { mode: "boolean" }).notNull().default(false),
+    // When the play was deleted. A deleted play stays for DELETED_PLAY_RETENTION_MS, to be
+    // restored, and is removed after that ("Deleted plays" in docs/design.md).
+    deletedAt: integer("deleted_at"),
   },
   (table) => [index("plays_playbook_id_idx").on(table.playbookId)],
+);
+
+// The tags of a playbook, which its coaches share, and which play carries which tag. A name is
+// taken once per playbook, whatever its case: "Trips" and "trips" would be one tag to a coach who
+// reads them, so the index is on the lowercased name (SQLite lowercases ASCII letters only). Both
+// tables go with the playbook, and a tag's rows in play_tags go with the tag or with the play.
+export const tags = sqliteTable(
+  "tags",
+  {
+    id: text("id").primaryKey(),
+    playbookId: text("playbook_id")
+      .notNull()
+      .references(() => playbooks.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    color: text("color", { enum: TAG_COLORS }).notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("tags_playbook_id_name_unique").on(table.playbookId, sql`lower(${table.name})`),
+  ],
+);
+
+export const playTags = sqliteTable(
+  "play_tags",
+  {
+    playId: text("play_id")
+      .notNull()
+      .references(() => plays.id, { onDelete: "cascade" }),
+    tagId: text("tag_id")
+      .notNull()
+      .references(() => tags.id, { onDelete: "cascade" }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.playId, table.tagId] }),
+    index("play_tags_tag_id_idx").on(table.tagId),
+  ],
 );
 
 export const memberships = sqliteTable(
@@ -184,7 +230,7 @@ export const snapshots = sqliteTable(
       .notNull()
       .references(() => playbooks.id, { onDelete: "cascade" }),
     publishedAt: integer("published_at").notNull(),
-    items: text("items", { mode: "json" }).$type<readonly SnapshotItem[]>().notNull(),
+    items: text("items", { mode: "json" }).$type<readonly StoredSnapshotItem[]>().notNull(),
   },
   (table) => [index("snapshots_playbook_id_idx").on(table.playbookId)],
 );

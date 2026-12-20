@@ -54,17 +54,3 @@ export function RenameField({ value, label, className, maxLength, onCommit }: Re
     />
   );
 }
-
-export function RenameIcon() {
-  return (
-    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-      <path
-        d="M11.5 2.5l2 2L5 13H3v-2z"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}

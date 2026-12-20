@@ -45,9 +45,10 @@
   },
   "overrides": [
     {
-      // The view entry must stay light enough for a phone, so it does not share code with the editor
-      // beyond src/shared and the design tokens (docs/design.md, "Routes").
-      "includes": ["src/web/view/**"],
+      // The view entry must stay light enough for a phone. It shares src/shared, the design tokens,
+      // the published screens, and the tag chips with the editor (docs/design.md, "Routes"), so the
+      // rule covers what it shares as well: an import there reaches every player's phone.
+      "includes": ["src/web/view/**", "src/web/published/**", "src/web/tags/**"],
       "linter": {
         "rules": {
           "style": {
@@ -57,7 +58,7 @@
                 "patterns": [
                   {
                     "group": ["**/editor/**", "react-router", "@yamat47/playmaker"],
-                    "message": "The view entry does not load the editor, React Router, or the library."
+                    "message": "The view entry and what it shares do not load the editor, React Router, or the library."
                   }
                 ]
               }

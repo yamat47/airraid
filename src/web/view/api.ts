@@ -2,7 +2,7 @@
 // answer is a union rather than a thrown error: a locked link and a missing one are screens of
 // their own, not failures, and the page switches on them.
 
-import type { ApiErrorResponse, ViewSnapshotItem, ViewSnapshotResponse } from "../../shared/api";
+import type { ApiErrorResponse, PublishedItem, ViewSnapshotResponse } from "../../shared/api";
 
 export type SnapshotResult =
   | { readonly status: "ready"; readonly playbook: ViewSnapshotResponse }
@@ -16,7 +16,7 @@ export type UnlockResult = "unlocked" | "wrong-password" | "too-many-attempts" |
 
 // The version is part of the URL because the Worker answers an image as immutable: a play published
 // again gets a new URL, and the cached picture of the earlier publish is never shown for it.
-export function imageUrl(token: string, item: ViewSnapshotItem): string {
+export function imageUrl(token: string, item: PublishedItem): string {
   return `/v/${token}/img/${encodeURIComponent(item.playId)}?v=${item.version}`;
 }
 

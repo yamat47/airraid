@@ -15,6 +15,16 @@ function createAuth(env: Env) {
       provider: "sqlite",
       schema: { user, session, account, verification },
     }),
+    // The user ID is written by PUT /api/me alone, which checks its shape and answers a taken one
+    // (src/worker/profile.ts), so Better Auth reads the column and takes no value for it.
+    user: {
+      additionalFields: {
+        handle: { type: "string", required: false, input: false },
+      },
+    },
+    // The name is written by PUT /api/me alone as well, under its length rule. Better Auth's own
+    // route for it would take a name of any length, and other coaches read that name.
+    disabledPaths: ["/update-user"],
     socialProviders: {
       google: {
         clientId: env.GOOGLE_CLIENT_ID,

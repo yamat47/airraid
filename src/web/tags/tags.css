@@ -1,0 +1,115 @@
+/* Tags, as the editor and the view page both draw them: a chip with the name, or a dot where only
+   the color fits. A tag stores the name of its color (src/shared/tags.ts) and data-tag-color maps
+   it here. Each ink has at least 4.5:1 on its background. */
+:root {
+  --tag-gray-bg: #e9e7e0;
+  --tag-gray-ink: #45443e;
+  --tag-gray-dot: #8a887e;
+  --tag-red-bg: #fbdcd7;
+  --tag-red-ink: #8f2416;
+  --tag-red-dot: #d0503e;
+  --tag-orange-bg: #fde3c8;
+  --tag-orange-ink: #8a4a05;
+  --tag-orange-dot: #dd8a2c;
+  --tag-yellow-bg: #fbf0b8;
+  --tag-yellow-ink: #6f5a00;
+  --tag-yellow-dot: #d4b106;
+  --tag-green-bg: #d9efd9;
+  --tag-green-ink: #1f5c2b;
+  --tag-green-dot: #3f9a52;
+  --tag-teal-bg: #d2eeeb;
+  --tag-teal-ink: #0d5c57;
+  --tag-teal-dot: #2a9d94;
+  --tag-blue-bg: #d9e6fb;
+  --tag-blue-ink: #1d4a94;
+  --tag-blue-dot: #3f78d8;
+  --tag-purple-bg: #e8dcf8;
+  --tag-purple-ink: #5a2e94;
+  --tag-purple-dot: #8a5ad1;
+}
+
+[data-tag-color="gray"] {
+  --tag-bg: var(--tag-gray-bg);
+  --tag-ink: var(--tag-gray-ink);
+  --tag-dot: var(--tag-gray-dot);
+}
+
+[data-tag-color="red"] {
+  --tag-bg: var(--tag-red-bg);
+  --tag-ink: var(--tag-red-ink);
+  --tag-dot: var(--tag-red-dot);
+}
+
+[data-tag-color="orange"] {
+  --tag-bg: var(--tag-orange-bg);
+  --tag-ink: var(--tag-orange-ink);
+  --tag-dot: var(--tag-orange-dot);
+}
+
+[data-tag-color="yellow"] {
+  --tag-bg: var(--tag-yellow-bg);
+  --tag-ink: var(--tag-yellow-ink);
+  --tag-dot: var(--tag-yellow-dot);
+}
+
+[data-tag-color="green"] {
+  --tag-bg: var(--tag-green-bg);
+  --tag-ink: var(--tag-green-ink);
+  --tag-dot: var(--tag-green-dot);
+}
+
+[data-tag-color="teal"] {
+  --tag-bg: var(--tag-teal-bg);
+  --tag-ink: var(--tag-teal-ink);
+  --tag-dot: var(--tag-teal-dot);
+}
+
+[data-tag-color="blue"] {
+  --tag-bg: var(--tag-blue-bg);
+  --tag-ink: var(--tag-blue-ink);
+  --tag-dot: var(--tag-blue-dot);
+}
+
+[data-tag-color="purple"] {
+  --tag-bg: var(--tag-purple-bg);
+  --tag-ink: var(--tag-purple-ink);
+  --tag-dot: var(--tag-purple-dot);
+}
+
+.tag {
+  display: inline-block;
+  max-width: 100%;
+  padding: 0.0625rem 0.5rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--tag-bg);
+  color: var(--tag-ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+  /* On paper too: a browser leaves backgrounds out of a print unless told otherwise. */
+  print-color-adjust: exact;
+}
+
+.tag-dot {
+  flex: none;
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--tag-dot);
+}
+
+/* A row of chips that wraps. */
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

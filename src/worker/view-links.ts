@@ -9,7 +9,7 @@ import { hashPassword } from "./password";
 import { apiError, parseJsonBody } from "./request";
 import type { SignedInEnv } from "./session";
 
-// /api/playbooks/<id>/view-link: the link viewers open (PRD 3.5). Owner only, like the invite link.
+// /api/playbooks/<id>/view-link: the link viewers open (PRD 3.6). Owner only, like the invite link.
 // Nested under playbookRoutes (playbooks.ts), whose requireSession covers these routes.
 export const viewLinkRoutes = new Hono<SignedInEnv>();
 

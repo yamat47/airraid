@@ -1,9 +1,10 @@
-import { asc, desc, eq, getTableColumns, sql } from "drizzle-orm";
+import { and, desc, eq, getTableColumns, gte, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { memberships, playbooks, plays } from "../../drizzle/schema";
 import {
   CreatePlaybookRequest,
   CreatePlayRequest,
+  DELETED_PLAY_RETENTION_MS,
   type PlaybookListResponse,
   type PlaybookResponse,
   type PlayResponse,
@@ -15,9 +16,11 @@ import {
 import { authorize } from "./authorize";
 import { createDb } from "./db";
 import { membershipRoutes } from "./members";
+import { findPlays } from "./plays";
 import { deleteSnapshotImages, publishingRoutes } from "./publishing";
 import { apiError, parseJsonBody } from "./request";
-import { requireSession, type SignedInEnv } from "./session";
+import { requireProfile, requireSession, type SignedInEnv } from "./session";
+import { findPlayTagIds, findTags, playbookTagRoutes } from "./tags";
 import { touchPlaybook } from "./touch-playbook";
 import { viewLinkRoutes } from "./view-links";
 
@@ -25,10 +28,11 @@ import { viewLinkRoutes } from "./view-links";
 // is addressed through /api/plays (plays.ts).
 export const playbookRoutes = new Hono<SignedInEnv>();
 
-playbookRoutes.use(requireSession);
+playbookRoutes.use(requireSession, requireProfile);
 playbookRoutes.route("/", membershipRoutes);
 playbookRoutes.route("/", viewLinkRoutes);
 playbookRoutes.route("/", publishingRoutes);
+playbookRoutes.route("/", playbookTagRoutes);
 
 // The owner is a membership row like an editor, so one query on memberships lists both kinds.
 playbookRoutes.get("/", async (c) => {
@@ -66,7 +70,10 @@ playbookRoutes.post("/", async (c) => {
     }),
   ]);
 
-  return c.json<PlaybookResponse>({ playbook, role: "owner", plays: [] }, 201);
+  return c.json<PlaybookResponse>(
+    { playbook, role: "owner", plays: [], deletedPlays: [], tags: [], playTagIds: {} },
+    201,
+  );
 });
 
 playbookRoutes.get("/:id", async (c) => {
@@ -80,12 +87,32 @@ playbookRoutes.get("/:id", async (c) => {
 
   const playbook = await db.query.playbooks.findFirst({ where: eq(playbooks.id, playbookId) });
   if (playbook === undefined) throw apiError(404, "not_found");
-  const playRows = await db.query.plays.findMany({
-    where: eq(plays.playbookId, playbookId),
-    orderBy: asc(plays.position),
-  });
+  const [playRows, tagRows, playTagIds, deletedPlays] = await Promise.all([
+    findPlays(db, playbookId),
+    findTags(db, playbookId),
+    findPlayTagIds(db, playbookId),
+    // The cutoff is applied here as well as by the scheduled removal, which runs once a day: a
+    // play is gone from the list the moment its retention is over.
+    db
+      .select({ id: plays.id, title: plays.title, deletedAt: sql<number>`${plays.deletedAt}` })
+      .from(plays)
+      .where(
+        and(
+          eq(plays.playbookId, playbookId),
+          gte(plays.deletedAt, Date.now() - DELETED_PLAY_RETENTION_MS),
+        ),
+      )
+      .orderBy(desc(plays.deletedAt)),
+  ]);
 
-  return c.json<PlaybookResponse>({ playbook, role, plays: playRows });
+  return c.json<PlaybookResponse>({
+    playbook,
+    role,
+    plays: playRows,
+    deletedPlays,
+    tags: tagRows,
+    playTagIds,
+  });
 });
 
 // The title is not part of a snapshot: the view page reads it from this row, so players see the new
@@ -155,17 +182,15 @@ playbookRoutes.post("/:id/plays", async (c) => {
 });
 
 // Replaces the order of every play in the playbook. The ids have to be exactly the playbook's plays,
-// so that a client holding a stale list cannot drop a play another editor added.
+// so that a client holding a stale list cannot drop a play another editor added. A deleted play is
+// not one of them: it keeps the position it had, for a restore to find its place by.
 playbookRoutes.put("/:id/play-order", async (c) => {
   const db = createDb(c.env.DB);
   const playbookId = c.req.param("id");
   await authorize(db, { userId: c.var.user.id, playbookId, action: "edit-plays" });
   const body = await parseJsonBody(c, ReorderPlaysRequest);
 
-  const current = await db
-    .select({ id: plays.id })
-    .from(plays)
-    .where(eq(plays.playbookId, playbookId));
+  const current = await findPlays(db, playbookId);
   const currentIds = new Set(current.map((row) => row.id));
   const requestedIds = new Set(body.playIds);
   const isSameSet =
@@ -181,10 +206,5 @@ playbookRoutes.put("/:id/play-order", async (c) => {
     ),
   ]);
 
-  const playRows = await db.query.plays.findMany({
-    where: eq(plays.playbookId, playbookId),
-    orderBy: asc(plays.position),
-  });
-
-  return c.json<PlaysResponse>({ plays: playRows });
+  return c.json<PlaysResponse>({ plays: await findPlays(db, playbookId) });
 });

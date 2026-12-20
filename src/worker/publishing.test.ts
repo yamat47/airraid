@@ -15,6 +15,7 @@ import {
   seedPlay,
   seedPlaybook,
   seedSnapshot,
+  seedTag,
 } from "./test-support/playbooks";
 import { signInUser, type TestUser } from "./test-support/users";
 import { createViewLink, unlockCookieOf } from "./test-support/view-links";
@@ -37,12 +38,13 @@ async function publish(as: TestUser, playbookId: string) {
     as,
     method: "POST",
     body: {
-      items: plays.map(({ play, imageKey }) => ({
+      items: plays.map(({ play, imageKey, tags }) => ({
         playId: play.id,
         title: play.title,
         notes: play.notes,
         version: play.version,
         imageKey,
+        tags,
       })),
     },
   });
@@ -121,6 +123,34 @@ describe("GET /api/playbooks/:id/publish-plan", () => {
       ["Mesh", imageKeyOf(playbookId, first, 3), true],
       ["Smash", imageKeyOf(playbookId, second, 1), true],
     ]);
+  });
+
+  it("keeps the image of a play whose tags changed and names the tags it has now", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const playId = await seedPlay({ playbookId, position: 0, title: "Mesh" });
+    await publish(owner, playbookId);
+    await seedTag({ playbookId, name: "Trips", color: "blue", playIds: [playId] });
+
+    const response = await callApi(`/playbooks/${playbookId}/publish-plan`, { as: owner });
+
+    const { plays } = await response.json<PublishPlanResponse>();
+    expect(plays.map(({ needsImage, tags }) => ({ needsImage, tags }))).toEqual([
+      { needsImage: false, tags: [{ name: "Trips", color: "blue" }] },
+    ]);
+  });
+
+  it("leaves out the plays that are hidden and the ones that are deleted", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    await seedPlay({ playbookId, position: 0, title: "Hidden", hidden: true });
+    await seedPlay({ playbookId, position: 1, title: "Published" });
+    await seedPlay({ playbookId, position: 2, title: "Deleted", deletedAt: Date.now() });
+
+    const response = await callApi(`/playbooks/${playbookId}/publish-plan`, { as: owner });
+
+    const { plays } = await response.json<PublishPlanResponse>();
+    expect(plays.map(({ play }) => play.title)).toEqual(["Published"]);
   });
 
   it("asks for the images of the plays saved since the snapshot and reuses the others", async () => {
@@ -299,7 +329,10 @@ describe("POST /api/playbooks/:id/snapshots", () => {
 
     expect(response.status).toBe(201);
     expect(await response.json<SnapshotResponse>()).toEqual({
-      snapshot: { publishedAt: expect.any(Number), items: [{ playId, version: 1 }] },
+      snapshot: {
+        publishedAt: expect.any(Number),
+        items: [{ playId, title: "Mesh", notes: "", version: 1, tags: [] }],
+      },
     });
     expect(await readSnapshots(playbookId)).toEqual([
       [
@@ -309,9 +342,52 @@ describe("POST /api/playbooks/:id/snapshots", () => {
           notes: "",
           version: 1,
           imageKey: imageKeyOf(playbookId, playId, 1),
+          tags: [],
         },
       ],
     ]);
+  });
+
+  it("publishes each play with the names and colors of its tags, in the playbook's order", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const playId = await seedPlay({ playbookId, position: 0, title: "Mesh" });
+    await seedTag({ playbookId, name: "3rd down", color: "red", playIds: [playId], createdAt: 2 });
+    await seedTag({ playbookId, name: "Trips", color: "blue", playIds: [playId], createdAt: 1 });
+    await seedTag({ playbookId, name: "Not on this play", createdAt: 3 });
+    const { token } = await createViewLink(owner, playbookId);
+
+    await publish(owner, playbookId);
+
+    const view = await callView(`/${token}/snapshot.json`);
+    const { snapshot } = await view.json<ViewSnapshotResponse>();
+    expect(snapshot?.items.map((item) => item.tags)).toEqual([
+      [
+        { name: "Trips", color: "blue" },
+        { name: "3rd down", color: "red" },
+      ],
+    ]);
+  });
+
+  it("keeps the published tags when the tag is renamed or deleted afterwards", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const playId = await seedPlay({ playbookId, position: 0 });
+    const renamed = await seedTag({ playbookId, name: "Trips", color: "blue", playIds: [playId] });
+    const deleted = await seedTag({
+      playbookId,
+      name: "Red zone",
+      color: "red",
+      playIds: [playId],
+    });
+    await publish(owner, playbookId);
+
+    await callApi(`/tags/${renamed}`, { as: owner, method: "PATCH", body: { name: "Trips Rt" } });
+    await callApi(`/tags/${deleted}`, { as: owner, method: "DELETE" });
+
+    const response = await callApi(`/playbooks/${playbookId}/snapshot`, { as: owner });
+    const { snapshot } = await response.json<SnapshotResponse>();
+    expect(snapshot?.items[0]?.tags.map((tag) => tag.name).sort()).toEqual(["Red zone", "Trips"]);
   });
 
   it("deletes the images only the previous snapshot used and keeps the ones still published", async () => {
@@ -368,6 +444,40 @@ describe("POST /api/playbooks/:id/snapshots", () => {
     expect(await readSnapshots(playbookId)).toEqual([[]]);
   });
 
+  it.each([
+    ["hidden", { hidden: true }],
+    ["deleted", { deletedAt: Date.now() }],
+  ])(
+    "answers 409 for a play that was %s after its image was uploaded, and keeps the previous snapshot",
+    async (_state, play) => {
+      const owner = await signInUser("Owner");
+      const playbookId = await seedPlaybook({ ownerId: owner.id });
+      const playId = await seedPlay({ playbookId, position: 0, title: "Mesh", ...play });
+      await env.SNAPSHOTS.put(imageKeyOf(playbookId, playId, 1), PNG_BYTES);
+      await seedSnapshot({ playbookId, items: [] });
+
+      const response = await callApi(`/playbooks/${playbookId}/snapshots`, {
+        as: owner,
+        method: "POST",
+        body: {
+          items: [
+            {
+              playId,
+              title: "Mesh",
+              notes: "",
+              version: 1,
+              imageKey: imageKeyOf(playbookId, playId, 1),
+            },
+          ],
+        },
+      });
+
+      expect(response.status).toBe(409);
+      expect(await response.json<ApiErrorResponse>()).toEqual({ error: "play_unavailable" });
+      expect(await readSnapshots(playbookId)).toEqual([[]]);
+    },
+  );
+
   it("rejects a key that is not the one of this playbook's play and version", async () => {
     const owner = await signInUser("Owner");
     const playbookId = await seedPlaybook({ ownerId: owner.id });
@@ -410,17 +520,95 @@ describe("GET /api/playbooks/:id/snapshot", () => {
     expect(await response.json<SnapshotResponse>()).toEqual({ snapshot: null });
   });
 
-  it("answers the published time and the version of every item after a publish", async () => {
+  it("answers the published time and every item as the players see it, to an editor too", async () => {
+    const owner = await signInUser("Owner");
+    const editor = await signInUser("Editor");
+    const playbookId = await seedPlaybook({ ownerId: owner.id, editorIds: [editor.id] });
+    const playId = await seedPlay({ playbookId, position: 0, title: "Mesh", version: 4 });
+    await publish(owner, playbookId);
+
+    const response = await callApi(`/playbooks/${playbookId}/snapshot`, { as: editor });
+
+    expect(await response.json<SnapshotResponse>()).toEqual({
+      snapshot: {
+        publishedAt: expect.any(Number),
+        items: [{ playId, title: "Mesh", notes: "", version: 4, tags: [] }],
+      },
+    });
+  });
+
+  it("reads a snapshot published before plays had tags as plays without tags", async () => {
     const owner = await signInUser("Owner");
     const playbookId = await seedPlaybook({ ownerId: owner.id });
-    const playId = await seedPlay({ playbookId, position: 0, version: 4 });
-    await publish(owner, playbookId);
+    const playId = await seedPlay({ playbookId, position: 0 });
+    await seedSnapshot({
+      playbookId,
+      items: [
+        {
+          playId,
+          title: "Mesh",
+          notes: "",
+          version: 1,
+          imageKey: imageKeyOf(playbookId, playId, 1),
+        },
+      ],
+    });
 
     const response = await callApi(`/playbooks/${playbookId}/snapshot`, { as: owner });
 
     expect(await response.json<SnapshotResponse>()).toEqual({
-      snapshot: { publishedAt: expect.any(Number), items: [{ playId, version: 4 }] },
+      snapshot: {
+        publishedAt: expect.any(Number),
+        items: [{ playId, title: "Mesh", notes: "", version: 1, tags: [] }],
+      },
     });
+  });
+});
+
+describe("GET /api/playbooks/:id/snapshot-images/:playId", () => {
+  it("answers the published image of a play to a coach of the playbook, to be kept for good", async () => {
+    const owner = await signInUser("Owner");
+    const editor = await signInUser("Editor");
+    const playbookId = await seedPlaybook({ ownerId: owner.id, editorIds: [editor.id] });
+    const playId = await seedPlay({ playbookId, position: 0, version: 2 });
+    await publish(owner, playbookId);
+
+    const response = await callApi(`/playbooks/${playbookId}/snapshot-images/${playId}?v=2`, {
+      as: editor,
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("image/png");
+    expect(response.headers.get("cache-control")).toContain("immutable");
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(PNG_BYTES);
+  });
+
+  it("answers 404 for a version that is not the published one", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const playId = await seedPlay({ playbookId, position: 0, version: 2 });
+    await publish(owner, playbookId);
+
+    const response = await callApi(`/playbooks/${playbookId}/snapshot-images/${playId}?v=1`, {
+      as: owner,
+    });
+
+    expect(response.status).toBe(404);
+  });
+
+  it("answers 404 to a signed-in user who is not a member", async () => {
+    const owner = await signInUser("Owner");
+    const stranger = await signInUser("Stranger");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const playId = await seedPlay({ playbookId, position: 0 });
+    await publish(owner, playbookId);
+
+    const response = await callApi(`/playbooks/${playbookId}/snapshot-images/${playId}?v=1`, {
+      as: stranger,
+    });
+
+    expect(response.status).toBe(404);
+    expect(await response.json<ApiErrorResponse>()).toEqual({ error: "not_found" });
   });
 });
 
@@ -443,7 +631,7 @@ describe("the published snapshot", () => {
       title: "Week 1",
       snapshot: {
         publishedAt: expect.any(Number),
-        items: [{ playId, title: "Mesh", notes: "", version: 1 }],
+        items: [{ playId, title: "Mesh", notes: "", version: 1, tags: [] }],
       },
     });
   });

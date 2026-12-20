@@ -16,11 +16,12 @@ Tests attach to the behavior a client of the API sees, not to the parts of the i
 
 Verify the API by sending requests to the Worker running in workerd through `@cloudflare/vitest-plugin`.
 
-- Put them in `src/worker/<feature>.test.ts`, one file per feature (`api` for health and unknown paths, `members`, `playbooks`, `plays`, `publishing`, `view-links`), not one per source file
+- Put them in `src/worker/<feature>.test.ts`, one file per feature (`api` for health and unknown paths, `members`, `playbooks`, `plays`, `profile`, `publishing`, `tags`, `view-links`), not one per source file
 - Send requests with `SELF.fetch` from `cloudflare:test`. It goes through the whole Worker, so routing, authorization, and the response shape are covered in one place
 - Read and seed data through `env.DB` and `env.SNAPSHOTS` from `cloudflare:test`. Storage is isolated per test file, not per test: what one test writes to D1 or R2 is there for the later tests of the same file, and nothing is rolled back between them. So every test seeds its own users and playbooks and scopes its assertions by their ids (`where playbook_id = ?`, a `list` under the playbook's prefix), never by what a whole table or the whole bucket holds. Tests do not clean up after themselves
 - Assert on the status, the JSON body typed with the shapes in `src/shared/`, and the rows the request left behind. Do not import handlers, middleware, or Drizzle queries from the tests
-- `authorize` and the pure functions in `src/shared/` can have unit tests next to the source when their contract can be stated as a table (the roles table of PRD 3.3, the optimistic locking rule). Do not re-verify through unit tests what a request-level test already covers
+- The scheduled handler has no request to send. Call `scheduled` on the default export of `src/worker/index.ts` with `createScheduledController` from `cloudflare:test`, and assert on the rows it left behind
+- `authorize` and the pure functions in `src/shared/` can have unit tests next to the source when their contract can be stated as a table (the roles table of PRD 3.4, the optimistic locking rule). Do not re-verify through unit tests what a request-level test already covers
 
 ## What is not tested here
 

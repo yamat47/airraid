@@ -4,6 +4,7 @@
 
 import { z } from "zod";
 import type { Role } from "./roles";
+import { TAG_COLORS, type TagColor } from "./tags";
 
 export type HealthResponse = {
   readonly status: "ok";
@@ -14,6 +15,7 @@ export type HealthResponse = {
 export const API_ERROR_CODES = [
   "unauthorized",
   "forbidden",
+  "profile_required",
   "not_found",
   "invalid_json",
   "invalid_body",
@@ -25,6 +27,10 @@ export const API_ERROR_CODES = [
   "unsupported_media_type",
   "payload_too_large",
   "version_conflict",
+  "play_unavailable",
+  "handle_taken",
+  "tag_name_taken",
+  "unknown_tag",
   "wrong_password",
   "too_many_attempts",
   "internal_error",
@@ -38,6 +44,37 @@ export function isApiErrorCode(value: unknown): value is ApiErrorCode {
 // Every error answer has this shape; `error` is a stable code, not a sentence.
 export type ApiErrorResponse = {
   readonly error: ApiErrorCode;
+};
+
+// The user ID a coach chooses: lowercase so that two IDs never differ by case alone, and starting
+// with a letter or a digit so that one reads as a name after the @ it is shown with.
+export const USER_HANDLE_MIN_LENGTH = 3;
+export const USER_HANDLE_MAX_LENGTH = 30;
+export const USER_HANDLE_PATTERN = /^[a-z0-9][a-z0-9_-]*$/;
+export const USER_NAME_MAX_LENGTH = 100;
+
+export const UpdateProfileRequest = z.object({
+  handle: z
+    .string()
+    .min(USER_HANDLE_MIN_LENGTH)
+    .max(USER_HANDLE_MAX_LENGTH)
+    .regex(USER_HANDLE_PATTERN),
+  name: z.string().trim().min(1).max(USER_NAME_MAX_LENGTH),
+});
+export type UpdateProfileRequest = z.infer<typeof UpdateProfileRequest>;
+
+// The signed-in user as only they see it. `handle` is null until they have chosen one, right after
+// the first sign-in. `email` and `providers` say how they sign in and are shown to nobody else.
+export type Profile = {
+  readonly id: string;
+  readonly handle: string | null;
+  readonly name: string;
+  readonly email: string;
+  readonly providers: readonly string[];
+};
+
+export type ProfileResponse = {
+  readonly profile: Profile;
 };
 
 export const PLAYBOOK_TITLE_MAX_LENGTH = 200;
@@ -90,7 +127,39 @@ export const PlayVersionText = z
   .regex(/^[1-9]\d*$/)
   .transform(Number);
 
-// Every play of the playbook, in the new order.
+export const TAG_NAME_MAX_LENGTH = 30;
+// A play carries a handful of tags; the cap only keeps a request from naming thousands.
+export const PLAY_TAGS_MAX = 20;
+
+const TagName = z.string().trim().min(1).max(TAG_NAME_MAX_LENGTH);
+const TagColorName = z.enum(TAG_COLORS);
+
+export const CreateTagRequest = z.object({ name: TagName, color: TagColorName });
+export type CreateTagRequest = z.infer<typeof CreateTagRequest>;
+
+// A new name, a new color, or both.
+export const UpdateTagRequest = z
+  .object({ name: TagName.optional(), color: TagColorName.optional() })
+  .refine((body) => body.name !== undefined || body.color !== undefined);
+export type UpdateTagRequest = z.infer<typeof UpdateTagRequest>;
+
+// Every tag the play carries from now on; one that is left out is taken off it.
+export const SetPlayTagsRequest = z.object({
+  tagIds: z
+    .array(z.uuid())
+    .max(PLAY_TAGS_MAX)
+    .refine((tagIds) => new Set(tagIds).size === tagIds.length),
+});
+export type SetPlayTagsRequest = z.infer<typeof SetPlayTagsRequest>;
+
+// Whether the play is left out of what is published.
+export const SetPlayHiddenRequest = z.object({ hidden: z.boolean() });
+export type SetPlayHiddenRequest = z.infer<typeof SetPlayHiddenRequest>;
+
+// How long a deleted play can still be restored. After it the play is removed for good.
+export const DELETED_PLAY_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
+
+// Every play of the playbook that is not deleted, in the new order.
 export const ReorderPlaysRequest = z.object({ playIds: z.array(z.uuid()).min(1) });
 export type ReorderPlaysRequest = z.infer<typeof ReorderPlaysRequest>;
 
@@ -111,6 +180,35 @@ export type Play = {
   readonly data: StoredPlayData;
   readonly version: number;
   readonly updatedAt: number;
+  /** Left out of the published snapshot, and so of the view page and the PDF. */
+  readonly hidden: boolean;
+  /** When the play was deleted; null for a play that is in the playbook. */
+  readonly deletedAt: number | null;
+};
+
+// A deleted play as the list of deleted plays shows it: enough to recognize it and to tell how
+// long it can still be restored.
+export type DeletedPlay = {
+  readonly id: string;
+  readonly title: string;
+  readonly deletedAt: number;
+};
+
+// A tag of a playbook: a name and one of TAG_COLORS, shared by the coaches of the playbook.
+export type Tag = {
+  readonly id: string;
+  readonly playbookId: string;
+  readonly name: string;
+  readonly color: TagColor;
+  readonly createdAt: number;
+};
+
+export type TagResponse = {
+  readonly tag: Tag;
+};
+
+export type PlayTagsResponse = {
+  readonly tagIds: readonly string[];
 };
 
 export type PlaybookListItem = Playbook & {
@@ -124,7 +222,14 @@ export type PlaybookListResponse = {
 export type PlaybookResponse = {
   readonly playbook: Playbook;
   readonly role: Role;
+  /** The plays in the playbook, in position order. Deleted plays are not among them. */
   readonly plays: readonly Play[];
+  /** The plays deleted within DELETED_PLAY_RETENTION_MS, the last deleted first. */
+  readonly deletedPlays: readonly DeletedPlay[];
+  /** The playbook's tags, in the order they were made. */
+  readonly tags: readonly Tag[];
+  /** The tags each play carries, by play id, in the order of `tags`. A play without tags has no entry. */
+  readonly playTagIds: Readonly<Record<string, readonly string[]>>;
 };
 
 export type RenamePlaybookResponse = {
@@ -144,10 +249,12 @@ export type PlayConflictResponse = {
   readonly play: Play;
 };
 
+// A member as the other members see them: the name and the user ID they chose, never the email.
+// `handle` is null for a member from before user IDs who has not signed in since to choose one.
 export type Member = {
   readonly userId: string;
   readonly name: string;
-  readonly email: string;
+  readonly handle: string | null;
   readonly role: Role;
   readonly joinedAt: number;
 };
@@ -192,6 +299,11 @@ export type CreateViewLinkRequest = z.infer<typeof CreateViewLinkRequest>;
 export const UpdateViewLinkRequest = z.object({ password: ViewPassword.nullable() });
 export type UpdateViewLinkRequest = z.infer<typeof UpdateViewLinkRequest>;
 
+// A tag as a snapshot holds it: the name and the color at publish time, not a reference to the
+// row, so renaming or deleting the tag afterwards does not change what viewers see.
+export const PublishedTag = z.object({ name: TagName, color: TagColorName });
+export type PublishedTag = z.infer<typeof PublishedTag>;
+
 // One entry of snapshots.items: a copy of the play at publish time, not a reference to the row
 // ("Data" in docs/design.md). `version` is the play's version the image was rendered from; the
 // publish plan compares it with the row to decide whether the image is rendered again.
@@ -202,8 +314,12 @@ export const SnapshotItem = z.object({
   notes: PlayNotes,
   version: z.int().positive(),
   imageKey: z.string().min(1),
+  tags: z.array(PublishedTag).max(PLAY_TAGS_MAX).default([]),
 });
 export type SnapshotItem = z.infer<typeof SnapshotItem>;
+// An item as a row of `snapshots` can hold it: the snapshots published before plays had tags
+// carry none, and the Worker reads those as an empty list (findCurrentSnapshot).
+export type StoredSnapshotItem = z.input<typeof SnapshotItem>;
 
 export const SNAPSHOT_IMAGE_MAX_BYTES = 2 * 1024 * 1024;
 
@@ -220,6 +336,8 @@ export type PublishPlanPlay = {
   readonly play: Play;
   readonly imageKey: string;
   readonly needsImage: boolean;
+  /** The tags the play carries now, which the snapshot item takes as they are. */
+  readonly tags: readonly PublishedTag[];
 };
 
 export type PublishPlanResponse = {
@@ -230,16 +348,21 @@ export type SnapshotImageResponse = {
   readonly imageKey: string;
 };
 
-// The current snapshot as the editor needs it for the "Unpublished changes" indicator.
-export type SnapshotSummaryItem = Readonly<Pick<SnapshotItem, "playId" | "version">>;
+// A published play as a page reads it. The key of its image stays on the Worker: a page loads the
+// image by play id and version, and the version changes when the play is published again, so a
+// cached image is never the one of an earlier publish.
+export type PublishedItem = Readonly<Omit<SnapshotItem, "imageKey">>;
 
-export type SnapshotSummary = {
+// What is published of a playbook: the plays as they were at that moment, in order.
+export type PublishedSnapshot = {
   readonly publishedAt: number;
-  readonly items: readonly SnapshotSummaryItem[];
+  readonly items: readonly PublishedItem[];
 };
 
+// The published version as a coach of the playbook reads it, at /api/playbooks/<id>/snapshot: what
+// the players see, shown in View, and what the "Unpublished changes" rule compares the plays with.
 export type SnapshotResponse = {
-  readonly snapshot: SnapshotSummary | null;
+  readonly snapshot: PublishedSnapshot | null;
 };
 
 // The password a viewer types. The limits above are for setting one; here a length outside them is
@@ -251,15 +374,9 @@ export const UnlockViewRequest = z.object({
 });
 export type UnlockViewRequest = z.infer<typeof UnlockViewRequest>;
 
-// What the view page reads at /v/<token>/snapshot.json. Image keys stay on the Worker; the page
-// loads /v/<token>/img/<play id>?v=<version>, and the version changes when the play is published
-// again, so a cached image is never the one of an earlier publish.
-export type ViewSnapshotItem = Readonly<Omit<SnapshotItem, "imageKey">>;
-
+// What the view page reads at /v/<token>/snapshot.json: the published version, and the title,
+// which is the playbook's own and not part of a snapshot.
 export type ViewSnapshotResponse = {
   readonly title: string;
-  readonly snapshot: {
-    readonly publishedAt: number;
-    readonly items: readonly ViewSnapshotItem[];
-  } | null;
+  readonly snapshot: PublishedSnapshot | null;
 };

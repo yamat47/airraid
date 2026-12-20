@@ -1,37 +1,56 @@
 import { migratePlayData, type PlayData } from "@yamat47/playmaker";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { Link } from "react-router";
+import { useNavigate } from "react-router";
 import {
+  type DeletedPlay,
   PLAY_TITLE_MAX_LENGTH,
   type Play,
   type Playbook,
-  type SnapshotSummary,
+  type PublishedSnapshot,
+  type Tag,
 } from "../../../shared/api";
+import { hasUnpublishedChanges, publishablePlays } from "../../../shared/publishing";
 import { isRoleAllowed, type Role } from "../../../shared/roles";
+import { AppHeader } from "../AppHeader";
 import {
   ApiError,
   createPlay,
   deletePlay,
+  deletePlayForever,
   getPlaybook,
   getSnapshot,
   renamePlaybook,
   reorderPlays,
+  restorePlay,
+  setPlayHidden,
 } from "../api";
+import { PlusIcon } from "../ui/icons";
+import { ModeSwitch } from "./ModeSwitch";
+import { PlaybookSwitcher } from "./PlaybookSwitcher";
 import { PlaybookTitle } from "./PlaybookTitle";
-import { PlayDetails } from "./PlayDetails";
 import { type LoadedPlay, PlayDiagram } from "./PlayDiagram";
+import { PlayHeader } from "./PlayHeader";
+import { PlayNotes } from "./PlayNotes";
 import { PlayRail } from "./PlayRail";
-import { PublishControls } from "./PublishControls";
 import { SaveStatus } from "./SaveStatus";
-import { ShareDialog } from "./ShareDialog";
+import { usePlaybookTags } from "./usePlaybookTags";
 import { type PlayChanges, usePlaySaver } from "./usePlaySaver";
+import { usePublish } from "./usePublish";
 
 type PlaybookWorkspaceProps = {
   readonly playbook: Playbook;
   readonly role: Role;
   /** The plays as loaded; from here on the page owns them. */
   readonly initialPlays: readonly Play[];
+  readonly initialDeletedPlays: readonly DeletedPlay[];
+  readonly initialTags: readonly Tag[];
+  readonly initialPlayTagIds: Readonly<Record<string, readonly string[]>>;
+  /** The playbook was created a moment ago, so its title opens as a field to type the name into. */
+  readonly isNew: boolean;
 };
+
+// What a play is called until the coach names it.
+const NEW_PLAY_TITLE = "Untitled play";
 
 function toLoaded(play: Play | undefined): LoadedPlay | null {
   return play === undefined ? null : { playId: play.id, data: play.data };
@@ -59,18 +78,35 @@ function orderedBy(plays: readonly Play[], playIds: readonly string[]): Play[] {
   return [...plays].sort((a, b) => rank(a) - rank(b));
 }
 
-// The editor page: the rail, one diagram, the details panel, and the saver that ties them to the API.
-export function PlaybookWorkspace({ playbook, role, initialPlays }: PlaybookWorkspaceProps) {
+// Edit: the draft of a playbook. The header, the rail, and the open play (its title, its diagram,
+// its notes), with the saver that ties them to the API. Publishing from here makes the draft what
+// the players see and goes to View, which shows it.
+export function PlaybookWorkspace({
+  playbook,
+  role,
+  initialPlays,
+  initialDeletedPlays,
+  initialTags,
+  initialPlayTagIds,
+  isNew,
+}: PlaybookWorkspaceProps) {
+  const navigate = useNavigate();
   const [title, setTitle] = useState(playbook.title);
   const [plays, setPlays] = useState<readonly Play[]>(initialPlays);
+  const [deletedPlays, setDeletedPlays] = useState<readonly DeletedPlay[]>(initialDeletedPlays);
   const [loaded, setLoaded] = useState<LoadedPlay | null>(() => toLoaded(initialPlays[0]));
   const [notice, setNotice] = useState<string | null>(null);
-  const [isShareOpen, setIsShareOpen] = useState(false);
   const [isAddingPlay, setIsAddingPlay] = useState(false);
+  const publisher = usePublish(playbook.id);
+  const tagging = usePlaybookTags({
+    playbookId: playbook.id,
+    initialTags,
+    initialPlayTagIds,
+    onFailure: setNotice,
+  });
   // Undefined until the Worker answered, and left so when it did not: the badge then stays off
   // rather than claiming either way, and publishing still works.
-  const [snapshot, setSnapshot] = useState<SnapshotSummary | null | undefined>(undefined);
-  const canShare = isRoleAllowed(role, "manage-members");
+  const [snapshot, setSnapshot] = useState<PublishedSnapshot | null | undefined>(undefined);
   // The order the Worker holds, as far as this page knows: the one loaded, read again, or last
   // accepted. A move that cannot be saved goes back to it.
   const savedOrderRef = useRef<readonly string[]>(initialPlays.map((play) => play.id));
@@ -80,6 +116,14 @@ export function PlaybookWorkspace({ playbook, role, initialPlays }: PlaybookWork
     isSending: false,
     wanted: null,
   });
+  const isMountedRef = useRef(false);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -108,6 +152,12 @@ export function PlaybookWorkspace({ playbook, role, initialPlays }: PlaybookWork
   });
 
   const selectedPlay = plays.find((play) => play.id === loaded?.playId) ?? null;
+  const hasChanges =
+    snapshot !== undefined &&
+    hasUnpublishedChanges(
+      publishablePlays({ plays, tags: tagging.tags, playTagIds: tagging.playTagIds }),
+      snapshot?.items ?? null,
+    );
 
   // Runs when the answer arrives, so it is an effect event: it reads the list and the shown play of
   // the latest render, not of the render that sent the request. A local play is kept unless the
@@ -129,12 +179,12 @@ export function PlaybookWorkspace({ playbook, role, initialPlays }: PlaybookWork
   });
 
   // The list on the screen is the one loaded with the page. It is read again when the Worker says
-  // the order does not match (another editor added or deleted a play) and after a publish, which
-  // may have published another editor's saves.
+  // the order does not match (another editor added or deleted a play).
   const refreshPlays = async (): Promise<boolean> => {
     try {
-      const { plays: serverPlays } = await getPlaybook(playbook.id);
-      applyServerPlays(serverPlays);
+      const response = await getPlaybook(playbook.id);
+      applyServerPlays(response.plays);
+      tagging.replace(response.tags, response.playTagIds);
       return true;
     } catch {
       return false;
@@ -249,7 +299,7 @@ export function PlaybookWorkspace({ playbook, role, initialPlays }: PlaybookWork
   const addPlay = () => {
     setIsAddingPlay(true);
     createPlay(playbook.id, {
-      title: `Play ${plays.length + 1}`,
+      title: NEW_PLAY_TITLE,
       notes: "",
       data: migratePlayData({}),
     })
@@ -261,112 +311,201 @@ export function PlaybookWorkspace({ playbook, role, initialPlays }: PlaybookWork
       .finally(() => setIsAddingPlay(false));
   };
 
-  const movePlay = (playId: string, direction: -1 | 1) => {
-    const index = plays.findIndex((play) => play.id === playId);
-    const target = index + direction;
-    if (index === -1 || target < 0 || target >= plays.length) return;
-    const playIds = plays.map((play) => play.id);
-    playIds.splice(target, 0, ...playIds.splice(index, 1));
+  const reorder = (playIds: readonly string[]) => {
     setPlays((current) => orderedBy(current, playIds));
     void saveOrder(playIds, "The new order could not be saved. Try again.");
   };
 
-  // The publish took the Worker's rows, which can be ahead of this page's when another coach saved
-  // since it was loaded. The list is read again before the badge compares it with the snapshot,
-  // or the badge would say "Unpublished changes" about what was just published.
-  const handlePublished = async (published: SnapshotSummary) => {
-    await refreshPlays();
-    setSnapshot(published);
+  // View reads the playbook when it opens, so the page goes there only once what is waiting is
+  // sent: its banner about unpublished changes would otherwise miss an edit still on its way. A
+  // request that ends after the coach left this playbook takes them nowhere.
+  const openView = async (state?: { justPublished: true }) => {
+    await saver.whenSettled();
+    if (!isMountedRef.current) return;
+    await navigate(`/playbooks/${playbook.id}`, { state });
   };
 
+  // Publishing takes what is saved, so what is still waiting is sent first. A save that fails
+  // stops it, since the published version would then lack what the screen shows. So does a save
+  // that met another coach's version or a deleted play: this page's version is then in a copy, and
+  // the notice that says so would be left behind on the way to View. Once published, the page goes
+  // to View, which is the published version.
+  const publish = async () => {
+    const settled = await saver.whenSettled();
+    if (settled === "failed") {
+      setNotice("The last changes could not be saved, so nothing was published. Try again.");
+      return;
+    }
+    if (settled === "displaced") return;
+    const published = await publisher.publish();
+    if (published === null) return;
+    await openView({ justPublished: true });
+  };
+
+  const forgetDeleted = (playId: string) => {
+    setDeletedPlays((current) => current.filter((other) => other.id !== playId));
+  };
+
+  // Deleting asks nothing: the play goes to the deleted plays, where it can be restored.
   const removePlay = (playId: string) => {
     const play = plays.find((p) => p.id === playId);
     if (play === undefined) return;
-    if (!window.confirm(`Delete "${play.title}"? This cannot be undone.`)) return;
-    saver.discard(playId);
     const index = plays.indexOf(play);
     const remaining = plays.filter((p) => p.id !== playId);
     setPlays(remaining);
     if (loaded?.playId === playId) {
       setLoaded(toLoaded(remaining[index] ?? remaining[index - 1]));
     }
-    deletePlay(playId).catch((error: unknown) => {
-      // Another coach deleted it first: it is gone, which is what was asked for.
-      if (error instanceof ApiError && error.status === 404) return;
-      setNotice(`"${play.title}" could not be deleted. Reload the page to see what is there.`);
+    const deleted = { id: play.id, title: play.title, deletedAt: Date.now() };
+    setDeletedPlays((current) => [deleted, ...current]);
+    saver
+      .sendLast(playId)
+      .then(() => deletePlay(playId))
+      .catch((error: unknown) => {
+        // Another coach deleted it first: it is among the deleted plays, which is what was asked for.
+        if (error instanceof ApiError && error.status === 404) return;
+        forgetDeleted(playId);
+        setNotice(`"${play.title}" could not be deleted. Reload the page to see what is there.`);
+      });
+  };
+
+  const restore = (deleted: DeletedPlay) => {
+    restorePlay(deleted.id)
+      .then(({ plays: serverPlays }) => {
+        forgetDeleted(deleted.id);
+        applyServerPlays(serverPlays);
+        setLoaded(toLoaded(serverPlays.find((play) => play.id === deleted.id)));
+      })
+      .catch(() => setNotice(`"${deleted.title}" could not be restored. Try again.`));
+  };
+
+  const removeForever = (deleted: DeletedPlay) => {
+    if (!window.confirm(`Delete "${deleted.title}" forever? This cannot be undone.`)) return;
+    deletePlayForever(deleted.id)
+      .then(() => forgetDeleted(deleted.id))
+      .catch(() => setNotice(`"${deleted.title}" could not be deleted. Try again.`));
+  };
+
+  // Shown at once and taken back if the Worker does not take it. Hiding is not a save of the play
+  // (its version stays), so it does not go through the saver.
+  const setHidden = (playId: string, hidden: boolean) => {
+    const withHidden = (value: boolean) => (list: readonly Play[]) =>
+      list.map((play) => (play.id === playId ? { ...play, hidden: value } : play));
+    setPlays(withHidden(hidden));
+    setPlayHidden(playId, { hidden }).catch(() => {
+      setPlays(withHidden(!hidden));
+      setNotice(
+        hidden
+          ? "The play could not be hidden. Try again."
+          : "The play could not be shown. Try again.",
+      );
     });
   };
 
   return (
-    <main className="editor">
-      <div className="editor-toolbar">
-        <Link to="/playbooks" className="editor-back">
-          Playbooks
-        </Link>
-        <PlaybookTitle
-          title={title}
-          canRename={isRoleAllowed(role, "rename-playbook")}
-          onRename={renameTo}
-        />
+    <>
+      <AppHeader
+        breadcrumb={
+          <>
+            <PlaybookTitle
+              title={title}
+              canRename={isRoleAllowed(role, "rename-playbook")}
+              startsRenaming={isNew}
+              onRename={renameTo}
+            />
+            <PlaybookSwitcher currentId={playbook.id} />
+          </>
+        }
+      >
         <SaveStatus status={saver.status} onRetry={saver.retry} />
-        <PublishControls
+        <span className="publish-status" role="status">
+          {publisher.state.status === "error" ? (
+            <span className="publish-status-error">{publisher.message}</span>
+          ) : (
+            publisher.message
+          )}
+          {hasChanges && !publisher.isBusy && (
+            <span className="publish-badge">Unpublished changes</span>
+          )}
+        </span>
+        <ModeSwitch
           playbookId={playbook.id}
-          plays={plays}
-          snapshot={snapshot}
-          canReadViewLink={isRoleAllowed(role, "manage-view-link")}
-          onPublished={handlePublished}
+          mode="edit"
+          canView={snapshot != null}
+          onOpenView={() => void openView()}
         />
-        {canShare && (
-          <button
-            type="button"
-            className="button button-small"
-            onClick={() => setIsShareOpen(true)}
-          >
-            Share
-          </button>
+        <button
+          type="button"
+          className="button button-small button-primary"
+          // With everything published there is nothing for a publish to change.
+          disabled={publisher.isBusy || (snapshot !== undefined && !hasChanges)}
+          title={snapshot !== undefined && !hasChanges ? "Everything is published" : undefined}
+          onClick={() => void publish()}
+        >
+          Publish
+        </button>
+      </AppHeader>
+      <main className="editor">
+        {notice !== null && (
+          <div className="notice notice-warn editor-notice" role="status">
+            <span>{notice}</span>
+            <button
+              type="button"
+              className="button button-small button-quiet"
+              onClick={() => setNotice(null)}
+            >
+              Dismiss
+            </button>
+          </div>
         )}
-      </div>
-      {notice !== null && (
-        <div className="notice notice-warn editor-notice" role="status">
-          <span>{notice}</span>
-          <button
-            type="button"
-            className="button button-small button-quiet"
-            onClick={() => setNotice(null)}
-          >
-            Dismiss
-          </button>
+        <div className="editor-body">
+          <PlayRail
+            plays={plays}
+            tags={tagging.tags}
+            playTagIds={tagging.playTagIds}
+            selectedPlayId={loaded?.playId ?? null}
+            onSelect={selectPlay}
+            isAdding={isAddingPlay}
+            onAdd={addPlay}
+            onReorder={reorder}
+            deletedPlays={deletedPlays}
+            onRestore={restore}
+            onDeleteForever={removeForever}
+          />
+          {loaded !== null && selectedPlay !== null ? (
+            <div className="play-column">
+              <PlayHeader
+                play={selectedPlay}
+                tags={tagging.tags}
+                tagIds={tagging.playTagIds[selectedPlay.id] ?? []}
+                onChange={updatePlay}
+                onTagsChange={tagging.setTagsOfPlay}
+                tagActions={tagging.tagActions}
+                onHiddenChange={setHidden}
+                onDelete={removePlay}
+              />
+              <PlayDiagram loaded={loaded} onChange={handleDiagramChange} />
+              <PlayNotes play={selectedPlay} onChange={updatePlay} />
+            </div>
+          ) : (
+            <div className="editor-empty">
+              <div className="empty">
+                <p>This playbook has no plays yet.</p>
+                <button
+                  type="button"
+                  className="button button-small button-primary button-with-icon"
+                  aria-label="Add play"
+                  disabled={isAddingPlay}
+                  onClick={addPlay}
+                >
+                  <PlusIcon />
+                  Add
+                </button>
+              </div>
+            </div>
+          )}
         </div>
-      )}
-      <div className="editor-body">
-        <PlayRail
-          plays={plays}
-          selectedPlayId={loaded?.playId ?? null}
-          onSelect={selectPlay}
-          isAdding={isAddingPlay}
-          onAdd={addPlay}
-          onRename={(playId, title) => updatePlay(playId, { title })}
-          onMove={movePlay}
-          onDelete={removePlay}
-        />
-        {loaded !== null && selectedPlay !== null ? (
-          <div className="play-column">
-            <PlayDiagram loaded={loaded} onChange={handleDiagramChange} />
-            <PlayDetails play={selectedPlay} onChange={updatePlay} />
-          </div>
-        ) : (
-          <div className="editor-empty">
-            <p className="empty">Add a play to start drawing.</p>
-          </div>
-        )}
-      </div>
-      {canShare && (
-        <ShareDialog
-          playbook={{ ...playbook, title }}
-          isOpen={isShareOpen}
-          onClose={() => setIsShareOpen(false)}
-        />
-      )}
-    </main>
+      </main>
+    </>
   );
 }

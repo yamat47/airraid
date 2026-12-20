@@ -1,0 +1,29 @@
+import { Link } from "react-router";
+import { AppHeader } from "../AppHeader";
+
+type PlaybookUnavailableProps = {
+  /** The playbook is not there for this user, or the request for it failed. */
+  readonly reason: "not-found" | "error";
+};
+
+// What View and Edit show in place of a playbook they could not load.
+export function PlaybookUnavailable({ reason }: PlaybookUnavailableProps) {
+  return (
+    <>
+      <AppHeader />
+      <main className="page">
+        {reason === "not-found" ? (
+          <>
+            <h1>Playbook not found</h1>
+            <p>
+              It may have been deleted, or you are not a member of it.{" "}
+              <Link to="/playbooks">Back to your playbooks</Link>.
+            </p>
+          </>
+        ) : (
+          <p className="notice notice-error">The playbook could not be loaded. Reload the page.</p>
+        )}
+      </main>
+    </>
+  );
+}

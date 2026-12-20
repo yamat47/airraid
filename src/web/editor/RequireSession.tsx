@@ -1,9 +1,10 @@
 import { Navigate, Outlet } from "react-router";
-import { AppHeader } from "./AppHeader";
 import { authClient } from "./auth-client";
+import { ProfileGate } from "./profile/ProfileGate";
 
 // Layout route of the pages that need a signed-in user. Nothing is rendered while the session is
-// being fetched, so a signed-in user does not see the landing page flash before the redirect.
+// being fetched, so a signed-in user does not see the landing page flash before the redirect. Each
+// page renders the header itself (AppHeader), with its own controls in it.
 export function RequireSession() {
   const { data: session, isPending, error } = authClient.useSession();
 
@@ -20,9 +21,8 @@ export function RequireSession() {
   if (session === null) return <Navigate to="/" replace />;
 
   return (
-    <>
-      <AppHeader userName={session.user.name} />
+    <ProfileGate>
       <Outlet />
-    </>
+    </ProfileGate>
   );
 }

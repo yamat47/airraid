@@ -1,4 +1,4 @@
-// The roles table of docs/prd.md 3.3. The Worker decides with it (src/worker/authorize.ts) and the
+// The roles table of docs/prd.md 3.4. The Worker decides with it (src/worker/authorize.ts) and the
 // editor hides the controls a role does not have, so both read the same table.
 
 export const ROLES = ["owner", "editor"] as const;

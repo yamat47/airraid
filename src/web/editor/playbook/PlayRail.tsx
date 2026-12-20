@@ -1,151 +1,204 @@
 import { useState } from "react";
-import { PLAY_TITLE_MAX_LENGTH, type Play } from "../../../shared/api";
-import { RenameField, RenameIcon } from "./RenameField";
+import type { DeletedPlay, Play, Tag } from "../../../shared/api";
+import { TagChip, TagDot } from "../../tags/TagChip";
+import { EyeOffIcon, FilterIcon, GripIcon, PlusIcon } from "../ui/icons";
+import { usePopover } from "../ui/usePopover";
+import { DeletedPlays } from "./DeletedPlays";
+import { useDragReorder } from "./useDragReorder";
 
 type PlayRailProps = {
   readonly plays: readonly Play[];
+  /** The playbook's tags, and the tags each play carries, by play id. */
+  readonly tags: readonly Tag[];
+  readonly playTagIds: Readonly<Record<string, readonly string[]>>;
   readonly selectedPlayId: string | null;
   readonly onSelect: (playId: string) => void;
   /** A play is being added: a second click would add a second one. */
   readonly isAdding: boolean;
   readonly onAdd: () => void;
-  readonly onRename: (playId: string, title: string) => void;
-  readonly onMove: (playId: string, direction: -1 | 1) => void;
-  readonly onDelete: (playId: string) => void;
+  /** Every play id in the new order. */
+  readonly onReorder: (playIds: readonly string[]) => void;
+  readonly deletedPlays: readonly DeletedPlay[];
+  readonly onRestore: (play: DeletedPlay) => void;
+  readonly onDeleteForever: (play: DeletedPlay) => void;
 };
 
+// The plays of the playbook, in order, and the deleted ones under them. A row is a title to open
+// and a handle to drag; what is done to a play (its title, its tags, hiding it, deleting it) is on
+// the play itself, next to the diagram. The numbers are the ones the players see, so a hidden
+// play, which is not published, has none.
 export function PlayRail({
   plays,
+  tags,
+  playTagIds,
   selectedPlayId,
   onSelect,
   isAdding,
   onAdd,
-  onRename,
-  onMove,
-  onDelete,
+  onReorder,
+  deletedPlays,
+  onRestore,
+  onDeleteForever,
 }: PlayRailProps) {
-  const [renamingId, setRenamingId] = useState<string | null>(null);
-  // The play whose row takes the focus back when its rename field closes on Enter or Escape. The
-  // field is removed with the focus in it, which would otherwise fall to the page.
-  const [refocusId, setRefocusId] = useState<string | null>(null);
+  const reorder = useDragReorder({ ids: plays.map((play) => play.id), onReorder });
+  const filterPopover = usePopover();
+  // The tags the list is narrowed to: a play is shown when it carries every one of them. A tag
+  // that was deleted since drops out by itself, since it is no longer among `tags`.
+  const [filterTagIds, setFilterTagIds] = useState<readonly string[]>([]);
+  const filterTags = tags.filter((tag) => filterTagIds.includes(tag.id));
+  const isFiltering = filterTags.length > 0;
+  const playsById = new Map(plays.map((play) => [play.id, play]));
+  const tagsById = new Map(tags.map((tag) => [tag.id, tag]));
+  const matchesFilter = (play: Play) =>
+    filterTags.every((tag) => (playTagIds[play.id] ?? []).includes(tag.id));
+  const shownCount = plays.filter(matchesFilter).length;
+  let publishedCount = 0;
 
-  const commitRename = (play: Play, title: string, via: "key" | "blur") => {
-    setRenamingId(null);
-    setRefocusId(via === "key" ? play.id : null);
-    const trimmed = title.trim();
-    if (trimmed !== "" && trimmed !== play.title) onRename(play.id, trimmed);
+  const toggleFilter = (tagId: string) => {
+    setFilterTagIds((current) =>
+      current.includes(tagId) ? current.filter((id) => id !== tagId) : [...current, tagId],
+    );
+  };
+
+  // A new play carries no tag, so under a filter it would be added out of sight.
+  const add = () => {
+    setFilterTagIds([]);
+    onAdd();
   };
 
   return (
     <nav className="play-rail" aria-label="Plays">
       <div className="play-rail-header">
         <h2>Plays</h2>
+        {tags.length > 0 && (
+          <>
+            <button
+              type="button"
+              className="icon-button"
+              aria-label="Filter by tag"
+              aria-pressed={isFiltering}
+              title="Filter by tag"
+              {...filterPopover.triggerProps}
+            >
+              <FilterIcon />
+            </button>
+            <div className="popover tag-filter" {...filterPopover.popoverProps}>
+              <ul className="tag-picker-list">
+                {tags.map((tag) => (
+                  <li key={tag.id} className="tag-picker-item">
+                    <label className="tag-picker-choice">
+                      <input
+                        type="checkbox"
+                        checked={filterTagIds.includes(tag.id)}
+                        onChange={() => toggleFilter(tag.id)}
+                      />
+                      <TagDot color={tag.color} />
+                      <span className="tag-picker-name">{tag.name}</span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </>
+        )}
         <button
           type="button"
-          className="button button-small button-primary"
+          className="icon-button"
+          aria-label="Add play"
+          title="Add"
           disabled={isAdding}
-          onClick={onAdd}
+          onClick={add}
         >
-          Add play
+          <PlusIcon />
         </button>
       </div>
+      {isFiltering && (
+        <div className="play-rail-filter">
+          <ul className="tag-list" aria-label="Filter">
+            {filterTags.map((tag) => (
+              <li key={tag.id}>
+                <TagChip tag={tag} />
+              </li>
+            ))}
+          </ul>
+          <span className="muted">
+            {shownCount} of {plays.length}
+          </span>
+          <button type="button" className="link-button" onClick={() => setFilterTagIds([])}>
+            Clear
+          </button>
+        </div>
+      )}
       {plays.length === 0 && <p className="muted play-rail-empty">No plays yet.</p>}
-      <ol className="play-list">
-        {plays.map((play, index) => (
-          <li
-            key={play.id}
-            className={play.id === selectedPlayId ? "play-item play-item-selected" : "play-item"}
-          >
-            {renamingId === play.id ? (
-              <RenameField
-                className="play-item-rename"
-                label="Play title"
-                value={play.title}
-                maxLength={PLAY_TITLE_MAX_LENGTH}
-                onCommit={(title, via) => commitRename(play, title, via)}
-              />
-            ) : (
+      {isFiltering && shownCount === 0 && (
+        <p className="muted play-rail-empty">No play carries every tag of the filter.</p>
+      )}
+      <ol ref={reorder.listRef} className="play-list">
+        {reorder.order.map((playId) => {
+          const play = playsById.get(playId);
+          if (play === undefined) return null;
+          if (!play.hidden) publishedCount += 1;
+          if (!matchesFilter(play)) return null;
+          const isSelected = play.id === selectedPlayId;
+          const className = [
+            "play-item",
+            isSelected ? "play-item-selected" : "",
+            play.hidden ? "play-item-hidden" : "",
+            play.id === reorder.draggingId ? "play-item-dragging" : "",
+          ]
+            .join(" ")
+            .trim();
+          const carried = (playTagIds[play.id] ?? []).flatMap((tagId) => {
+            const tag = tagsById.get(tagId);
+            return tag === undefined ? [] : [tag];
+          });
+          return (
+            <li key={play.id} data-row-id={play.id} className={className}>
               <button
                 type="button"
                 className="play-item-title"
-                // biome-ignore lint/a11y/noAutofocus: the row takes back the focus its rename field held
-                autoFocus={play.id === refocusId}
-                aria-current={play.id === selectedPlayId ? "true" : undefined}
+                aria-current={isSelected ? "true" : undefined}
+                title={carried.map((tag) => tag.name).join(", ") || undefined}
                 onClick={() => onSelect(play.id)}
-                onDoubleClick={() => setRenamingId(play.id)}
               >
-                <span className="play-item-number">{index + 1}</span>
+                <span className="play-item-number">
+                  {play.hidden ? <EyeOffIcon size={12} /> : publishedCount}
+                </span>
                 <span className="play-item-text">{play.title}</span>
+                {play.hidden && <span className="visually-hidden">(hidden)</span>}
+                {carried.length > 0 && (
+                  <span className="play-item-tags">
+                    {carried.map((tag) => (
+                      <TagDot key={tag.id} color={tag.color} />
+                    ))}
+                  </span>
+                )}
               </button>
-            )}
-            {play.id === selectedPlayId && (
-              <div className="play-item-actions">
+              {/* A place among the plays that are out of sight cannot be dragged to, so the order
+                  is changed with the whole list in view. */}
+              {!isFiltering && (
                 <button
                   type="button"
-                  className="icon-button"
-                  aria-label={`Rename ${play.title}`}
-                  title="Rename"
-                  onClick={() => setRenamingId(play.id)}
+                  className="play-item-handle"
+                  aria-label={`Move ${play.title}`}
+                  title="Drag to reorder"
+                  {...reorder.handleProps(play.id, play.title)}
                 >
-                  <RenameIcon />
+                  <GripIcon />
                 </button>
-                <button
-                  type="button"
-                  className="icon-button"
-                  aria-label={`Move ${play.title} up`}
-                  title="Move up"
-                  disabled={index === 0}
-                  onClick={() => onMove(play.id, -1)}
-                >
-                  <ChevronIcon direction="up" />
-                </button>
-                <button
-                  type="button"
-                  className="icon-button"
-                  aria-label={`Move ${play.title} down`}
-                  title="Move down"
-                  disabled={index === plays.length - 1}
-                  onClick={() => onMove(play.id, 1)}
-                >
-                  <ChevronIcon direction="down" />
-                </button>
-                <button
-                  type="button"
-                  className="icon-button icon-button-danger"
-                  aria-label={`Delete ${play.title}`}
-                  title="Delete"
-                  onClick={() => onDelete(play.id)}
-                >
-                  <DeleteIcon />
-                </button>
-              </div>
-            )}
-          </li>
-        ))}
+              )}
+            </li>
+          );
+        })}
       </ol>
-    </nav>
-  );
-}
-
-function ChevronIcon({ direction }: { readonly direction: "up" | "down" }) {
-  const points = direction === "up" ? "4,10 8,6 12,10" : "4,6 8,10 12,6";
-  return (
-    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-      <polyline points={points} fill="none" stroke="currentColor" strokeWidth="1.75" />
-    </svg>
-  );
-}
-
-function DeleteIcon() {
-  return (
-    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-      <path
-        d="M3 4h10M6 4V2.5h4V4M4.5 4l.7 9h5.6l.7-9"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
+      <p className="visually-hidden" role="status">
+        {reorder.announcement}
+      </p>
+      <DeletedPlays
+        deletedPlays={deletedPlays}
+        onRestore={onRestore}
+        onDeleteForever={onDeleteForever}
       />
-    </svg>
+    </nav>
   );
 }

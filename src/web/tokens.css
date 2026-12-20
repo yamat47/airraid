@@ -1,4 +1,5 @@
-/* Design tokens shared by the editor and the view entry. Each entry adds its own layout styles. */
+/* Design tokens and the base rules shared by the editor and the view entry. Each entry adds its own
+   layout styles. */
 :root {
   --color-field: #1f3a2e;
   --color-chalk: #f3efe4;
@@ -35,4 +36,15 @@ body {
   color: var(--color-ink);
   background: var(--color-paper);
   line-height: 1.5;
+}
+
+/* Read by a screen reader and not drawn: the text of a live region, the legend of a group. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

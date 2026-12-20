@@ -1,8 +1,11 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 import type { PlaybookResponse } from "../../../shared/api";
+import { AppHeader } from "../AppHeader";
 import { ApiError, getPlaybook } from "../api";
+import { PlaybookUnavailable } from "../playbook/PlaybookUnavailable";
 import { PlaybookWorkspace } from "../playbook/PlaybookWorkspace";
+import { useOneTimeFlag } from "../ui/useOneTimeFlag";
 
 type EditorState =
   | { readonly status: "loading" }
@@ -10,10 +13,12 @@ type EditorState =
   | { readonly status: "error" }
   | { readonly status: "ready"; readonly response: PlaybookResponse };
 
-// /playbooks/<id>: loads the playbook, then hands it to the workspace, which owns it from there.
+// /playbooks/<id>/edit: loads the playbook, then hands it to the workspace, which owns it from there.
 export function PlaybookEditor() {
   const { id } = useParams();
   const playbookId = id ?? "";
+  // Set by the list page on the navigation that follows "Add" (Playbooks.tsx).
+  const isNew = useOneTimeFlag("isNew");
   const [state, setState] = useState<EditorState>({ status: "loading" });
 
   useEffect(() => {
@@ -31,23 +36,10 @@ export function PlaybookEditor() {
 
   switch (state.status) {
     case "loading":
-      return null;
+      return <AppHeader />;
     case "not-found":
-      return (
-        <main className="page">
-          <h1>Playbook not found</h1>
-          <p>
-            It may have been deleted, or you are not a member of it.{" "}
-            <Link to="/playbooks">Back to your playbooks</Link>.
-          </p>
-        </main>
-      );
     case "error":
-      return (
-        <main className="page">
-          <p className="notice notice-error">The playbook could not be loaded. Reload the page.</p>
-        </main>
-      );
+      return <PlaybookUnavailable reason={state.status} />;
     case "ready":
       return (
         <PlaybookWorkspace
@@ -55,6 +47,10 @@ export function PlaybookEditor() {
           playbook={state.response.playbook}
           role={state.response.role}
           initialPlays={state.response.plays}
+          initialDeletedPlays={state.response.deletedPlays}
+          initialTags={state.response.tags}
+          initialPlayTagIds={state.response.playTagIds}
+          isNew={isNew}
         />
       );
     default: {

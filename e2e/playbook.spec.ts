@@ -6,9 +6,16 @@ import { signInAs } from "./support/session";
 // the print layout is there for the PDF. Everything below this (the API, authorization, the
 // unlock route) is covered by the Worker tests; this flow checks that the screens join up.
 
+// Local D1 keeps the users of earlier runs, and a user ID is taken once.
+const USER_HANDLE = `coach-${Date.now().toString(36)}`;
 const PLAYBOOK_TITLE = "Week 1 at Riverside";
+// The first play keeps the title it is created with.
+const FIRST_PLAY_TITLE = "Untitled play";
 const SECOND_PLAY_TITLE = "Smash";
 const SECOND_PLAY_NOTES = "Z: corner at 12\nF: hitch, sit against zone";
+const TAG = "3rd down";
+// A play the coach keeps to themselves: in the playbook, hidden from what is published.
+const HIDDEN_PLAY_TITLE = "Wrinkle for the rematch";
 const PASSWORD = "fourth-down";
 
 async function waitForSave(page: Page) {
@@ -20,42 +27,80 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
   browser,
 }) => {
   await signInAs(page.context(), "Coach");
-  // The flow answers the prompt for the title and nothing else. An alert is how the pages report
-  // a failed request, so one that appears is the failure to read, not a dialog to click away.
+  // An alert is how the pages report a failed request, so one that appears is the failure to
+  // read, not a dialog to click away.
   page.on("dialog", (dialog) => {
-    if (dialog.type() !== "prompt")
-      throw new Error(`unexpected ${dialog.type()}: ${dialog.message()}`);
-    void dialog.accept(PLAYBOOK_TITLE);
+    throw new Error(`unexpected ${dialog.type()}: ${dialog.message()}`);
+  });
+  const rail = page.getByRole("navigation", { name: "Plays" });
+
+  await test.step("choose a user ID after the first sign-in", async () => {
+    await page.goto("/playbooks");
+    await page.getByLabel("User ID").fill(USER_HANDLE);
+    await page.getByLabel("Name").fill("Coach Riverside");
+    await page.getByRole("button", { name: "Continue" }).click();
+    await expect(page.getByRole("heading", { name: "Playbooks" })).toBeVisible();
   });
 
   await test.step("create a playbook with two plays and publish it", async () => {
-    await page.goto("/playbooks");
-    await page.getByRole("button", { name: "New playbook" }).click();
+    // The playbook is created as it is, and its title is the first thing to type.
+    await page.getByRole("button", { name: "Add playbook" }).click();
+    await page.getByLabel("Playbook title").fill(PLAYBOOK_TITLE);
+    await page.getByLabel("Playbook title").press("Enter");
     await expect(page.getByRole("heading", { name: PLAYBOOK_TITLE })).toBeVisible();
 
-    await page.getByRole("button", { name: "Add play", exact: true }).click();
-    await expect(page.getByRole("button", { name: "1 Play 1", exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Add play", exact: true }).click();
-    await expect(page.getByRole("button", { name: "2 Play 2", exact: true })).toBeVisible();
+    await rail.getByRole("button", { name: "Add play" }).click();
+    await expect(rail.getByRole("button", { name: `1 ${FIRST_PLAY_TITLE}` })).toBeVisible();
+    await rail.getByRole("button", { name: "Add play" }).click();
+    await expect(rail.getByRole("button", { name: `2 ${FIRST_PLAY_TITLE}` })).toBeVisible();
 
-    await expect(page.getByLabel("Title")).toHaveValue("Play 2");
-    await page.getByLabel("Title").fill(SECOND_PLAY_TITLE);
+    await expect(page.getByLabel("Play title")).toHaveValue(FIRST_PLAY_TITLE);
+    await page.getByLabel("Play title").fill(SECOND_PLAY_TITLE);
     await page.getByLabel("Notes").fill(SECOND_PLAY_NOTES);
-    await expect(
-      page.getByRole("button", { name: `2 ${SECOND_PLAY_TITLE}`, exact: true }),
-    ).toBeVisible();
+    await expect(rail.getByRole("button", { name: `2 ${SECOND_PLAY_TITLE}` })).toBeVisible();
     await waitForSave(page);
 
+    // A tag is made where it is used, on the play, and goes on that play.
+    await page.getByRole("button", { name: "Tags", exact: true }).click();
+    await page.getByLabel("Find or create a tag").fill(TAG);
+    await page.getByLabel("Find or create a tag").press("Enter");
+    await expect(page.getByRole("list", { name: "Tags of the play" })).toHaveText(TAG);
+    await page.keyboard.press("Escape");
+
+    // The handle of a row moves it with the arrow keys as well as by dragging.
+    await rail.getByRole("button", { name: `Move ${SECOND_PLAY_TITLE}` }).press("ArrowUp");
+    await expect(rail.getByRole("button", { name: `1 ${SECOND_PLAY_TITLE}` })).toBeVisible();
+    await rail.getByRole("button", { name: `Move ${SECOND_PLAY_TITLE}` }).press("ArrowDown");
+    await expect(rail.getByRole("button", { name: `2 ${SECOND_PLAY_TITLE}` })).toBeVisible();
+
+    // A third play is deleted, which asks nothing, and comes back from the deleted plays.
+    await rail.getByRole("button", { name: "Add play" }).click();
+    await expect(rail.getByRole("button", { name: `3 ${FIRST_PLAY_TITLE}` })).toBeVisible();
+    await page.getByLabel("Play title").fill(HIDDEN_PLAY_TITLE);
+    await waitForSave(page);
+    await page.getByRole("button", { name: "Delete play" }).click();
+    await rail.getByText("Deleted (1)").click();
+    await rail.getByRole("button", { name: `Restore ${HIDDEN_PLAY_TITLE}` }).click();
+    await expect(rail.getByRole("button", { name: `3 ${HIDDEN_PLAY_TITLE}` })).toBeVisible();
+
+    // Hidden, it keeps its place in the rail and loses its number: the players will not see it.
+    await page.getByRole("button", { name: "Hidden" }).click();
+    await expect(rail.getByRole("button", { name: `${HIDDEN_PLAY_TITLE} (hidden)` })).toBeVisible();
+
+    // Publishing leaves Edit for View, which shows the coach what the players now see.
     await page.getByRole("button", { name: "Publish" }).click();
-    // Anchored and case-sensitive: a failed publish leaves "Unpublished changes" in the same
-    // element, which a plain "Published" would match.
-    await expect(page.getByRole("status").filter({ hasText: /^Published/ })).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: /^Published\./ })).toBeVisible();
+    await expect(page).toHaveURL(/\/playbooks\/[0-9a-f-]+$/);
+    await expect(page.getByRole("link", { name: `2 ${SECOND_PLAY_TITLE}` })).toBeVisible();
+    await expect(page.getByRole("link", { name: HIDDEN_PLAY_TITLE })).toHaveCount(0);
   });
 
-  const viewUrl = await test.step("create the view link", async () => {
-    await page.getByRole("button", { name: "Share" }).click();
-    await page.getByRole("button", { name: "Create view link" }).click();
-    const url = await page.getByLabel("View link").inputValue();
+  const viewUrl = await test.step("switch the players' link on", async () => {
+    // The banner of a fresh publish names the next step, since a link does not exist until the
+    // owner switches it on.
+    await page.getByRole("status").getByRole("button", { name: "Share" }).click();
+    await page.getByRole("switch", { name: "Players can view" }).click();
+    const url = await page.getByLabel("Players' link").inputValue();
     expect(url).toMatch(/\/v\/[A-Za-z0-9_-]{32}$/);
     return url;
   });
@@ -79,7 +124,15 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
   await test.step("a player reads the plays without an account", async () => {
     await playerPage.goto(viewUrl);
     await expect(playerPage.getByRole("heading", { name: PLAYBOOK_TITLE })).toBeVisible();
-    await expect(playerPage.getByRole("link", { name: /Play 1/ })).toBeVisible();
+    await expect(playerPage.getByRole("link", { name: FIRST_PLAY_TITLE })).toBeVisible();
+    await expect(playerPage.getByRole("link", { name: HIDDEN_PLAY_TITLE })).toHaveCount(0);
+
+    // The tag narrows the overview to the play that carries it, under the number it had.
+    await playerPage.getByRole("button", { name: TAG }).click();
+    await expect(playerPage.getByRole("link", { name: FIRST_PLAY_TITLE })).toHaveCount(0);
+    await expect(playerPage.getByRole("link", { name: `2 ${SECOND_PLAY_TITLE}` })).toBeVisible();
+    await playerPage.getByRole("button", { name: "Show all 2" }).click();
+    await expect(playerPage.getByRole("link", { name: FIRST_PLAY_TITLE })).toBeVisible();
 
     await playerPage.getByRole("link", { name: new RegExp(SECOND_PLAY_TITLE) }).click();
     await expect(playerPage.getByRole("heading", { level: 1 })).toContainText(SECOND_PLAY_TITLE);
@@ -93,11 +146,11 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await expect(playerPage.getByRole("button", { name: "Next" })).toBeDisabled();
 
     await playerPage.getByRole("button", { name: "Previous" }).click();
-    await expect(playerPage.getByRole("heading", { level: 1 })).toContainText("Play 1");
+    await expect(playerPage.getByRole("heading", { level: 1 })).toContainText(FIRST_PLAY_TITLE);
 
     const copied = await player.newPage();
     await copied.goto(playerPage.url());
-    await expect(copied.getByRole("heading", { level: 1 })).toContainText("Play 1");
+    await expect(copied.getByRole("heading", { level: 1 })).toContainText(FIRST_PLAY_TITLE);
     await copied.close();
 
     await playerPage.goBack();
@@ -106,9 +159,8 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
   });
 
   await test.step("the coach sets a password and the player has to enter it", async () => {
-    await page.getByLabel("Require a password").check();
-    await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
-    await page.getByRole("button", { name: "Set password" }).click();
+    await page.getByLabel("Password").fill(PASSWORD);
+    await page.getByRole("button", { name: "Set", exact: true }).click();
     await expect(page.getByText("A password is set.")).toBeVisible();
 
     await playerPage.reload();
@@ -128,8 +180,11 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await playerPage.goto(`${viewUrl}/print`);
     const cover = playerPage.getByRole("region", { name: "Cover", exact: true });
     await expect(cover.getByRole("heading", { name: PLAYBOOK_TITLE })).toBeVisible();
-    await expect(cover.getByRole("listitem")).toHaveText([/Play 1/, new RegExp(SECOND_PLAY_TITLE)]);
-    await expect(playerPage.getByRole("region", { name: "Play 1" })).toBeVisible();
+    await expect(cover.getByRole("listitem")).toHaveText([
+      new RegExp(FIRST_PLAY_TITLE),
+      new RegExp(SECOND_PLAY_TITLE),
+    ]);
+    await expect(playerPage.getByRole("region", { name: FIRST_PLAY_TITLE })).toBeVisible();
     await expect(playerPage.getByRole("region", { name: SECOND_PLAY_TITLE })).toContainText(
       "F: hitch",
     );
@@ -142,4 +197,37 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
   });
 
   await player.close();
+
+  await test.step("the coach prints the published version without a link", async () => {
+    await page.getByRole("button", { name: "Close" }).click();
+    await page.getByRole("link", { name: "PDF" }).click();
+    const cover = page.getByRole("region", { name: "Cover", exact: true });
+    await expect(cover.getByRole("heading", { name: PLAYBOOK_TITLE })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Print / Save as PDF" })).toBeVisible();
+    // Read behind the session, not behind the players' link and its password.
+    await expect(
+      page.getByRole("img", { name: `Diagram of ${SECOND_PLAY_TITLE}` }),
+    ).toHaveJSProperty("naturalWidth", 1600);
+  });
+
+  await test.step("Edit knows that everything is published", async () => {
+    await page.getByRole("link", { name: "Back to the playbook" }).click();
+    await page
+      .getByRole("navigation", { name: "Mode" })
+      .getByRole("link", { name: "Edit" })
+      .click();
+    await expect(rail.getByRole("button", { name: `2 ${SECOND_PLAY_TITLE}` })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Publish" })).toBeDisabled();
+  });
+
+  await test.step("View says that Edit holds changes, right after an edit", async () => {
+    // No wait for "Saved": the View link sends what is still waiting before View reads the
+    // playbook, so the edit typed a moment ago is counted.
+    await page.getByLabel("Notes").fill("Y: corner, read the safety");
+    await page
+      .getByRole("navigation", { name: "Mode" })
+      .getByRole("link", { name: "View" })
+      .click();
+    await expect(page.getByText("Edit holds changes that are not published.")).toBeVisible();
+  });
 });

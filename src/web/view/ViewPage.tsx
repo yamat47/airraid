@@ -1,10 +1,11 @@
 import { useEffect } from "react";
-import type { ViewSnapshotResponse } from "../../shared/api";
-import { Overview } from "./Overview";
+import type { PublishedSnapshot } from "../../shared/api";
+import { describePlayCount, formatPublishedAt } from "../published/format";
+import { PublishedPlaybook } from "../published/PublishedPlaybook";
+import type { PlayNavigation, PublishedLinks } from "../published/types";
+import { imageUrl } from "./api";
 import { PasswordGate } from "./PasswordGate";
-import { PlayScreen } from "./PlayScreen";
-import { PrintLayout } from "./PrintLayout";
-import { useOpenPlayId } from "./playHash";
+import { closePlay, moveToPlay, openPlay, readOverviewScrollY, useOpenPlayId } from "./playHash";
 import { useSnapshot } from "./useSnapshot";
 
 type ViewPageProps = {
@@ -39,10 +40,15 @@ export function ViewPage({ token, layout }: ViewPageProps) {
         </Notice>
       );
     case "ready":
-      return (
-        <PublishedPlaybook
+      return state.playbook.snapshot === null ? (
+        <Notice heading={state.playbook.title}>
+          Nothing is published yet. The plays appear here once your coach publishes the playbook.
+        </Notice>
+      ) : (
+        <SharedPlaybook
           token={token}
-          playbook={state.playbook}
+          title={state.playbook.title}
+          snapshot={state.playbook.snapshot}
           layout={layout}
           onImageError={refresh}
         />
@@ -54,50 +60,50 @@ export function ViewPage({ token, layout }: ViewPageProps) {
   }
 }
 
-type PublishedPlaybookProps = {
+type SharedPlaybookProps = {
   readonly token: string;
-  readonly playbook: ViewSnapshotResponse;
+  readonly title: string;
+  readonly snapshot: PublishedSnapshot;
   readonly layout: "screen" | "print";
-  /**
-   * A diagram did not load. The image route answers only the versions of the current snapshot, so
-   * the usual cause is a publish since this page read the snapshot, and reading it again fixes it.
-   */
   readonly onImageError: () => void;
 };
 
-function PublishedPlaybook({ token, playbook, layout, onImageError }: PublishedPlaybookProps) {
-  const openPlayId = useOpenPlayId();
-  const { title, snapshot } = playbook;
+// The published playbook behind a view link: the images come from the link's own routes, and the
+// open play lives in the hash (playHash.ts).
+function SharedPlaybook({ token, title, snapshot, layout, onImageError }: SharedPlaybookProps) {
+  const links: PublishedLinks = {
+    imageUrl: (item) => imageUrl(token, item),
+    overviewHref: `/v/${token}`,
+  };
+  const navigation: PlayNavigation = {
+    openPlayId: useOpenPlayId(),
+    hrefOf: (playId) => `#${encodeURIComponent(playId)}`,
+    open: openPlay,
+    move: moveToPlay,
+    close: closePlay,
+    overviewScrollY: readOverviewScrollY,
+  };
 
-  if (snapshot === null) {
-    return (
-      <Notice heading={title}>
-        Nothing is published yet. The plays appear here once your coach publishes the playbook.
-      </Notice>
-    );
-  }
-  if (layout === "print") {
-    // Keyed by the publish, so the count of loaded diagrams starts over with a new set of images.
-    return (
-      <PrintLayout
-        key={snapshot.publishedAt}
-        token={token}
-        title={title}
-        snapshot={snapshot}
-        onImageError={onImageError}
-      />
-    );
-  }
-
-  const openIndex = snapshot.items.findIndex((item) => item.playId === openPlayId);
-  if (openIndex === -1) {
-    return <Overview token={token} title={title} snapshot={snapshot} onImageError={onImageError} />;
-  }
   return (
-    <PlayScreen
-      token={token}
-      items={snapshot.items}
-      index={openIndex}
+    <PublishedPlaybook
+      title={title}
+      snapshot={snapshot}
+      layout={layout}
+      links={links}
+      navigation={navigation}
+      overviewHeader={
+        <header className="overview-header">
+          <h1>{title}</h1>
+          <p className="overview-meta">
+            {describePlayCount(snapshot.items.length)}, published{" "}
+            {formatPublishedAt(snapshot.publishedAt)}
+          </p>
+          <a className="overview-pdf" href={`/v/${token}/print`}>
+            PDF
+          </a>
+        </header>
+      }
+      playTitleLevel="h1"
       onImageError={onImageError}
     />
   );

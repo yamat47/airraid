@@ -2,16 +2,11 @@ import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import { type Context, Hono } from "hono";
 import { getCookie, setCookie } from "hono/cookie";
 import { playbooks, unlockAttempts, viewLinks } from "../../drizzle/schema";
-import {
-  type ApiErrorResponse,
-  PlayVersionText,
-  UnlockViewRequest,
-  type ViewSnapshotResponse,
-} from "../shared/api";
+import { type ApiErrorResponse, UnlockViewRequest, type ViewSnapshotResponse } from "../shared/api";
 import { toBase64Url } from "./base64url";
 import { createDb, type Db } from "./db";
 import { verifyPassword } from "./password";
-import { findCurrentSnapshot } from "./publishing";
+import { findCurrentSnapshot, serveSnapshotImage, toPublished } from "./publishing";
 import { apiError, parseJsonBody } from "./request";
 
 // /v/<token>/...: what the view page fetches, without a session ("The view page" in docs/design.md).
@@ -21,7 +16,6 @@ export const viewRoutes = new Hono<{ Bindings: Env }>();
 
 const UNLOCK_COOKIE = "view_unlock";
 const UNLOCK_COOKIE_MAX_AGE_S = 365 * 24 * 60 * 60;
-const IMAGE_MAX_AGE_S = 365 * 24 * 60 * 60;
 // Ten failed attempts per ten minutes per token, counted in a fixed window.
 const UNLOCK_WINDOW_MS = 10 * 60 * 1000;
 const UNLOCK_MAX_ATTEMPTS = 10;
@@ -148,45 +142,20 @@ viewRoutes.get("/:token/snapshot.json", async (c) => {
   c.header("cache-control", "no-store");
   return c.json<ViewSnapshotResponse>({
     title: playbook.title,
-    snapshot:
-      snapshot === undefined
-        ? null
-        : {
-            publishedAt: snapshot.publishedAt,
-            items: snapshot.items.map(({ playId, title, notes, version }) => ({
-              playId,
-              title,
-              notes,
-              version,
-            })),
-          },
+    snapshot: snapshot === undefined ? null : toPublished(snapshot),
   });
 });
 
-// Streams the image of a play in the current snapshot. Served by the Worker rather than a public
-// bucket so that the password applies to the images too. The version in the query has to be the
-// one the snapshot holds: the URL then names one picture for good, which is what lets a phone keep
-// it, and a republished play gets a new URL instead of the cached picture of the old one.
+// The image of a play in the current snapshot (serveSnapshotImage). Served by the Worker rather
+// than a public bucket so that the password applies to the images too.
 viewRoutes.get("/:token/img/:playId", async (c) => {
   const db = createDb(c.env.DB);
   const link = await requireActiveViewLink(db, c.req.param("token"));
   await requireUnlocked(c, link);
 
-  const snapshot = await findCurrentSnapshot(db, link.playbookId);
-  const version = PlayVersionText.safeParse(c.req.query("v"));
-  const item = snapshot?.items.find(
-    (candidate) =>
-      candidate.playId === c.req.param("playId") &&
-      version.success &&
-      candidate.version === version.data,
-  );
-  if (item === undefined) throw apiError(404, "not_found");
-  const object = await c.env.SNAPSHOTS.get(item.imageKey);
-  if (object === null) throw apiError(404, "not_found");
-
-  return c.body(object.body, 200, {
-    "content-type": "image/png",
-    "cache-control": `private, max-age=${IMAGE_MAX_AGE_S}, immutable`,
-    etag: object.httpEtag,
+  return serveSnapshotImage(c.env, {
+    playbookId: link.playbookId,
+    playId: c.req.param("playId"),
+    version: c.req.query("v"),
   });
 });

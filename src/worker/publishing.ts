@@ -1,20 +1,21 @@
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import { Hono } from "hono";
 import { plays, snapshots } from "../../drizzle/schema";
 import {
   CreateSnapshotRequest,
   PlayVersionText,
+  type PublishedSnapshot,
   type PublishPlanResponse,
   SNAPSHOT_IMAGE_MAX_BYTES,
   type SnapshotImageResponse,
+  type SnapshotItem,
   type SnapshotResponse,
-  type SnapshotSummary,
 } from "../shared/api";
-import { hasUnpublishedChanges } from "../shared/publishing";
 import { authorize } from "./authorize";
 import { createDb, type Db } from "./db";
 import { apiError, parseJsonBody } from "./request";
 import type { SignedInEnv } from "./session";
+import { findPublishedTags } from "./tags";
 
 // /api/playbooks/<id>/publish-plan, snapshot-images, snapshots, snapshot: the publish flow of
 // "Publishing" in docs/design.md, driven by the browser of the owner or editor who presses Publish.
@@ -44,22 +45,76 @@ export async function deleteSnapshotImages(bucket: R2Bucket, playbookId: string)
   }
 }
 
-/** The snapshot viewers see, or undefined when nothing was published. */
-export function findCurrentSnapshot(db: Db, playbookId: string) {
-  return db.query.snapshots.findFirst({
+/**
+ * The snapshot viewers see, or undefined when nothing was published. An item published before
+ * plays had tags holds none, and is read as carrying no tag.
+ */
+export async function findCurrentSnapshot(db: Db, playbookId: string) {
+  const snapshot = await db.query.snapshots.findFirst({
     where: eq(snapshots.playbookId, playbookId),
     orderBy: desc(snapshots.publishedAt),
   });
+  if (snapshot === undefined) return undefined;
+  const items: SnapshotItem[] = snapshot.items.map((item) => ({ ...item, tags: item.tags ?? [] }));
+  return { ...snapshot, items };
 }
 
-function toSummary(snapshot: {
+/**
+ * The snapshot as a page reads it: every item without the key of its image. The fields are named
+ * one by one, because the players' route answers this without a session: a field added to a
+ * snapshot item reaches them only once it is added here.
+ */
+export function toPublished(snapshot: {
   publishedAt: number;
-  items: readonly { playId: string; version: number }[];
-}): SnapshotSummary {
+  items: readonly SnapshotItem[];
+}): PublishedSnapshot {
   return {
     publishedAt: snapshot.publishedAt,
-    items: snapshot.items.map(({ playId, version }) => ({ playId, version })),
+    items: snapshot.items.map(({ playId, title, notes, version, tags }) => ({
+      playId,
+      title,
+      notes,
+      version,
+      tags,
+    })),
   };
+}
+
+const IMAGE_MAX_AGE_S = 365 * 24 * 60 * 60;
+
+/**
+ * Streams the image of a play in the playbook's current snapshot, for a caller the route has let
+ * in already. The version has to be the one the snapshot holds for the play, and any other answers
+ * 404: the URL then names one picture for good, which is what lets a browser keep it, and a
+ * republished play gets a new URL instead of the cached picture of the old one.
+ */
+export async function serveSnapshotImage(
+  env: Env,
+  {
+    playbookId,
+    playId,
+    version,
+  }: { playbookId: string; playId: string; version: string | undefined },
+): Promise<Response> {
+  const snapshot = await findCurrentSnapshot(createDb(env.DB), playbookId);
+  const parsedVersion = PlayVersionText.safeParse(version);
+  const item = snapshot?.items.find(
+    (candidate) =>
+      candidate.playId === playId &&
+      parsedVersion.success &&
+      candidate.version === parsedVersion.data,
+  );
+  if (item === undefined) throw apiError(404, "not_found");
+  const object = await env.SNAPSHOTS.get(item.imageKey);
+  if (object === null) throw apiError(404, "not_found");
+
+  return new Response(object.body, {
+    headers: {
+      "content-type": "image/png",
+      "cache-control": `private, max-age=${IMAGE_MAX_AGE_S}, immutable`,
+      etag: object.httpEtag,
+    },
+  });
 }
 
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
@@ -101,25 +156,36 @@ publishingRoutes.get("/:id/publish-plan", async (c) => {
   const playbookId = c.req.param("id");
   await authorize(db, { userId: c.var.user.id, playbookId, action: "publish" });
 
-  const [playRows, snapshot] = await Promise.all([
+  // What gets published: the plays of the playbook that are not hidden. A hidden play is in the
+  // playbook for the coaches only, and a deleted one is not in it.
+  const [playRows, snapshot, publishedTags] = await Promise.all([
     db.query.plays.findMany({
-      where: eq(plays.playbookId, playbookId),
+      where: and(
+        eq(plays.playbookId, playbookId),
+        isNull(plays.deletedAt),
+        eq(plays.hidden, false),
+      ),
       orderBy: asc(plays.position),
     }),
     findCurrentSnapshot(db, playbookId),
+    findPublishedTags(db, playbookId),
   ]);
   const published = new Map(snapshot?.items.map((item) => [item.playId, item]));
 
+  // The image shows the diagram and nothing else, so it is rendered again only when the play was
+  // saved since: a play whose tags or place changed keeps the image it has.
   return c.json<PublishPlanResponse>({
     plays: playRows.map((play) => {
       const item = published.get(play.id);
-      if (item !== undefined && !hasUnpublishedChanges([play], [item])) {
-        return { play, imageKey: item.imageKey, needsImage: false };
+      const tags = publishedTags.get(play.id) ?? [];
+      if (item !== undefined && item.version === play.version) {
+        return { play, imageKey: item.imageKey, needsImage: false, tags };
       }
       return {
         play,
         imageKey: snapshotImageKey(playbookId, play.id, play.version),
         needsImage: true,
+        tags,
       };
     }),
   });
@@ -141,7 +207,7 @@ publishingRoutes.put("/:id/snapshot-images/:playId", async (c) => {
   const version = parsedVersion.data;
   const play = await db.query.plays.findFirst({
     columns: { id: true, version: true },
-    where: and(eq(plays.id, playId), eq(plays.playbookId, playbookId)),
+    where: and(eq(plays.id, playId), eq(plays.playbookId, playbookId), isNull(plays.deletedAt)),
   });
   if (play === undefined) throw apiError(404, "not_found");
   if (play.version !== version) throw apiError(409, "version_conflict");
@@ -163,8 +229,11 @@ publishingRoutes.put("/:id/snapshot-images/:playId", async (c) => {
 
 // Replaces the snapshot. Every key must be the one this playbook's image of that play and version
 // would have, and the object must exist, so a snapshot never points outside the playbook or at an
-// upload that failed. The previous row is deleted in the same batch: viewers see one snapshot, and
-// a history is out of scope (PRD 5). The images only the previous snapshot used go with it.
+// upload that failed. Every play must still be one a plan would name: hiding a play is how a coach
+// keeps it from the players, and a play hidden or deleted while another coach's images rendered
+// must not be published by the plan that coach's browser still holds (409, and the publish starts
+// over from a new plan). The previous row is deleted in the same batch: viewers see one snapshot,
+// and a history is out of scope (PRD 5). The images only the previous snapshot used go with it.
 publishingRoutes.post("/:id/snapshots", async (c) => {
   const db = createDb(c.env.DB);
   const playbookId = c.req.param("id");
@@ -175,11 +244,23 @@ publishingRoutes.post("/:id/snapshots", async (c) => {
     (item) => item.imageKey !== snapshotImageKey(playbookId, item.playId, item.version),
   );
   if (hasForeignKey) throw apiError(400, "invalid_image_key");
-  const [previous, heads] = await Promise.all([
+  const [previous, heads, publishable] = await Promise.all([
     findCurrentSnapshot(db, playbookId),
     Promise.all(body.items.map((item) => c.env.SNAPSHOTS.head(item.imageKey))),
+    db.query.plays.findMany({
+      columns: { id: true },
+      where: and(
+        eq(plays.playbookId, playbookId),
+        isNull(plays.deletedAt),
+        eq(plays.hidden, false),
+      ),
+    }),
   ]);
   if (heads.some((head) => head === null)) throw apiError(400, "unknown_image_key");
+  const publishableIds = new Set(publishable.map((play) => play.id));
+  if (body.items.some((item) => !publishableIds.has(item.playId))) {
+    throw apiError(409, "play_unavailable");
+  }
 
   const snapshot = {
     id: crypto.randomUUID(),
@@ -204,7 +285,7 @@ publishingRoutes.post("/:id/snapshots", async (c) => {
     });
   }
 
-  return c.json<SnapshotResponse>({ snapshot: toSummary(snapshot) }, 201);
+  return c.json<SnapshotResponse>({ snapshot: toPublished(snapshot) }, 201);
 });
 
 publishingRoutes.get("/:id/snapshot", async (c) => {
@@ -215,6 +296,23 @@ publishingRoutes.get("/:id/snapshot", async (c) => {
   const snapshot = await findCurrentSnapshot(db, playbookId);
 
   return c.json<SnapshotResponse>({
-    snapshot: snapshot === undefined ? null : toSummary(snapshot),
+    snapshot: snapshot === undefined ? null : toPublished(snapshot),
+  });
+});
+
+// The image of a published play, for the coaches of the playbook: View shows them the published
+// version without a view link, and the membership is what lets them in.
+publishingRoutes.get("/:id/snapshot-images/:playId", async (c) => {
+  const playbookId = c.req.param("id");
+  await authorize(createDb(c.env.DB), {
+    userId: c.var.user.id,
+    playbookId,
+    action: "view-playbook",
+  });
+
+  return serveSnapshotImage(c.env, {
+    playbookId,
+    playId: c.req.param("playId"),
+    version: c.req.query("v"),
   });
 });
