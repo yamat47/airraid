@@ -262,7 +262,7 @@ describe("a deleted play", () => {
 });
 
 describe("POST /api/deleted-plays/:id/restore", () => {
-  it("puts the play back before the play that followed it, whatever the order is by now", async () => {
+  it("puts the play back where it stood, between the plays that were around it", async () => {
     const owner = await signInUser("Owner");
     const editor = await signInUser("Editor");
     const playbookId = await seedPlaybook({ ownerId: owner.id, editorIds: [editor.id] });

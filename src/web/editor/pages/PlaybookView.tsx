@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, Navigate, useLocation, useParams } from "react-router";
+import { Link, Navigate, useParams } from "react-router";
 import type { PlaybookResponse, PublishedSnapshot, ViewLink } from "../../../shared/api";
 import { hasUnpublishedChanges, publishablePlays } from "../../../shared/publishing";
 import { isRoleAllowed } from "../../../shared/roles";
@@ -15,6 +15,7 @@ import { PlaybookUnavailable } from "../playbook/PlaybookUnavailable";
 import { copyToClipboard, ShareDialog, viewUrl } from "../playbook/ShareDialog";
 import { usePublish } from "../playbook/usePublish";
 import { useRouterPlayNavigation } from "../playbook/useRouterPlayNavigation";
+import { useOneTimeFlag } from "../ui/useOneTimeFlag";
 
 type Loaded = {
   readonly playbook: PlaybookResponse;
@@ -27,7 +28,6 @@ type ViewState =
   | { readonly status: "error" }
   | ({ readonly status: "ready" } & Loaded);
 
-/** Where a coach of the playbook reads its published version: the images behind the session. */
 // What was loaded, with the playbook it was loaded for. One page serves every /playbooks/<id>, and
 // an answer can arrive after the coach went on to another playbook.
 type Outcome = {
@@ -35,6 +35,7 @@ type Outcome = {
   readonly view: ViewState;
 };
 
+/** Where a coach of the playbook reads its published version: the images behind the session. */
 export function publishedLinks(playbookId: string): PublishedLinks {
   return {
     imageUrl: (item) =>
@@ -122,7 +123,6 @@ type PublishedViewProps = {
 
 function PublishedView({ loaded, snapshot, onRefresh }: PublishedViewProps) {
   const { playbook, role } = loaded;
-  const location = useLocation();
   const navigation = useRouterPlayNavigation();
   const publisher = usePublish(playbook.id);
   const [title, setTitle] = useState(playbook.title);
@@ -132,9 +132,8 @@ function PublishedView({ loaded, snapshot, onRefresh }: PublishedViewProps) {
   const [viewLink, setViewLink] = useState<ViewLink | null | undefined>(undefined);
   const [isLinkCopied, setIsLinkCopied] = useState(false);
   // Edit sends the page here after a publish, and a publish from this page sets it too.
-  const [wasJustPublished, setWasJustPublished] = useState(
-    (location.state as { justPublished?: boolean } | null)?.justPublished === true,
-  );
+  const cameFromPublish = useOneTimeFlag("justPublished");
+  const [wasJustPublished, setWasJustPublished] = useState(cameFromPublish);
   const canShare = isRoleAllowed(role, "manage-view-link");
   // Whether Edit holds changes the players have not got.
   const hasChanges = hasUnpublishedChanges(publishablePlays(loaded), snapshot.items);
@@ -257,8 +256,8 @@ function PublishedView({ loaded, snapshot, onRefresh }: PublishedViewProps) {
               {describePlayCount(snapshot.items.length)}, published{" "}
               {formatPublishedAt(snapshot.publishedAt)}
             </p>
-          playTitleLevel="h2"
           }
+          playTitleLevel="h2"
           onImageError={() => void onRefresh()}
         />
       </div>

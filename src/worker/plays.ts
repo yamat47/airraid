@@ -164,9 +164,9 @@ playRoutes.delete("/:id", async (c) => {
   return c.body(null, 204);
 });
 
-// Back into the playbook, before the first play that came after it when it was deleted. The plays
-// may have been reordered since, so the place is found among the positions as they are now and
-// every position is written again.
+// Back into the playbook, after as many plays as have a lower position than the one it kept: where
+// it stood while the others kept their order, and about there once they were reordered, since a
+// reorder renumbers the positions. Every position is written again.
 deletedPlayRoutes.post("/:id/restore", async (c) => {
   const db = createDb(c.env.DB);
   const play = await requireDeletedPlay(db, c.req.param("id"));

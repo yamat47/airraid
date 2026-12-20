@@ -79,7 +79,7 @@ The view entry is separate so that a phone downloads neither React Router's edit
 | `PUT /api/plays/<id>/hidden` | `edit-plays` | Takes `{ hidden }` and answers the play. The version stays |
 | `PUT /api/plays/<id>/tags` | `edit-plays` | Takes `{ tagIds }`, every tag the play carries from now on, and answers them in the playbook's order. 400 `unknown_tag` for an id that is not a tag of the play's playbook. The version stays |
 | `DELETE /api/plays/<id>` | `edit-plays` | 204; the play leaves the playbook and is kept as a deleted play |
-| `POST /api/deleted-plays/<id>/restore` | `edit-plays` | The plays of the playbook in order, the restored one back before the play that followed it. 404 for a play that is not deleted or whose 30 days are over |
+| `POST /api/deleted-plays/<id>/restore` | `edit-plays` | The plays of the playbook in order, the restored one back where it stood, or about there once the others were reordered. 404 for a play that is not deleted or whose 30 days are over |
 | `DELETE /api/deleted-plays/<id>` | `edit-plays` | 204; the deleted play is removed for good. 404 for a play that is in the playbook, so a mistaken id removes nothing |
 | `POST /api/playbooks/<id>/tags` | `edit-plays` | Takes `{ name, color }`. 201 with the tag, or 409 `tag_name_taken` |
 | `PATCH /api/tags/<id>` | `edit-plays` | Takes a new `name`, a new `color`, or both, and answers the tag. 409 `tag_name_taken` |
@@ -194,7 +194,7 @@ The order is changed by dragging a row of the rail by its handle (`useDragReorde
 
 ### Deleted and hidden plays
 
-`DELETE /api/plays/<id>` sets `deleted_at` and keeps the row. The play leaves every list of the playbook's plays and turns up under "Deleted" in the rail, with the days it has left. Deleting asks nothing, since it can be taken back; removing a deleted play for good asks. `POST /api/deleted-plays/<id>/restore` puts the play back before the first play that came after it when it was deleted: a deleted play keeps its `position`, the place is found among the positions as they are now, and every position is written again. A restored play is opened.
+`DELETE /api/plays/<id>` sets `deleted_at` and keeps the row. The play leaves every list of the playbook's plays and turns up under "Deleted" in the rail, with the days it has left. Deleting asks nothing, since it can be taken back; removing a deleted play for good asks. `POST /api/deleted-plays/<id>/restore` puts the play back after as many plays as have a lower `position` than the one it kept, and writes every position again. While the others kept their order, that is where it stood. A reorder renumbers the positions, so after one the play comes back about there and the coach drags it the rest of the way. A restored play is opened.
 
 A deleted play can be restored for 30 days (`DELETED_PLAY_RETENTION_MS`). Two things enforce it. Every read applies the cutoff, so a play is gone from the list and cannot be restored the moment its time is over. The rows themselves are removed by the Worker's scheduled handler, once a day; the handler alone would leave a play restorable for up to a day past its time, and the cutoff alone would leave the rows of a playbook nobody opens again.
 
@@ -221,6 +221,8 @@ View (`PlaybookView`) is the published version, read behind the session with `GE
 View also loads the playbook itself, to say whether Edit holds changes the players have not got. When it does, a banner says so and offers the publish. The playbook is read when View opens, so Edit's View link waits for the saver before it navigates (`whenSettled`), and an edit that was still on its way is counted.
 
 One `PlaybookView` serves every `/playbooks/<id>`, and the switcher moves between playbooks without unmounting it. What it loaded is therefore kept with the id it was loaded for: the page shows it only while the address names that playbook, and an answer that arrives late, such as the read after a publish that ended once the coach had gone on, is dropped. For the same reason Edit does not navigate to View when its publish ends after the workspace was left.
+
+Two pages hand the next one a flag in the history entry: the list tells Edit that the playbook is new, so its title opens for typing, and Edit tells View that it has just published. `useOneTimeFlag` reads the flag once and replaces the entry without it, so a reload does not open the title or announce the publish a second time. After a publish, from either mode, the banner names the next step instead: the owner without a players' link is offered Share, and the owner with one is offered to copy it. An editor, who cannot manage the link, is told that it is published.
 
 Share and PDF are in View's header, because they are about what is published. The PDF is a link to `/playbooks/<id>/print` for every coach of the playbook. Share is the owner's.
 

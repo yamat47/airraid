@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { useLocation, useParams } from "react-router";
+import { useParams } from "react-router";
 import type { PlaybookResponse } from "../../../shared/api";
 import { AppHeader } from "../AppHeader";
 import { ApiError, getPlaybook } from "../api";
 import { PlaybookUnavailable } from "../playbook/PlaybookUnavailable";
 import { PlaybookWorkspace } from "../playbook/PlaybookWorkspace";
+import { useOneTimeFlag } from "../ui/useOneTimeFlag";
 
 type EditorState =
   | { readonly status: "loading" }
@@ -17,7 +18,7 @@ export function PlaybookEditor() {
   const { id } = useParams();
   const playbookId = id ?? "";
   // Set by the list page on the navigation that follows "Add" (Playbooks.tsx).
-  const isNew = (useLocation().state as { isNew?: boolean } | null)?.isNew === true;
+  const isNew = useOneTimeFlag("isNew");
   const [state, setState] = useState<EditorState>({ status: "loading" });
 
   useEffect(() => {

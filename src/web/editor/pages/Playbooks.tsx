@@ -54,8 +54,10 @@ export function Playbooks() {
   // freely. The plays go in one after the other, since the Worker puts each after the last one.
   const addSamplePlaybook = async () => {
     setIsCreating(true);
+    let playbookId: string | undefined;
     try {
       const { playbook } = await createPlaybook({ title: "Sample playbook" });
+      playbookId = playbook.id;
       for (const preset of SAMPLE_PLAYS) {
         await createPlay(playbook.id, {
           title: preset.name,
@@ -65,6 +67,12 @@ export function Playbooks() {
       }
       await navigate(`/playbooks/${playbook.id}/edit`);
     } catch {
+      // A playbook with some of the plays is not the sample: it is taken away again, and the
+      // list is read again in case that failed too.
+      if (playbookId !== undefined) await deletePlaybook(playbookId).catch(() => {});
+      await getPlaybooks()
+        .then(({ playbooks }) => setState({ status: "ready", playbooks }))
+        .catch(() => {});
       setIsCreating(false);
       window.alert("The sample playbook could not be created. Try again.");
     }
