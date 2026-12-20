@@ -1,7 +1,7 @@
 import { type KeyboardEvent, useState } from "react";
 import { TAG_NAME_MAX_LENGTH, type Tag } from "../../../shared/api";
 import { TAG_COLORS, type TagColor } from "../../../shared/tags";
-import { TagDot } from "../../tags/TagChip";
+import { TagSquare } from "../../tags/TagChip";
 import { PencilIcon, TagIcon, TrashIcon } from "../ui/icons";
 import { usePopover } from "../ui/usePopover";
 
@@ -120,7 +120,7 @@ function TagPickerList({ tags, tagIds, onChange, onCreate, onUpdate, onDelete }:
                   checked={tagIds.includes(tag.id)}
                   onChange={() => toggle(tag.id)}
                 />
-                <TagDot color={tag.color} />
+                <TagSquare color={tag.color} />
                 <span className="tag-picker-name">{tag.name}</span>
               </label>
               <button
@@ -152,6 +152,32 @@ function TagPickerList({ tags, tagIds, onChange, onCreate, onUpdate, onDelete }:
         </button>
       )}
     </>
+  );
+}
+
+type TagColorsProps = {
+  readonly chosen: TagColor;
+  readonly onChoose: (color: TagColor) => void;
+};
+
+// The eight colors a tag can have, the one it has pressed.
+export function TagColors({ chosen, onChoose }: TagColorsProps) {
+  return (
+    <fieldset className="tag-colors">
+      <legend className="visually-hidden">Color</legend>
+      {TAG_COLORS.map((color) => (
+        <button
+          key={color}
+          type="button"
+          className="tag-color"
+          data-tag-color={color}
+          aria-label={color}
+          aria-pressed={color === chosen}
+          title={color}
+          onClick={() => onChoose(color)}
+        />
+      ))}
+    </fieldset>
   );
 }
 
@@ -190,21 +216,7 @@ function TagEditor({ tag, onUpdate, onDelete, onDone }: TagEditorProps) {
         onBlur={commitName}
         onKeyDown={handleKeyDown}
       />
-      <fieldset className="tag-colors">
-        <legend className="visually-hidden">Color</legend>
-        {TAG_COLORS.map((color) => (
-          <button
-            key={color}
-            type="button"
-            className="tag-color"
-            data-tag-color={color}
-            aria-label={color}
-            aria-pressed={color === tag.color}
-            title={color}
-            onClick={() => onUpdate(tag.id, { color })}
-          />
-        ))}
-      </fieldset>
+      <TagColors chosen={tag.color} onChoose={(color) => onUpdate(tag.id, { color })} />
       <div className="tag-editor-actions">
         <button
           type="button"

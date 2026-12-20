@@ -43,7 +43,7 @@ export function Landing() {
               <div className="home-cta">
                 <button
                   type="button"
-                  className="button button-chalk"
+                  className="button button-primary button-large"
                   onClick={signIn}
                   disabled={isPending}
                 >

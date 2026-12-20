@@ -1,27 +1,68 @@
+/* The typeface, served with the application: no request leaves for a font. Three weights carry the
+   whole hierarchy. A character Archivo does not have, Japanese above all, falls to the device's own
+   typeface further down the stack. */
+@import "@fontsource/archivo/latin-400.css";
+@import "@fontsource/archivo/latin-600.css";
+@import "@fontsource/archivo/latin-800.css";
+
 /* Design tokens and the base rules shared by the editor and the view entry. Each entry adds its own
-   layout styles. */
+   layout styles.
+
+   The look is a call sheet, the printed sheet a coach calls plays from: black ink on white paper,
+   ruled like a form, square corners. Color belongs to the tags alone, as highlighter over print
+   (tags/tags.css), and to the one yellow that marks what a coach should read. A screen and the
+   page it prints are then the same thing. */
 :root {
-  --color-field: #1f3a2e;
-  --color-chalk: #f3efe4;
-  --color-ink: #1c1b18;
-  --color-muted: #6b6a62;
-  --color-paper: #faf8f2;
-  /* The white of what holds content: a field, a panel, a printed sheet, and a diagram. The library
-     draws a diagram on this white, so a frame around one continues its margin. */
-  --color-surface: #fff;
-  --color-line: #d9d4c7;
-  --color-accent: #c8402f;
-  /* A warning: something the coach should read and nothing is broken. The ink has 5.1:1 on the
-     background and 5.7:1 on the surface. */
-  --color-warn-bg: #fdf3d6;
-  --color-warn-line: #e3c56b;
-  --color-warn-ink: #8a5f00;
-  --font-sans: "Helvetica Neue", Arial, system-ui, sans-serif;
+  /* Text, the rules that give a page its structure, the edge of a control, and the control that is
+     filled: the main action, the open play, the mode that is on. */
+  --color-ink: #0b0b0b;
+  /* A filled control under the pointer. */
+  --color-ink-soft: #333333;
+  /* Every ground. A diagram is drawn on this white too, so a frame around one continues its margin. */
+  --color-paper: #ffffff;
+  /* Secondary text: 6.7:1 on the paper, 5.8:1 on the wash and on the highlight. */
+  --color-muted: #5c5c5c;
+  /* The fine rule between the rows of a list. Never the edge of a control, which is ink. */
+  --color-rule: #cfcfcf;
+  /* A ground that answers the pointer, and the ground of a field that is read and not typed in. */
+  --color-wash: #f0f0f0;
+  /* The highlighter: something the coach should read, and nothing is broken. */
+  --color-highlight: #fff27a;
+  /* An error, and the action that destroys: 5.8:1 on the paper. */
+  --color-danger: #c4231a;
+  /* A ticked box and the like are ink too: the browser's own blue would be the one accent on a page. */
+  accent-color: var(--color-ink);
+
+  --font-sans:
+    "Archivo", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", system-ui,
+    sans-serif;
+  --weight-strong: 600;
+  --weight-heavy: 800;
+
+  /* Six sizes and one for display. A size outside them is a sign that a part has gone its own way. */
+  --text-1: 0.75rem; /* 12: a label over a group, a number in a list */
+  --text-2: 0.8125rem; /* 13: a tag, a note under a control */
+  --text-3: 0.875rem; /* 14: a control, a list of secondary things */
+  --text-4: 1rem; /* 16: body text, a row */
+  --text-5: 1.25rem; /* 20: the title of the thing on the screen */
+  --text-6: 1.75rem; /* 28: the heading of a page */
+  --text-display: clamp(2rem, 1.25rem + 3vw, 3.5rem);
+
   --space-1: 0.5rem;
   --space-2: 1rem;
   --space-3: 2rem;
   --space-4: 4rem;
-  --radius: 6px;
+
+  /* The height of a control in a row of controls, and of one a finger has to hit. */
+  --control: 2rem;
+  --control-touch: 2.75rem;
+
+  --rule: 1px solid var(--color-ink);
+  --rule-heavy: 2px solid var(--color-ink);
+  --rule-fine: 1px solid var(--color-rule);
+
+  /* What floats over the page: a menu, a dialog, a row being dragged. */
+  --shadow-float: 0 6px 16px rgb(11 11 11 / 0.16);
 }
 
 *,
@@ -36,6 +77,32 @@ body {
   color: var(--color-ink);
   background: var(--color-paper);
   line-height: 1.5;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: var(--weight-heavy);
+  letter-spacing: -0.015em;
+}
+
+b,
+strong {
+  font-weight: var(--weight-strong);
+}
+
+/* One ring for the keyboard's place, everywhere: ink, clear of the control by the width of the
+   paper it sits on. On an ink ground the ring is paper (set where such a ground is). */
+:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+/* On a field the ring sits on the edge and thickens it: clear of it, the field would wear two frames. */
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline-offset: 0;
 }
 
 /* Read by a screen reader and not drawn: the text of a live region, the legend of a group. */

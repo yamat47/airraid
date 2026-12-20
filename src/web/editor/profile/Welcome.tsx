@@ -13,7 +13,7 @@ export function Welcome({ profile, onSaved }: WelcomeProps) {
   return (
     <main className="welcome">
       <div className="welcome-card">
-        <p className="wordmark welcome-wordmark">Airraid</p>
+        <p className="wordmark">Airraid</p>
         <h1>Welcome</h1>
         <p className="muted">
           Choose how other coaches see you. Both can be changed later in your profile.

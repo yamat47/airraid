@@ -216,7 +216,7 @@ function PublishedView({ loaded, snapshot, onRefresh }: PublishedViewProps) {
           </div>
         ) : (
           wasJustPublished && (
-            <div className="published-banner notice notice-done" role="status">
+            <div className="published-banner notice" role="status">
               {viewLink == null ? (
                 <>
                   <span>Published.{canShare && " Players need the link to see it."}</span>

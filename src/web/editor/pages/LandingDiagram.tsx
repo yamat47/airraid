@@ -12,7 +12,7 @@ const HASH_YS = Array.from({ length: HEIGHT / YARD - 1 }, (_, i) => (i + 1) * YA
 );
 const PLAYER_RADIUS = 9;
 
-// Chalk on the field green, in the vocabulary of the editor: circles for the offense, a square for
+// Ink on the paper, in the vocabulary of the editor: circles for the offense, a square for
 // the center, routes with an arrowhead, and the short bar of a pass block. The play is a smash
 // concept, the name the Playwright flow gives its second play: the Z runs a corner, the slot a hitch.
 export function LandingDiagram() {
@@ -24,7 +24,7 @@ export function LandingDiagram() {
       className="home-diagram"
       viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
       role="img"
-      aria-label="A pass play drawn in chalk: the Z runs a corner, the slot a hitch, the X a slant, and the back swings to the flat"
+      aria-label="A pass play drawn in ink: the Z runs a corner, the slot a hitch, the X a slant, and the back swings to the flat"
     >
       <defs>
         <marker

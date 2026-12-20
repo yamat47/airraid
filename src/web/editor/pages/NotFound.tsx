@@ -8,7 +8,7 @@ export function NotFound() {
       <div>
         <h1>Airraid</h1>
         <p>There is no page at this address.</p>
-        <Link to="/" className="button">
+        <Link to="/" className="button button-primary">
           Go to Airraid
         </Link>
       </div>

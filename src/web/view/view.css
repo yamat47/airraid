@@ -2,11 +2,6 @@
    (the overview, one play, the print layout) is drawn by src/web/published, which the editor's View
    shares. */
 
-:focus-visible {
-  outline: 3px solid var(--color-accent);
-  outline-offset: 2px;
-}
-
 /* Notices: the missing link, a failed load, nothing published */
 
 .view-notice {
@@ -22,7 +17,7 @@
 
 .view-notice h1 {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: var(--text-6);
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
@@ -50,7 +45,7 @@
 
 .view-gate-form h1 {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: var(--text-6);
   line-height: 1.25;
 }
 
@@ -60,31 +55,26 @@
 }
 
 .view-gate-form label {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .view-gate-form input {
-  min-height: 2.75rem;
+  min-height: var(--control-touch);
   padding: 0.5rem 0.75rem;
   font: inherit;
-  font-size: 1.125rem;
-  border: 2px solid var(--color-line);
-  border-radius: var(--radius);
-  background: var(--color-surface);
+  font-size: var(--text-4);
+  border: var(--rule-heavy);
+  background: var(--color-paper);
 }
 
-/* The page's focus ring stays on the field: after a wrong password the border is the accent color
-   focused or not, and the ring is then the only sign of where the focus is. */
-.view-gate-form input:focus {
-  border-color: var(--color-field);
-}
-
+/* The page's focus ring stays on the field: after a wrong password the border is the color of an
+   error focused or not, and the ring is then the only sign of where the focus is. */
 .view-gate-form input[aria-invalid="true"] {
-  border-color: var(--color-accent);
+  border-color: var(--color-danger);
 }
 
 .view-gate-form .view-gate-error {
-  color: var(--color-accent);
+  color: var(--color-danger);
 }
 
 .view-gate-form .view-button {

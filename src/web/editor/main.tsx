@@ -1,4 +1,4 @@
-import { StrictMode } from "react";
+import { lazy, StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Route, Routes } from "react-router";
 import "../tokens.css";
@@ -16,6 +16,12 @@ import { Privacy } from "./pages/Privacy";
 import { Profile } from "./pages/Profile";
 import { Terms } from "./pages/Terms";
 import { RequireSession } from "./RequireSession";
+
+// The parts page shows every part in each of its states, for work on the stylesheets. It exists in
+// development only: a build drops the import together with the condition.
+const Parts = import.meta.env.DEV
+  ? lazy(() => import("./pages/Parts").then((module) => ({ default: module.Parts })))
+  : null;
 
 const container = document.getElementById("root");
 if (container === null) throw new Error("index.html has no #root element");
@@ -36,6 +42,16 @@ createRoot(container).render(
           <Route path="/playbooks/:id/print" element={<PlaybookPrint />} />
           <Route path="/profile" element={<Profile />} />
         </Route>
+        {Parts !== null && (
+          <Route
+            path="/parts"
+            element={
+              <Suspense fallback={null}>
+                <Parts />
+              </Suspense>
+            }
+          />
+        )}
         <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>
