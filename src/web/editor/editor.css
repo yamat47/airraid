@@ -652,19 +652,8 @@
   min-height: 0;
   overflow-y: auto;
 
-  /* What the library puts around its stage, which the page cannot ask it for: this element's
-     padding, the property panel (220px) and the gap before it across, and the toolbar and the gap
-     under it down. The toolbar wraps onto a second row in a narrow column. */
-  --diagram-chrome-x: calc(2 * var(--space-2) + 232px);
-  --diagram-chrome-y: calc(var(--space-2) + 3.75rem);
   --play-header-height: 3rem;
   --notes-min-height: 9rem;
-}
-
-@container (max-width: 61rem) {
-  .play-diagram {
-    --diagram-chrome-y: calc(var(--space-2) + 6.25rem);
-  }
 }
 
 /* The open play's own row: its title, typed in place, and what can be done to the play. */
@@ -715,6 +704,13 @@
    without their four lines. The library fits the field into whatever it is given, so a shorter
    stage draws a smaller field, and the deeper red zone windows are drawn a little narrower. */
 .play-diagram {
+  /* What the library puts around its stage, which the page cannot ask it for: this element's
+     padding across, and down the padding under it, the library's toolbar, and the 12px between the
+     toolbar and the stage. The toolbar is 46px on a root of 920px or wider and 84px, in two rows,
+     on a narrower one; the root is this column less its padding. */
+  --diagram-chrome-x: calc(2 * var(--space-2));
+  --diagram-chrome-y: calc(var(--space-2) + 58px);
+
   flex: none;
   height: min(
     calc((100cqw - var(--diagram-chrome-x)) * 30 / 53 + var(--diagram-chrome-y)),
@@ -724,6 +720,26 @@
   min-height: 18rem;
   padding: 0 var(--space-2) var(--space-2);
   overflow: hidden;
+}
+
+@container (width < 59.5rem) {
+  .play-diagram {
+    --diagram-chrome-y: calc(var(--space-2) + 96px);
+  }
+}
+
+/* The library up to 0.4, which is the one on npm until 0.5 is released: a property panel (220px)
+   and the gap before it beside the stage, and a toolbar of words that wraps onto a second row in
+   a narrow column. The two rules go when the dependency moves to 0.5. */
+.play-diagram:has(.playmaker-panel) {
+  --diagram-chrome-x: calc(2 * var(--space-2) + 232px);
+  --diagram-chrome-y: calc(var(--space-2) + 3.75rem);
+}
+
+@container (max-width: 61rem) {
+  .play-diagram:has(.playmaker-panel) {
+    --diagram-chrome-y: calc(var(--space-2) + 6.25rem);
+  }
 }
 
 .play-notes {
