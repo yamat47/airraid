@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { DeletedPlay, Play, Tag } from "../../../shared/api";
-import { TagChip, TagDot } from "../../tags/TagChip";
+import { TagChip, TagSquare } from "../../tags/TagChip";
 import { EyeOffIcon, FilterIcon, GripIcon, PlusIcon } from "../ui/icons";
 import { usePopover } from "../ui/usePopover";
 import { DeletedPlays } from "./DeletedPlays";
@@ -92,7 +92,7 @@ export function PlayRail({
                         checked={filterTagIds.includes(tag.id)}
                         onChange={() => toggleFilter(tag.id)}
                       />
-                      <TagDot color={tag.color} />
+                      <TagSquare color={tag.color} />
                       <span className="tag-picker-name">{tag.name}</span>
                     </label>
                   </li>
@@ -169,7 +169,7 @@ export function PlayRail({
                 {carried.length > 0 && (
                   <span className="play-item-tags">
                     {carried.map((tag) => (
-                      <TagDot key={tag.id} color={tag.color} />
+                      <TagSquare key={tag.id} color={tag.color} />
                     ))}
                   </span>
                 )}

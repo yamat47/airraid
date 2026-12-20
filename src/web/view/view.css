@@ -59,7 +59,7 @@
 }
 
 .view-gate-form input {
-  min-height: 2.75rem;
+  min-height: var(--control-touch);
   padding: 0.5rem 0.75rem;
   font: inherit;
   font-size: var(--text-4);

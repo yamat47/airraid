@@ -11,6 +11,6 @@ export function TagChip({ tag }: { readonly tag: PublishedTag }) {
   );
 }
 
-export function TagDot({ color }: { readonly color: TagColor }) {
-  return <span className="tag-dot" data-tag-color={color} aria-hidden="true" />;
+export function TagSquare({ color }: { readonly color: TagColor }) {
+  return <span className="tag-square" data-tag-color={color} aria-hidden="true" />;
 }

@@ -64,7 +64,7 @@
   print-color-adjust: exact;
 }
 
-.tag-dot {
+.tag-square {
   flex: none;
   display: inline-block;
   width: 0.625rem;

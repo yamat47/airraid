@@ -30,6 +30,8 @@
   --color-highlight: #fff27a;
   /* An error, and the action that destroys: 5.8:1 on the paper. */
   --color-danger: #c4231a;
+  /* A ticked box and the like are ink too: the browser's own blue would be the one accent on a page. */
+  accent-color: var(--color-ink);
 
   --font-sans:
     "Archivo", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", system-ui,
@@ -94,6 +96,13 @@ strong {
 :focus-visible {
   outline: 2px solid var(--color-ink);
   outline-offset: 2px;
+}
+
+/* On a field the ring sits on the edge and thickens it: clear of it, the field would wear two frames. */
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline-offset: 0;
 }
 
 /* Read by a screen reader and not drawn: the text of a live region, the legend of a group. */
