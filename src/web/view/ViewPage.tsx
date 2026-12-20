@@ -103,6 +103,7 @@ function SharedPlaybook({ token, title, snapshot, layout, onImageError }: Shared
           </a>
         </header>
       }
+      playTitleLevel="h1"
       onImageError={onImageError}
     />
   );

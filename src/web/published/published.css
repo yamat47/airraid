@@ -263,7 +263,7 @@
   padding: var(--space-2) var(--space-2) var(--space-3);
 }
 
-.play-text h1 {
+.play-text-title {
   margin: 0 0 var(--space-1);
   font-size: 1.5rem;
   line-height: 1.25;

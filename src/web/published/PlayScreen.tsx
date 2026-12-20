@@ -8,6 +8,8 @@ type PlayScreenProps = {
   readonly index: number;
   readonly links: PublishedLinks;
   readonly navigation: PlayNavigation;
+  /** The level of the play's title: the page's first heading, or the one under the page's own. */
+  readonly titleLevel: "h1" | "h2";
   readonly onImageError: () => void;
 };
 
@@ -33,8 +35,16 @@ function readIsZoomedIn(): boolean {
 
 // One play, full width, with the note under it. The previous and next play are a swipe, the arrow
 // keys, or the buttons away; the page's navigation decides what back does.
-export function PlayScreen({ items, index, links, navigation, onImageError }: PlayScreenProps) {
+export function PlayScreen({
+  items,
+  index,
+  links,
+  navigation,
+  titleLevel: Title,
+  onImageError,
+}: PlayScreenProps) {
   const { move: moveToPlay, close: closePlay } = navigation;
+  const screenRef = useRef<HTMLElement>(null);
   const shown = items[index];
   const item = shown?.item;
   const previous = items[index - 1]?.item;
@@ -49,6 +59,15 @@ export function PlayScreen({ items, index, links, navigation, onImageError }: Pl
       // With a modifier the key is the browser's or the selection's: Shift with an arrow extends
       // a selection in the note.
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      // A key pressed elsewhere on the page belongs there: the coach's View has a header with
+      // fields, menus and a dialog above this screen, and an arrow in a title being renamed or the
+      // Escape that closes a menu must not move or close the play.
+      const { target } = event;
+      const isElsewhere =
+        target instanceof Node &&
+        target !== document.body &&
+        screenRef.current?.contains(target) !== true;
+      if (isElsewhere) return;
       if (event.key === "ArrowLeft" && previous !== undefined) moveToPlay(previous.playId);
       if (event.key === "ArrowRight" && next !== undefined) moveToPlay(next.playId);
       if (event.key === "Escape") closePlay();
@@ -99,7 +118,7 @@ export function PlayScreen({ items, index, links, navigation, onImageError }: Pl
   };
 
   return (
-    <main className="play">
+    <main className="play" ref={screenRef}>
       <nav className="play-bar" aria-label="Playbook">
         <button type="button" className="play-back" onClick={closePlay}>
           All plays
@@ -127,10 +146,10 @@ export function PlayScreen({ items, index, links, navigation, onImageError }: Pl
           />
         </div>
         <div className="play-text">
-          <h1>
+          <Title className="play-text-title">
             <span className="play-number">{shown.number}</span>
             {item.title}
-          </h1>
+          </Title>
           {item.tags.length > 0 && (
             <p className="play-text-tags">
               {item.tags.map((tag) => (

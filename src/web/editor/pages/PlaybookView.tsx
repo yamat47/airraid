@@ -257,6 +257,7 @@ function PublishedView({ loaded, snapshot, onRefresh }: PublishedViewProps) {
               {describePlayCount(snapshot.items.length)}, published{" "}
               {formatPublishedAt(snapshot.publishedAt)}
             </p>
+          playTitleLevel="h2"
           }
           onImageError={() => void onRefresh()}
         />

@@ -69,6 +69,7 @@ export function PlaybookPrint() {
       links={publishedLinks(playbookId)}
       navigation={NO_NAVIGATION}
       overviewHeader={null}
+      playTitleLevel="h2"
       onImageError={() => {}}
     />
   );

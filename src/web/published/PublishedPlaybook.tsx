@@ -13,6 +13,8 @@ type PublishedPlaybookProps = {
   readonly navigation: PlayNavigation;
   /** What stands above the overview's grid: the page's own heading for the playbook. */
   readonly overviewHeader: ReactNode;
+  /** The level of an open play's title: "h2" on a page that has a heading of its own above it. */
+  readonly playTitleLevel: "h1" | "h2";
   /**
    * A diagram did not load. The image routes answer only the versions of the current snapshot, so
    * the usual cause is a publish since this page read the snapshot, and reading it again fixes it.
@@ -41,6 +43,7 @@ export function PublishedPlaybook({
   links,
   navigation,
   overviewHeader,
+  playTitleLevel,
   onImageError,
 }: PublishedPlaybookProps) {
   // The names of the tags the overview is narrowed to. It is kept here and not in the overview,
@@ -94,6 +97,7 @@ export function PublishedPlaybook({
       index={openIndex}
       links={links}
       navigation={navigation}
+      titleLevel={playTitleLevel}
       onImageError={onImageError}
     />
   );
