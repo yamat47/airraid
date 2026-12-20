@@ -1,8 +1,8 @@
-import { env } from "cloudflare:test";
+import { env, SELF } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 import type { ApiErrorResponse, ProfileResponse } from "../shared/api";
 import { callApi } from "./test-support/api";
-import { seedInviteLink, seedPlay, seedPlaybook } from "./test-support/playbooks";
+import { seedInviteLink, seedPlay, seedPlaybook, seedTag } from "./test-support/playbooks";
 import { signInUser } from "./test-support/users";
 
 async function readUser(userId: string) {
@@ -137,6 +137,27 @@ describe("PUT /api/me", () => {
   });
 });
 
+describe("POST /api/auth/update-user", () => {
+  it("is closed, so a name is written by PUT /api/me alone", async () => {
+    const coach = await signInUser("Coach");
+
+    // With the origin the app's own pages send, which Better Auth asks of a request that changes
+    // something: without it the route would refuse for that reason and not for being closed.
+    const response = await SELF.fetch("https://airraid.test/api/auth/update-user", {
+      method: "POST",
+      headers: {
+        cookie: coach.cookie,
+        origin: new URL(env.BETTER_AUTH_URL).origin,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ name: "C".repeat(500) }),
+    });
+
+    expect(response.status).toBe(404);
+    expect(await readUser(coach.id)).toEqual({ handle: coach.handle, name: "Coach" });
+  });
+});
+
 describe("a user who has not chosen a user ID", () => {
   it("is answered 403 by the playbook routes", async () => {
     const newcomer = await signInUser("Newcomer", { hasProfile: false });
@@ -166,6 +187,41 @@ describe("a user who has not chosen a user ID", () => {
     expect(response.status).toBe(403);
     const row = await env.DB.prepare("select title from plays where id = ?").bind(playId).first();
     expect(row).toEqual({ title: "Smash" });
+  });
+
+  it("is answered 403 by the tag routes, the tag staying as it was", async () => {
+    const owner = await signInUser("Owner");
+    const newcomer = await signInUser("Newcomer", { hasProfile: false });
+    const playbookId = await seedPlaybook({ ownerId: owner.id, editorIds: [newcomer.id] });
+    const tagId = await seedTag({ playbookId, name: "Trips" });
+
+    const response = await callApi(`/tags/${tagId}`, {
+      as: newcomer,
+      method: "PATCH",
+      body: { name: "Renamed" },
+    });
+
+    expect(response.status).toBe(403);
+    const row = await env.DB.prepare("select name from tags where id = ?").bind(tagId).first();
+    expect(row).toEqual({ name: "Trips" });
+  });
+
+  it("is answered 403 by the routes of the deleted plays, the play staying deleted", async () => {
+    const owner = await signInUser("Owner");
+    const newcomer = await signInUser("Newcomer", { hasProfile: false });
+    const playbookId = await seedPlaybook({ ownerId: owner.id, editorIds: [newcomer.id] });
+    const playId = await seedPlay({ playbookId, position: 0, deletedAt: Date.now() });
+
+    const response = await callApi(`/deleted-plays/${playId}/restore`, {
+      as: newcomer,
+      method: "POST",
+    });
+
+    expect(response.status).toBe(403);
+    const row = await env.DB.prepare("select deleted_at from plays where id = ?")
+      .bind(playId)
+      .first<{ deleted_at: number | null }>();
+    expect(row?.deleted_at).not.toBeNull();
   });
 
   it("cannot join a playbook through an invite link yet", async () => {

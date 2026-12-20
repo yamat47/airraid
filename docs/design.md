@@ -136,7 +136,7 @@ unlock_attempts  token, count, window_started_at
 
 ## Accounts
 
-Better Auth creates the user at the Google callback with the name and the email Google gave. Airraid adds the user ID (`user.handle`) and treats the name as the coach's own from the first sign-in on (PRD 3.1). `GET /api/me` answers the profile and `PUT /api/me` sets the user ID and the name together; the unique index decides between two users asking for one ID at the same moment, and the route answers 409 `handle_taken` to the one that lost.
+Better Auth creates the user at the Google callback with the name and the email Google gave. Airraid adds the user ID (`user.handle`) and treats the name as the coach's own from the first sign-in on (PRD 3.1). `GET /api/me` answers the profile and `PUT /api/me` sets the user ID and the name together, and is the only route that writes either: Better Auth takes no value for the user ID (`input: false`) and its own route for the name is closed (`disabledPaths`), since it would take a name of any length; the unique index decides between two users asking for one ID at the same moment, and the route answers 409 `handle_taken` to the one that lost.
 
 `ProfileGate` wraps every signed-in page and the invite page. It reads the profile once and keeps it in a context (`useProfile`), which the header's account menu and the profile page read; a user without a user ID gets the welcome screen in its place, with the Google name as the suggestion the name starts from. The form (`ProfileForm`) is the same on the welcome screen and on `/profile`. It lowercases the user ID as it is typed, since two IDs must not differ by case alone.
 
@@ -144,7 +144,7 @@ The email address is the sign-in's. It is in the profile, shown to its owner wit
 
 ## Authorization
 
-`requireSession` (`src/worker/session.ts`) runs before every route under `/api/playbooks` and `/api/plays`: it asks Better Auth for the session behind the cookie and answers 401 without one. Every handler then calls one function, `authorize(db, { userId, playbookId, action })` in `src/worker/authorize.ts`. It resolves the caller's membership role for the playbook with one query on `memberships`, decides with the pure `isRoleAllowed(role, action)` over the roles table in PRD 3.4 (`ROLES_ALLOWED` in `src/shared/roles.ts`), and returns the role or throws the answer: 404 when the caller is not a member, because whether the playbook exists is not theirs to learn, and 403 when their role lacks the action. There is no permission stored per user beyond the membership role. The editor reads the same table to hide the controls a role does not have.
+`requireSession` (`src/worker/session.ts`) runs before every route under `/api` but the health check and Better Auth's own: it asks Better Auth for the session behind the cookie and answers 401 without one. Every handler then calls one function, `authorize(db, { userId, playbookId, action })` in `src/worker/authorize.ts`. It resolves the caller's membership role for the playbook with one query on `memberships`, decides with the pure `isRoleAllowed(role, action)` over the roles table in PRD 3.4 (`ROLES_ALLOWED` in `src/shared/roles.ts`), and returns the role or throws the answer: 404 when the caller is not a member, because whether the playbook exists is not theirs to learn, and 403 when their role lacks the action. There is no permission stored per user beyond the membership role. The editor reads the same table to hide the controls a role does not have.
 
 `view-playbook` is one more action in the table, allowed to both roles. The PRD table leaves viewing implicit; listing it keeps reading a playbook on the same path as changing it.
 
@@ -152,7 +152,7 @@ The owner is also stored as a membership row with role `owner`, so listing a use
 
 `POST /api/join/<token>` is the one route under a session that does not call `authorize`: the caller is not a member yet, and the active invite link is the authorization. The PRD's "Invite link, remove members" row is the `manage-members` action; the member list is `view-playbook`, so the API lets an editor read who else is in the playbook. The screen shows the list in the owner's Share dialog only.
 
-`requireProfile` runs after `requireSession` on every route but `/api/me`: a user who has not chosen a user ID is answered 403 `profile_required`. The pages ask for the user ID right after the first sign-in, so this answers only a request that went around them, and it is what lets the member list count on every member having one.
+`requireProfile` runs after `requireSession` on every route but `/api/me`: a user who has not chosen a user ID is answered 403 `profile_required`. The pages ask for the user ID right after the first sign-in, so this answers only a request that went around them. A member who joined before user IDs existed and has not signed in since has none, and the member list shows that member by the name alone.
 
 ## Editing
 

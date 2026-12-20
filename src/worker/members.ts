@@ -23,8 +23,9 @@ membershipRoutes.get("/:id/members", async (c) => {
     .select({
       userId: memberships.userId,
       name: user.name,
-      // Every member has one: nobody creates or joins a playbook without it (requireProfile).
-      handle: sql<string>`${user.handle}`,
+      // Null only for a member from before user IDs: nobody creates or joins a playbook without
+      // one since (requireProfile).
+      handle: user.handle,
       role: memberships.role,
       joinedAt: memberships.createdAt,
     })

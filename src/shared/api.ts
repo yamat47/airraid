@@ -250,10 +250,11 @@ export type PlayConflictResponse = {
 };
 
 // A member as the other members see them: the name and the user ID they chose, never the email.
+// `handle` is null for a member from before user IDs who has not signed in since to choose one.
 export type Member = {
   readonly userId: string;
   readonly name: string;
-  readonly handle: string;
+  readonly handle: string | null;
   readonly role: Role;
   readonly joinedAt: number;
 };

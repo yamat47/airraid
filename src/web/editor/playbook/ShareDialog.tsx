@@ -382,7 +382,7 @@ function CoachesSection({ playbookId, title }: CoachesSectionProps) {
             <li key={member.userId} className="member-item">
               <span className="member-name">
                 {member.name}
-                <span className="muted"> @{member.handle}</span>
+                {member.handle !== null && <span className="muted"> @{member.handle}</span>}
               </span>
               <span className="member-role">{member.role}</span>
               {member.role === "editor" && (

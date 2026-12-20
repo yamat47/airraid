@@ -22,6 +22,9 @@ function createAuth(env: Env) {
         handle: { type: "string", required: false, input: false },
       },
     },
+    // The name is written by PUT /api/me alone as well, under its length rule. Better Auth's own
+    // route for it would take a name of any length, and other coaches read that name.
+    disabledPaths: ["/update-user"],
     socialProviders: {
       google: {
         clientId: env.GOOGLE_CLIENT_ID,

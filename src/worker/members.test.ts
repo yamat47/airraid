@@ -81,6 +81,17 @@ describe("GET /api/playbooks/:id/members", () => {
     ]);
   });
 
+  it("lists a member from before user IDs, who has chosen none yet, by the name alone", async () => {
+    const owner = await signInUser("Owner");
+    const earlyEditor = await signInUser("Early editor", { hasProfile: false });
+    const playbookId = await seedPlaybook({ ownerId: owner.id, editorIds: [earlyEditor.id] });
+
+    const response = await callApi(`/playbooks/${playbookId}/members`, { as: owner });
+
+    const { members } = await response.json<MembersResponse>();
+    expect(members[1]).toMatchObject({ name: "Early editor", handle: null });
+  });
+
   it("answers 404 to a signed-in user who is not a member", async () => {
     const owner = await signInUser("Owner");
     const stranger = await signInUser("Stranger");
