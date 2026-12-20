@@ -1,0 +1,63 @@
+/* The layout of the parts page (Parts.tsx), which exists in development only. Nothing here styles a
+   part: the parts take their look from the stylesheets every screen uses. */
+.parts {
+  max-width: 72rem;
+}
+
+.parts-section {
+  padding: var(--space-2) 0 var(--space-3);
+  border-top: var(--rule);
+}
+
+.parts-section h2 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-1);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.parts-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.parts-stack {
+  flex: 1;
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.parts-swatch {
+  display: grid;
+  gap: 0.125rem;
+  width: 8rem;
+  font-size: var(--text-2);
+}
+
+.parts-swatch-color {
+  height: 3rem;
+  border: var(--rule);
+}
+
+.parts-swatch code,
+.parts-type code {
+  font-size: var(--text-1);
+  color: var(--color-muted);
+}
+
+.parts-type {
+  margin: 0;
+}
+
+.parts-field {
+  width: 16rem;
+}
+
+.parts-list {
+  flex: none;
+  width: 16rem;
+  border: var(--rule);
+}
