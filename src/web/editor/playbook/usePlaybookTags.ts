@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import type { PublishedTag, Tag } from "../../../shared/api";
+import type { Tag } from "../../../shared/api";
 import type { TagColor } from "../../../shared/tags";
 import { ApiError, createTag, deleteTag, setPlayTags, updateTag } from "../api";
 import type { TagActions } from "./TagPicker";
@@ -17,8 +17,6 @@ type UsePlaybookTagsOptions = {
 type PlaybookTags = {
   readonly tags: readonly Tag[];
   readonly playTagIds: PlayTagIds;
-  /** The tags a play carries as a publish takes them: names and colors, in the playbook's order. */
-  readonly publishedTagsOf: (playId: string) => PublishedTag[];
   readonly setTagsOfPlay: (playId: string, tagIds: readonly string[]) => void;
   readonly tagActions: TagActions;
   /** Takes what the Worker holds, after the playbook was read again. */
@@ -114,17 +112,9 @@ export function usePlaybookTags({
       .catch(() => onFailure(`The tag "${tag.name}" could not be deleted. Try again.`));
   };
 
-  const publishedTagsOf = (playId: string): PublishedTag[] => {
-    const carried = playTagIds[playId] ?? [];
-    return tags
-      .filter((tag) => carried.includes(tag.id))
-      .map(({ name, color }) => ({ name, color }));
-  };
-
   return {
     tags,
     playTagIds,
-    publishedTagsOf,
     setTagsOfPlay,
     tagActions: { onCreate: create, onUpdate: update, onDelete: remove },
     replace: (nextTags, nextPlayTagIds) => {

@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation, useParams } from "react-router";
+import { useLocation, useParams } from "react-router";
 import type { PlaybookResponse } from "../../../shared/api";
 import { AppHeader } from "../AppHeader";
 import { ApiError, getPlaybook } from "../api";
+import { PlaybookUnavailable } from "../playbook/PlaybookUnavailable";
 import { PlaybookWorkspace } from "../playbook/PlaybookWorkspace";
 
 type EditorState =
@@ -36,29 +37,8 @@ export function PlaybookEditor() {
     case "loading":
       return <AppHeader />;
     case "not-found":
-      return (
-        <>
-          <AppHeader />
-          <main className="page">
-            <h1>Playbook not found</h1>
-            <p>
-              It may have been deleted, or you are not a member of it.{" "}
-              <Link to="/playbooks">Back to your playbooks</Link>.
-            </p>
-          </main>
-        </>
-      );
     case "error":
-      return (
-        <>
-          <AppHeader />
-          <main className="page">
-            <p className="notice notice-error">
-              The playbook could not be loaded. Reload the page.
-            </p>
-          </main>
-        </>
-      );
+      return <PlaybookUnavailable reason={state.status} />;
     case "ready":
       return (
         <PlaybookWorkspace

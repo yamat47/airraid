@@ -1,12 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate, useLocation, useParams } from "react-router";
-import type {
-  PlaybookResponse,
-  PublishedItem,
-  PublishedSnapshot,
-  ViewLink,
-} from "../../../shared/api";
-import { hasUnpublishedChanges } from "../../../shared/publishing";
+import type { PlaybookResponse, PublishedSnapshot, ViewLink } from "../../../shared/api";
+import { hasUnpublishedChanges, publishablePlays } from "../../../shared/publishing";
 import { isRoleAllowed } from "../../../shared/roles";
 import { describePlayCount, formatPublishedAt } from "../../published/format";
 import { PublishedPlaybook } from "../../published/PublishedPlaybook";
@@ -16,6 +11,7 @@ import { ApiError, getPlaybook, getSnapshot, getViewLink, renamePlaybook } from 
 import { ModeSwitch } from "../playbook/ModeSwitch";
 import { PlaybookSwitcher } from "../playbook/PlaybookSwitcher";
 import { PlaybookTitle } from "../playbook/PlaybookTitle";
+import { PlaybookUnavailable } from "../playbook/PlaybookUnavailable";
 import { copyToClipboard, ShareDialog, viewUrl } from "../playbook/ShareDialog";
 import { usePublish } from "../playbook/usePublish";
 import { useRouterPlayNavigation } from "../playbook/useRouterPlayNavigation";
@@ -31,9 +27,13 @@ type ViewState =
   | { readonly status: "error" }
   | ({ readonly status: "ready" } & Loaded);
 
-/** The image of a published play, for a coach of the playbook. */
-export function publishedImageUrl(playbookId: string, item: PublishedItem): string {
-  return `/api/playbooks/${encodeURIComponent(playbookId)}/snapshot-images/${encodeURIComponent(item.playId)}?v=${item.version}`;
+/** Where a coach of the playbook reads its published version: the images behind the session. */
+export function publishedLinks(playbookId: string): PublishedLinks {
+  return {
+    imageUrl: (item) =>
+      `/api/playbooks/${encodeURIComponent(playbookId)}/snapshot-images/${encodeURIComponent(item.playId)}?v=${item.version}`,
+    overviewHref: `/playbooks/${playbookId}`,
+  };
 }
 
 async function load(playbookId: string, signal?: AbortSignal): Promise<Loaded> {
@@ -80,29 +80,8 @@ export function PlaybookView() {
     case "loading":
       return <AppHeader />;
     case "not-found":
-      return (
-        <>
-          <AppHeader />
-          <main className="page">
-            <h1>Playbook not found</h1>
-            <p>
-              It may have been deleted, or you are not a member of it.{" "}
-              <Link to="/playbooks">Back to your playbooks</Link>.
-            </p>
-          </main>
-        </>
-      );
     case "error":
-      return (
-        <>
-          <AppHeader />
-          <main className="page">
-            <p className="notice notice-error">
-              The playbook could not be loaded. Reload the page.
-            </p>
-          </main>
-        </>
-      );
+      return <PlaybookUnavailable reason={state.status} />;
     case "ready":
       if (state.snapshot === null) return <Navigate to={`/playbooks/${playbookId}/edit`} replace />;
       return (
@@ -126,24 +105,6 @@ type PublishedViewProps = {
   readonly onRefresh: () => Promise<void>;
 };
 
-// What a publish would take of the playbook as it is saved now: the plays that are not hidden,
-// each with its version and its tags. Compared with the snapshot, it says whether Edit holds
-// changes the players have not got.
-function publishableOf({ plays, tags, playTagIds }: PlaybookResponse) {
-  return plays
-    .filter((play) => !play.hidden)
-    .map((play) => {
-      const carried = playTagIds[play.id] ?? [];
-      return {
-        id: play.id,
-        version: play.version,
-        tags: tags
-          .filter((tag) => carried.includes(tag.id))
-          .map(({ name, color }) => ({ name, color })),
-      };
-    });
-}
-
 function PublishedView({ loaded, snapshot, onRefresh }: PublishedViewProps) {
   const { playbook, role } = loaded;
   const location = useLocation();
@@ -160,7 +121,8 @@ function PublishedView({ loaded, snapshot, onRefresh }: PublishedViewProps) {
     (location.state as { justPublished?: boolean } | null)?.justPublished === true,
   );
   const canShare = isRoleAllowed(role, "manage-view-link");
-  const hasChanges = hasUnpublishedChanges(publishableOf(loaded), snapshot.items);
+  // Whether Edit holds changes the players have not got.
+  const hasChanges = hasUnpublishedChanges(publishablePlays(loaded), snapshot.items);
 
   useEffect(() => {
     if (!canShare) return;
@@ -187,11 +149,6 @@ function PublishedView({ loaded, snapshot, onRefresh }: PublishedViewProps) {
     if (published === null) return;
     await onRefresh();
     setWasJustPublished(true);
-  };
-
-  const links: PublishedLinks = {
-    imageUrl: (item) => publishedImageUrl(playbook.id, item),
-    overviewHref: `/playbooks/${playbook.id}`,
   };
 
   return (
@@ -278,7 +235,7 @@ function PublishedView({ loaded, snapshot, onRefresh }: PublishedViewProps) {
           title={title}
           snapshot={snapshot}
           layout="screen"
-          links={links}
+          links={publishedLinks(playbook.id)}
           navigation={navigation}
           overviewHeader={
             <p className="published-meta">

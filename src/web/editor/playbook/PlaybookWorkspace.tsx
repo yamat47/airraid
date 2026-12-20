@@ -9,7 +9,7 @@ import {
   type PublishedSnapshot,
   type Tag,
 } from "../../../shared/api";
-import { hasUnpublishedChanges } from "../../../shared/publishing";
+import { hasUnpublishedChanges, publishablePlays } from "../../../shared/publishing";
 import { isRoleAllowed, type Role } from "../../../shared/roles";
 import { AppHeader } from "../AppHeader";
 import {
@@ -144,16 +144,12 @@ export function PlaybookWorkspace({
   });
 
   const selectedPlay = plays.find((play) => play.id === loaded?.playId) ?? null;
-  // What a publish takes: a hidden play is in the playbook for the coaches only.
-  const publishedPlays = plays
-    .filter((play) => !play.hidden)
-    .map((play) => ({
-      id: play.id,
-      version: play.version,
-      tags: tagging.publishedTagsOf(play.id),
-    }));
   const hasChanges =
-    snapshot !== undefined && hasUnpublishedChanges(publishedPlays, snapshot?.items ?? null);
+    snapshot !== undefined &&
+    hasUnpublishedChanges(
+      publishablePlays({ plays, tags: tagging.tags, playTagIds: tagging.playTagIds }),
+      snapshot?.items ?? null,
+    );
 
   // Runs when the answer arrives, so it is an effect event: it reads the list and the shown play of
   // the latest render, not of the render that sent the request. A local play is kept unless the
@@ -326,6 +322,10 @@ export function PlaybookWorkspace({
     await navigate(`/playbooks/${playbook.id}`, { state: { justPublished: true } });
   };
 
+  const forgetDeleted = (playId: string) => {
+    setDeletedPlays((current) => current.filter((other) => other.id !== playId));
+  };
+
   // Deleting asks nothing: the play goes to the deleted plays, where it can be restored.
   const removePlay = (playId: string) => {
     const play = plays.find((p) => p.id === playId);
@@ -344,7 +344,7 @@ export function PlaybookWorkspace({
       .catch((error: unknown) => {
         // Another coach deleted it first: it is among the deleted plays, which is what was asked for.
         if (error instanceof ApiError && error.status === 404) return;
-        setDeletedPlays((current) => current.filter((other) => other.id !== playId));
+        forgetDeleted(playId);
         setNotice(`"${play.title}" could not be deleted. Reload the page to see what is there.`);
       });
   };
@@ -352,7 +352,7 @@ export function PlaybookWorkspace({
   const restore = (deleted: DeletedPlay) => {
     restorePlay(deleted.id)
       .then(({ plays: serverPlays }) => {
-        setDeletedPlays((current) => current.filter((other) => other.id !== deleted.id));
+        forgetDeleted(deleted.id);
         applyServerPlays(serverPlays);
         setLoaded(toLoaded(serverPlays.find((play) => play.id === deleted.id)));
       })
@@ -362,7 +362,7 @@ export function PlaybookWorkspace({
   const removeForever = (deleted: DeletedPlay) => {
     if (!window.confirm(`Delete "${deleted.title}" forever? This cannot be undone.`)) return;
     deletePlayForever(deleted.id)
-      .then(() => setDeletedPlays((current) => current.filter((other) => other.id !== deleted.id)))
+      .then(() => forgetDeleted(deleted.id))
       .catch(() => setNotice(`"${deleted.title}" could not be deleted. Try again.`));
   };
 

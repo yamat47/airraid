@@ -240,7 +240,7 @@ The images are rendered from the rows the plan returns, not from the plays as th
 
 A snapshot item holds the names and colors of the play's tags, not their ids: renaming or deleting a tag afterwards does not change what viewers see, as editing a play does not. An item published before tags existed has none, and `findCurrentSnapshot` reads it as carrying no tag.
 
-Whether the draft differs from what is published is `hasUnpublishedChanges` in `src/shared/publishing.ts`: true when nothing is published, when the number, order, or ids of the plays a publish would take differ from the snapshot items, when a play's version differs from its item's, or when its tags are not the ones published. Hiding or deleting a published play changes the list, and so counts. Edit shows it as the "Unpublished changes" badge and keeps "Publish" disabled while there is nothing to publish; View shows it as the banner that offers the publish.
+Whether the draft differs from what is published is `hasUnpublishedChanges` in `src/shared/publishing.ts`: true when nothing is published, when the number, order, or ids of the plays a publish would take (`publishablePlays` in the same file) differ from the snapshot items, when a play's version differs from its item's, or when its tags are not the ones published. Hiding or deleting a published play changes the list, and so counts. Edit shows it as the "Unpublished changes" badge and keeps "Publish" disabled while there is nothing to publish; View shows it as the banner that offers the publish.
 
 Images are rendered in the browser because the library draws on a canvas. Rendering on the server would need headless Chromium. The Browser Rendering API can do that later if publishing from the API becomes necessary.
 

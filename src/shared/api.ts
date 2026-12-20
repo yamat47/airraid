@@ -4,7 +4,7 @@
 
 import { z } from "zod";
 import type { Role } from "./roles";
-import { TAG_COLORS } from "./tags";
+import { TAG_COLORS, type TagColor } from "./tags";
 
 export type HealthResponse = {
   readonly status: "ok";
@@ -198,7 +198,7 @@ export type Tag = {
   readonly id: string;
   readonly playbookId: string;
   readonly name: string;
-  readonly color: z.infer<typeof TagColorName>;
+  readonly color: TagColor;
   readonly createdAt: number;
 };
 
@@ -297,14 +297,14 @@ export type CreateViewLinkRequest = z.infer<typeof CreateViewLinkRequest>;
 export const UpdateViewLinkRequest = z.object({ password: ViewPassword.nullable() });
 export type UpdateViewLinkRequest = z.infer<typeof UpdateViewLinkRequest>;
 
-// One entry of snapshots.items: a copy of the play at publish time, not a reference to the row
-// ("Data" in docs/design.md). `version` is the play's version the image was rendered from; the
-// publish plan compares it with the row to decide whether the image is rendered again.
 // A tag as a snapshot holds it: the name and the color at publish time, not a reference to the
 // row, so renaming or deleting the tag afterwards does not change what viewers see.
 export const PublishedTag = z.object({ name: TagName, color: TagColorName });
 export type PublishedTag = z.infer<typeof PublishedTag>;
 
+// One entry of snapshots.items: a copy of the play at publish time, not a reference to the row
+// ("Data" in docs/design.md). `version` is the play's version the image was rendered from; the
+// publish plan compares it with the row to decide whether the image is rendered again.
 export const SnapshotItem = z.object({
   // A UUID like every id the Worker makes. Anything longer would only fail later, as an R2 key
   playId: z.uuid(),

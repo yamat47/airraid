@@ -116,17 +116,6 @@
   cursor: pointer;
 }
 
-/* Read by a screen reader and not drawn. */
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 .overview-empty {
   margin: 0;
   padding: var(--space-4) var(--space-2);

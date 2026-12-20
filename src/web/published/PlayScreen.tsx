@@ -41,7 +41,7 @@ export function PlayScreen({ items, index, links, navigation, onImageError }: Pl
   const next = items[index + 1]?.item;
   const pointerStartRef = useRef<PointerStart | null>(null);
   // Pinched in, the player is looking at a part of the diagram: the browser pans in every
-  // direction (view.css) and a sideways move is not a swipe.
+  // direction (published.css) and a sideways move is not a swipe.
   const isZoomedIn = useSyncExternalStore(subscribeToZoom, readIsZoomedIn);
 
   useEffect(() => {

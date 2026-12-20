@@ -4,7 +4,7 @@ import type { PublishedSnapshot } from "../../../shared/api";
 import { PublishedPlaybook } from "../../published/PublishedPlaybook";
 import type { PlayNavigation } from "../../published/types";
 import { getPlaybook, getSnapshot } from "../api";
-import { publishedImageUrl } from "./PlaybookView";
+import { publishedLinks } from "./PlaybookView";
 
 type PrintState =
   | { readonly status: "loading" }
@@ -66,10 +66,7 @@ export function PlaybookPrint() {
       title={state.title}
       snapshot={state.snapshot}
       layout="print"
-      links={{
-        imageUrl: (item) => publishedImageUrl(playbookId, item),
-        overviewHref: `/playbooks/${playbookId}`,
-      }}
+      links={publishedLinks(playbookId)}
       navigation={NO_NAVIGATION}
       overviewHeader={null}
       onImageError={() => {}}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasUnpublishedChanges } from "./publishing";
+import { hasUnpublishedChanges, publishablePlays } from "./publishing";
 
 const trips = { name: "Trips", color: "blue" } as const;
 const mesh = { id: "mesh", version: 2, tags: [trips] };
@@ -41,5 +41,36 @@ describe("hasUnpublishedChanges", () => {
     ],
   ] as const)("when %s, answers %s", (_case, expected, plays, snapshotItems) => {
     expect(hasUnpublishedChanges(plays, snapshotItems)).toBe(expected);
+  });
+});
+
+describe("publishablePlays", () => {
+  it("leaves the hidden plays out and gives each play its tags in the playbook's order", () => {
+    const draft = {
+      plays: [
+        { id: "mesh", version: 2, hidden: false },
+        { id: "wrinkle", version: 1, hidden: true },
+        { id: "smash", version: 1, hidden: false },
+      ],
+      tags: [
+        { id: "tag-trips", name: "Trips", color: "blue" },
+        { id: "tag-third", name: "3rd down", color: "red" },
+      ],
+      playTagIds: { mesh: ["tag-third", "tag-trips"], wrinkle: ["tag-trips"] },
+    } as const;
+
+    const plays = publishablePlays(draft);
+
+    expect(plays).toEqual([
+      {
+        id: "mesh",
+        version: 2,
+        tags: [
+          { name: "Trips", color: "blue" },
+          { name: "3rd down", color: "red" },
+        ],
+      },
+      { id: "smash", version: 1, tags: [] },
+    ]);
   });
 });

@@ -240,14 +240,19 @@ export function usePlaySaver({ onSaved, onConflict, onGone }: UsePlaySaverOption
     for (const playId of pendingRef.current.keys()) void flush(playId);
   };
 
+  // Sends every play that is waiting now, whether its timer is running or its last attempt failed.
+  const flushWaiting = (isLeaving = false) => {
+    for (const [playId, save] of pendingRef.current) {
+      if (save.timer !== undefined) clearTimeout(save.timer);
+      save.timer = undefined;
+      void flush(playId, { isLeaving });
+    }
+  };
+
   const whenSettled = () =>
     new Promise<SaveStatus>((resolve) => {
       settledWaitersRef.current.push(resolve);
-      for (const [playId, save] of pendingRef.current) {
-        if (save.timer !== undefined) clearTimeout(save.timer);
-        save.timer = undefined;
-        void flush(playId);
-      }
+      flushWaiting();
       // With nothing waiting no flush ran, and so nothing would answer.
       publishStatus();
     });
@@ -264,17 +269,11 @@ export function usePlaySaver({ onSaved, onConflict, onGone }: UsePlaySaverOption
     await sendPlay(save.latest, false).catch(() => {});
   };
 
-  // Leaving the page sends what is still waiting, whether its timer is running or its last attempt
-  // failed. It goes through the same path as any save, so a conflict found on the way out still
-  // keeps the local copy; only the status has nowhere to be shown. A play whose request is out
-  // stays in the map: that request's answer sends the edits made since.
-  const sendWaiting = useEffectEvent((isLeaving: boolean) => {
-    for (const [playId, save] of pendingRef.current) {
-      if (save.timer !== undefined) clearTimeout(save.timer);
-      save.timer = undefined;
-      void flush(playId, { isLeaving });
-    }
-  });
+  // Leaving the page sends what is still waiting. It goes through the same path as any save, so a
+  // conflict found on the way out still keeps the local copy; only the status has nowhere to be
+  // shown. A play whose request is out stays in the map: that request's answer sends the edits
+  // made since.
+  const sendWaiting = useEffectEvent(flushWaiting);
 
   useEffect(() => {
     isMountedRef.current = true;

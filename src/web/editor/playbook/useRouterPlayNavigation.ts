@@ -13,6 +13,10 @@ function readPlayId(hash: string): string | null {
   }
 }
 
+function hashOf(playId: string): string {
+  return `#${encodeURIComponent(playId)}`;
+}
+
 // View's side of PlayNavigation: the open play lives in the hash of /playbooks/<id>, as it does on
 // the players' page, and the moves go through the router, which owns the history here.
 export function useRouterPlayNavigation(): PlayNavigation {
@@ -26,19 +30,13 @@ export function useRouterPlayNavigation(): PlayNavigation {
 
   return {
     openPlayId: readPlayId(location.hash),
-    hrefOf: (playId) => `#${encodeURIComponent(playId)}`,
+    hrefOf: hashOf,
     open: (playId) => {
       overviewScrollYRef.current = window.scrollY;
-      void navigate(
-        { hash: `#${encodeURIComponent(playId)}` },
-        { state: { openedFromOverview: true } },
-      );
+      void navigate({ hash: hashOf(playId) }, { state: { openedFromOverview: true } });
     },
     move: (playId) => {
-      void navigate(
-        { hash: `#${encodeURIComponent(playId)}` },
-        { replace: true, state: location.state },
-      );
+      void navigate({ hash: hashOf(playId) }, { replace: true, state: location.state });
     },
     // Back to the overview's own entry when the play was opened from it; a play opened by its
     // address has no such entry, and the overview takes its place.
