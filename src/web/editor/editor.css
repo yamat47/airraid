@@ -112,6 +112,14 @@
   font-size: 0.875rem;
 }
 
+/* A button inside a row of a list. */
+.button-tiny {
+  padding: 0.125rem 0.5rem;
+  border-width: 1px;
+  border-color: var(--color-line);
+  font-size: 0.8125rem;
+}
+
 .button-with-icon {
   display: inline-flex;
   align-items: center;
@@ -537,7 +545,10 @@
   padding: var(--space-1) var(--space-2);
 }
 
+/* The list takes the room the deleted plays under it leave, and scrolls by itself. */
 .play-list {
+  flex: 1;
+  min-height: 0;
   list-style: none;
   margin: 0;
   padding: 0 var(--space-1) var(--space-1);
@@ -590,6 +601,11 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* A hidden play is in the playbook for the coaches only: its row steps back. */
+.play-item-hidden .play-item-text {
+  color: var(--color-muted);
 }
 
 /* touch-action: a finger on the handle drags the row and does not scroll the list. */
@@ -697,6 +713,69 @@
   display: flex;
   align-items: center;
   gap: 0.125rem;
+}
+
+.play-hidden-note {
+  margin-right: 0.375rem;
+  font-size: 0.875rem;
+  color: var(--color-muted);
+}
+
+/* The pressed state of a button that is a switch, such as "Hidden". */
+.icon-button[aria-pressed="true"] {
+  background: var(--color-line);
+  color: var(--color-ink);
+}
+
+/* The deleted plays, folded at the foot of the rail. Open, they take up to half of it. */
+.deleted-plays {
+  flex: none;
+  max-height: 50%;
+  overflow: auto;
+  border-top: 1px solid var(--color-line);
+  font-size: 0.875rem;
+}
+
+.deleted-plays summary {
+  padding: 0.625rem var(--space-2);
+  color: var(--color-muted);
+  cursor: pointer;
+}
+
+.deleted-plays summary:hover {
+  color: var(--color-ink);
+}
+
+.deleted-plays-note {
+  margin: 0;
+  padding: 0 var(--space-2) 0.375rem;
+  font-size: 0.8125rem;
+}
+
+.deleted-play-list {
+  margin: 0;
+  padding: 0 var(--space-1) var(--space-1);
+  list-style: none;
+}
+
+/* Two lines: the title, then how long it stays and what can be done with it. */
+.deleted-play {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0 0.25rem;
+  padding: 0.25rem 0.5rem;
+}
+
+.deleted-play-title {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.deleted-play-left {
+  font-size: 0.8125rem;
 }
 
 /* As tall as the midfield window (53 yards across, 30 deep) is at the width the stage gets, so the

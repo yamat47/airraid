@@ -3,7 +3,7 @@ import type { HealthResponse } from "../shared/api";
 import { getAuth } from "./auth";
 import { joinRoutes } from "./members";
 import { playbookRoutes } from "./playbooks";
-import { playRoutes } from "./plays";
+import { deletedPlayRoutes, playRoutes } from "./plays";
 import { profileRoutes } from "./profile";
 
 // The JSON API, mounted at /api by app.ts.
@@ -18,4 +18,5 @@ api.on(["GET", "POST"], "/auth/*", (c) => getAuth(c.env).handler(c.req.raw));
 api.route("/me", profileRoutes);
 api.route("/playbooks", playbookRoutes);
 api.route("/plays", playRoutes);
+api.route("/deleted-plays", deletedPlayRoutes);
 api.route("/join", joinRoutes);

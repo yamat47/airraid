@@ -120,6 +120,11 @@ export const plays = sqliteTable(
     data: text("data", { mode: "json" }).$type<StoredPlayData>().notNull(),
     version: integer("version").notNull(),
     updatedAt: integer("updated_at").notNull(),
+    // Left out of the published snapshot while set, and so of the view page and the PDF.
+    hidden: integer("hidden", { mode: "boolean" }).notNull().default(false),
+    // When the play was deleted. A deleted play stays for DELETED_PLAY_RETENTION_MS, to be
+    // restored, and is removed after that ("Deleted plays" in docs/design.md).
+    deletedAt: integer("deleted_at"),
   },
   (table) => [index("plays_playbook_id_idx").on(table.playbookId)],
 );

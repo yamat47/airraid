@@ -1,4 +1,4 @@
-import { bindings, defineConfig } from "cf/config";
+import { bindings, defineConfig, triggers } from "cf/config";
 
 // Worker configuration. One Worker serves the API (src/worker) and the React build as static
 // assets, so this file describes the whole deployment. The Vite plugin reads it for the dev server
@@ -19,6 +19,9 @@ export default defineConfig(({ mode }) => ({
       htmlHandling: "none",
     },
     observability: { enabled: true },
+    // 18:00 UTC, the small hours in Japan: the scheduled handler removes the deleted plays whose
+    // 30 days are over (src/worker/index.ts).
+    triggers: [triggers.scheduled({ schedule: "0 18 * * *" })],
     env: {
       ASSETS: bindings.assets(),
       DB: bindings.d1({

@@ -49,8 +49,12 @@ export type PlaySaver = {
   readonly scheduleSave: (current: Play, changes: PlayChanges) => void;
   /** Sends every play that is waiting, the ones whose last save failed included. */
   readonly retry: () => void;
-  /** Drops what is waiting for a play this page deleted. An answer still on its way is ignored. */
-  readonly discard: (playId: string) => void;
+  /**
+   * For a play this page is deleting: sends what is waiting for it one last time, so the deleted
+   * play holds the last edit if it is restored, and forgets the play. The answer is not looked at,
+   * and one still on its way is ignored.
+   */
+  readonly sendLast: (playId: string) => Promise<void>;
 };
 
 // A title cleared in the field stays on the screen but is not sent: the Worker rejects a blank one,
@@ -224,12 +228,16 @@ export function usePlaySaver({ onSaved, onConflict, onGone }: UsePlaySaverOption
     for (const playId of pendingRef.current.keys()) void flush(playId);
   };
 
-  const discard = (playId: string) => {
+  const sendLast = async (playId: string) => {
     const save = pendingRef.current.get(playId);
     if (save?.timer !== undefined) clearTimeout(save.timer);
     pendingRef.current.delete(playId);
     writtenVersionsRef.current.delete(playId);
     publishStatus();
+    // With a request out, the edits made since go unsent: they would meet the version that
+    // request is about to write, and the play is on its way out.
+    if (save === undefined || !save.isDirty || save.isInFlight) return;
+    await sendPlay(save.latest, false).catch(() => {});
   };
 
   // Leaving the page sends what is still waiting, whether its timer is running or its last attempt
@@ -271,5 +279,5 @@ export function usePlaySaver({ onSaved, onConflict, onGone }: UsePlaySaverOption
     return () => window.removeEventListener("beforeunload", warn);
   }, [hasUnsavedChanges]);
 
-  return { status, scheduleSave, retry, discard };
+  return { status, scheduleSave, retry, sendLast };
 }

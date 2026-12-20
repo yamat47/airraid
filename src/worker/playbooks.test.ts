@@ -536,6 +536,24 @@ describe("PUT /api/playbooks/:id/play-order", () => {
     ]);
   });
 
+  it("orders the plays of the playbook without naming a deleted one", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const first = await seedPlay({ playbookId, position: 0 });
+    await seedPlay({ playbookId, position: 1, deletedAt: Date.now() });
+    const last = await seedPlay({ playbookId, position: 2 });
+
+    const response = await callApi(`/playbooks/${playbookId}/play-order`, {
+      as: owner,
+      method: "PUT",
+      body: { playIds: [last, first] },
+    });
+
+    expect(response.status).toBe(200);
+    const { plays } = await response.json<PlaysResponse>();
+    expect(plays.map((play) => play.id)).toEqual([last, first]);
+  });
+
   it("answers 404 and changes nothing for a signed-in user who is not a member", async () => {
     const owner = await signInUser("Owner");
     const stranger = await signInUser("Stranger");

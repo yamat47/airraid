@@ -1,4 +1,4 @@
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import { Hono } from "hono";
 import { plays, snapshots } from "../../drizzle/schema";
 import {
@@ -101,9 +101,15 @@ publishingRoutes.get("/:id/publish-plan", async (c) => {
   const playbookId = c.req.param("id");
   await authorize(db, { userId: c.var.user.id, playbookId, action: "publish" });
 
+  // What gets published: the plays of the playbook that are not hidden. A hidden play is in the
+  // playbook for the coaches only, and a deleted one is not in it.
   const [playRows, snapshot] = await Promise.all([
     db.query.plays.findMany({
-      where: eq(plays.playbookId, playbookId),
+      where: and(
+        eq(plays.playbookId, playbookId),
+        isNull(plays.deletedAt),
+        eq(plays.hidden, false),
+      ),
       orderBy: asc(plays.position),
     }),
     findCurrentSnapshot(db, playbookId),
@@ -141,7 +147,7 @@ publishingRoutes.put("/:id/snapshot-images/:playId", async (c) => {
   const version = parsedVersion.data;
   const play = await db.query.plays.findFirst({
     columns: { id: true, version: true },
-    where: and(eq(plays.id, playId), eq(plays.playbookId, playbookId)),
+    where: and(eq(plays.id, playId), eq(plays.playbookId, playbookId), isNull(plays.deletedAt)),
   });
   if (play === undefined) throw apiError(404, "not_found");
   if (play.version !== version) throw apiError(409, "version_conflict");

@@ -1,6 +1,7 @@
 import { migratePlayData, type PlayData } from "@yamat47/playmaker";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
+  type DeletedPlay,
   PLAY_TITLE_MAX_LENGTH,
   type Play,
   type Playbook,
@@ -12,10 +13,13 @@ import {
   ApiError,
   createPlay,
   deletePlay,
+  deletePlayForever,
   getPlaybook,
   getSnapshot,
   renamePlaybook,
   reorderPlays,
+  restorePlay,
+  setPlayHidden,
 } from "../api";
 import { PlusIcon } from "../ui/icons";
 import { PlaybookSwitcher } from "./PlaybookSwitcher";
@@ -34,6 +38,7 @@ type PlaybookWorkspaceProps = {
   readonly role: Role;
   /** The plays as loaded; from here on the page owns them. */
   readonly initialPlays: readonly Play[];
+  readonly initialDeletedPlays: readonly DeletedPlay[];
   /** The playbook was created a moment ago, so its title opens as a field to type the name into. */
   readonly isNew: boolean;
 };
@@ -69,9 +74,16 @@ function orderedBy(plays: readonly Play[], playIds: readonly string[]): Play[] {
 
 // The editor page: the header, the rail, and the open play (its title, its diagram, its notes), with
 // the saver that ties them to the API.
-export function PlaybookWorkspace({ playbook, role, initialPlays, isNew }: PlaybookWorkspaceProps) {
+export function PlaybookWorkspace({
+  playbook,
+  role,
+  initialPlays,
+  initialDeletedPlays,
+  isNew,
+}: PlaybookWorkspaceProps) {
   const [title, setTitle] = useState(playbook.title);
   const [plays, setPlays] = useState<readonly Play[]>(initialPlays);
+  const [deletedPlays, setDeletedPlays] = useState<readonly DeletedPlay[]>(initialDeletedPlays);
   const [loaded, setLoaded] = useState<LoadedPlay | null>(() => toLoaded(initialPlays[0]));
   const [notice, setNotice] = useState<string | null>(null);
   const [isShareOpen, setIsShareOpen] = useState(false);
@@ -117,6 +129,8 @@ export function PlaybookWorkspace({ playbook, role, initialPlays, isNew }: Playb
   });
 
   const selectedPlay = plays.find((play) => play.id === loaded?.playId) ?? null;
+  // What a publish takes: a hidden play is in the playbook for the coaches only.
+  const publishedPlays = plays.filter((play) => !play.hidden);
 
   // Runs when the answer arrives, so it is an effect event: it reads the list and the shown play of
   // the latest render, not of the render that sent the request. A local play is kept unless the
@@ -283,21 +297,59 @@ export function PlaybookWorkspace({ playbook, role, initialPlays, isNew }: Playb
     setSnapshot(published);
   };
 
+  // Deleting asks nothing: the play goes to the deleted plays, where it can be restored.
   const removePlay = (playId: string) => {
     const play = plays.find((p) => p.id === playId);
     if (play === undefined) return;
-    if (!window.confirm(`Delete "${play.title}"? This cannot be undone.`)) return;
-    saver.discard(playId);
     const index = plays.indexOf(play);
     const remaining = plays.filter((p) => p.id !== playId);
     setPlays(remaining);
     if (loaded?.playId === playId) {
       setLoaded(toLoaded(remaining[index] ?? remaining[index - 1]));
     }
-    deletePlay(playId).catch((error: unknown) => {
-      // Another coach deleted it first: it is gone, which is what was asked for.
-      if (error instanceof ApiError && error.status === 404) return;
-      setNotice(`"${play.title}" could not be deleted. Reload the page to see what is there.`);
+    const deleted = { id: play.id, title: play.title, deletedAt: Date.now() };
+    setDeletedPlays((current) => [deleted, ...current]);
+    saver
+      .sendLast(playId)
+      .then(() => deletePlay(playId))
+      .catch((error: unknown) => {
+        // Another coach deleted it first: it is among the deleted plays, which is what was asked for.
+        if (error instanceof ApiError && error.status === 404) return;
+        setDeletedPlays((current) => current.filter((other) => other.id !== playId));
+        setNotice(`"${play.title}" could not be deleted. Reload the page to see what is there.`);
+      });
+  };
+
+  const restore = (deleted: DeletedPlay) => {
+    restorePlay(deleted.id)
+      .then(({ plays: serverPlays }) => {
+        setDeletedPlays((current) => current.filter((other) => other.id !== deleted.id));
+        applyServerPlays(serverPlays);
+        setLoaded(toLoaded(serverPlays.find((play) => play.id === deleted.id)));
+      })
+      .catch(() => setNotice(`"${deleted.title}" could not be restored. Try again.`));
+  };
+
+  const removeForever = (deleted: DeletedPlay) => {
+    if (!window.confirm(`Delete "${deleted.title}" forever? This cannot be undone.`)) return;
+    deletePlayForever(deleted.id)
+      .then(() => setDeletedPlays((current) => current.filter((other) => other.id !== deleted.id)))
+      .catch(() => setNotice(`"${deleted.title}" could not be deleted. Try again.`));
+  };
+
+  // Shown at once and taken back if the Worker does not take it. Hiding is not a save of the play
+  // (its version stays), so it does not go through the saver.
+  const setHidden = (playId: string, hidden: boolean) => {
+    const withHidden = (value: boolean) => (list: readonly Play[]) =>
+      list.map((play) => (play.id === playId ? { ...play, hidden: value } : play));
+    setPlays(withHidden(hidden));
+    setPlayHidden(playId, { hidden }).catch(() => {
+      setPlays(withHidden(!hidden));
+      setNotice(
+        hidden
+          ? "The play could not be hidden. Try again."
+          : "The play could not be shown. Try again.",
+      );
     });
   };
 
@@ -319,7 +371,7 @@ export function PlaybookWorkspace({ playbook, role, initialPlays, isNew }: Playb
         <SaveStatus status={saver.status} onRetry={saver.retry} />
         <PublishControls
           playbookId={playbook.id}
-          plays={plays}
+          plays={publishedPlays}
           snapshot={snapshot}
           canReadViewLink={isRoleAllowed(role, "manage-view-link")}
           onPublished={handlePublished}
@@ -355,10 +407,18 @@ export function PlaybookWorkspace({ playbook, role, initialPlays, isNew }: Playb
             isAdding={isAddingPlay}
             onAdd={addPlay}
             onReorder={reorder}
+            deletedPlays={deletedPlays}
+            onRestore={restore}
+            onDeleteForever={removeForever}
           />
           {loaded !== null && selectedPlay !== null ? (
             <div className="play-column">
-              <PlayHeader play={selectedPlay} onChange={updatePlay} onDelete={removePlay} />
+              <PlayHeader
+                play={selectedPlay}
+                onChange={updatePlay}
+                onHiddenChange={setHidden}
+                onDelete={removePlay}
+              />
               <PlayDiagram loaded={loaded} onChange={handleDiagramChange} />
               <PlayNotes play={selectedPlay} onChange={updatePlay} />
             </div>

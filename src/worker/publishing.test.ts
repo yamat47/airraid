@@ -123,6 +123,19 @@ describe("GET /api/playbooks/:id/publish-plan", () => {
     ]);
   });
 
+  it("leaves out the plays that are hidden and the ones that are deleted", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    await seedPlay({ playbookId, position: 0, title: "Hidden", hidden: true });
+    await seedPlay({ playbookId, position: 1, title: "Published" });
+    await seedPlay({ playbookId, position: 2, title: "Deleted", deletedAt: Date.now() });
+
+    const response = await callApi(`/playbooks/${playbookId}/publish-plan`, { as: owner });
+
+    const { plays } = await response.json<PublishPlanResponse>();
+    expect(plays.map(({ play }) => play.title)).toEqual(["Published"]);
+  });
+
   it("asks for the images of the plays saved since the snapshot and reuses the others", async () => {
     const owner = await signInUser("Owner");
     const playbookId = await seedPlaybook({ ownerId: owner.id });

@@ -123,7 +123,14 @@ export const PlayVersionText = z
   .regex(/^[1-9]\d*$/)
   .transform(Number);
 
-// Every play of the playbook, in the new order.
+// Whether the play is left out of what is published.
+export const SetPlayHiddenRequest = z.object({ hidden: z.boolean() });
+export type SetPlayHiddenRequest = z.infer<typeof SetPlayHiddenRequest>;
+
+// How long a deleted play can still be restored. After it the play is removed for good.
+export const DELETED_PLAY_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
+
+// Every play of the playbook that is not deleted, in the new order.
 export const ReorderPlaysRequest = z.object({ playIds: z.array(z.uuid()).min(1) });
 export type ReorderPlaysRequest = z.infer<typeof ReorderPlaysRequest>;
 
@@ -144,6 +151,18 @@ export type Play = {
   readonly data: StoredPlayData;
   readonly version: number;
   readonly updatedAt: number;
+  /** Left out of the published snapshot, and so of the view page and the PDF. */
+  readonly hidden: boolean;
+  /** When the play was deleted; null for a play that is in the playbook. */
+  readonly deletedAt: number | null;
+};
+
+// A deleted play as the list of deleted plays shows it: enough to recognize it and to tell how
+// long it can still be restored.
+export type DeletedPlay = {
+  readonly id: string;
+  readonly title: string;
+  readonly deletedAt: number;
 };
 
 export type PlaybookListItem = Playbook & {
@@ -157,7 +176,10 @@ export type PlaybookListResponse = {
 export type PlaybookResponse = {
   readonly playbook: Playbook;
   readonly role: Role;
+  /** The plays in the playbook, in position order. Deleted plays are not among them. */
   readonly plays: readonly Play[];
+  /** The plays deleted within DELETED_PLAY_RETENTION_MS, the last deleted first. */
+  readonly deletedPlays: readonly DeletedPlay[];
 };
 
 export type RenamePlaybookResponse = {

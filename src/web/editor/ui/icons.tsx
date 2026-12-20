@@ -57,6 +57,24 @@ export function TrashIcon(props: IconProps) {
   );
 }
 
+export function EyeIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z" />
+      <circle cx="8" cy="8" r="2" />
+    </Icon>
+  );
+}
+
+export function EyeOffIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M6.2 3.8A6 6 0 0 1 8 3.5c4 0 6.5 4.500 6.500 4.500a11 11 0 0 1-1.900 2.400M10.800 11.800A6 6 0 0 1 8 12.500C4 12.500 1.500 8 1.500 8a11 11 0 0 1 2.700-3" />
+      <path d="M6.600 6.600a2 2 0 0 0 2.800 2.800M2.500 2.500l11 11" />
+    </Icon>
+  );
+}
+
 // Six dots, the grip of something that is dragged.
 export function GripIcon(props: IconProps) {
   return (

@@ -19,6 +19,9 @@ type SeedPlayOptions = {
   readonly position: number;
   readonly title?: string;
   readonly version?: number;
+  readonly hidden?: boolean;
+  /** When the play was deleted. Omitted, the play is in the playbook. */
+  readonly deletedAt?: number;
 };
 
 // Writes the rows the way the API leaves them: the owner has a membership row like an editor.
@@ -50,13 +53,15 @@ export async function seedPlay({
   position,
   title = "Play",
   version = 1,
+  hidden = false,
+  deletedAt,
 }: SeedPlayOptions): Promise<string> {
   const id = crypto.randomUUID();
 
   await env.DB.prepare(
-    "insert into plays (id, playbook_id, position, title, notes, data, version, updated_at) values (?, ?, ?, ?, '', '{}', ?, ?)",
+    "insert into plays (id, playbook_id, position, title, notes, data, version, updated_at, hidden, deleted_at) values (?, ?, ?, ?, '', '{}', ?, ?, ?, ?)",
   )
-    .bind(id, playbookId, position, title, version, Date.now())
+    .bind(id, playbookId, position, title, version, Date.now(), hidden ? 1 : 0, deletedAt ?? null)
     .run();
 
   return id;

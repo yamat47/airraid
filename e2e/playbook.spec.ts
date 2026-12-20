@@ -13,6 +13,8 @@ const PLAYBOOK_TITLE = "Week 1 at Riverside";
 const FIRST_PLAY_TITLE = "Untitled play";
 const SECOND_PLAY_TITLE = "Smash";
 const SECOND_PLAY_NOTES = "Z: corner at 12\nF: hitch, sit against zone";
+// A play the coach keeps to themselves: in the playbook, hidden from what is published.
+const HIDDEN_PLAY_TITLE = "Wrinkle for the rematch";
 const PASSWORD = "fourth-down";
 
 async function waitForSave(page: Page) {
@@ -63,6 +65,20 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await rail.getByRole("button", { name: `Move ${SECOND_PLAY_TITLE}` }).press("ArrowDown");
     await expect(rail.getByRole("button", { name: `2 ${SECOND_PLAY_TITLE}` })).toBeVisible();
 
+    // A third play is deleted, which asks nothing, and comes back from the deleted plays.
+    await rail.getByRole("button", { name: "Add play" }).click();
+    await expect(rail.getByRole("button", { name: `3 ${FIRST_PLAY_TITLE}` })).toBeVisible();
+    await page.getByLabel("Play title").fill(HIDDEN_PLAY_TITLE);
+    await waitForSave(page);
+    await page.getByRole("button", { name: "Delete play" }).click();
+    await rail.getByText("Deleted (1)").click();
+    await rail.getByRole("button", { name: `Restore ${HIDDEN_PLAY_TITLE}` }).click();
+    await expect(rail.getByRole("button", { name: `3 ${HIDDEN_PLAY_TITLE}` })).toBeVisible();
+
+    // Hidden, it keeps its place in the rail and loses its number: the players will not see it.
+    await page.getByRole("button", { name: "Hidden" }).click();
+    await expect(rail.getByRole("button", { name: `${HIDDEN_PLAY_TITLE} (hidden)` })).toBeVisible();
+
     await page.getByRole("button", { name: "Publish" }).click();
     // Anchored and case-sensitive: a failed publish leaves "Unpublished changes" in the same
     // element, which a plain "Published" would match.
@@ -97,6 +113,7 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await playerPage.goto(viewUrl);
     await expect(playerPage.getByRole("heading", { name: PLAYBOOK_TITLE })).toBeVisible();
     await expect(playerPage.getByRole("link", { name: FIRST_PLAY_TITLE })).toBeVisible();
+    await expect(playerPage.getByRole("link", { name: HIDDEN_PLAY_TITLE })).toHaveCount(0);
 
     await playerPage.getByRole("link", { name: new RegExp(SECOND_PLAY_TITLE) }).click();
     await expect(playerPage.getByRole("heading", { level: 1 })).toContainText(SECOND_PLAY_TITLE);

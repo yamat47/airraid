@@ -23,6 +23,7 @@ import type {
   RenamePlaybookRequest,
   RenamePlaybookResponse,
   ReorderPlaysRequest,
+  SetPlayHiddenRequest,
   SnapshotImageResponse,
   SnapshotResponse,
   UpdateProfileRequest,
@@ -173,6 +174,19 @@ export async function patchPlay(
 
 export function deletePlay(playId: string): Promise<void> {
   return requestNoContent(apiPath`/plays/${playId}`, { method: "DELETE" });
+}
+
+export function setPlayHidden(playId: string, body: SetPlayHiddenRequest): Promise<PlayResponse> {
+  return requestJson(apiPath`/plays/${playId}/hidden`, { method: "PUT", body });
+}
+
+/** Answers the plays of the playbook in order, the restored one among them. */
+export function restorePlay(playId: string): Promise<PlaysResponse> {
+  return requestJson(apiPath`/deleted-plays/${playId}/restore`, { method: "POST" });
+}
+
+export function deletePlayForever(playId: string): Promise<void> {
+  return requestNoContent(apiPath`/deleted-plays/${playId}`, { method: "DELETE" });
 }
 
 export function getMembers(playbookId: string, signal?: AbortSignal): Promise<MembersResponse> {

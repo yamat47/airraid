@@ -1,5 +1,6 @@
-import type { Play } from "../../../shared/api";
-import { GripIcon, PlusIcon } from "../ui/icons";
+import type { DeletedPlay, Play } from "../../../shared/api";
+import { EyeOffIcon, GripIcon, PlusIcon } from "../ui/icons";
+import { DeletedPlays } from "./DeletedPlays";
 import { useDragReorder } from "./useDragReorder";
 
 type PlayRailProps = {
@@ -11,10 +12,15 @@ type PlayRailProps = {
   readonly onAdd: () => void;
   /** Every play id in the new order. */
   readonly onReorder: (playIds: readonly string[]) => void;
+  readonly deletedPlays: readonly DeletedPlay[];
+  readonly onRestore: (play: DeletedPlay) => void;
+  readonly onDeleteForever: (play: DeletedPlay) => void;
 };
 
-// The plays of the playbook, in order. A row is a title to open and a handle to drag; what is done
-// to a play (its title, deleting it) is on the play itself, next to the diagram.
+// The plays of the playbook, in order, and the deleted ones under them. A row is a title to open
+// and a handle to drag; what is done to a play (its title, hiding it, deleting it) is on the play
+// itself, next to the diagram. The numbers are the ones the players see, so a hidden play, which
+// is not published, has none.
 export function PlayRail({
   plays,
   selectedPlayId,
@@ -22,9 +28,13 @@ export function PlayRail({
   isAdding,
   onAdd,
   onReorder,
+  deletedPlays,
+  onRestore,
+  onDeleteForever,
 }: PlayRailProps) {
   const reorder = useDragReorder({ ids: plays.map((play) => play.id), onReorder });
   const playsById = new Map(plays.map((play) => [play.id, play]));
+  let publishedCount = 0;
 
   return (
     <nav className="play-rail" aria-label="Plays">
@@ -43,13 +53,15 @@ export function PlayRail({
       </div>
       {plays.length === 0 && <p className="muted play-rail-empty">No plays yet.</p>}
       <ol ref={reorder.listRef} className="play-list">
-        {reorder.order.map((playId, index) => {
+        {reorder.order.map((playId) => {
           const play = playsById.get(playId);
           if (play === undefined) return null;
+          if (!play.hidden) publishedCount += 1;
           const isSelected = play.id === selectedPlayId;
           const className = [
             "play-item",
             isSelected ? "play-item-selected" : "",
+            play.hidden ? "play-item-hidden" : "",
             play.id === reorder.draggingId ? "play-item-dragging" : "",
           ]
             .join(" ")
@@ -62,8 +74,11 @@ export function PlayRail({
                 aria-current={isSelected ? "true" : undefined}
                 onClick={() => onSelect(play.id)}
               >
-                <span className="play-item-number">{index + 1}</span>
+                <span className="play-item-number">
+                  {play.hidden ? <EyeOffIcon size={12} /> : publishedCount}
+                </span>
                 <span className="play-item-text">{play.title}</span>
+                {play.hidden && <span className="visually-hidden">(hidden)</span>}
               </button>
               <button
                 type="button"
@@ -81,6 +96,11 @@ export function PlayRail({
       <p className="visually-hidden" role="status">
         {reorder.announcement}
       </p>
+      <DeletedPlays
+        deletedPlays={deletedPlays}
+        onRestore={onRestore}
+        onDeleteForever={onDeleteForever}
+      />
     </nav>
   );
 }
