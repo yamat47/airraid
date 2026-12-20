@@ -14,6 +14,7 @@ import { ROLES } from "../src/shared/roles";
 // names are the field names Better Auth reads through its adapter, so they stay as generated; the column
 // names are snake_case like the rest of the schema. Only Google sign-in is enabled, so `account.password`
 // stays empty, and `verification` holds only the OAuth state of a sign-in that is under way.
+// `user.handle` is Airraid's own column, which Better Auth knows as an additional field (src/worker/auth.ts).
 const unixMillis = sql`(cast(unixepoch('subsecond') * 1000 as integer))`;
 
 export const user = sqliteTable("user", {
@@ -22,6 +23,9 @@ export const user = sqliteTable("user", {
   email: text("email").notNull().unique(),
   emailVerified: integer("email_verified", { mode: "boolean" }).default(false).notNull(),
   image: text("image"),
+  // The user ID a coach chooses after the first sign-in ("Accounts" in docs/design.md). Null until
+  // then: Better Auth creates the row at the Google callback, before anything was chosen.
+  handle: text("handle").unique(),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).default(unixMillis).notNull(),
   updatedAt: integer("updated_at", { mode: "timestamp_ms" })
     .default(unixMillis)

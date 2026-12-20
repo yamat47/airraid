@@ -15,6 +15,13 @@ function createAuth(env: Env) {
       provider: "sqlite",
       schema: { user, session, account, verification },
     }),
+    // The user ID is written by PUT /api/me alone, which checks its shape and answers a taken one
+    // (src/worker/profile.ts), so Better Auth reads the column and takes no value for it.
+    user: {
+      additionalFields: {
+        handle: { type: "string", required: false, input: false },
+      },
+    },
     socialProviders: {
       google: {
         clientId: env.GOOGLE_CLIENT_ID,

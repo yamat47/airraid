@@ -17,7 +17,7 @@ import { createDb } from "./db";
 import { membershipRoutes } from "./members";
 import { deleteSnapshotImages, publishingRoutes } from "./publishing";
 import { apiError, parseJsonBody } from "./request";
-import { requireSession, type SignedInEnv } from "./session";
+import { requireProfile, requireSession, type SignedInEnv } from "./session";
 import { touchPlaybook } from "./touch-playbook";
 import { viewLinkRoutes } from "./view-links";
 
@@ -25,7 +25,7 @@ import { viewLinkRoutes } from "./view-links";
 // is addressed through /api/plays (plays.ts).
 export const playbookRoutes = new Hono<SignedInEnv>();
 
-playbookRoutes.use(requireSession);
+playbookRoutes.use(requireSession, requireProfile);
 playbookRoutes.route("/", membershipRoutes);
 playbookRoutes.route("/", viewLinkRoutes);
 playbookRoutes.route("/", publishingRoutes);

@@ -14,3 +14,13 @@ export const requireSession = createMiddleware<SignedInEnv>(async (c, next) => {
   c.set("user", result.user);
   await next();
 });
+
+// Everything but the profile itself waits for the user ID: a coach without one would turn up in a
+// member list with no name to tell them by. The pages ask for it right after the first sign-in, so
+// this answers only a request that went around them.
+export const requireProfile = createMiddleware<SignedInEnv>(async (c, next) => {
+  if (c.var.user.handle == null) {
+    return c.json<ApiErrorResponse>({ error: "profile_required" }, 403);
+  }
+  await next();
+});

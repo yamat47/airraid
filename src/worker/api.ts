@@ -4,6 +4,7 @@ import { getAuth } from "./auth";
 import { joinRoutes } from "./members";
 import { playbookRoutes } from "./playbooks";
 import { playRoutes } from "./plays";
+import { profileRoutes } from "./profile";
 
 // The JSON API, mounted at /api by app.ts.
 export const api = new Hono<{ Bindings: Env }>();
@@ -14,6 +15,7 @@ api.get("/health", (c) => c.json<HealthResponse>({ status: "ok" }));
 // the session endpoints the React client calls, and sign-out.
 api.on(["GET", "POST"], "/auth/*", (c) => getAuth(c.env).handler(c.req.raw));
 
+api.route("/me", profileRoutes);
 api.route("/playbooks", playbookRoutes);
 api.route("/plays", playRoutes);
 api.route("/join", joinRoutes);

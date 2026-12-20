@@ -5,11 +5,12 @@ import type { InviteLinkResponse, JoinResponse, MembersResponse } from "../share
 import { authorize } from "./authorize";
 import { createDb, type Db } from "./db";
 import { apiError } from "./request";
-import { requireSession, type SignedInEnv } from "./session";
+import { requireProfile, requireSession, type SignedInEnv } from "./session";
 
 // /api/playbooks/<id>/members and /api/playbooks/<id>/invite-link: who is in a playbook and how an
-// editor gets in. Nested under playbookRoutes (playbooks.ts), whose requireSession covers these
-// routes too; a second requireSession here would look the session up twice per request.
+// editor gets in. Nested under playbookRoutes (playbooks.ts), whose requireSession and
+// requireProfile cover these routes too; a second requireSession here would look the session up
+// twice per request.
 export const membershipRoutes = new Hono<SignedInEnv>();
 
 // The owner first, then the editors in the order they joined, so the list reads the same for everyone.
@@ -22,7 +23,8 @@ membershipRoutes.get("/:id/members", async (c) => {
     .select({
       userId: memberships.userId,
       name: user.name,
-      email: user.email,
+      // Every member has one: nobody creates or joins a playbook without it (requireProfile).
+      handle: sql<string>`${user.handle}`,
       role: memberships.role,
       joinedAt: memberships.createdAt,
     })
@@ -116,7 +118,7 @@ membershipRoutes.delete("/:id/invite-link", async (c) => {
 // through authorize; the token is the authorization.
 export const joinRoutes = new Hono<SignedInEnv>();
 
-joinRoutes.use(requireSession);
+joinRoutes.use(requireSession, requireProfile);
 
 // Opening the link twice, or the owner opening their own link, changes nothing and answers the
 // membership that exists, so the page can send the user to the playbook either way.

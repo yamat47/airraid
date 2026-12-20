@@ -9,6 +9,7 @@ import { NotFound } from "./pages/NotFound";
 import { PlaybookEditor } from "./pages/PlaybookEditor";
 import { Playbooks } from "./pages/Playbooks";
 import { Privacy } from "./pages/Privacy";
+import { Profile } from "./pages/Profile";
 import { Terms } from "./pages/Terms";
 import { RequireSession } from "./RequireSession";
 
@@ -27,6 +28,7 @@ createRoot(container).render(
         <Route element={<RequireSession />}>
           <Route path="/playbooks" element={<Playbooks />} />
           <Route path="/playbooks/:id" element={<PlaybookEditor />} />
+          <Route path="/profile" element={<Profile />} />
         </Route>
         <Route path="*" element={<NotFound />} />
       </Routes>

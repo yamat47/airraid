@@ -14,6 +14,7 @@ export type HealthResponse = {
 export const API_ERROR_CODES = [
   "unauthorized",
   "forbidden",
+  "profile_required",
   "not_found",
   "invalid_json",
   "invalid_body",
@@ -25,6 +26,7 @@ export const API_ERROR_CODES = [
   "unsupported_media_type",
   "payload_too_large",
   "version_conflict",
+  "handle_taken",
   "wrong_password",
   "too_many_attempts",
   "internal_error",
@@ -38,6 +40,37 @@ export function isApiErrorCode(value: unknown): value is ApiErrorCode {
 // Every error answer has this shape; `error` is a stable code, not a sentence.
 export type ApiErrorResponse = {
   readonly error: ApiErrorCode;
+};
+
+// The user ID a coach chooses: lowercase so that two IDs never differ by case alone, and starting
+// with a letter or a digit so that one reads as a name after the @ it is shown with.
+export const USER_HANDLE_MIN_LENGTH = 3;
+export const USER_HANDLE_MAX_LENGTH = 30;
+export const USER_HANDLE_PATTERN = /^[a-z0-9][a-z0-9_-]*$/;
+export const USER_NAME_MAX_LENGTH = 100;
+
+export const UpdateProfileRequest = z.object({
+  handle: z
+    .string()
+    .min(USER_HANDLE_MIN_LENGTH)
+    .max(USER_HANDLE_MAX_LENGTH)
+    .regex(USER_HANDLE_PATTERN),
+  name: z.string().trim().min(1).max(USER_NAME_MAX_LENGTH),
+});
+export type UpdateProfileRequest = z.infer<typeof UpdateProfileRequest>;
+
+// The signed-in user as only they see it. `handle` is null until they have chosen one, right after
+// the first sign-in. `email` and `providers` say how they sign in and are shown to nobody else.
+export type Profile = {
+  readonly id: string;
+  readonly handle: string | null;
+  readonly name: string;
+  readonly email: string;
+  readonly providers: readonly string[];
+};
+
+export type ProfileResponse = {
+  readonly profile: Profile;
 };
 
 export const PLAYBOOK_TITLE_MAX_LENGTH = 200;
@@ -144,10 +177,11 @@ export type PlayConflictResponse = {
   readonly play: Play;
 };
 
+// A member as the other members see them: the name and the user ID they chose, never the email.
 export type Member = {
   readonly userId: string;
   readonly name: string;
-  readonly email: string;
+  readonly handle: string;
   readonly role: Role;
   readonly joinedAt: number;
 };

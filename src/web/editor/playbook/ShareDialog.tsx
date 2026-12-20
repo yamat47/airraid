@@ -202,7 +202,7 @@ export function ShareDialog({ playbook, isOpen, onClose }: ShareDialogProps) {
                 <li key={member.userId} className="member-item">
                   <span className="member-name">
                     {member.name}
-                    <span className="muted"> {member.email}</span>
+                    <span className="muted"> @{member.handle}</span>
                   </span>
                   <span className="member-role">{member.role}</span>
                   {member.role === "editor" && (

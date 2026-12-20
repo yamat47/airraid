@@ -18,12 +18,14 @@ import type {
   PlayConflictResponse,
   PlayResponse,
   PlaysResponse,
+  ProfileResponse,
   PublishPlanResponse,
   RenamePlaybookRequest,
   RenamePlaybookResponse,
   ReorderPlaysRequest,
   SnapshotImageResponse,
   SnapshotResponse,
+  UpdateProfileRequest,
   UpdateViewLinkRequest,
   ViewLinkResponse,
 } from "../../shared/api";
@@ -100,6 +102,14 @@ async function requestJson<T>(path: string, options?: SendOptions): Promise<T> {
 async function requestNoContent(path: string, options?: SendOptions): Promise<void> {
   const response = await send(path, options);
   if (!response.ok) throw await toApiError(response);
+}
+
+export function getProfile(signal?: AbortSignal): Promise<ProfileResponse> {
+  return requestJson("/me", { signal });
+}
+
+export function updateProfile(body: UpdateProfileRequest): Promise<ProfileResponse> {
+  return requestJson("/me", { method: "PUT", body });
 }
 
 export function getPlaybooks(signal?: AbortSignal): Promise<PlaybookListResponse> {

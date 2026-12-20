@@ -5,13 +5,13 @@ import { PatchPlayRequest, type PlayConflictResponse, type PlayResponse } from "
 import { authorize } from "./authorize";
 import { createDb, type Db } from "./db";
 import { apiError, parseJsonBody } from "./request";
-import { requireSession, type SignedInEnv } from "./session";
+import { requireProfile, requireSession, type SignedInEnv } from "./session";
 import { touchPlaybook } from "./touch-playbook";
 
 // /api/plays: one play. The play's playbook decides who may touch it.
 export const playRoutes = new Hono<SignedInEnv>();
 
-playRoutes.use(requireSession);
+playRoutes.use(requireSession, requireProfile);
 
 async function requirePlay(db: Db, playId: string) {
   const play = await db.query.plays.findFirst({ where: eq(plays.id, playId) });

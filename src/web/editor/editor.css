@@ -49,6 +49,28 @@
   margin: 0 0 var(--space-2);
 }
 
+.page h2 {
+  margin: 0 0 var(--space-1);
+  font-size: 1.125rem;
+}
+
+/* A page that is a form: narrow enough that the fields are not stretched across the screen. */
+.page-narrow {
+  max-width: 32rem;
+}
+
+.page-section {
+  margin-top: var(--space-3);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-line);
+}
+
+.plain-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .empty {
   padding: var(--space-4) var(--space-2);
   border: 1px dashed var(--color-line);
@@ -81,10 +103,79 @@
   text-decoration: none;
 }
 
-.app-header-user {
+.avatar-button {
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--color-chalk);
+  color: var(--color-field);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+/* A popover under its button (ui/usePopover.ts). The browser shows and hides it and keeps it in the
+   top layer; the hook writes where the button is. `display` is set only on :popover-open, since a
+   class that set it always would show the closed popover too. */
+.popover {
+  position: fixed;
+  inset: auto;
+  top: var(--popover-top, 0);
+  max-width: min(24rem, calc(100vw - 2 * var(--space-1)));
+  max-height: calc(100dvh - var(--popover-top, 0px) - var(--space-1));
+  margin: 0;
+  padding: 0.25rem;
+  overflow: auto;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  box-shadow: 0 8px 24px rgb(28 27 24 / 0.16);
+}
+
+.menu:popover-open {
   display: flex;
-  align-items: center;
-  gap: var(--space-2);
+  flex-direction: column;
+  min-width: 12rem;
+}
+
+.menu-heading {
+  display: flex;
+  flex-direction: column;
+  margin: 0 0 0.25rem;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.menu-name {
+  font-weight: 600;
+}
+
+.menu-item {
+  display: block;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  border-radius: calc(var(--radius) - 2px);
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.menu-item:hover,
+.menu-item:focus-visible {
+  background: var(--color-paper);
 }
 
 /* The editor fills the viewport below the header, so the root is a column of fixed height and the
@@ -499,6 +590,82 @@
   min-height: 0;
   resize: none;
   line-height: 1.5;
+}
+
+.field-hint,
+.field-error {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.field-hint {
+  color: var(--color-muted);
+}
+
+.field-error {
+  color: var(--color-accent);
+}
+
+.form {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.form-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.form-status {
+  font-size: 0.875rem;
+  color: var(--color-field);
+}
+
+/* A button that reads as a link, for an action inside a sentence. */
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* The screen after the first sign-in: one card in the middle of the paper. */
+.welcome {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: var(--space-3) var(--space-2);
+  overflow: auto;
+}
+
+.welcome-card {
+  width: min(28rem, 100%);
+  padding: var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.welcome-card h1 {
+  margin: 0 0 0.25rem;
+  font-size: 1.5rem;
+}
+
+.welcome-card > p {
+  margin: 0 0 var(--space-2);
+}
+
+.welcome-wordmark {
+  color: var(--color-field);
+}
+
+.welcome-card > .welcome-account {
+  margin: var(--space-2) 0 0;
+  font-size: 0.875rem;
 }
 
 .field input:focus,

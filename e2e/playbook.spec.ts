@@ -6,6 +6,8 @@ import { signInAs } from "./support/session";
 // the print layout is there for the PDF. Everything below this (the API, authorization, the
 // unlock route) is covered by the Worker tests; this flow checks that the screens join up.
 
+// Local D1 keeps the users of earlier runs, and a user ID is taken once.
+const USER_HANDLE = `coach-${Date.now().toString(36)}`;
 const PLAYBOOK_TITLE = "Week 1 at Riverside";
 const SECOND_PLAY_TITLE = "Smash";
 const SECOND_PLAY_NOTES = "Z: corner at 12\nF: hitch, sit against zone";
@@ -28,8 +30,15 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     void dialog.accept(PLAYBOOK_TITLE);
   });
 
-  await test.step("create a playbook with two plays and publish it", async () => {
+  await test.step("choose a user ID after the first sign-in", async () => {
     await page.goto("/playbooks");
+    await page.getByLabel("User ID").fill(USER_HANDLE);
+    await page.getByLabel("Name").fill("Coach Riverside");
+    await page.getByRole("button", { name: "Continue" }).click();
+    await expect(page.getByRole("heading", { name: "Playbooks" })).toBeVisible();
+  });
+
+  await test.step("create a playbook with two plays and publish it", async () => {
     await page.getByRole("button", { name: "New playbook" }).click();
     await expect(page.getByRole("heading", { name: PLAYBOOK_TITLE })).toBeVisible();
 

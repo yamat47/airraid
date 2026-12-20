@@ -29,7 +29,10 @@ function executeLocalD1(sql: string): void {
   });
 }
 
-/** Signs the context in as a new user named `name`. */
+/**
+ * Signs the context in as a new user named `name`, as Google leaves one after the first sign-in:
+ * without a user ID, so the flow meets the welcome screen.
+ */
 export async function signInAs(context: BrowserContext, name: string): Promise<void> {
   const { url, secret } = readAuthVars();
   const userId = crypto.randomUUID();

@@ -63,6 +63,24 @@ describe("GET /api/playbooks/:id/members", () => {
     ]);
   });
 
+  it("names each member by the user ID they chose and keeps the email to themselves", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+
+    const response = await callApi(`/playbooks/${playbookId}/members`, { as: owner });
+
+    const { members } = await response.json<MembersResponse>();
+    expect(members).toEqual([
+      {
+        userId: owner.id,
+        name: "Owner",
+        handle: owner.handle,
+        role: "owner",
+        joinedAt: expect.any(Number),
+      },
+    ]);
+  });
+
   it("answers 404 to a signed-in user who is not a member", async () => {
     const owner = await signInUser("Owner");
     const stranger = await signInUser("Stranger");
