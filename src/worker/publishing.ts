@@ -59,14 +59,24 @@ export async function findCurrentSnapshot(db: Db, playbookId: string) {
   return { ...snapshot, items };
 }
 
-/** The snapshot as a page reads it: every item without the key of its image. */
+/**
+ * The snapshot as a page reads it: every item without the key of its image. The fields are named
+ * one by one, because the players' route answers this without a session: a field added to a
+ * snapshot item reaches them only once it is added here.
+ */
 export function toPublished(snapshot: {
   publishedAt: number;
   items: readonly SnapshotItem[];
 }): PublishedSnapshot {
   return {
     publishedAt: snapshot.publishedAt,
-    items: snapshot.items.map(({ imageKey: _imageKey, ...item }) => item),
+    items: snapshot.items.map(({ playId, title, notes, version, tags }) => ({
+      playId,
+      title,
+      notes,
+      version,
+      tags,
+    })),
   };
 }
 
@@ -219,8 +229,11 @@ publishingRoutes.put("/:id/snapshot-images/:playId", async (c) => {
 
 // Replaces the snapshot. Every key must be the one this playbook's image of that play and version
 // would have, and the object must exist, so a snapshot never points outside the playbook or at an
-// upload that failed. The previous row is deleted in the same batch: viewers see one snapshot, and
-// a history is out of scope (PRD 5). The images only the previous snapshot used go with it.
+// upload that failed. Every play must still be one a plan would name: hiding a play is how a coach
+// keeps it from the players, and a play hidden or deleted while another coach's images rendered
+// must not be published by the plan that coach's browser still holds (409, and the publish starts
+// over from a new plan). The previous row is deleted in the same batch: viewers see one snapshot,
+// and a history is out of scope (PRD 5). The images only the previous snapshot used go with it.
 publishingRoutes.post("/:id/snapshots", async (c) => {
   const db = createDb(c.env.DB);
   const playbookId = c.req.param("id");
@@ -231,11 +244,23 @@ publishingRoutes.post("/:id/snapshots", async (c) => {
     (item) => item.imageKey !== snapshotImageKey(playbookId, item.playId, item.version),
   );
   if (hasForeignKey) throw apiError(400, "invalid_image_key");
-  const [previous, heads] = await Promise.all([
+  const [previous, heads, publishable] = await Promise.all([
     findCurrentSnapshot(db, playbookId),
     Promise.all(body.items.map((item) => c.env.SNAPSHOTS.head(item.imageKey))),
+    db.query.plays.findMany({
+      columns: { id: true },
+      where: and(
+        eq(plays.playbookId, playbookId),
+        isNull(plays.deletedAt),
+        eq(plays.hidden, false),
+      ),
+    }),
   ]);
   if (heads.some((head) => head === null)) throw apiError(400, "unknown_image_key");
+  const publishableIds = new Set(publishable.map((play) => play.id));
+  if (body.items.some((item) => !publishableIds.has(item.playId))) {
+    throw apiError(409, "play_unavailable");
+  }
 
   const snapshot = {
     id: crypto.randomUUID(),

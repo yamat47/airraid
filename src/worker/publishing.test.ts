@@ -444,6 +444,40 @@ describe("POST /api/playbooks/:id/snapshots", () => {
     expect(await readSnapshots(playbookId)).toEqual([[]]);
   });
 
+  it.each([
+    ["hidden", { hidden: true }],
+    ["deleted", { deletedAt: Date.now() }],
+  ])(
+    "answers 409 for a play that was %s after its image was uploaded, and keeps the previous snapshot",
+    async (_state, play) => {
+      const owner = await signInUser("Owner");
+      const playbookId = await seedPlaybook({ ownerId: owner.id });
+      const playId = await seedPlay({ playbookId, position: 0, title: "Mesh", ...play });
+      await env.SNAPSHOTS.put(imageKeyOf(playbookId, playId, 1), PNG_BYTES);
+      await seedSnapshot({ playbookId, items: [] });
+
+      const response = await callApi(`/playbooks/${playbookId}/snapshots`, {
+        as: owner,
+        method: "POST",
+        body: {
+          items: [
+            {
+              playId,
+              title: "Mesh",
+              notes: "",
+              version: 1,
+              imageKey: imageKeyOf(playbookId, playId, 1),
+            },
+          ],
+        },
+      });
+
+      expect(response.status).toBe(409);
+      expect(await response.json<ApiErrorResponse>()).toEqual({ error: "play_unavailable" });
+      expect(await readSnapshots(playbookId)).toEqual([[]]);
+    },
+  );
+
   it("rejects a key that is not the one of this playbook's play and version", async () => {
     const owner = await signInUser("Owner");
     const playbookId = await seedPlaybook({ ownerId: owner.id });

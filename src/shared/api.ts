@@ -27,6 +27,7 @@ export const API_ERROR_CODES = [
   "unsupported_media_type",
   "payload_too_large",
   "version_conflict",
+  "play_unavailable",
   "handle_taken",
   "tag_name_taken",
   "unknown_tag",

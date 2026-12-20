@@ -86,21 +86,30 @@ export function usePublish(playbookId: string): Publisher {
     return items;
   };
 
+  const publishOnce = async (): Promise<PublishedSnapshot> => {
+    const items = await collectItems();
+    setState({ status: "saving" });
+    const { snapshot } = await createSnapshot(playbookId, { items });
+    if (snapshot === null) throw new Error("the snapshot was not created");
+    return snapshot;
+  };
+
   const publish = async (): Promise<PublishedSnapshot | null> => {
     try {
-      let items: SnapshotItem[];
+      let snapshot: PublishedSnapshot;
       try {
-        items = await collectItems();
+        snapshot = await publishOnce();
       } catch (error: unknown) {
-        // An upload answers 409 when a save moved the play's version after the plan, most often
-        // this coach's own autosave landing while the images render. One fresh plan picks that
-        // save up; a second 409 is reported like any other failure.
-        if (!(error instanceof ApiError && error.code === "version_conflict")) throw error;
-        items = await collectItems();
+        // The plan went stale while the images rendered. An upload answers 409 when a save moved
+        // the play's version, most often this coach's own autosave; the snapshot answers 409 when
+        // a play of the plan was hidden or deleted meanwhile. One fresh plan picks the change up;
+        // a second 409 is reported like any other failure.
+        const isStalePlan =
+          error instanceof ApiError &&
+          (error.code === "version_conflict" || error.code === "play_unavailable");
+        if (!isStalePlan) throw error;
+        snapshot = await publishOnce();
       }
-      setState({ status: "saving" });
-      const { snapshot } = await createSnapshot(playbookId, { items });
-      if (snapshot === null) throw new Error("the snapshot was not created");
       setState({ status: "idle" });
       return snapshot;
     } catch (error: unknown) {
