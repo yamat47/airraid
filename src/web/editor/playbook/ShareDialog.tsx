@@ -56,7 +56,7 @@ export function copyToClipboard(text: string, onCopied: () => void) {
     .catch(() => window.alert("The link could not be copied. Select it and copy it by hand."));
 }
 
-// The owner's sharing dialog (PRD 3.3 and 3.5): who the playbook is shared with, in two groups. The
+// The owner's sharing dialog (PRD 3.4 and 3.6): who the playbook is shared with, in two groups. The
 // players read the published version through a link; the coaches edit the playbook after joining
 // through another. Each link is there while its switch is on. A native <dialog>, opened as a modal
 // so that the page behind it is inert while it is up.
@@ -127,7 +127,7 @@ type PlayersSectionProps = {
   readonly onChange: (viewLink: ViewLink | null) => void;
 };
 
-// The players' side (PRD 3.5): the link they open, the password on it, and replacing it. The
+// The players' side (PRD 3.6): the link they open, the password on it, and replacing it. The
 // link exists while the switch is on; switching it off revokes it.
 function PlayersSection({ playbookId, viewLink, onChange }: PlayersSectionProps) {
   const passwordId = useId();
@@ -279,7 +279,7 @@ type CoachesSectionProps = {
   readonly title: string;
 };
 
-// The coaches' side (PRD 3.3): the invite link, there while its switch is on, and who has joined.
+// The coaches' side (PRD 3.4): the invite link, there while its switch is on, and who has joined.
 function CoachesSection({ playbookId, title }: CoachesSectionProps) {
   const [state, setState] = useState<CoachesState>({ status: "loading" });
   const [isCopied, setIsCopied] = useState(false);

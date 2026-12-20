@@ -12,7 +12,7 @@ type PrintLayoutProps = {
 };
 
 // The print layout: a cover with the table of contents, then one landscape page per play
-// (PRD 3.6). On screen the pages are previewed as sheets; the browser's print dialog makes the PDF.
+// (PRD 3.7). On screen the pages are previewed as sheets; the browser's print dialog makes the PDF.
 // The images are not lazy here: every page has to be loaded when the dialog opens. The button waits
 // for them, since a dialog opened early prints the pages whose diagram has not arrived as blanks.
 // An image that fails counts as arrived, so one broken diagram does not hold the others back.

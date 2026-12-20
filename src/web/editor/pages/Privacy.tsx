@@ -5,7 +5,7 @@ import { CONTACT_EMAIL, OPERATOR_NAME } from "../legal/operator";
 // sharing something else, this page changes in the same pull request.
 export function Privacy() {
   return (
-    <LegalPage title="Privacy policy" updatedOn="2026-12-16">
+    <LegalPage title="Privacy policy" updatedOn="2026-12-20">
       <p>
         Airraid is run by {OPERATOR_NAME} (the operator). This page says what Airraid stores about
         you, why, and how to have it deleted. It covers coaches, who sign in, and players, who open
@@ -17,27 +17,32 @@ export function Privacy() {
         Coaches sign in with a Google account; there is no other way to sign in and no password kept
         by Airraid. Google passes on your name, your email address, the address of your profile
         picture, and the id of your Google account, and Airraid stores them so that it recognizes
-        you the next time and can show your name and email address to the other coaches of a
-        playbook you share. It also keeps the tokens Google issues during the sign-in, and uses them
+        you the next time. It also keeps the tokens Google issues during the sign-in, and uses them
         for nothing else: it reads nothing from your Google account. Airraid asks Google for nothing
         beyond this basic profile and never sees your Google password.
+      </p>
+      <h2>Your user ID and name</h2>
+      <p>
+        After the first sign-in you choose a user ID and a name, and you can change both on your
+        profile page. They are what the other coaches of a playbook you share see you by. Your email
+        address is shown to you alone.
       </p>
 
       <h2>Playbooks and plays</h2>
       <p>
-        The playbooks you create, their plays (title, note, and diagram), the list of coaches in
-        each playbook, and the images of the plays you publish are stored on Cloudflare: the
+        The playbooks you create, their plays (title, note, tags, and diagram), the list of coaches
+        in each playbook, and the images of the plays you publish are stored on Cloudflare: the
         database on D1, the images on R2, both of which the operator asked Cloudflare to place in
         the Asia-Pacific region. The coaches you invite into a playbook see all of it, including the
-        names and email addresses of its members.
+        names and user IDs of its members.
       </p>
 
       <h2>View links</h2>
       <p>
         A view link is an unlisted address: anyone who has it can open the published playbook. You
-        can put a password on the link, revoke it, or replace it with a new one at any time. Players
-        need no account, and Airraid keeps no record of who opened a link. Wrong passwords are
-        counted per link for ten minutes to slow down guessing; the count says nothing about who
+        can put a password on the link, switch it off, or replace it with a new one at any time.
+        Players need no account, and Airraid keeps no record of who opened a link. Wrong passwords
+        are counted per link for ten minutes to slow down guessing; the count says nothing about who
         tried.
       </p>
 
@@ -62,8 +67,9 @@ export function Privacy() {
       <p>
         The owner of a playbook deletes it from the playbook list; its plays, its members, its
         links, and the images of its published plays go with it. Publishing a playbook again removes
-        the images of the plays it replaces. To delete your account and the playbooks you own, write
-        to the operator at the address below.
+        the images of the plays it replaces. A play you delete is kept for 30 days, so that it can
+        be restored, and is then removed; you can also remove it at once. To delete your account and
+        the playbooks you own, write to the operator at the address below.
       </p>
 
       <h2>Contact</h2>

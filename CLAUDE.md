@@ -42,9 +42,9 @@ The `create-pr` and `writing-conventions` skills in this repository carry the sa
 
 | Path | Contents |
 |---|---|
-| `src/web/` | React application. `editor/` is the entry behind `index.html` (landing page, playbooks, editor), `view/` the entry behind `v.html` (the view page for players, served for `/v/*`), `tokens.css` the design tokens they share |
+| `src/web/` | React application. `editor/` is the entry behind `index.html` (landing page, playbooks, View and Edit of a playbook, profile), `view/` the entry behind `v.html` (the view page for players, served for `/v/*`). Both render `published/` (the published playbook: overview, one play, print layout) and `tags/` (the tag chip and its colors), and share the design tokens in `tokens.css` |
 | `src/worker/` | Hono application: routes under `/api`, `authorize`, and the `/v/*` handler that serves the view entry |
-| `src/shared/` | Types and code shared by both: the API payloads with their Zod schemas, the roles table, the rule for unpublished changes |
+| `src/shared/` | Types and code shared by both: the API payloads with their Zod schemas, the roles table, the tag colors, the rule for unpublished changes |
 | `drizzle/` | Schema (`schema.ts`) and the migrations drizzle-kit generates from it (`migrations/`) |
 | `e2e/` | The Playwright flow (`playbook.spec.ts`), its session helper, and the variables it runs on where no `.dev.vars` exists (`e2e/dev.vars`). `playwright.config.ts` at the root starts the dev server for it |
 | `public/` | Files copied to the site root as is |
