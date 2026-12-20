@@ -44,7 +44,10 @@ describe("POST /api/playbooks/:id/tags", () => {
     expect(await readTags(playbookId)).toEqual([{ name: "Trips", color: "blue" }]);
   });
 
-  it("answers 409 for a name the playbook already has and makes no second tag", async () => {
+  it.each([
+    ["the playbook already has", "Trips"],
+    ["differs from a tag of the playbook by case alone", "trips"],
+  ])("answers 409 for a name that %s and makes no second tag", async (_case, name) => {
     const owner = await signInUser("Owner");
     const playbookId = await seedPlaybook({ ownerId: owner.id });
     await seedTag({ playbookId, name: "Trips", color: "blue" });
@@ -52,7 +55,7 @@ describe("POST /api/playbooks/:id/tags", () => {
     const response = await callApi(`/playbooks/${playbookId}/tags`, {
       as: owner,
       method: "POST",
-      body: { name: "Trips", color: "red" },
+      body: { name, color: "red" },
     });
 
     expect(response.status).toBe(409);
@@ -141,6 +144,21 @@ describe("PATCH /api/tags/:id", () => {
 
     expect(response.status).toBe(200);
     expect(await readTags(playbookId)).toEqual([{ name: "Trips", color: "red" }]);
+  });
+
+  it("changes the case of a tag's own name", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const tagId = await seedTag({ playbookId, name: "trips", color: "blue" });
+
+    const response = await callApi(`/tags/${tagId}`, {
+      as: owner,
+      method: "PATCH",
+      body: { name: "Trips" },
+    });
+
+    expect(response.status).toBe(200);
+    expect(await readTags(playbookId)).toEqual([{ name: "Trips", color: "blue" }]);
   });
 
   it("answers 409 for the name of another tag of the playbook and changes nothing", async () => {

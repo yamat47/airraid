@@ -131,8 +131,9 @@ export const plays = sqliteTable(
 );
 
 // The tags of a playbook, which its coaches share, and which play carries which tag. A name is
-// taken once per playbook. Both tables go with the playbook, and a tag's rows in play_tags go
-// with the tag or with the play.
+// taken once per playbook, whatever its case: "Trips" and "trips" would be one tag to a coach who
+// reads them, so the index is on the lowercased name (SQLite lowercases ASCII letters only). Both
+// tables go with the playbook, and a tag's rows in play_tags go with the tag or with the play.
 export const tags = sqliteTable(
   "tags",
   {
@@ -144,7 +145,9 @@ export const tags = sqliteTable(
     color: text("color", { enum: TAG_COLORS }).notNull(),
     createdAt: integer("created_at").notNull(),
   },
-  (table) => [uniqueIndex("tags_playbook_id_name_unique").on(table.playbookId, table.name)],
+  (table) => [
+    uniqueIndex("tags_playbook_id_name_unique").on(table.playbookId, sql`lower(${table.name})`),
+  ],
 );
 
 export const playTags = sqliteTable(

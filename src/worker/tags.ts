@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { playTags, tags } from "../../drizzle/schema";
 import {
@@ -87,8 +87,9 @@ export async function areTagsOf(
   return found.length === tagIds.length;
 }
 
-// A name is taken once per playbook, which the unique index decides. D1 reports the failed
-// statement as a plain error, so a lookup after it tells a taken name from any other failure.
+// A name is taken once per playbook, whatever its case, which the unique index decides. D1 reports
+// the failed statement as a plain error, so a lookup after it tells a taken name from any other
+// failure.
 async function rethrowTakenName(
   db: Db,
   error: unknown,
@@ -96,7 +97,7 @@ async function rethrowTakenName(
 ): Promise<never> {
   const holder = await db.query.tags.findFirst({
     columns: { id: true },
-    where: and(eq(tags.playbookId, playbookId), eq(tags.name, name)),
+    where: and(eq(tags.playbookId, playbookId), sql`lower(${tags.name}) = lower(${name})`),
   });
   if (holder !== undefined && holder.id !== exceptId) throw apiError(409, "tag_name_taken");
   throw error;

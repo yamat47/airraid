@@ -16,4 +16,4 @@ CREATE TABLE `tags` (
 	FOREIGN KEY (`playbook_id`) REFERENCES `playbooks`(`id`) ON UPDATE no action ON DELETE cascade
 );
 --> statement-breakpoint
-CREATE UNIQUE INDEX `tags_playbook_id_name_unique` ON `tags` (`playbook_id`,`name`);
+CREATE UNIQUE INDEX `tags_playbook_id_name_unique` ON `tags` (`playbook_id`,lower("name"));

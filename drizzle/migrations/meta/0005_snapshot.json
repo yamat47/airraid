@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "d0548281-2969-4d0d-a5f1-02cd151d5bf3",
+  "id": "a45f4e15-7506-441b-80d3-c1d740863c72",
   "prevId": "326d440c-89da-44dc-8136-d3259c6c5d52",
   "tables": {
     "account": {
@@ -706,7 +706,7 @@
           "name": "tags_playbook_id_name_unique",
           "columns": [
             "playbook_id",
-            "name"
+            "lower(\"name\")"
           ],
           "isUnique": true
         }
@@ -991,6 +991,14 @@
     "columns": {}
   },
   "internal": {
-    "indexes": {}
+    "indexes": {
+      "tags_playbook_id_name_unique": {
+        "columns": {
+          "lower(\"name\")": {
+            "isExpression": true
+          }
+        }
+      }
+    }
   }
 }
