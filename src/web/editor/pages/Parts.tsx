@@ -1,6 +1,9 @@
-import type { ReactNode } from "react";
-import { TAG_COLORS } from "../../../shared/tags";
-import { TagChip, TagDot } from "../../tags/TagChip";
+import { type ReactNode, useState } from "react";
+import { TAG_COLORS, type TagColor } from "../../../shared/tags";
+import { TagChip, TagSquare } from "../../tags/TagChip";
+import { ModeSwitch } from "../playbook/ModeSwitch";
+import { SaveStatus } from "../playbook/SaveStatus";
+import { TagColors } from "../playbook/TagPicker";
 import { EyeIcon, EyeOffIcon, GripIcon, PlusIcon, TagIcon, TrashIcon } from "../ui/icons";
 import "./parts.css";
 
@@ -24,6 +27,8 @@ const SIZES = [
   ["--text-6", "The heading of a page"],
 ] as const;
 
+const SAVE_STATUSES = ["pending", "saving", "saved", "conflict", "error"] as const;
+
 function Part({ title, children }: { readonly title: string; readonly children: ReactNode }) {
   return (
     <section className="parts-section">
@@ -33,10 +38,14 @@ function Part({ title, children }: { readonly title: string; readonly children: 
   );
 }
 
-// Every part of the application in each of its states, on one page, in development only
-// (main.tsx). The stylesheet is worked on here: a part that looks right on this page looks right
-// on every screen, and one that needs a rule of its own on a screen has gone its own way.
+// The parts that can be shown without opening anything, side by side and in the states a screen
+// seldom happens to be in, on one page, in development only (main.tsx). The stylesheets are
+// worked on here before a part is looked at on the screens that use it. Where a part is a
+// component it is rendered, not copied: the mode switch, the save status, the colors of a tag.
+// What opens over a page (a menu, the tag picker, the Share dialog) is looked at where it opens.
 export function Parts() {
+  const [tagColor, setTagColor] = useState<TagColor>("yellow");
+
   return (
     <>
       <header className="app-header">
@@ -78,6 +87,9 @@ export function Parts() {
         </Part>
 
         <Part title="Buttons">
+          <button type="button" className="button button-primary button-large">
+            The action a page is for
+          </button>
           <button type="button" className="button button-primary">
             Main action
           </button>
@@ -112,24 +124,12 @@ export function Parts() {
         </Part>
 
         <Part title="Mode and status">
-          <nav className="mode-switch" aria-label="Mode, example">
-            <a href="#parts" className="mode-switch-option" aria-current="page">
-              View
-            </a>
-            <a href="#parts" className="mode-switch-option">
-              Edit
-            </a>
-          </nav>
-          <nav className="mode-switch" aria-label="Mode before a publish, example">
-            <span className="mode-switch-option mode-switch-option-off">View</span>
-            <a href="#parts" className="mode-switch-option" aria-current="page">
-              Edit
-            </a>
-          </nav>
+          <ModeSwitch playbookId="parts" mode="view" canView />
+          <ModeSwitch playbookId="parts" mode="edit" canView={false} />
           <span className="publish-badge">Unpublished changes</span>
-          <span className="save-status save-status-ok">Saved</span>
-          <span className="save-status">Saving</span>
-          <span className="save-status save-status-error">Not saved</span>
+          {SAVE_STATUSES.map((status) => (
+            <SaveStatus key={status} status={status} onRetry={() => {}} />
+          ))}
         </Part>
 
         <Part title="Icon buttons">
@@ -198,7 +198,7 @@ export function Parts() {
           ))}
           <span className="play-item-tags">
             {TAG_COLORS.map((color) => (
-              <TagDot key={color} color={color} />
+              <TagSquare key={color} color={color} />
             ))}
           </span>
           <button
@@ -225,6 +225,7 @@ export function Parts() {
           >
             Run
           </button>
+          <TagColors chosen={tagColor} onChoose={setTagColor} />
         </Part>
 
         <Part title="Notices">
@@ -236,9 +237,18 @@ export function Parts() {
                 Publish
               </button>
             </div>
+            <div className="notice notice-warn">
+              <span>Another coach saved "Mesh" first. Your version is kept as "Mesh (copy)".</span>
+              <button type="button" className="button button-small button-quiet">
+                Dismiss
+              </button>
+            </div>
             <p className="notice notice-error">
               The playbook could not be loaded. Reload the page.
             </p>
+            <div className="empty">
+              <p>No playbooks yet.</p>
+            </div>
           </div>
         </Part>
 
@@ -249,8 +259,8 @@ export function Parts() {
                 <span className="play-item-number">1</span>
                 <span className="play-item-text">Inside Zone</span>
                 <span className="play-item-tags">
-                  <TagDot color="gray" />
-                  <TagDot color="red" />
+                  <TagSquare color="gray" />
+                  <TagSquare color="red" />
                 </span>
               </button>
               <button type="button" className="play-item-handle" aria-label="Move Inside Zone">
@@ -262,8 +272,8 @@ export function Parts() {
                 <span className="play-item-number">2</span>
                 <span className="play-item-text">Mesh</span>
                 <span className="play-item-tags">
-                  <TagDot color="yellow" />
-                  <TagDot color="green" />
+                  <TagSquare color="yellow" />
+                  <TagSquare color="green" />
                 </span>
               </button>
               <button type="button" className="play-item-handle" aria-label="Move Mesh">
@@ -278,6 +288,17 @@ export function Parts() {
                 <span className="play-item-text">PA Boot (Sail)</span>
               </button>
               <button type="button" className="play-item-handle" aria-label="Move PA Boot (Sail)">
+                <GripIcon />
+              </button>
+            </li>
+            <li className="play-item play-item-selected play-item-hidden">
+              <button type="button" className="play-item-title" aria-current="true">
+                <span className="play-item-number">
+                  <EyeOffIcon size={12} />
+                </span>
+                <span className="play-item-text">Wrinkle</span>
+              </button>
+              <button type="button" className="play-item-handle" aria-label="Move Wrinkle">
                 <GripIcon />
               </button>
             </li>
