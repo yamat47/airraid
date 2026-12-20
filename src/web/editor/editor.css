@@ -1027,20 +1027,6 @@ a.button {
   }
 }
 
-/* The library up to 0.4, which is the one on npm until 0.5 is released: a property panel (220px)
-   and the gap before it beside the stage, and a toolbar of words that wraps onto a second row in
-   a narrow column. The two rules go when the dependency moves to 0.5. */
-.play-diagram:has(.playmaker-panel) {
-  --diagram-chrome-x: calc(2 * var(--space-2) + 232px);
-  --diagram-chrome-y: calc(var(--space-2) + 3.75rem);
-}
-
-@container (max-width: 61rem) {
-  .play-diagram:has(.playmaker-panel) {
-    --diagram-chrome-y: calc(var(--space-2) + 6.25rem);
-  }
-}
-
 .play-notes {
   flex: 1;
   min-height: var(--notes-min-height);
