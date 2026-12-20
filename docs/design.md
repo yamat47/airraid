@@ -288,7 +288,7 @@ A tag is a stroke of highlighter over the print (`src/web/tags/tags.css`): its g
 
 Type is Archivo in three weights (400, 600, 800), served with the application from `@fontsource/archivo`, so no request leaves for a font; Japanese falls to the device's typeface. Six sizes and one for display carry everything (`--text-1` to `--text-6`, `--text-display`). A control in a row of controls is 2rem tall, and one a finger has to hit is 2.75rem; the few that are neither (the button inside a row of a list, the tag to narrow the grid by, the sign-in on the landing page) say so where they are set. The keyboard's place is one ring everywhere: ink, clear of the control by 2px, tight on the edge of a field, inside the control where a parent would clip it, and paper on an ink ground. A ticked box is ink too (`accent-color`).
 
-The library's toolbar takes the same ink and paper through its public variables, set on `.play-diagram`. Its outline, corners, and shadow follow from the library's 0.6.0 on (`--playmaker-ui-divider`, `--playmaker-ui-radius`, `--playmaker-ui-shadow`); on 0.5 the toolbar keeps its rounded corners and its shadow. The diagram itself is not themed: it is what the players get as an image and on paper, and it is black on white already.
+The library's toolbar takes the same ink and paper through its public variables, set on `.play-diagram`, and its shape with them: an outline of ink, square corners, and no shadow (`--playmaker-ui-divider`, `--playmaker-ui-radius`, `--playmaker-ui-shadow`, from the library's 0.6.0). The diagram itself is not themed: it is what the players get as an image and on paper, and it is black on white already.
 
 `/parts` shows the parts that need nothing opened, side by side and in the states a screen seldom happens to be in: a button that is unavailable, a pressed control, a quiet button on the highlight, the open play when it is hidden. Where a part is a component the page renders it (`ModeSwitch`, `SaveStatus`, `TagColors`). It is registered in development only (`src/web/editor/main.tsx`), so a build carries neither the page nor its stylesheet. What opens over a page, a menu, the tag picker, the Share dialog, is looked at where it opens.
 
@@ -297,6 +297,8 @@ The library's toolbar takes the same ink and paper through its public variables,
 One addition to the public API: `renderPlayToPng(data, options)`, which draws a `PlayData` to a PNG without a mounted instance. The existing `exportToPng` already draws on a fresh canvas; the only thing it borrows from the instance is the element it reads theme variables from, which becomes an option.
 
 0.5.0 replaces the library's toolbar of words and its property panel with one toolbar of icons that also holds the selected element's properties, and drops the instructions the panel showed. That came out of using the editor here: the words read as a form and the panel took the field's width. Airraid's side of it is the sample playbook, which takes the place of the instructions, and the room the page reserves around the stage (`.play-diagram` in `editor.css`).
+
+0.6.0 lets a host set the toolbar's outline, the corner of its controls, and its shadow. The call sheet needed that: without it the toolbar was the one rounded, raised thing on the Edit screen (see "The look").
 
 Nothing else. The view page does not load the library, so the library stays desktop only.
 
