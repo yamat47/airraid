@@ -36,9 +36,9 @@ Players open a link on a phone. They have no account. They need to find a play q
 
 ### 3.2 Screens are built around objects
 
-The screens show the things a coach works with (playbooks, plays, tags, players and lines of a diagram) and put what can be done to a thing on that thing.
+The screens show the things a coach works with (playbooks, plays, templates, tags, players and lines of a diagram) and put what can be done to a thing on that thing.
 
-- A thing is created as it is and then edited. Adding a playbook or a play asks nothing: it appears, untitled, with its title ready to type
+- A thing is created as it is and then edited. Adding a playbook, a play, or a template asks nothing: it appears, untitled, with its title ready to type
 - An action sits on the object it acts on and is named without repeating the object: "Add" in the list of plays, not "Add play". Where a picture says it, there is no word
 - Nothing explains the gestures in text on the screen. An empty list of playbooks offers a sample playbook, made of the plays the library ships, to try the editor on
 
@@ -51,6 +51,7 @@ The screens show the things a coach works with (playbooks, plays, tags, players 
 - A coach moves from one playbook to another without passing through the list, by searching their playbooks from the header
 - A **deleted** play is kept for 30 days and can be restored to the place it had, or removed for good before that. After 30 days it is removed
 - A **hidden** play stays in the playbook for the coaches and is left out of what is published, so players do not see it and it is not printed
+- A playbook has **templates**: a diagram under a title, drawn in the same editor as a play, that a new play starts from. A coach puts on it what many plays share, such as a formation against a front. A play started from a template is a copy: changing or deleting the template afterwards changes no play. A template is not a play of the playbook. It has no number, no notes, and no tags, and it is never published. Deleting one is for good and asks first
 - A play carries **tags**. A tag is a name and one of eight colors, and belongs to the playbook, so its coaches share one set. Tags mark what the coach wants to group by: a formation, a situation, a motion. The list of plays can be narrowed to the plays that carry every chosen tag
 
 ### 3.4 Roles
@@ -59,6 +60,7 @@ The screens show the things a coach works with (playbooks, plays, tags, players 
 |---|---|---|
 | Edit plays, reorder, add, delete, restore, hide plays | yes | yes |
 | Make, change, and delete tags, and put them on plays | yes | yes |
+| Make, draw, and delete templates, and start plays from them | yes | yes |
 | Publish | yes | yes |
 | Read the published version, print it | yes | yes |
 | Players' link, password, switching it off, replacing it | yes | |
@@ -102,9 +104,9 @@ The screens show the things a coach works with (playbooks, plays, tags, players 
 
 Deliberately left out of the first release.
 
-- Copying a play or a playbook, including forking another coach's playbook
-- Tags shared across playbooks, sorting by tag, and any library of plays across playbooks
-- Starting a play from a formation or a template. A new play starts on an empty field
+- Copying a play or a playbook, including forking another coach's playbook, and making a template out of a play
+- Tags and templates shared across playbooks, sorting by tag, and any library of plays across playbooks
+- Starting a play from a formation or a play the library ships. A new play starts on an empty field or from a template of the playbook
 - Viewer accounts, rosters, and view tracking
 - Email of any kind (magic links, invitations, notifications)
 - Real-time co-editing on the same play. Two editors on the same play are told about the conflict instead
