@@ -1,9 +1,9 @@
-import { useState } from "react";
-import type { DeletedPlay, Play, Tag } from "../../../shared/api";
+import type { DeletedPlay, Play, PlayTemplate, Tag } from "../../../shared/api";
 import { TagChip, TagSquare } from "../../tags/TagChip";
 import { EyeOffIcon, FilterIcon, GripIcon, PlusIcon } from "../ui/icons";
 import { usePopover } from "../ui/usePopover";
 import { DeletedPlays } from "./DeletedPlays";
+import { Templates } from "./Templates";
 import { useDragReorder } from "./useDragReorder";
 
 type PlayRailProps = {
@@ -11,6 +11,9 @@ type PlayRailProps = {
   /** The playbook's tags, and the tags each play carries, by play id. */
   readonly tags: readonly Tag[];
   readonly playTagIds: Readonly<Record<string, readonly string[]>>;
+  /** The tags the list is narrowed to: a play is shown when it carries every one of them. */
+  readonly filterTagIds: readonly string[];
+  readonly onFilterChange: (tagIds: readonly string[]) => void;
   readonly selectedPlayId: string | null;
   readonly onSelect: (playId: string) => void;
   /** A play is being added: a second click would add a second one. */
@@ -18,33 +21,47 @@ type PlayRailProps = {
   readonly onAdd: () => void;
   /** Every play id in the new order. */
   readonly onReorder: (playIds: readonly string[]) => void;
+  readonly templates: readonly PlayTemplate[];
+  readonly selectedTemplateId: string | null;
+  readonly onSelectTemplate: (templateId: string) => void;
+  readonly isAddingTemplate: boolean;
+  readonly onAddTemplate: () => void;
+  /** Starts a play from a copy of the template's diagram. */
+  readonly onNewPlayFrom: (templateId: string) => void;
   readonly deletedPlays: readonly DeletedPlay[];
   readonly onRestore: (play: DeletedPlay) => void;
   readonly onDeleteForever: (play: DeletedPlay) => void;
 };
 
-// The plays of the playbook, in order, and the deleted ones under them. A row is a title to open
-// and a handle to drag; what is done to a play (its title, its tags, hiding it, deleting it) is on
-// the play itself, next to the diagram. The numbers are the ones the players see, so a hidden
-// play, which is not published, has none.
+// The plays of the playbook, in order, then its templates and the deleted plays. A row is a title
+// to open and a handle to drag; what is done to a play (its title, its tags, hiding it, deleting
+// it) is on the play itself, next to the diagram. The numbers are the ones the players see, so a
+// hidden play, which is not published, has none.
 export function PlayRail({
   plays,
   tags,
   playTagIds,
+  filterTagIds,
+  onFilterChange,
   selectedPlayId,
   onSelect,
   isAdding,
   onAdd,
   onReorder,
+  templates,
+  selectedTemplateId,
+  onSelectTemplate,
+  isAddingTemplate,
+  onAddTemplate,
+  onNewPlayFrom,
   deletedPlays,
   onRestore,
   onDeleteForever,
 }: PlayRailProps) {
   const reorder = useDragReorder({ ids: plays.map((play) => play.id), onReorder });
   const filterPopover = usePopover();
-  // The tags the list is narrowed to: a play is shown when it carries every one of them. A tag
-  // that was deleted since drops out by itself, since it is no longer among `tags`.
-  const [filterTagIds, setFilterTagIds] = useState<readonly string[]>([]);
+  // A tag that was deleted since drops out of the filter by itself, since it is no longer among
+  // `tags`.
   const filterTags = tags.filter((tag) => filterTagIds.includes(tag.id));
   const isFiltering = filterTags.length > 0;
   const playsById = new Map(plays.map((play) => [play.id, play]));
@@ -55,15 +72,11 @@ export function PlayRail({
   let publishedCount = 0;
 
   const toggleFilter = (tagId: string) => {
-    setFilterTagIds((current) =>
-      current.includes(tagId) ? current.filter((id) => id !== tagId) : [...current, tagId],
+    onFilterChange(
+      filterTagIds.includes(tagId)
+        ? filterTagIds.filter((id) => id !== tagId)
+        : [...filterTagIds, tagId],
     );
-  };
-
-  // A new play carries no tag, so under a filter it would be added out of sight.
-  const add = () => {
-    setFilterTagIds([]);
-    onAdd();
   };
 
   return (
@@ -107,7 +120,7 @@ export function PlayRail({
           aria-label="Add play"
           title="Add"
           disabled={isAdding}
-          onClick={add}
+          onClick={onAdd}
         >
           <PlusIcon />
         </button>
@@ -124,7 +137,7 @@ export function PlayRail({
           <span className="muted">
             {shownCount} of {plays.length}
           </span>
-          <button type="button" className="link-button" onClick={() => setFilterTagIds([])}>
+          <button type="button" className="link-button" onClick={() => onFilterChange([])}>
             Clear
           </button>
         </div>
@@ -194,6 +207,15 @@ export function PlayRail({
       <p className="visually-hidden" role="status">
         {reorder.announcement}
       </p>
+      <Templates
+        templates={templates}
+        selectedTemplateId={selectedTemplateId}
+        onSelect={onSelectTemplate}
+        isAdding={isAddingTemplate}
+        onAdd={onAddTemplate}
+        isAddingPlay={isAdding}
+        onNewPlay={onNewPlayFrom}
+      />
       <DeletedPlays
         deletedPlays={deletedPlays}
         onRestore={onRestore}

@@ -614,6 +614,20 @@
   overflow: auto;
 }
 
+/* The templates, under the plays. The list of plays takes the room above them, so the heading and
+   its rows stay where they are as plays are added, and the button that starts a second play from
+   the same template is still under the pointer. */
+.template-rail-header {
+  flex: none;
+  border-top: var(--rule);
+}
+
+/* As tall as its rows, up to a share of the rail, where the list of plays takes what is left. */
+.template-list {
+  flex: none;
+  max-height: 40%;
+}
+
 /* A row is the title, which opens the play, and the handle that drags it to another place. */
 .play-item {
   display: flex;
@@ -737,6 +751,11 @@
   cursor: pointer;
 }
 
+/* On the ink of the open template, the button of its row is paper, like the handle of a play. */
+.play-item-selected .icon-button {
+  color: var(--color-paper);
+}
+
 .icon-button:disabled {
   opacity: 0.3;
   cursor: default;
@@ -748,6 +767,10 @@
 
 .icon-button-danger:hover:not(:disabled) {
   color: var(--color-danger);
+}
+
+.play-item-selected .icon-button:hover:not(:disabled) {
+  background: var(--color-ink-soft);
 }
 
 /* The play takes everything the rail leaves: its title, the diagram, and the notes under it. Beside
@@ -793,6 +816,19 @@
   text-overflow: ellipsis;
 }
 
+/* The word that tells the open template from a play, before its title. */
+.play-kind {
+  flex: none;
+  font-size: var(--text-1);
+  font-weight: var(--weight-heavy);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.play-kind + .play-title {
+  margin-left: 0;
+}
+
 .play-title:hover {
   border-color: var(--color-muted);
 }
@@ -814,6 +850,10 @@
   align-items: center;
   gap: 0.125rem;
   margin-left: auto;
+}
+
+.template-actions {
+  gap: var(--space-1);
 }
 
 /* The tag picker of a play and the tag filter of the rail: a list of tags to tick. */
@@ -1040,6 +1080,12 @@
   .play-diagram {
     --diagram-chrome-y: calc(var(--space-2) + 96px);
   }
+}
+
+/* A template has no notes, so its diagram takes their room too. A length, not a bare 0: the
+   property is a term of the calc() above. */
+.play-column-template {
+  --notes-min-height: 0rem;
 }
 
 .play-notes {

@@ -120,6 +120,18 @@ export const PatchPlayRequest = z.object({
 });
 export type PatchPlayRequest = z.infer<typeof PatchPlayRequest>;
 
+// A template is a title and a diagram: what a new play starts from ("Templates" in docs/design.md).
+export const CreateTemplateRequest = z.object({ title: PlayTitle, data: StoredPlayData });
+export type CreateTemplateRequest = z.infer<typeof CreateTemplateRequest>;
+
+// Saved like a play: `version` is the version the client last saw, and a miss answers 409.
+export const PatchTemplateRequest = z.object({
+  version: z.int().positive(),
+  title: PlayTitle.optional(),
+  data: StoredPlayData.optional(),
+});
+export type PatchTemplateRequest = z.infer<typeof PatchTemplateRequest>;
+
 // The version of a play as a query parameter carries it. Number() would also read "1e0", "0x1",
 // and " 1" as 1, and each would then be one more address for the same image.
 export const PlayVersionText = z
@@ -194,6 +206,27 @@ export type DeletedPlay = {
   readonly deletedAt: number;
 };
 
+// A template of a playbook: a diagram under a title, which a new play takes a copy of. It is not
+// published and is no play of the playbook.
+export type PlayTemplate = {
+  readonly id: string;
+  readonly playbookId: string;
+  readonly title: string;
+  readonly data: StoredPlayData;
+  readonly version: number;
+  readonly createdAt: number;
+  readonly updatedAt: number;
+};
+
+export type TemplateResponse = {
+  readonly template: PlayTemplate;
+};
+
+export type TemplateConflictResponse = {
+  readonly error: "version_conflict";
+  readonly template: PlayTemplate;
+};
+
 // A tag of a playbook: a name and one of TAG_COLORS, shared by the coaches of the playbook.
 export type Tag = {
   readonly id: string;
@@ -230,6 +263,8 @@ export type PlaybookResponse = {
   readonly tags: readonly Tag[];
   /** The tags each play carries, by play id, in the order of `tags`. A play without tags has no entry. */
   readonly playTagIds: Readonly<Record<string, readonly string[]>>;
+  /** The playbook's templates, in the order they were made. */
+  readonly templates: readonly PlayTemplate[];
 };
 
 export type RenamePlaybookResponse = {

@@ -130,6 +130,26 @@ export const plays = sqliteTable(
   (table) => [index("plays_playbook_id_idx").on(table.playbookId)],
 );
 
+// The templates of a playbook ("Templates" in docs/design.md): a diagram a new play starts from, as
+// a copy. A template is not a play: it has no place in the order, no notes and no tags, and it is
+// never published. It has a table of its own so that no route that lists, orders, or publishes
+// the plays has to leave it out.
+export const playTemplates = sqliteTable(
+  "play_templates",
+  {
+    id: text("id").primaryKey(),
+    playbookId: text("playbook_id")
+      .notNull()
+      .references(() => playbooks.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    data: text("data", { mode: "json" }).$type<StoredPlayData>().notNull(),
+    version: integer("version").notNull(),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (table) => [index("play_templates_playbook_id_idx").on(table.playbookId)],
+);
+
 // The tags of a playbook, which its coaches share, and which play carries which tag. A name is
 // taken once per playbook, whatever its case: "Trips" and "trips" would be one tag to a coach who
 // reads them, so the index is on the lowercased name (SQLite lowercases ASCII letters only). Both

@@ -6,7 +6,9 @@ import {
   PLAY_TITLE_MAX_LENGTH,
   type Play,
   type Playbook,
+  type PlayTemplate,
   type PublishedSnapshot,
+  type StoredPlayData,
   type Tag,
 } from "../../../shared/api";
 import { hasUnpublishedChanges, publishablePlays } from "../../../shared/publishing";
@@ -15,8 +17,10 @@ import { AppHeader } from "../AppHeader";
 import {
   ApiError,
   createPlay,
+  createTemplate,
   deletePlay,
   deletePlayForever,
+  deleteTemplate,
   getPlaybook,
   getSnapshot,
   renamePlaybook,
@@ -28,14 +32,21 @@ import { PlusIcon } from "../ui/icons";
 import { ModeSwitch } from "./ModeSwitch";
 import { PlaybookSwitcher } from "./PlaybookSwitcher";
 import { PlaybookTitle } from "./PlaybookTitle";
-import { type LoadedPlay, PlayDiagram } from "./PlayDiagram";
+import { type LoadedDiagram, PlayDiagram } from "./PlayDiagram";
 import { PlayHeader } from "./PlayHeader";
 import { PlayNotes } from "./PlayNotes";
 import { PlayRail } from "./PlayRail";
 import { SaveStatus } from "./SaveStatus";
+import { TemplateHeader } from "./TemplateHeader";
 import { usePlaybookTags } from "./usePlaybookTags";
-import { type PlayChanges, usePlaySaver } from "./usePlaySaver";
 import { usePublish } from "./usePublish";
+import {
+  type LocalCopy,
+  type PlayChanges,
+  type SavedKind,
+  type TemplateChanges,
+  useSaver,
+} from "./useSaver";
 
 type PlaybookWorkspaceProps = {
   readonly playbook: Playbook;
@@ -45,20 +56,39 @@ type PlaybookWorkspaceProps = {
   readonly initialDeletedPlays: readonly DeletedPlay[];
   readonly initialTags: readonly Tag[];
   readonly initialPlayTagIds: Readonly<Record<string, readonly string[]>>;
+  readonly initialTemplates: readonly PlayTemplate[];
   /** The playbook was created a moment ago, so its title opens as a field to type the name into. */
   readonly isNew: boolean;
 };
 
-// What a play is called until the coach names it.
+// What a play and a template are called until the coach names them.
 const NEW_PLAY_TITLE = "Untitled play";
+const NEW_TEMPLATE_TITLE = "Untitled template";
 
-function toLoaded(play: Play | undefined): LoadedPlay | null {
-  return play === undefined ? null : { playId: play.id, data: play.data };
+function toLoaded(play: Play | undefined): LoadedDiagram | null {
+  return play === undefined ? null : { kind: "play", id: play.id, data: play.data };
+}
+
+function templateToLoaded(template: PlayTemplate): LoadedDiagram {
+  return { kind: "template", id: template.id, data: template.data };
+}
+
+function isShown(loaded: LoadedDiagram | null, kind: SavedKind, id: string): boolean {
+  return loaded?.kind === kind && loaded.id === id;
 }
 
 // The title under which a local copy is kept next to (or in place of) another editor's play.
 function copyTitleOf(title: string): string {
   return `${title.slice(0, PLAY_TITLE_MAX_LENGTH - " (copy)".length)} (copy)`;
+}
+
+// The list with the changes applied to the row of that id.
+function withRow<Row extends { readonly id: string }>(
+  list: readonly Row[],
+  id: string,
+  changes: NoInfer<Partial<Row>>,
+): Row[] {
+  return list.map((row) => (row.id === id ? { ...row, ...changes } : row));
 }
 
 function insertAfter(plays: readonly Play[], play: Play, afterId: string): Play[] {
@@ -79,8 +109,9 @@ function orderedBy(plays: readonly Play[], playIds: readonly string[]): Play[] {
 }
 
 // Edit: the draft of a playbook. The header, the rail, and the open play (its title, its diagram,
-// its notes), with the saver that ties them to the API. Publishing from here makes the draft what
-// the players see and goes to View, which shows it.
+// its notes) or the open template (its title and its diagram), with the saver that ties them to
+// the API. Publishing from here makes the draft what the players see and goes to View, which
+// shows it.
 export function PlaybookWorkspace({
   playbook,
   role,
@@ -88,15 +119,21 @@ export function PlaybookWorkspace({
   initialDeletedPlays,
   initialTags,
   initialPlayTagIds,
+  initialTemplates,
   isNew,
 }: PlaybookWorkspaceProps) {
   const navigate = useNavigate();
   const [title, setTitle] = useState(playbook.title);
   const [plays, setPlays] = useState<readonly Play[]>(initialPlays);
   const [deletedPlays, setDeletedPlays] = useState<readonly DeletedPlay[]>(initialDeletedPlays);
-  const [loaded, setLoaded] = useState<LoadedPlay | null>(() => toLoaded(initialPlays[0]));
+  const [templates, setTemplates] = useState<readonly PlayTemplate[]>(initialTemplates);
+  const [loaded, setLoaded] = useState<LoadedDiagram | null>(() => toLoaded(initialPlays[0]));
   const [notice, setNotice] = useState<string | null>(null);
   const [isAddingPlay, setIsAddingPlay] = useState(false);
+  const [isAddingTemplate, setIsAddingTemplate] = useState(false);
+  // The tags the rail is narrowed to. Held here because a play added from outside the rail, from
+  // the open template, has to clear it too.
+  const [filterTagIds, setFilterTagIds] = useState<readonly string[]>([]);
   const publisher = usePublish(playbook.id);
   const tagging = usePlaybookTags({
     playbookId: playbook.id,
@@ -133,25 +170,29 @@ export function PlaybookWorkspace({
     return () => controller.abort();
   }, [playbook.id]);
 
-  const saver = usePlaySaver({
+  const saver = useSaver({
     onSaved: (saved) => {
-      setPlays((current) =>
-        current.map((play) =>
-          play.id === saved.id
-            ? { ...play, version: saved.version, updatedAt: saved.updatedAt }
-            : play,
-        ),
-      );
+      const { id, version, updatedAt } = saved.row;
+      if (saved.kind === "play")
+        setPlays((current) => withRow(current, id, { version, updatedAt }));
+      else setTemplates((current) => withRow(current, id, { version, updatedAt }));
     },
     onConflict: (local, server) => {
-      void resolveConflict(local, server);
+      if (server.kind === "play") void resolveConflict(local, server.row);
+      else void resolveTemplateConflict(local, server.row);
     },
-    onGone: (local) => {
-      void keepDeletedPlay(local);
+    onGone: (kind, local) => {
+      if (kind === "play") void keepDeletedPlay(local);
+      else void keepDeletedTemplate(local);
     },
   });
 
-  const selectedPlay = plays.find((play) => play.id === loaded?.playId) ?? null;
+  const selectedPlay =
+    loaded?.kind === "play" ? (plays.find((play) => play.id === loaded.id) ?? null) : null;
+  const selectedTemplate =
+    loaded?.kind === "template"
+      ? (templates.find((template) => template.id === loaded.id) ?? null)
+      : null;
   const hasChanges =
     snapshot !== undefined &&
     hasUnpublishedChanges(
@@ -163,7 +204,8 @@ export function PlaybookWorkspace({
   // the latest render, not of the render that sent the request. A local play is kept unless the
   // Worker's row is ahead of it: at the same version it may hold edits still on their way, and
   // ahead of the row it holds a save that landed after the row was read. The diagram reloads only
-  // when the play it shows was replaced, so it never drops strokes the list still has.
+  // when the play it shows was replaced, so it never drops strokes the list still has. An open
+  // template stays open: the plays changed around it.
   const applyServerPlays = useEffectEvent((serverPlays: readonly Play[]) => {
     const merged = serverPlays.map((serverPlay) => {
       const localPlay = plays.find((play) => play.id === serverPlay.id);
@@ -173,7 +215,8 @@ export function PlaybookWorkspace({
     });
     savedOrderRef.current = merged.map((play) => play.id);
     setPlays(merged);
-    const shown = merged.find((play) => play.id === loaded?.playId);
+    if (loaded?.kind === "template") return;
+    const shown = merged.find((play) => play.id === loaded?.id);
     if (shown === undefined) setLoaded(toLoaded(merged[0]));
     else if (!plays.includes(shown)) setLoaded(toLoaded(shown));
   });
@@ -221,12 +264,20 @@ export function PlaybookWorkspace({
   const updatePlay = (playId: string, changes: PlayChanges) => {
     const current = plays.find((play) => play.id === playId);
     if (current === undefined) return;
-    setPlays((list) => list.map((play) => (play.id === playId ? { ...play, ...changes } : play)));
-    saver.scheduleSave(current, changes);
+    setPlays((list) => withRow(list, playId, changes));
+    saver.scheduleSave("play", current, changes);
   };
 
-  const handleDiagramChange = (playId: string, data: PlayData) => {
-    updatePlay(playId, { data });
+  const updateTemplate = (templateId: string, changes: TemplateChanges) => {
+    const current = templates.find((template) => template.id === templateId);
+    if (current === undefined) return;
+    setTemplates((list) => withRow(list, templateId, changes));
+    saver.scheduleSave("template", current, changes);
+  };
+
+  const handleDiagramChange = (kind: SavedKind, id: string, data: PlayData) => {
+    if (kind === "play") updatePlay(id, { data });
+    else updateTemplate(id, { data });
   };
 
   // "Conflicts" in docs/design.md: the other editor's row takes the place of this play, and the
@@ -234,13 +285,13 @@ export function PlaybookWorkspace({
   // answers, so the list is updated through the current state; `plays` (the list as of the latest
   // render, since the saver calls back through an effect event) lends only its ids to the reorder,
   // which the Worker rejects if they went stale.
-  const resolveConflict = async (local: Play, server: Play) => {
-    setPlays((current) => current.map((play) => (play.id === server.id ? server : play)));
-    setLoaded((current) => (current?.playId === server.id ? toLoaded(server) : current));
+  const resolveConflict = async (local: LocalCopy, server: Play) => {
+    setPlays((current) => withRow(current, server.id, server));
+    setLoaded((current) => (isShown(current, "play", server.id) ? toLoaded(server) : current));
     const copyTitle = copyTitleOf(local.title);
     let copy: Play;
     try {
-      const copyRequest = { title: copyTitle, notes: local.notes, data: local.data };
+      const copyRequest = { title: copyTitle, notes: local.notes ?? "", data: local.data };
       copy = (await createPlay(playbook.id, copyRequest)).play;
     } catch {
       setNotice(
@@ -271,14 +322,14 @@ export function PlaybookWorkspace({
   // A save found its play gone: another coach deleted it while this page still showed it. The rule
   // is the one of a conflict: the local copy is kept as a new play, so neither coach's work is
   // decided by the other. When the copy cannot be made either, the playbook itself is out of reach.
-  const keepDeletedPlay = async (local: Play) => {
+  const keepDeletedPlay = async (local: LocalCopy) => {
     // The play leaves the list before the copy is asked for: an edit typed into it meanwhile
     // would find it gone a second time and leave a second copy.
     setPlays((current) => current.filter((play) => play.id !== local.id));
-    setLoaded((current) => (current?.playId === local.id ? null : current));
+    setLoaded((current) => (isShown(current, "play", local.id) ? null : current));
     const copyTitle = copyTitleOf(local.title);
     try {
-      const copyRequest = { title: copyTitle, notes: local.notes, data: local.data };
+      const copyRequest = { title: copyTitle, notes: local.notes ?? "", data: local.data };
       const { play: copy } = await createPlay(playbook.id, copyRequest);
       setPlays((current) => [...current, copy]);
       setLoaded((current) => current ?? toLoaded(copy));
@@ -291,24 +342,111 @@ export function PlaybookWorkspace({
     }
   };
 
+  // The rule of a conflict on a play, for a template: the other coach's row takes its place, and
+  // the local copy follows as a new template. Templates have no order to save, so the copy stays
+  // at the end, where a new template goes.
+  const resolveTemplateConflict = async (local: LocalCopy, server: PlayTemplate) => {
+    setTemplates((current) => withRow(current, server.id, server));
+    setLoaded((current) =>
+      isShown(current, "template", server.id) ? templateToLoaded(server) : current,
+    );
+    const copyTitle = copyTitleOf(local.title);
+    try {
+      const copyRequest = { title: copyTitle, data: local.data };
+      const { template: copy } = await createTemplate(playbook.id, copyRequest);
+      setTemplates((current) => [...current, copy]);
+      setNotice(
+        `Another coach saved the template "${server.title}" first. Your version is kept as "${copyTitle}".`,
+      );
+    } catch {
+      setNotice(
+        `Another coach saved the template "${server.title}" first, and your version could not be kept as a copy.`,
+      );
+    }
+  };
+
+  // A save found its template gone: another coach deleted it while this page still showed it. As
+  // with a play, the local copy is kept as a new template.
+  const keepDeletedTemplate = async (local: LocalCopy) => {
+    setTemplates((current) => current.filter((template) => template.id !== local.id));
+    setLoaded((current) => (isShown(current, "template", local.id) ? null : current));
+    const copyTitle = copyTitleOf(local.title);
+    try {
+      const copyRequest = { title: copyTitle, data: local.data };
+      const { template: copy } = await createTemplate(playbook.id, copyRequest);
+      setTemplates((current) => [...current, copy]);
+      setLoaded((current) => current ?? templateToLoaded(copy));
+      setNotice(
+        `Another coach deleted the template "${local.title}". Your version is kept as "${copyTitle}".`,
+      );
+    } catch {
+      setLoaded((current) => current ?? toLoaded(plays[0]));
+      setNotice(
+        `The template "${local.title}" is no longer in this playbook, and your version could not be kept as a copy.`,
+      );
+    }
+  };
+
   const selectPlay = (playId: string) => {
-    if (playId === loaded?.playId) return;
+    if (isShown(loaded, "play", playId)) return;
     setLoaded(toLoaded(plays.find((play) => play.id === playId)));
   };
 
-  const addPlay = () => {
+  const selectTemplate = (templateId: string) => {
+    if (isShown(loaded, "template", templateId)) return;
+    const template = templates.find((other) => other.id === templateId);
+    if (template !== undefined) setLoaded(templateToLoaded(template));
+  };
+
+  const addPlay = (data: StoredPlayData) => {
+    // A new play carries no tag, so under a filter it would be added out of sight.
+    setFilterTagIds([]);
     setIsAddingPlay(true);
-    createPlay(playbook.id, {
-      title: NEW_PLAY_TITLE,
-      notes: "",
-      data: migratePlayData({}),
-    })
+    createPlay(playbook.id, { title: NEW_PLAY_TITLE, notes: "", data })
       .then(({ play }) => {
         setPlays((current) => [...current, play]);
         setLoaded(toLoaded(play));
       })
       .catch(() => setNotice("The play could not be added. Try again."))
       .finally(() => setIsAddingPlay(false));
+  };
+
+  const addEmptyPlay = () => addPlay(migratePlayData({}));
+
+  // The play takes a copy of the template's diagram as the screen holds it, an edit that is still
+  // on its way to the Worker included, and nothing ties the two afterwards.
+  const addPlayFrom = (templateId: string) => {
+    const template = templates.find((other) => other.id === templateId);
+    if (template !== undefined) addPlay(template.data);
+  };
+
+  const addTemplate = () => {
+    setIsAddingTemplate(true);
+    createTemplate(playbook.id, { title: NEW_TEMPLATE_TITLE, data: migratePlayData({}) })
+      .then(({ template }) => {
+        setTemplates((current) => [...current, template]);
+        setLoaded(templateToLoaded(template));
+      })
+      .catch(() => setNotice("The template could not be added. Try again."))
+      .finally(() => setIsAddingTemplate(false));
+  };
+
+  // A deleted template is gone for good, so this asks first, unlike deleting a play. The plays
+  // that started from it are copies and stay.
+  const removeTemplate = (templateId: string) => {
+    const template = templates.find((other) => other.id === templateId);
+    if (template === undefined) return;
+    if (!window.confirm(`Delete the template "${template.title}"? This cannot be undone.`)) return;
+    setTemplates((current) => current.filter((other) => other.id !== templateId));
+    if (isShown(loaded, "template", templateId)) setLoaded(toLoaded(plays[0]));
+    saver.discard(templateId);
+    deleteTemplate(templateId).catch((error: unknown) => {
+      // Another coach deleted it first, which is what was asked for.
+      if (error instanceof ApiError && error.status === 404) return;
+      setNotice(
+        `The template "${template.title}" could not be deleted. Reload the page to see what is there.`,
+      );
+    });
   };
 
   const reorder = (playIds: readonly string[]) => {
@@ -353,7 +491,7 @@ export function PlaybookWorkspace({
     const index = plays.indexOf(play);
     const remaining = plays.filter((p) => p.id !== playId);
     setPlays(remaining);
-    if (loaded?.playId === playId) {
+    if (isShown(loaded, "play", playId)) {
       setLoaded(toLoaded(remaining[index] ?? remaining[index - 1]));
     }
     const deleted = { id: play.id, title: play.title, deletedAt: Date.now() };
@@ -390,7 +528,7 @@ export function PlaybookWorkspace({
   // (its version stays), so it does not go through the saver.
   const setHidden = (playId: string, hidden: boolean) => {
     const withHidden = (value: boolean) => (list: readonly Play[]) =>
-      list.map((play) => (play.id === playId ? { ...play, hidden: value } : play));
+      withRow(list, playId, { hidden: value });
     setPlays(withHidden(hidden));
     setPlayHidden(playId, { hidden }).catch(() => {
       setPlays(withHidden(!hidden));
@@ -463,29 +601,54 @@ export function PlaybookWorkspace({
             plays={plays}
             tags={tagging.tags}
             playTagIds={tagging.playTagIds}
-            selectedPlayId={loaded?.playId ?? null}
+            filterTagIds={filterTagIds}
+            onFilterChange={setFilterTagIds}
+            selectedPlayId={selectedPlay?.id ?? null}
             onSelect={selectPlay}
             isAdding={isAddingPlay}
-            onAdd={addPlay}
+            onAdd={addEmptyPlay}
             onReorder={reorder}
+            templates={templates}
+            selectedTemplateId={selectedTemplate?.id ?? null}
+            onSelectTemplate={selectTemplate}
+            isAddingTemplate={isAddingTemplate}
+            onAddTemplate={addTemplate}
+            onNewPlayFrom={addPlayFrom}
             deletedPlays={deletedPlays}
             onRestore={restore}
             onDeleteForever={removeForever}
           />
-          {loaded !== null && selectedPlay !== null ? (
-            <div className="play-column">
-              <PlayHeader
-                play={selectedPlay}
-                tags={tagging.tags}
-                tagIds={tagging.playTagIds[selectedPlay.id] ?? []}
-                onChange={updatePlay}
-                onTagsChange={tagging.setTagsOfPlay}
-                tagActions={tagging.tagActions}
-                onHiddenChange={setHidden}
-                onDelete={removePlay}
-              />
+          {loaded !== null && (selectedPlay !== null || selectedTemplate !== null) ? (
+            // One column for a play and for a template, with the diagram in the same place in
+            // both, so that going from one to the other is a load into the same Playmaker.
+            <div
+              className={
+                selectedTemplate === null ? "play-column" : "play-column play-column-template"
+              }
+            >
+              {selectedPlay !== null && (
+                <PlayHeader
+                  play={selectedPlay}
+                  tags={tagging.tags}
+                  tagIds={tagging.playTagIds[selectedPlay.id] ?? []}
+                  onChange={updatePlay}
+                  onTagsChange={tagging.setTagsOfPlay}
+                  tagActions={tagging.tagActions}
+                  onHiddenChange={setHidden}
+                  onDelete={removePlay}
+                />
+              )}
+              {selectedTemplate !== null && (
+                <TemplateHeader
+                  template={selectedTemplate}
+                  onChange={updateTemplate}
+                  isAddingPlay={isAddingPlay}
+                  onNewPlay={addPlayFrom}
+                  onDelete={removeTemplate}
+                />
+              )}
               <PlayDiagram loaded={loaded} onChange={handleDiagramChange} />
-              <PlayNotes play={selectedPlay} onChange={updatePlay} />
+              {selectedPlay !== null && <PlayNotes play={selectedPlay} onChange={updatePlay} />}
             </div>
           ) : (
             <div className="editor-empty">
@@ -496,7 +659,7 @@ export function PlaybookWorkspace({
                   className="button button-small button-primary button-with-icon"
                   aria-label="Add play"
                   disabled={isAddingPlay}
-                  onClick={addPlay}
+                  onClick={addEmptyPlay}
                 >
                   <PlusIcon />
                   Add

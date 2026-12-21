@@ -1,7 +1,9 @@
 import { env } from "cloudflare:test";
-import type { StoredSnapshotItem } from "../../shared/api";
+import type { PlaybookResponse, StoredSnapshotItem } from "../../shared/api";
 import type { Role } from "../../shared/roles";
 import type { TagColor } from "../../shared/tags";
+import { callApi } from "./api";
+import type { TestUser } from "./users";
 
 type SeedPlaybookOptions = {
   readonly ownerId: string;
@@ -63,6 +65,56 @@ export async function seedPlay({
     "insert into plays (id, playbook_id, position, title, notes, data, version, updated_at, hidden, deleted_at) values (?, ?, ?, ?, '', '{}', ?, ?, ?, ?)",
   )
     .bind(id, playbookId, position, title, version, Date.now(), hidden ? 1 : 0, deletedAt ?? null)
+    .run();
+
+  return id;
+}
+
+/** The playbook as the API answers it to that member. */
+export async function readPlaybook(playbookId: string, as: TestUser): Promise<PlaybookResponse> {
+  const response = await callApi(`/playbooks/${playbookId}`, { as });
+  return response.json<PlaybookResponse>();
+}
+
+// A time long before any test runs, so that a write that moves the playbook's time is told apart
+// from the seed, which writes "now".
+export const LONG_AGO = 1_000;
+
+export async function setUpdatedAt(playbookId: string, updatedAt: number): Promise<void> {
+  await env.DB.prepare("update playbooks set updated_at = ? where id = ?")
+    .bind(updatedAt, playbookId)
+    .run();
+}
+
+export async function readUpdatedAt(playbookId: string): Promise<number | undefined> {
+  const row = await env.DB.prepare("select updated_at from playbooks where id = ?")
+    .bind(playbookId)
+    .first<{ updated_at: number }>();
+  return row?.updated_at;
+}
+
+type SeedTemplateOptions = {
+  readonly playbookId: string;
+  readonly title?: string;
+  /** The diagram, as the JSON the row holds. */
+  readonly data?: string;
+  readonly version?: number;
+  readonly createdAt?: number;
+};
+
+export async function seedTemplate({
+  playbookId,
+  title = "Template",
+  data = "{}",
+  version = 1,
+  createdAt = Date.now(),
+}: SeedTemplateOptions): Promise<string> {
+  const id = crypto.randomUUID();
+
+  await env.DB.prepare(
+    "insert into play_templates (id, playbook_id, title, data, version, created_at, updated_at) values (?, ?, ?, ?, ?, ?, ?)",
+  )
+    .bind(id, playbookId, title, data, version, createdAt, createdAt)
     .run();
 
   return id;

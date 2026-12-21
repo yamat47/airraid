@@ -21,6 +21,7 @@ import { deleteSnapshotImages, publishingRoutes } from "./publishing";
 import { apiError, parseJsonBody } from "./request";
 import { requireProfile, requireSession, type SignedInEnv } from "./session";
 import { findPlayTagIds, findTags, playbookTagRoutes } from "./tags";
+import { findTemplates, playbookTemplateRoutes } from "./templates";
 import { touchPlaybook } from "./touch-playbook";
 import { viewLinkRoutes } from "./view-links";
 
@@ -33,6 +34,7 @@ playbookRoutes.route("/", membershipRoutes);
 playbookRoutes.route("/", viewLinkRoutes);
 playbookRoutes.route("/", publishingRoutes);
 playbookRoutes.route("/", playbookTagRoutes);
+playbookRoutes.route("/", playbookTemplateRoutes);
 
 // The owner is a membership row like an editor, so one query on memberships lists both kinds.
 playbookRoutes.get("/", async (c) => {
@@ -71,7 +73,15 @@ playbookRoutes.post("/", async (c) => {
   ]);
 
   return c.json<PlaybookResponse>(
-    { playbook, role: "owner", plays: [], deletedPlays: [], tags: [], playTagIds: {} },
+    {
+      playbook,
+      role: "owner",
+      plays: [],
+      deletedPlays: [],
+      tags: [],
+      playTagIds: {},
+      templates: [],
+    },
     201,
   );
 });
@@ -87,10 +97,11 @@ playbookRoutes.get("/:id", async (c) => {
 
   const playbook = await db.query.playbooks.findFirst({ where: eq(playbooks.id, playbookId) });
   if (playbook === undefined) throw apiError(404, "not_found");
-  const [playRows, tagRows, playTagIds, deletedPlays] = await Promise.all([
+  const [playRows, tagRows, playTagIds, templates, deletedPlays] = await Promise.all([
     findPlays(db, playbookId),
     findTags(db, playbookId),
     findPlayTagIds(db, playbookId),
+    findTemplates(db, playbookId),
     // The cutoff is applied here as well as by the scheduled removal, which runs once a day: a
     // play is gone from the list the moment its retention is over.
     db
@@ -112,6 +123,7 @@ playbookRoutes.get("/:id", async (c) => {
     deletedPlays,
     tags: tagRows,
     playTagIds,
+    templates,
   });
 });
 
@@ -133,7 +145,7 @@ playbookRoutes.patch("/:id", async (c) => {
   return c.json<RenamePlaybookResponse>({ playbook });
 });
 
-// The foreign keys cascade, so the plays, memberships, links, and snapshots go with the playbook.
+// The foreign keys cascade, so the plays, templates, memberships, links, and snapshots go with the playbook.
 playbookRoutes.delete("/:id", async (c) => {
   const db = createDb(c.env.DB);
   const playbookId = c.req.param("id");

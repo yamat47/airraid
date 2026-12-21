@@ -8,18 +8,20 @@ import type {
   CreatePlayRequest,
   CreateSnapshotRequest,
   CreateTagRequest,
+  CreateTemplateRequest,
   CreateViewLinkRequest,
   InviteLinkResponse,
   JoinResponse,
   MembersResponse,
   PatchPlayRequest,
+  PatchTemplateRequest,
   Play,
   PlaybookListResponse,
   PlaybookResponse,
-  PlayConflictResponse,
   PlayResponse,
   PlaysResponse,
   PlayTagsResponse,
+  PlayTemplate,
   ProfileResponse,
   PublishPlanResponse,
   RenamePlaybookRequest,
@@ -30,6 +32,7 @@ import type {
   SnapshotImageResponse,
   SnapshotResponse,
   TagResponse,
+  TemplateResponse,
   UpdateProfileRequest,
   UpdateTagRequest,
   UpdateViewLinkRequest,
@@ -152,29 +155,37 @@ export function reorderPlays(
   return requestJson(apiPath`/playbooks/${playbookId}/play-order`, { method: "PUT", body });
 }
 
-export type PatchPlayResult =
-  | { readonly outcome: "saved"; readonly play: Play }
-  // Another editor saved first; `play` is their row (docs/design.md, "Conflicts").
-  | { readonly outcome: "conflict"; readonly play: Play }
-  // The play is not there any more: deleted, or the caller is no longer in its playbook.
+/** How a save that carries the version it was made on ended. */
+export type PatchResult<Row> =
+  | { readonly outcome: "saved"; readonly row: Row }
+  // Another editor saved first; `row` is theirs (docs/design.md, "Conflicts").
+  | { readonly outcome: "conflict"; readonly row: Row }
+  // The row is not there any more: deleted, or the caller is no longer in its playbook.
   | { readonly outcome: "gone" };
 
-export async function patchPlay(
-  playId: string,
-  body: PatchPlayRequest,
-  { keepalive = false }: Pick<SendOptions, "keepalive"> = {},
-): Promise<PatchPlayResult> {
-  const response = await send(apiPath`/plays/${playId}`, { method: "PATCH", body, keepalive });
-  if (response.ok) {
-    const { play } = (await response.json()) as PlayResponse;
-    return { outcome: "saved", play };
-  }
-  if (response.status === 409) {
-    const { play } = (await response.json()) as PlayConflictResponse;
-    return { outcome: "conflict", play };
+// The PATCH of a play and of a template: the row comes back under `key`, saved or, with 409, as
+// the other editor left it.
+async function patchVersioned<Answer, Key extends keyof Answer>(
+  path: string,
+  key: Key,
+  body: unknown,
+  keepalive: boolean,
+): Promise<PatchResult<Answer[Key]>> {
+  const response = await send(path, { method: "PATCH", body, keepalive });
+  if (response.ok || response.status === 409) {
+    const answer = (await response.json()) as Answer;
+    return { outcome: response.ok ? "saved" : "conflict", row: answer[key] };
   }
   if (response.status === 404) return { outcome: "gone" };
   throw await toApiError(response);
+}
+
+export function patchPlay(
+  playId: string,
+  body: PatchPlayRequest,
+  { keepalive = false }: Pick<SendOptions, "keepalive"> = {},
+): Promise<PatchResult<Play>> {
+  return patchVersioned<PlayResponse, "play">(apiPath`/plays/${playId}`, "play", body, keepalive);
 }
 
 export function deletePlay(playId: string): Promise<void> {
@@ -209,6 +220,26 @@ export function deleteTag(tagId: string): Promise<void> {
 /** Answers the tags the play carries from now on, in the playbook's order. */
 export function setPlayTags(playId: string, body: SetPlayTagsRequest): Promise<PlayTagsResponse> {
   return requestJson(apiPath`/plays/${playId}/tags`, { method: "PUT", body });
+}
+
+export function createTemplate(
+  playbookId: string,
+  body: CreateTemplateRequest,
+): Promise<TemplateResponse> {
+  return requestJson(apiPath`/playbooks/${playbookId}/templates`, { method: "POST", body });
+}
+
+export function patchTemplate(
+  templateId: string,
+  body: PatchTemplateRequest,
+  { keepalive = false }: Pick<SendOptions, "keepalive"> = {},
+): Promise<PatchResult<PlayTemplate>> {
+  const path = apiPath`/templates/${templateId}`;
+  return patchVersioned<TemplateResponse, "template">(path, "template", body, keepalive);
+}
+
+export function deleteTemplate(templateId: string): Promise<void> {
+  return requestNoContent(apiPath`/templates/${templateId}`, { method: "DELETE" });
 }
 
 export function getMembers(playbookId: string, signal?: AbortSignal): Promise<MembersResponse> {

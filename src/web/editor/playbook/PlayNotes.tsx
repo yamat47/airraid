@@ -1,6 +1,6 @@
 import { useId } from "react";
 import { PLAY_NOTES_MAX_LENGTH, type Play } from "../../../shared/api";
-import type { PlayChanges } from "./usePlaySaver";
+import type { PlayChanges } from "./useSaver";
 
 type PlayNotesProps = {
   readonly play: Play;

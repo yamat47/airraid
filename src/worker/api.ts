@@ -6,6 +6,7 @@ import { playbookRoutes } from "./playbooks";
 import { deletedPlayRoutes, playRoutes } from "./plays";
 import { profileRoutes } from "./profile";
 import { tagRoutes } from "./tags";
+import { templateRoutes } from "./templates";
 
 // The JSON API, mounted at /api by app.ts.
 export const api = new Hono<{ Bindings: Env }>();
@@ -21,4 +22,5 @@ api.route("/playbooks", playbookRoutes);
 api.route("/plays", playRoutes);
 api.route("/deleted-plays", deletedPlayRoutes);
 api.route("/tags", tagRoutes);
+api.route("/templates", templateRoutes);
 api.route("/join", joinRoutes);
