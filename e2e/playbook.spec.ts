@@ -79,8 +79,17 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await rail.getByRole("button", { name: "Add template" }).click();
     await page.getByLabel("Template title").fill(TEMPLATE_TITLE);
     await expect(rail.getByRole("button", { name: TEMPLATE_TITLE, exact: true })).toBeVisible();
+    // One player on the template tells a play that took its diagram from one on an empty field.
+    // The diagram is a canvas, which has no role or label to be found by, and what is drawn on it
+    // cannot be read back from the page, so the copy is read where it leaves for the Worker.
+    await page.getByRole("button", { name: "Player", exact: true }).click();
+    await page.locator("canvas.playmaker-canvas").click({ position: { x: 300, y: 200 } });
     await waitForSave(page);
+    const added = page.waitForRequest(
+      (request) => request.method() === "POST" && request.url().endsWith("/plays"),
+    );
     await rail.getByRole("button", { name: `New play from ${TEMPLATE_TITLE}` }).click();
+    expect((await added).postDataJSON()).toMatchObject({ data: { players: [expect.anything()] } });
     await expect(rail.getByRole("button", { name: `3 ${FIRST_PLAY_TITLE}` })).toBeVisible();
 
     // The third play is deleted, which asks nothing, and comes back from the deleted plays.

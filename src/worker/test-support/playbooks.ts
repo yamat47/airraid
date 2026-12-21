@@ -71,6 +71,8 @@ export async function seedPlay({
 type SeedTemplateOptions = {
   readonly playbookId: string;
   readonly title?: string;
+  /** The diagram, as the JSON the row holds. */
+  readonly data?: string;
   readonly version?: number;
   readonly createdAt?: number;
 };
@@ -78,15 +80,16 @@ type SeedTemplateOptions = {
 export async function seedTemplate({
   playbookId,
   title = "Template",
+  data = "{}",
   version = 1,
   createdAt = Date.now(),
 }: SeedTemplateOptions): Promise<string> {
   const id = crypto.randomUUID();
 
   await env.DB.prepare(
-    "insert into play_templates (id, playbook_id, title, data, version, created_at, updated_at) values (?, ?, ?, '{}', ?, ?, ?)",
+    "insert into play_templates (id, playbook_id, title, data, version, created_at, updated_at) values (?, ?, ?, ?, ?, ?, ?)",
   )
-    .bind(id, playbookId, title, version, createdAt, createdAt)
+    .bind(id, playbookId, title, data, version, createdAt, createdAt)
     .run();
 
   return id;

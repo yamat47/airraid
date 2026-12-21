@@ -26,6 +26,20 @@ async function readTemplateTitles(playbookId: string) {
   return rows.results.map((row) => row.title);
 }
 
+const LONG_AGO = 1_000;
+
+async function setUpdatedAt(playbookId: string, updatedAt: number) {
+  await env.DB.prepare("update playbooks set updated_at = ? where id = ?")
+    .bind(updatedAt, playbookId)
+    .run();
+}
+
+async function readUpdatedAt(playbookId: string) {
+  return env.DB.prepare("select updated_at from playbooks where id = ?")
+    .bind(playbookId)
+    .first<number>("updated_at");
+}
+
 async function readPlaybook(playbookId: string, as: TestUser): Promise<PlaybookResponse> {
   const response = await callApi(`/playbooks/${playbookId}`, { as });
   return response.json<PlaybookResponse>();
@@ -117,6 +131,25 @@ describe("PATCH /api/templates/:id", () => {
     expect(response.status).toBe(200);
     const { template } = await response.json<TemplateResponse>();
     expect(template).toMatchObject({ id: templateId, title: "Trips Right", version: 2 });
+    expect(await readTemplate(templateId)).toEqual({
+      title: "Trips Right",
+      data: '{"players":[1]}',
+      version: 2,
+    });
+  });
+
+  it("keeps the diagram when the request leaves it out", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const templateId = await seedTemplate({ playbookId, title: "Trips", data: '{"players":[1]}' });
+
+    const response = await callApi(`/templates/${templateId}`, {
+      as: owner,
+      method: "PATCH",
+      body: { version: 1, title: "Trips Right" },
+    });
+
+    expect(response.status).toBe(200);
     expect(await readTemplate(templateId)).toEqual({
       title: "Trips Right",
       data: '{"players":[1]}',
@@ -256,6 +289,62 @@ describe("the template routes", () => {
 
     expect(response.status).toBe(404);
     expect(await response.json<ApiErrorResponse>()).toEqual({ error: "not_found" });
+  });
+});
+
+describe("the playbook's updated time", () => {
+  it.each([
+    [
+      "a template is added",
+      (playbookId: string) => ({
+        path: `/playbooks/${playbookId}/templates`,
+        method: "POST" as const,
+        body: { title: "Trips", data: {} },
+      }),
+    ],
+    [
+      "a template is saved",
+      (_playbookId: string, templateId: string) => ({
+        path: `/templates/${templateId}`,
+        method: "PATCH" as const,
+        body: { version: 1, title: "Trips Right" },
+      }),
+    ],
+    [
+      "a template is deleted",
+      (_playbookId: string, templateId: string) => ({
+        path: `/templates/${templateId}`,
+        method: "DELETE" as const,
+        body: undefined,
+      }),
+    ],
+  ])("moves when %s", async (_case, request) => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const templateId = await seedTemplate({ playbookId });
+    await setUpdatedAt(playbookId, LONG_AGO);
+    const { path, method, body } = request(playbookId, templateId);
+
+    const response = await callApi(path, { as: owner, method, body });
+
+    expect(response.ok).toBe(true);
+    expect(await readUpdatedAt(playbookId)).toBeGreaterThan(LONG_AGO);
+  });
+
+  it("stays when a save of a template loses to another editor's", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const templateId = await seedTemplate({ playbookId, version: 3 });
+    await setUpdatedAt(playbookId, LONG_AGO);
+
+    const response = await callApi(`/templates/${templateId}`, {
+      as: owner,
+      method: "PATCH",
+      body: { version: 2, title: "Stale edit" },
+    });
+
+    expect(response.status).toBe(409);
+    expect(await readUpdatedAt(playbookId)).toBe(LONG_AGO);
   });
 });
 
