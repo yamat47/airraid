@@ -622,13 +622,10 @@
   border-top: var(--rule);
 }
 
+/* As tall as its rows, up to a share of the rail, where the list of plays takes what is left. */
 .template-list {
   flex: none;
   max-height: 40%;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  overflow: auto;
 }
 
 /* A row is the title, which opens the play, and the handle that drags it to another place. */

@@ -41,7 +41,7 @@ import { TemplateHeader } from "./TemplateHeader";
 import { usePlaybookTags } from "./usePlaybookTags";
 import { usePublish } from "./usePublish";
 import {
-  type Draft,
+  type LocalCopy,
   type PlayChanges,
   type SavedKind,
   type TemplateChanges,
@@ -80,6 +80,15 @@ function isShown(loaded: LoadedDiagram | null, kind: SavedKind, id: string): boo
 // The title under which a local copy is kept next to (or in place of) another editor's play.
 function copyTitleOf(title: string): string {
   return `${title.slice(0, PLAY_TITLE_MAX_LENGTH - " (copy)".length)} (copy)`;
+}
+
+// The list with the changes applied to the row of that id.
+function withRow<Row extends { readonly id: string }>(
+  list: readonly Row[],
+  id: string,
+  changes: NoInfer<Partial<Row>>,
+): Row[] {
+  return list.map((row) => (row.id === id ? { ...row, ...changes } : row));
 }
 
 function insertAfter(plays: readonly Play[], play: Play, afterId: string): Play[] {
@@ -164,17 +173,9 @@ export function PlaybookWorkspace({
   const saver = useSaver({
     onSaved: (saved) => {
       const { id, version, updatedAt } = saved.row;
-      if (saved.kind === "play") {
-        setPlays((current) =>
-          current.map((play) => (play.id === id ? { ...play, version, updatedAt } : play)),
-        );
-      } else {
-        setTemplates((current) =>
-          current.map((template) =>
-            template.id === id ? { ...template, version, updatedAt } : template,
-          ),
-        );
-      }
+      if (saved.kind === "play")
+        setPlays((current) => withRow(current, id, { version, updatedAt }));
+      else setTemplates((current) => withRow(current, id, { version, updatedAt }));
     },
     onConflict: (local, server) => {
       if (server.kind === "play") void resolveConflict(local, server.row);
@@ -263,16 +264,14 @@ export function PlaybookWorkspace({
   const updatePlay = (playId: string, changes: PlayChanges) => {
     const current = plays.find((play) => play.id === playId);
     if (current === undefined) return;
-    setPlays((list) => list.map((play) => (play.id === playId ? { ...play, ...changes } : play)));
+    setPlays((list) => withRow(list, playId, changes));
     saver.scheduleSave("play", current, changes);
   };
 
   const updateTemplate = (templateId: string, changes: TemplateChanges) => {
     const current = templates.find((template) => template.id === templateId);
     if (current === undefined) return;
-    setTemplates((list) =>
-      list.map((template) => (template.id === templateId ? { ...template, ...changes } : template)),
-    );
+    setTemplates((list) => withRow(list, templateId, changes));
     saver.scheduleSave("template", current, changes);
   };
 
@@ -286,8 +285,8 @@ export function PlaybookWorkspace({
   // answers, so the list is updated through the current state; `plays` (the list as of the latest
   // render, since the saver calls back through an effect event) lends only its ids to the reorder,
   // which the Worker rejects if they went stale.
-  const resolveConflict = async (local: Draft, server: Play) => {
-    setPlays((current) => current.map((play) => (play.id === server.id ? server : play)));
+  const resolveConflict = async (local: LocalCopy, server: Play) => {
+    setPlays((current) => withRow(current, server.id, server));
     setLoaded((current) => (isShown(current, "play", server.id) ? toLoaded(server) : current));
     const copyTitle = copyTitleOf(local.title);
     let copy: Play;
@@ -323,7 +322,7 @@ export function PlaybookWorkspace({
   // A save found its play gone: another coach deleted it while this page still showed it. The rule
   // is the one of a conflict: the local copy is kept as a new play, so neither coach's work is
   // decided by the other. When the copy cannot be made either, the playbook itself is out of reach.
-  const keepDeletedPlay = async (local: Draft) => {
+  const keepDeletedPlay = async (local: LocalCopy) => {
     // The play leaves the list before the copy is asked for: an edit typed into it meanwhile
     // would find it gone a second time and leave a second copy.
     setPlays((current) => current.filter((play) => play.id !== local.id));
@@ -346,10 +345,8 @@ export function PlaybookWorkspace({
   // The rule of a conflict on a play, for a template: the other coach's row takes its place, and
   // the local copy follows as a new template. Templates have no order to save, so the copy stays
   // at the end, where a new template goes.
-  const resolveTemplateConflict = async (local: Draft, server: PlayTemplate) => {
-    setTemplates((current) =>
-      current.map((template) => (template.id === server.id ? server : template)),
-    );
+  const resolveTemplateConflict = async (local: LocalCopy, server: PlayTemplate) => {
+    setTemplates((current) => withRow(current, server.id, server));
     setLoaded((current) =>
       isShown(current, "template", server.id) ? templateToLoaded(server) : current,
     );
@@ -370,7 +367,7 @@ export function PlaybookWorkspace({
 
   // A save found its template gone: another coach deleted it while this page still showed it. As
   // with a play, the local copy is kept as a new template.
-  const keepDeletedTemplate = async (local: Draft) => {
+  const keepDeletedTemplate = async (local: LocalCopy) => {
     setTemplates((current) => current.filter((template) => template.id !== local.id));
     setLoaded((current) => (isShown(current, "template", local.id) ? null : current));
     const copyTitle = copyTitleOf(local.title);
@@ -531,7 +528,7 @@ export function PlaybookWorkspace({
   // (its version stays), so it does not go through the saver.
   const setHidden = (playId: string, hidden: boolean) => {
     const withHidden = (value: boolean) => (list: readonly Play[]) =>
-      list.map((play) => (play.id === playId ? { ...play, hidden: value } : play));
+      withRow(list, playId, { hidden: value });
     setPlays(withHidden(hidden));
     setPlayHidden(playId, { hidden }).catch(() => {
       setPlays(withHidden(!hidden));

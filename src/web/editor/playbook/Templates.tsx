@@ -41,7 +41,7 @@ export function Templates({
         </button>
       </div>
       {templates.length === 0 && <p className="muted play-rail-empty">No templates yet.</p>}
-      <ul className="template-list">
+      <ul className="play-list template-list">
         {templates.map((template) => {
           const isSelected = template.id === selectedTemplateId;
           return (

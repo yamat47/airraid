@@ -18,7 +18,6 @@ import type {
   Play,
   PlaybookListResponse,
   PlaybookResponse,
-  PlayConflictResponse,
   PlayResponse,
   PlaysResponse,
   PlayTagsResponse,
@@ -33,7 +32,6 @@ import type {
   SnapshotImageResponse,
   SnapshotResponse,
   TagResponse,
-  TemplateConflictResponse,
   TemplateResponse,
   UpdateProfileRequest,
   UpdateTagRequest,
@@ -157,29 +155,37 @@ export function reorderPlays(
   return requestJson(apiPath`/playbooks/${playbookId}/play-order`, { method: "PUT", body });
 }
 
-export type PatchPlayResult =
-  | { readonly outcome: "saved"; readonly play: Play }
-  // Another editor saved first; `play` is their row (docs/design.md, "Conflicts").
-  | { readonly outcome: "conflict"; readonly play: Play }
-  // The play is not there any more: deleted, or the caller is no longer in its playbook.
+/** How a save that carries the version it was made on ended. */
+export type PatchResult<Row> =
+  | { readonly outcome: "saved"; readonly row: Row }
+  // Another editor saved first; `row` is theirs (docs/design.md, "Conflicts").
+  | { readonly outcome: "conflict"; readonly row: Row }
+  // The row is not there any more: deleted, or the caller is no longer in its playbook.
   | { readonly outcome: "gone" };
 
-export async function patchPlay(
-  playId: string,
-  body: PatchPlayRequest,
-  { keepalive = false }: Pick<SendOptions, "keepalive"> = {},
-): Promise<PatchPlayResult> {
-  const response = await send(apiPath`/plays/${playId}`, { method: "PATCH", body, keepalive });
-  if (response.ok) {
-    const { play } = (await response.json()) as PlayResponse;
-    return { outcome: "saved", play };
-  }
-  if (response.status === 409) {
-    const { play } = (await response.json()) as PlayConflictResponse;
-    return { outcome: "conflict", play };
+// The PATCH of a play and of a template: the row comes back under `key`, saved or, with 409, as
+// the other editor left it.
+async function patchVersioned<Answer, Key extends keyof Answer>(
+  path: string,
+  key: Key,
+  body: unknown,
+  keepalive: boolean,
+): Promise<PatchResult<Answer[Key]>> {
+  const response = await send(path, { method: "PATCH", body, keepalive });
+  if (response.ok || response.status === 409) {
+    const answer = (await response.json()) as Answer;
+    return { outcome: response.ok ? "saved" : "conflict", row: answer[key] };
   }
   if (response.status === 404) return { outcome: "gone" };
   throw await toApiError(response);
+}
+
+export function patchPlay(
+  playId: string,
+  body: PatchPlayRequest,
+  { keepalive = false }: Pick<SendOptions, "keepalive"> = {},
+): Promise<PatchResult<Play>> {
+  return patchVersioned<PlayResponse, "play">(apiPath`/plays/${playId}`, "play", body, keepalive);
 }
 
 export function deletePlay(playId: string): Promise<void> {
@@ -223,29 +229,13 @@ export function createTemplate(
   return requestJson(apiPath`/playbooks/${playbookId}/templates`, { method: "POST", body });
 }
 
-// The outcomes of patchPlay, for a template.
-export type PatchTemplateResult =
-  | { readonly outcome: "saved"; readonly template: PlayTemplate }
-  | { readonly outcome: "conflict"; readonly template: PlayTemplate }
-  | { readonly outcome: "gone" };
-
-export async function patchTemplate(
+export function patchTemplate(
   templateId: string,
   body: PatchTemplateRequest,
   { keepalive = false }: Pick<SendOptions, "keepalive"> = {},
-): Promise<PatchTemplateResult> {
+): Promise<PatchResult<PlayTemplate>> {
   const path = apiPath`/templates/${templateId}`;
-  const response = await send(path, { method: "PATCH", body, keepalive });
-  if (response.ok) {
-    const { template } = (await response.json()) as TemplateResponse;
-    return { outcome: "saved", template };
-  }
-  if (response.status === 409) {
-    const { template } = (await response.json()) as TemplateConflictResponse;
-    return { outcome: "conflict", template };
-  }
-  if (response.status === 404) return { outcome: "gone" };
-  throw await toApiError(response);
+  return patchVersioned<TemplateResponse, "template">(path, "template", body, keepalive);
 }
 
 export function deleteTemplate(templateId: string): Promise<void> {

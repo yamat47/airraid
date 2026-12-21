@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { Play, PlayTemplate, StoredPlayData } from "../../../shared/api";
-import { patchPlay, patchTemplate } from "../api";
+import { type PatchResult, patchPlay, patchTemplate } from "../api";
 
 // How long the page waits after the last edit before it sends the play ("Saving" in docs/design.md).
 export const SAVE_DEBOUNCE_MS = 800;
@@ -11,7 +11,7 @@ export type SavedKind = "play" | "template";
 // What the saver keeps of either: what a save sends, and the version it is sent with. A play has
 // notes and a template has none; nothing else differs between the two requests, so one saver, and
 // one "Saved" on the screen, serves both.
-export type Draft = {
+export type LocalCopy = {
   readonly id: string;
   readonly title: string;
   readonly data: StoredPlayData;
@@ -49,7 +49,7 @@ export type SettledSaves =
 type PendingSave = {
   kind: SavedKind;
   // The most recent local copy, the one the next request sends
-  latest: Draft;
+  latest: LocalCopy;
   // Edited since the last request went out, or that request failed
   isDirty: boolean;
   isInFlight: boolean;
@@ -57,7 +57,7 @@ type PendingSave = {
   hasFailed: boolean;
   // What the failed requests carried. A request can be written although its answer never arrived,
   // and the next one then meets that row as a conflict; these tell it apart from another editor's.
-  unconfirmed: Draft[];
+  unconfirmed: LocalCopy[];
   timer: ReturnType<typeof setTimeout> | undefined;
 };
 
@@ -65,9 +65,9 @@ type UseSaverOptions = {
   /** The row the Worker wrote: the version to send with the next change. */
   readonly onSaved: (saved: SavedRow) => void;
   /** Another editor saved first. `local` is this page's copy, `server` is theirs. */
-  readonly onConflict: (local: Draft, server: SavedRow) => void;
+  readonly onConflict: (local: LocalCopy, server: SavedRow) => void;
   /** The row is no longer on the Worker: another editor deleted it. `local` is this page's copy. */
-  readonly onGone: (kind: SavedKind, local: Draft) => void;
+  readonly onGone: (kind: SavedKind, local: LocalCopy) => void;
 };
 
 export type Saver = {
@@ -103,33 +103,33 @@ export type Saver = {
 
 // A title cleared in the field stays on the screen but is not sent: the Worker rejects a blank one,
 // and the previous title is what the row keeps until a new one is typed.
-function sentTitle(draft: Draft): string | undefined {
-  const title = draft.title.trim();
+function sentTitle(copy: LocalCopy): string | undefined {
+  const title = copy.title.trim();
   return title === "" ? undefined : title;
 }
 
-type SendResult =
-  | { readonly outcome: "saved"; readonly server: SavedRow }
-  // Another editor saved first; `server` is their row (docs/design.md, "Conflicts").
-  | { readonly outcome: "conflict"; readonly server: SavedRow }
-  | { readonly outcome: "gone" };
+type SendResult = PatchResult<SavedRow>;
 
-async function sendDraft(kind: SavedKind, draft: Draft, isLeaving: boolean): Promise<SendResult> {
-  const { id, version, notes, data } = draft;
-  const title = sentTitle(draft);
+function underKind<Kind extends SavedKind, Row>(
+  kind: Kind,
+  result: PatchResult<Row>,
+): PatchResult<{ readonly kind: Kind; readonly row: Row }> {
+  if (result.outcome === "gone") return result;
+  return { outcome: result.outcome, row: { kind, row: result.row } };
+}
+
+async function sendCopy(kind: SavedKind, copy: LocalCopy, isLeaving: boolean): Promise<SendResult> {
+  const { id, version, notes, data } = copy;
+  const title = sentTitle(copy);
   const options = { keepalive: isLeaving };
   if (kind === "play") {
-    const result = await patchPlay(id, { version, title, notes, data }, options);
-    if (result.outcome === "gone") return result;
-    return { outcome: result.outcome, server: { kind, row: result.play } };
+    return underKind(kind, await patchPlay(id, { version, title, notes, data }, options));
   }
-  const result = await patchTemplate(id, { version, title, data }, options);
-  if (result.outcome === "gone") return result;
-  return { outcome: result.outcome, server: { kind, row: result.template } };
+  return underKind(kind, await patchTemplate(id, { version, title, data }, options));
 }
 
 // Whether the row is what one of this page's requests wrote: the content it sent, one version on.
-function isWriteOf(sent: Draft, row: Draft): boolean {
+function isWriteOf(sent: LocalCopy, row: LocalCopy): boolean {
   const title = sentTitle(sent);
   return (
     row.version === sent.version + 1 &&
@@ -223,7 +223,7 @@ export function useSaver({ onSaved, onConflict, onGone }: UseSaverOptions): Save
 
     let result: SendResult | undefined;
     try {
-      result = await sendDraft(save.kind, sent, isLeaving);
+      result = await sendCopy(save.kind, sent, isLeaving);
     } catch {
       result = undefined;
     }
@@ -242,23 +242,25 @@ export function useSaver({ onSaved, onConflict, onGone }: UseSaverOptions): Save
     publishStatus();
   };
 
-  const settle = (id: string, save: PendingSave, sent: Draft, result: SendResult) => {
+  const settle = (id: string, save: PendingSave, sent: LocalCopy, result: SendResult) => {
     switch (result.outcome) {
       case "saved":
-        settleSaved(id, save, result.server, true);
+        settleSaved(id, save, result.row, true);
         return;
       case "conflict": {
-        const { row } = result.server;
-        const ownWrite = [sent, ...save.unconfirmed].find((candidate) => isWriteOf(candidate, row));
+        const server = result.row;
+        const ownWrite = [sent, ...save.unconfirmed].find((candidate) =>
+          isWriteOf(candidate, server.row),
+        );
         if (ownWrite !== undefined) {
-          settleSaved(id, save, result.server, ownWrite === sent);
+          settleSaved(id, save, server, ownWrite === sent);
           return;
         }
         pendingRef.current.delete(id);
         writtenVersionsRef.current.delete(id);
         lastOutcomeRef.current = "conflict";
         displacedCountRef.current += 1;
-        notifyConflict(save.latest, result.server);
+        notifyConflict(save.latest, server);
         return;
       }
       case "gone":
@@ -274,7 +276,7 @@ export function useSaver({ onSaved, onConflict, onGone }: UseSaverOptions): Save
     }
   };
 
-  const scheduleSave = (kind: SavedKind, current: Draft, changes: PlayChanges) => {
+  const scheduleSave = (kind: SavedKind, current: LocalCopy, changes: PlayChanges) => {
     const existing = pendingRef.current.get(current.id);
     const writtenVersion = writtenVersionsRef.current.get(current.id) ?? 0;
     const save: PendingSave = existing ?? {
@@ -332,7 +334,7 @@ export function useSaver({ onSaved, onConflict, onGone }: UseSaverOptions): Save
     // With a request out, the edits made since go unsent: they would meet the version that
     // request is about to write, and the play is on its way out.
     if (save === undefined || !save.isDirty || save.isInFlight) return;
-    await sendDraft(save.kind, save.latest, false).catch(() => {});
+    await sendCopy(save.kind, save.latest, false).catch(() => {});
   };
 
   const discard = (templateId: string) => {
