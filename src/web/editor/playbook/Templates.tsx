@@ -44,6 +44,8 @@ export function Templates({
       <ul className="play-list template-list">
         {templates.map((template) => {
           const isSelected = template.id === selectedTemplateId;
+          // A title cleared in its field would leave the row without a name to open it by.
+          const title = template.title.trim() === "" ? "Untitled template" : template.title;
           return (
             <li
               key={template.id}
@@ -55,12 +57,12 @@ export function Templates({
                 aria-current={isSelected ? "true" : undefined}
                 onClick={() => onSelect(template.id)}
               >
-                <span className="play-item-text">{template.title}</span>
+                <span className="play-item-text">{title}</span>
               </button>
               <button
                 type="button"
                 className="icon-button"
-                aria-label={`New play from ${template.title}`}
+                aria-label={`New play from ${title}`}
                 title="New play"
                 disabled={isAddingPlay}
                 onClick={() => onNewPlay(template.id)}
