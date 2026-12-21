@@ -72,7 +72,7 @@ The view entry is separate so that a phone downloads neither React Router's edit
 | `POST /api/playbooks` | | 201 with the playbook; the caller becomes its owner |
 | `GET /api/playbooks/<id>` | `view-playbook` | The playbook, the caller's role, the plays that are in it in position order, the plays deleted in the last 30 days (id, title, and when), the playbook's tags, the tag ids of each play, and the playbook's templates in the order they were made |
 | `PATCH /api/playbooks/<id>` | `rename-playbook` | Takes `{ title }` and answers the playbook with the new title |
-| `DELETE /api/playbooks/<id>` | `delete-playbook` | 204; the published images are deleted from R2, then the foreign keys cascade to the plays, memberships, links, and snapshots |
+| `DELETE /api/playbooks/<id>` | `delete-playbook` | 204; the published images are deleted from R2, then the foreign keys cascade to the plays, templates, memberships, links, and snapshots |
 | `POST /api/playbooks/<id>/plays` | `edit-plays` | 201 with the play, placed after the last one at version 1 |
 | `PUT /api/playbooks/<id>/play-order` | `edit-plays` | The plays in the new order. The ids have to be exactly the plays that are in the playbook, the deleted ones left out, so a stale list cannot drop a play another editor added |
 | `PATCH /api/plays/<id>` | `edit-plays` | The play at the next version, or 409 with the current row (see Editing). 404 for a deleted play, so a save that arrives after the delete writes nothing |
