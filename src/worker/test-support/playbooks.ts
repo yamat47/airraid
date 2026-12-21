@@ -68,6 +68,30 @@ export async function seedPlay({
   return id;
 }
 
+type SeedTemplateOptions = {
+  readonly playbookId: string;
+  readonly title?: string;
+  readonly version?: number;
+  readonly createdAt?: number;
+};
+
+export async function seedTemplate({
+  playbookId,
+  title = "Template",
+  version = 1,
+  createdAt = Date.now(),
+}: SeedTemplateOptions): Promise<string> {
+  const id = crypto.randomUUID();
+
+  await env.DB.prepare(
+    "insert into play_templates (id, playbook_id, title, data, version, created_at, updated_at) values (?, ?, ?, '{}', ?, ?, ?)",
+  )
+    .bind(id, playbookId, title, version, createdAt, createdAt)
+    .run();
+
+  return id;
+}
+
 export async function seedInviteLink({
   playbookId,
   revoked = false,

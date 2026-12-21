@@ -43,6 +43,13 @@
       "when": 1797751640042,
       "tag": "0005_tags",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1797890134754,
+      "tag": "0006_play-templates",
+      "breakpoints": true
     }
   ]
 }
