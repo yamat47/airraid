@@ -8,11 +8,13 @@ import type {
   CreatePlayRequest,
   CreateSnapshotRequest,
   CreateTagRequest,
+  CreateTemplateRequest,
   CreateViewLinkRequest,
   InviteLinkResponse,
   JoinResponse,
   MembersResponse,
   PatchPlayRequest,
+  PatchTemplateRequest,
   Play,
   PlaybookListResponse,
   PlaybookResponse,
@@ -20,6 +22,7 @@ import type {
   PlayResponse,
   PlaysResponse,
   PlayTagsResponse,
+  PlayTemplate,
   ProfileResponse,
   PublishPlanResponse,
   RenamePlaybookRequest,
@@ -30,6 +33,8 @@ import type {
   SnapshotImageResponse,
   SnapshotResponse,
   TagResponse,
+  TemplateConflictResponse,
+  TemplateResponse,
   UpdateProfileRequest,
   UpdateTagRequest,
   UpdateViewLinkRequest,
@@ -209,6 +214,42 @@ export function deleteTag(tagId: string): Promise<void> {
 /** Answers the tags the play carries from now on, in the playbook's order. */
 export function setPlayTags(playId: string, body: SetPlayTagsRequest): Promise<PlayTagsResponse> {
   return requestJson(apiPath`/plays/${playId}/tags`, { method: "PUT", body });
+}
+
+export function createTemplate(
+  playbookId: string,
+  body: CreateTemplateRequest,
+): Promise<TemplateResponse> {
+  return requestJson(apiPath`/playbooks/${playbookId}/templates`, { method: "POST", body });
+}
+
+// The outcomes of patchPlay, for a template.
+export type PatchTemplateResult =
+  | { readonly outcome: "saved"; readonly template: PlayTemplate }
+  | { readonly outcome: "conflict"; readonly template: PlayTemplate }
+  | { readonly outcome: "gone" };
+
+export async function patchTemplate(
+  templateId: string,
+  body: PatchTemplateRequest,
+  { keepalive = false }: Pick<SendOptions, "keepalive"> = {},
+): Promise<PatchTemplateResult> {
+  const path = apiPath`/templates/${templateId}`;
+  const response = await send(path, { method: "PATCH", body, keepalive });
+  if (response.ok) {
+    const { template } = (await response.json()) as TemplateResponse;
+    return { outcome: "saved", template };
+  }
+  if (response.status === 409) {
+    const { template } = (await response.json()) as TemplateConflictResponse;
+    return { outcome: "conflict", template };
+  }
+  if (response.status === 404) return { outcome: "gone" };
+  throw await toApiError(response);
+}
+
+export function deleteTemplate(templateId: string): Promise<void> {
+  return requestNoContent(apiPath`/templates/${templateId}`, { method: "DELETE" });
 }
 
 export function getMembers(playbookId: string, signal?: AbortSignal): Promise<MembersResponse> {

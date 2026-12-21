@@ -1,8 +1,9 @@
-import { PLAY_TITLE_MAX_LENGTH, type Play, type Tag } from "../../../shared/api";
+import type { Play, Tag } from "../../../shared/api";
 import { TagChip } from "../../tags/TagChip";
 import { EyeIcon, EyeOffIcon, TrashIcon } from "../ui/icons";
 import { type TagActions, TagPicker } from "./TagPicker";
-import type { PlayChanges } from "./usePlaySaver";
+import { TitleField } from "./TitleField";
+import type { PlayChanges } from "./useSaver";
 
 type PlayHeaderProps = {
   readonly play: Play;
@@ -16,17 +17,8 @@ type PlayHeaderProps = {
   readonly onDelete: (playId: string) => void;
 };
 
-// How many columns the title needs, for browsers that do not size a field to its content
-// (field-sizing in editor.css). A character outside Latin-1, a kana or a kanji, takes about two.
-function titleColumns(title: string): number {
-  let columns = 0;
-  for (const character of title) columns += character > "\u00ff" ? 2 : 1;
-  return Math.max(columns, 12);
-}
-
 // The open play, above its diagram: the title, typed in place, its tags, and what can be done to
-// the play. The title is a field at all times rather than a text with a rename button, so that
-// naming a play is typing into its name.
+// the play.
 export function PlayHeader({
   play,
   tags,
@@ -41,14 +33,11 @@ export function PlayHeader({
 
   return (
     <div className="play-header">
-      <input
-        className="play-title"
-        aria-label="Play title"
+      <TitleField
+        label="Play title"
         value={play.title}
-        size={titleColumns(play.title)}
-        maxLength={PLAY_TITLE_MAX_LENGTH}
         placeholder="Untitled play"
-        onChange={(event) => onChange(play.id, { title: event.target.value })}
+        onChange={(title) => onChange(play.id, { title })}
       />
       <ul className="tag-list play-tags" aria-label="Tags of the play">
         {carried.map((tag) => (

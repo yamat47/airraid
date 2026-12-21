@@ -16,6 +16,7 @@ const SECOND_PLAY_NOTES = "Z: corner at 12\nF: hitch, sit against zone";
 const TAG = "3rd down";
 // A play the coach keeps to themselves: in the playbook, hidden from what is published.
 const HIDDEN_PLAY_TITLE = "Wrinkle for the rematch";
+const TEMPLATE_TITLE = "Trips right";
 const PASSWORD = "fourth-down";
 
 async function waitForSave(page: Page) {
@@ -73,9 +74,16 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await rail.getByRole("button", { name: `Move ${SECOND_PLAY_TITLE}` }).press("ArrowDown");
     await expect(rail.getByRole("button", { name: `2 ${SECOND_PLAY_TITLE}` })).toBeVisible();
 
-    // A third play is deleted, which asks nothing, and comes back from the deleted plays.
-    await rail.getByRole("button", { name: "Add play" }).click();
+    // A template is drawn in the same editor and is no play of the playbook: it has no number,
+    // and the third play starts from it.
+    await rail.getByRole("button", { name: "Add template" }).click();
+    await page.getByLabel("Template title").fill(TEMPLATE_TITLE);
+    await expect(rail.getByRole("button", { name: TEMPLATE_TITLE, exact: true })).toBeVisible();
+    await waitForSave(page);
+    await rail.getByRole("button", { name: `New play from ${TEMPLATE_TITLE}` }).click();
     await expect(rail.getByRole("button", { name: `3 ${FIRST_PLAY_TITLE}` })).toBeVisible();
+
+    // The third play is deleted, which asks nothing, and comes back from the deleted plays.
     await page.getByLabel("Play title").fill(HIDDEN_PLAY_TITLE);
     await waitForSave(page);
     await page.getByRole("button", { name: "Delete play" }).click();
@@ -93,6 +101,7 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await expect(page).toHaveURL(/\/playbooks\/[0-9a-f-]+$/);
     await expect(page.getByRole("link", { name: `2 ${SECOND_PLAY_TITLE}` })).toBeVisible();
     await expect(page.getByRole("link", { name: HIDDEN_PLAY_TITLE })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: TEMPLATE_TITLE })).toHaveCount(0);
   });
 
   const viewUrl = await test.step("switch the players' link on", async () => {

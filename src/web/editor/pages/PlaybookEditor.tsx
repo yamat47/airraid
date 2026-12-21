@@ -50,6 +50,7 @@ export function PlaybookEditor() {
           initialDeletedPlays={state.response.deletedPlays}
           initialTags={state.response.tags}
           initialPlayTagIds={state.response.playTagIds}
+          initialTemplates={state.response.templates}
           isNew={isNew}
         />
       );

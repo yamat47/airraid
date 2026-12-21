@@ -1,4 +1,4 @@
-import type { SaveStatus as Status } from "./usePlaySaver";
+import type { SaveStatus as Status } from "./useSaver";
 
 type SaveStatusProps = {
   readonly status: Status;
