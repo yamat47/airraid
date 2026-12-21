@@ -1,7 +1,9 @@
 import { env } from "cloudflare:test";
-import type { StoredSnapshotItem } from "../../shared/api";
+import type { PlaybookResponse, StoredSnapshotItem } from "../../shared/api";
 import type { Role } from "../../shared/roles";
 import type { TagColor } from "../../shared/tags";
+import { callApi } from "./api";
+import type { TestUser } from "./users";
 
 type SeedPlaybookOptions = {
   readonly ownerId: string;
@@ -66,6 +68,29 @@ export async function seedPlay({
     .run();
 
   return id;
+}
+
+/** The playbook as the API answers it to that member. */
+export async function readPlaybook(playbookId: string, as: TestUser): Promise<PlaybookResponse> {
+  const response = await callApi(`/playbooks/${playbookId}`, { as });
+  return response.json<PlaybookResponse>();
+}
+
+// A time long before any test runs, so that a write that moves the playbook's time is told apart
+// from the seed, which writes "now".
+export const LONG_AGO = 1_000;
+
+export async function setUpdatedAt(playbookId: string, updatedAt: number): Promise<void> {
+  await env.DB.prepare("update playbooks set updated_at = ? where id = ?")
+    .bind(updatedAt, playbookId)
+    .run();
+}
+
+export async function readUpdatedAt(playbookId: string): Promise<number | undefined> {
+  const row = await env.DB.prepare("select updated_at from playbooks where id = ?")
+    .bind(playbookId)
+    .first<{ updated_at: number }>();
+  return row?.updated_at;
 }
 
 type SeedTemplateOptions = {

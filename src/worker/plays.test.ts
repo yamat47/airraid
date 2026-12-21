@@ -2,15 +2,14 @@ import { createScheduledController, env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 import type {
   ApiErrorResponse,
-  PlaybookResponse,
   PlayConflictResponse,
   PlayResponse,
   PlaysResponse,
 } from "../shared/api";
 import worker from "./index";
 import { callApi } from "./test-support/api";
-import { seedPlay, seedPlaybook } from "./test-support/playbooks";
-import { signInUser, type TestUser } from "./test-support/users";
+import { readPlaybook, seedPlay, seedPlaybook } from "./test-support/playbooks";
+import { signInUser } from "./test-support/users";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -28,11 +27,6 @@ async function readDeletedAt(playId: string) {
 
 async function readHidden(playId: string) {
   return env.DB.prepare("select hidden from plays where id = ?").bind(playId).first("hidden");
-}
-
-async function readPlaybook(playbookId: string, as: TestUser): Promise<PlaybookResponse> {
-  const response = await callApi(`/playbooks/${playbookId}`, { as });
-  return response.json<PlaybookResponse>();
 }
 
 describe("PATCH /api/plays/:id", () => {

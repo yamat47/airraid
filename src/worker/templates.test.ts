@@ -2,14 +2,21 @@ import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 import type {
   ApiErrorResponse,
-  PlaybookResponse,
   PublishPlanResponse,
   TemplateConflictResponse,
   TemplateResponse,
 } from "../shared/api";
 import { callApi } from "./test-support/api";
-import { seedPlay, seedPlaybook, seedTemplate } from "./test-support/playbooks";
-import { signInUser, type TestUser } from "./test-support/users";
+import {
+  LONG_AGO,
+  readPlaybook,
+  readUpdatedAt,
+  seedPlay,
+  seedPlaybook,
+  seedTemplate,
+  setUpdatedAt,
+} from "./test-support/playbooks";
+import { signInUser } from "./test-support/users";
 
 async function readTemplate(templateId: string) {
   return env.DB.prepare("select title, data, version from play_templates where id = ?")
@@ -24,25 +31,6 @@ async function readTemplateTitles(playbookId: string) {
     .bind(playbookId)
     .all<{ title: string }>();
   return rows.results.map((row) => row.title);
-}
-
-const LONG_AGO = 1_000;
-
-async function setUpdatedAt(playbookId: string, updatedAt: number) {
-  await env.DB.prepare("update playbooks set updated_at = ? where id = ?")
-    .bind(updatedAt, playbookId)
-    .run();
-}
-
-async function readUpdatedAt(playbookId: string) {
-  return env.DB.prepare("select updated_at from playbooks where id = ?")
-    .bind(playbookId)
-    .first<number>("updated_at");
-}
-
-async function readPlaybook(playbookId: string, as: TestUser): Promise<PlaybookResponse> {
-  const response = await callApi(`/playbooks/${playbookId}`, { as });
-  return response.json<PlaybookResponse>();
 }
 
 describe("POST /api/playbooks/:id/templates", () => {

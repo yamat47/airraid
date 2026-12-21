@@ -13,11 +13,14 @@ import {
 import { callApi, callView } from "./test-support/api";
 import {
   imageKeyOf,
+  LONG_AGO,
   PNG_BYTES,
+  readUpdatedAt,
   seedInviteLink,
   seedPlay,
   seedPlaybook,
   seedSnapshot,
+  setUpdatedAt,
 } from "./test-support/playbooks";
 import { signInUser } from "./test-support/users";
 import { createViewLink } from "./test-support/view-links";
@@ -28,23 +31,6 @@ async function countRows(table: string, playbookId: string): Promise<number> {
     .bind(playbookId)
     .first<{ n: number }>();
   return row?.n ?? 0;
-}
-
-// A time long before any test runs, so that a write that moves the playbook's time is told apart
-// from the seed, which writes "now".
-const LONG_AGO = 1_000;
-
-async function setUpdatedAt(playbookId: string, updatedAt: number): Promise<void> {
-  await env.DB.prepare("update playbooks set updated_at = ? where id = ?")
-    .bind(updatedAt, playbookId)
-    .run();
-}
-
-async function readUpdatedAt(playbookId: string): Promise<number | undefined> {
-  const row = await env.DB.prepare("select updated_at from playbooks where id = ?")
-    .bind(playbookId)
-    .first<{ updated_at: number }>();
-  return row?.updated_at;
 }
 
 describe("GET /api/playbooks", () => {
