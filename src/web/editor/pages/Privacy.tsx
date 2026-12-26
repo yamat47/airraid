@@ -5,7 +5,7 @@ import { CONTACT_EMAIL, OPERATOR_NAME } from "../legal/operator";
 // sharing something else, this page changes in the same pull request.
 export function Privacy() {
   return (
-    <LegalPage title="Privacy policy" updatedOn="2026-12-20">
+    <LegalPage title="Privacy policy" updatedOn="2026-12-26">
       <p>
         Airraid is run by {OPERATOR_NAME} (the operator). This page says what Airraid stores about
         you, why, and how to have it deleted. It covers coaches, who sign in, and players, who open
