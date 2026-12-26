@@ -57,11 +57,11 @@ Done in the repository:
 
 - [x] Deploy workflow (`.github/workflows/deploy.yml`): on a push to `main` and by hand, in the environment `deploy`, migrations with `wrangler d1 migrations apply DB --remote`, then `wrangler deploy`. CI runs `wrangler deploy --dry-run` so a broken `wrangler.jsonc` fails before `main`
 - [x] `BETTER_AUTH_URL` points at `https://airraid.yamat47.workers.dev` in `wrangler.jsonc`
-- [x] Landing page at `/` with sign-in, the privacy policy at `/privacy`, the terms at `/terms`. The operator's name, the contact address, and the court of venue are placeholders in `src/web/editor/legal/operator.ts`
+- [x] Landing page at `/` with sign-in, the privacy policy at `/privacy`, the terms at `/terms`. The operator's name, the contact address, and the court of venue are constants in `src/web/editor/legal/operator.ts`
 
 The owner, in this order:
 
-- [ ] Review the privacy policy and the terms and fill in `OPERATOR_NAME`, `CONTACT_EMAIL`, and `COURT_OF_VENUE` in `src/web/editor/legal/operator.ts`. Until then the two pages show the placeholder names as they are. They must be filled in before the consent screen is published
+- [ ] Review the privacy policy and the terms before the consent screen is published. The operator's name, the contact address, and the court of venue are filled in
 - [x] Set the three secrets on the Worker, once, from a machine with a Cloudflare login (the Worker does not have to exist yet; `wrangler secret put` creates a draft):
   ```sh
   pnpm exec wrangler secret put BETTER_AUTH_SECRET     # openssl rand -base64 32

@@ -3,7 +3,7 @@ import { CONTACT_EMAIL, COURT_OF_VENUE, GOVERNING_LAW, OPERATOR_NAME } from "../
 
 export function Terms() {
   return (
-    <LegalPage title="Terms of use" updatedOn="2026-11-08">
+    <LegalPage title="Terms of use" updatedOn="2026-12-26">
       <p>
         Airraid is a service run by {OPERATOR_NAME} (the operator) for American football coaches to
         draw plays, keep them in playbooks, and share them with their teams. By signing in or
@@ -57,7 +57,8 @@ export function Terms() {
       <h2>Law and venue</h2>
       <p>
         These terms are governed by {GOVERNING_LAW}. A dispute that cannot be settled by talking is
-        brought before {COURT_OF_VENUE} as the court of first instance.
+        brought before {COURT_OF_VENUE}, which has exclusive jurisdiction as the court of first
+        instance.
       </p>
 
       <h2>Contact</h2>
