@@ -5,6 +5,12 @@ allowBuilds:
   esbuild: true
   workerd: true
 
+# drizzle-kit 0.31.11, the newest stable release, reaches esbuild ~0.18.20 through the deprecated
+# @esbuild-kit loader, and GHSA-67mh-4wv8-2f99 is fixed in 0.25.0. The loader takes the version that
+# vite and tsx already use. Remove this when drizzle-kit 1.0 is in, which does not depend on it.
+overrides:
+  '@esbuild-kit/core-utils>esbuild': ^0.28.1
+
 # No version younger than 7 days (in minutes) is resolved, transitive ones included, the same
 # wait as Dependabot's cooldown. Strict, because the default falls back to the young version
 # and writes it into minimumReleaseAgeExclude on its own.
