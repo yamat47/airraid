@@ -3,7 +3,7 @@
 Repositories: `playmaker` (library), `github-toolkit` (shared skills and repository scaffolding), `infra-github` (GitHub resources), `infra-yamat47` (Cloudflare and DNS), `airraid` (the application).
 Items in the same phase do not depend on each other. Each phase depends on the one before it unless noted.
 
-Assumptions confirmed: `airraid` is private; the production host is `airraid.yamat47.workers.dev` (the `yamat47.me` zone is on Route 53, so a custom domain is a separate decision, see Phase 5).
+Assumptions confirmed: `airraid` was private at first and is public by the owner's decision of 2026-12-29; the production host is `airraid.yamat47.workers.dev` (the `yamat47.me` zone is on Route 53, so a custom domain is a separate decision, see Phase 5).
 
 ## Phase 0: can start now, in parallel
 
@@ -90,9 +90,6 @@ After the first deploy:
   - A motion is drawn dashed. Coaches draw it as a wave; the library's design defers that and the arrowheads per kind of route until it has been tried here (`playmaker`, `docs/design.md`, "What the library does not have")
 - [ ] Found by the code audit of 2026-12-19 and left alone, because each needs a decision the PRD does not make, a device this was not run on, or a change that is not a repair:
   - Two publishes at the same moment: when a play was saved between their plans, the snapshot that lands last can point at an image the other one has just deleted, and players see an empty frame for that play until the next publish. Closing it means `POST .../snapshots` answering 409 when the snapshot changed under it (compare-and-swap on the previous snapshot), which changes the publish contract
-  - An editor the owner removed can open the invite link again and is back in, as long as the link is not revoked. Revoking the link with the removal, or saying so next to "Remove", is a product decision
-  - `previewUrls` is not set in `cloudflare.config.ts`, so it follows workers.dev and is probably on: every deployed version would stay reachable under its own URL with the production database, bucket, and secrets, the versions from before a fix included. Nothing uses them; `previewUrls: false` turns them off. Look at the Worker's Domains & Routes first
-  - Whether the branch rule of the `deploy` environment is in force on a private repository on the Free plan (rulesets are not). If it is not, any branch with write access reaches the Cloudflare token by naming the environment in a workflow
   - The privacy policy says "two cookies" and lists what a sign-in stores. Better Auth also sets a state cookie for the minutes of the Google redirect, and keeps the browser's user agent (and the IP address, when the request carries one) with each session. The wording is the operator's
   - `env(safe-area-inset-bottom)` under the previous and next bar is 0 unless `v.html` asks for `viewport-fit=cover`. On an iPhone with a home indicator, check whether the bar sits under it
   - A note of more than about 29 lines does not fit the play's printed page and runs on to the next in the same narrow column. Nothing is cut. It belongs with the decision about how the print page uses the sheet above

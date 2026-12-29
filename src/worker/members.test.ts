@@ -182,6 +182,19 @@ describe("DELETE /api/playbooks/:id/members/:userId", () => {
     expect(await readMemberships(playbookId)).toEqual([[owner.id, "owner"]]);
   });
 
+  it("switches the invite link off, so the removed editor cannot join again with it", async () => {
+    const owner = await signInUser("Owner");
+    const editor = await signInUser("Editor");
+    const playbookId = await seedPlaybook({ ownerId: owner.id, editorIds: [editor.id] });
+    const token = await seedInviteLink({ playbookId });
+
+    await callApi(`/playbooks/${playbookId}/members/${editor.id}`, { as: owner, method: "DELETE" });
+    const response = await callApi(`/join/${token}`, { as: editor, method: "POST" });
+
+    expect(response.status).toBe(404);
+    expect(await readMemberships(playbookId)).toEqual([[owner.id, "owner"]]);
+  });
+
   it("answers 403 to an editor and keeps the member", async () => {
     const owner = await signInUser("Owner");
     const editor = await signInUser("Editor");

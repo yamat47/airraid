@@ -331,12 +331,20 @@ function CoachesSection({ playbookId, title, onTransferred }: CoachesSectionProp
   };
 
   const dropMember = (member: Member) => {
-    if (!window.confirm(`Remove ${member.name} from "${title}"?`)) return;
+    const isInviting = state.status === "ready" && state.inviteLink !== null;
+    const confirmed = window.confirm(
+      `Remove ${member.name} from "${title}"?${isInviting ? " The invite link is switched off too, so that they cannot join again with it." : ""}`,
+    );
+    if (!confirmed) return;
     removeMember(playbookId, member.userId)
       .then(() => {
         setState((current) =>
           current.status === "ready"
-            ? { ...current, members: current.members.filter((m) => m.userId !== member.userId) }
+            ? {
+                ...current,
+                inviteLink: null,
+                members: current.members.filter((m) => m.userId !== member.userId),
+              }
             : current,
         );
       })
