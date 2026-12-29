@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import { AppHeader } from "../AppHeader";
 import { useProfile } from "../profile/ProfileContext";
 import { ProfileForm } from "../profile/ProfileForm";
@@ -25,6 +26,12 @@ export function Profile() {
               </li>
             ))}
           </ul>
+        </section>
+        <section className="page-section">
+          <h2>Account</h2>
+          <Link to="/profile/delete" className="button button-small button-danger">
+            Delete account
+          </Link>
         </section>
       </main>
     </>

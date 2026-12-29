@@ -8,6 +8,8 @@ import { signInAs } from "./support/session";
 
 // Local D1 keeps the users of earlier runs, and a user ID is taken once.
 const USER_HANDLE = `coach-${Date.now().toString(36)}`;
+const ASSISTANT_HANDLE = `assistant-${Date.now().toString(36)}`;
+const SHARED_PLAYBOOK_TITLE = "Two-minute drill";
 const PLAYBOOK_TITLE = "Week 1 at Riverside";
 // The first play keeps the title it is created with.
 const FIRST_PLAY_TITLE = "Untitled play";
@@ -247,5 +249,52 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
       .getByRole("link", { name: "View" })
       .click();
     await expect(page.getByText("Edit holds changes that are not published.")).toBeVisible();
+  });
+
+  await test.step("the coach hands a shared playbook over and deletes the account", async () => {
+    // A second coach joins a second playbook through its invite link, which only the API gives
+    // here, to keep the setup short.
+    const { playbook } = await (
+      await page.request.post("/api/playbooks", { data: { title: SHARED_PLAYBOOK_TITLE } })
+    ).json();
+    const { inviteLink } = await (
+      await page.request.post(`/api/playbooks/${playbook.id}/invite-link`)
+    ).json();
+    const assistant = await browser.newContext();
+    await signInAs(assistant, "Assistant");
+    const assistantPage = await assistant.newPage();
+    await assistantPage.goto(`/join/${inviteLink.token}`);
+    await assistantPage.getByLabel("User ID").fill(ASSISTANT_HANDLE);
+    await assistantPage.getByRole("button", { name: "Continue" }).click();
+    await expect(assistantPage.getByRole("heading", { name: SHARED_PLAYBOOK_TITLE })).toBeVisible();
+
+    await page.getByRole("button", { name: "Account" }).click();
+    await page.getByRole("link", { name: "Profile" }).click();
+    await page.getByRole("link", { name: "Delete account" }).click();
+    await expect(page.getByRole("listitem")).toHaveCount(2);
+    // The page links to where a playbook is shared, which is where it gets another owner.
+    await page.getByRole("link", { name: `Share ${SHARED_PLAYBOOK_TITLE}` }).click();
+    page.removeAllListeners("dialog");
+    page.once("dialog", (dialog) => void dialog.accept());
+    await page.getByRole("button", { name: "Make owner" }).click();
+    await expect(
+      page.getByRole("listitem").filter({ hasText: SHARED_PLAYBOOK_TITLE }),
+    ).toContainText("editor");
+    await page.goto("/profile/delete");
+    await expect(page.getByRole("listitem")).toHaveText([new RegExp(PLAYBOOK_TITLE)]);
+    await expect(page.getByRole("button", { name: "Delete account" })).toBeDisabled();
+    await page.getByLabel("User ID").fill(USER_HANDLE);
+    await page.getByRole("button", { name: "Delete account" }).click();
+    await expect(page.getByRole("heading", { name: "Account deleted" })).toBeVisible();
+    await page.getByRole("button", { name: "Leave" }).click();
+    await expect(page.getByRole("button", { name: /Sign in/ }).first()).toBeVisible();
+
+    await page.goto(viewUrl);
+    await expect(page.getByText("This link is not available")).toBeVisible();
+    await assistantPage.goto("/playbooks");
+    await expect(
+      assistantPage.getByRole("listitem").filter({ hasText: SHARED_PLAYBOOK_TITLE }),
+    ).toContainText("owner");
+    await assistant.close();
   });
 });

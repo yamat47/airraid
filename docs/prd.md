@@ -33,6 +33,7 @@ Players open a link on a phone. They have no account. They need to find a play q
 - Authors and editors need an account. Viewers do not
 - A coach has a **user ID**, unique across Airraid, and a **name**. They choose both right after the first sign-in, before anything else, and change them on their profile page. The name Google gave is only the suggestion the name starts from
 - The other coaches of a playbook see a coach by the name and the user ID. The email address belongs to the sign-in and is shown to its owner alone. Sign-in will not stay Google only, and the user ID and the name do not depend on how a coach signs in
+- A coach **deletes their account** themselves, on the profile page or on the screen that asks for the user ID. It happens at once and cannot be undone. A page of its own shows the playbooks they own, which go with the account, and which of them other coaches are in. It links each one to its sharing, where the coach can make another coach the owner first. They type the user ID to confirm, or the email while there is no user ID. The other coaches are not told, since there is no email. The plays the coach drew in other coaches' playbooks stay
 
 ### 3.2 Screens are built around objects
 
@@ -65,11 +66,12 @@ The screens show the things a coach works with (playbooks, plays, templates, tag
 | Read the published version, print it | yes | yes |
 | Players' link, password, switching it off, replacing it | yes | |
 | Invite link, remove members | yes | |
+| Hand the playbook over to an editor | yes | |
 | Rename the playbook | yes | |
 | Delete the playbook | yes | |
 
 - An editor joins by opening an invite link and signing in. The owner can switch the invite link off, and removing an editor switches it off too, so that they cannot come back with it
-- There is one owner per playbook, the user who created it
+- A playbook has one owner. The owner makes an editor the owner where the playbook is shared, and stays in the playbook as an editor. It takes effect at once and asks the new owner nothing; they can hand it back
 
 ### 3.5 View, Edit, and publishing
 
@@ -80,7 +82,7 @@ The screens show the things a coach works with (playbooks, plays, templates, tag
 
 ### 3.6 Sharing
 
-- Sharing is one place, in View, with the two groups a playbook is shared with: **players**, who can view, and **coaches**, who can edit. It states what is published, so a link is not handed out for a playbook the players cannot see yet
+- Sharing is one dialog, opened from View and from the row of the playbook in the list, with the two groups a playbook is shared with: **players**, who can view, and **coaches**, who can edit. It states what is published, so a link is not handed out for a playbook the players cannot see yet
 - The players' link is a random token that cannot be guessed. It exists while the owner has it switched on; switching it off stops it, and switching it on again makes a new one
 - The owner can put a password on the players' link. A viewer enters it once per browser
 - The owner can replace the players' link so that the old one stops working
@@ -97,7 +99,7 @@ The screens show the things a coach works with (playbooks, plays, templates, tag
 - **Editor**: PC browsers, the latest 2 versions of Chrome / Firefox / Safari / Edge, mouse input. This follows the library, which is desktop only
 - **View page**: the same desktop browsers plus Safari on iOS and Chrome on Android. The view page does not load the library, so the library's desktop restriction does not apply
 - **Language**: the UI is English only
-- **Data**: a playbook disappears only when its owner deletes it. The one thing removed without anyone asking is a deleted play, 30 days after it was deleted
+- **Data**: a playbook disappears only when its owner deletes it or their own account. The one thing removed without anyone asking is a deleted play, 30 days after it was deleted
 - **Hosting**: everything runs on Cloudflare (Workers, D1, R2) except Google sign-in
 
 ## 5. Out of scope

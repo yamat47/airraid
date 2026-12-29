@@ -1,8 +1,15 @@
-import { eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { Hono } from "hono";
-import { account, user } from "../../drizzle/schema";
-import { type ProfileResponse, UpdateProfileRequest } from "../shared/api";
+import { account, memberships, playbooks, user } from "../../drizzle/schema";
+import {
+  DeleteAccountRequest,
+  type OwnedPlaybook,
+  type OwnedPlaybooksResponse,
+  type ProfileResponse,
+  UpdateProfileRequest,
+} from "../shared/api";
 import { createDb, type Db } from "./db";
+import { deletePlaybook } from "./delete-playbook";
 import { apiError, parseJsonBody } from "./request";
 import { requireSession, type SignedInEnv } from "./session";
 
@@ -54,4 +61,69 @@ profileRoutes.put("/", async (c) => {
   if (updated === undefined) throw apiError(404, "not_found");
 
   return c.json<ProfileResponse>({ profile: await readProfile(db, c.var.user.id) });
+});
+
+async function findOwnedPlaybooks(db: Db, userId: string): Promise<OwnedPlaybook[]> {
+  const isOwned = eq(playbooks.ownerId, userId);
+  const [owned, editors] = await db.batch([
+    db
+      .select({ id: playbooks.id, title: playbooks.title })
+      .from(playbooks)
+      .where(isOwned)
+      .orderBy(asc(playbooks.title)),
+    db
+      .select({
+        playbookId: memberships.playbookId,
+        userId: memberships.userId,
+        name: user.name,
+        handle: user.handle,
+      })
+      .from(memberships)
+      .innerJoin(playbooks, eq(memberships.playbookId, playbooks.id))
+      .innerJoin(user, eq(memberships.userId, user.id))
+      .where(and(isOwned, eq(memberships.role, "editor")))
+      .orderBy(asc(memberships.createdAt)),
+  ]);
+
+  return owned.map((playbook) => ({
+    ...playbook,
+    editors: editors
+      .filter((editor) => editor.playbookId === playbook.id)
+      .map(({ userId: editorId, name, handle }) => ({ userId: editorId, name, handle })),
+  }));
+}
+
+// Read by the page that deletes the account. GET /api/playbooks would not do: it asks for a user
+// ID, and an account can be deleted without ever having chosen one.
+profileRoutes.get("/owned-playbooks", async (c) => {
+  const owned = await findOwnedPlaybooks(createDb(c.env.DB), c.var.user.id);
+  return c.json<OwnedPlaybooksResponse>({ playbooks: owned });
+});
+
+// Whether the caller was shown everything that would be deleted: every playbook they own, and every
+// coach who is in one.
+function isUpToDate(request: DeleteAccountRequest, owned: readonly OwnedPlaybook[]): boolean {
+  const shownEditors = new Map(request.playbooks.map(({ id, editorIds }) => [id, editorIds]));
+  return owned.every(({ id, editors }) => {
+    const editorIds = shownEditors.get(id);
+    return editorIds !== undefined && editors.every(({ userId }) => editorIds.includes(userId));
+  });
+}
+
+// Better Auth's own route for this stays off: it wants a sign-in from the last day or an email, and
+// it knows nothing of the playbooks. They go first, one by one, so that a failure on the way leaves
+// an account whose owner can sign in and delete the rest. The user's row takes the sessions, the
+// Google account, and the memberships in other coaches' playbooks with it by cascade.
+profileRoutes.delete("/", async (c) => {
+  const body = await parseJsonBody(c, DeleteAccountRequest);
+  const db = createDb(c.env.DB);
+  const userId = c.var.user.id;
+
+  const owned = await findOwnedPlaybooks(db, userId);
+  if (!isUpToDate(body, owned)) throw apiError(409, "playbooks_changed");
+
+  for (const { id } of owned) await deletePlaybook(db, c.env.SNAPSHOTS, id);
+  await db.delete(user).where(eq(user.id, userId));
+
+  return c.body(null, 204);
 });

@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import type { Profile } from "../../../shared/api";
 import { authClient } from "../auth-client";
 import { ProfileForm } from "./ProfileForm";
@@ -9,6 +10,7 @@ type WelcomeProps = {
 
 // The one screen between the first sign-in and everything else: the user ID and the name the other
 // coaches will see. The name starts as the one Google gave, as a suggestion to keep or replace.
+// The account exists from the Google callback on, so someone who goes no further can delete it here.
 export function Welcome({ profile, onSaved }: WelcomeProps) {
   return (
     <main className="welcome">
@@ -23,7 +25,11 @@ export function Welcome({ profile, onSaved }: WelcomeProps) {
           Signed in as {profile.email}.{" "}
           <button type="button" className="link-button" onClick={() => void authClient.signOut()}>
             Sign out
-          </button>
+          </button>{" "}
+          or{" "}
+          <Link to="/profile/delete" className="link-button">
+            delete the account
+          </Link>
         </p>
       </div>
     </main>

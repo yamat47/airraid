@@ -5,7 +5,7 @@ import { CONTACT_EMAIL, OPERATOR_NAME } from "../legal/operator";
 // sharing something else, this page changes in the same pull request.
 export function Privacy() {
   return (
-    <LegalPage title="Privacy policy" updatedOn="2026-12-26">
+    <LegalPage title="Privacy policy" updatedOn="2026-12-29">
       <p>
         Airraid is run by {OPERATOR_NAME} (the operator). This page says what Airraid stores about
         you, why, and how to have it deleted. It covers coaches, who sign in, and players, who open
@@ -68,8 +68,19 @@ export function Privacy() {
         The owner of a playbook deletes it from the playbook list; its plays, its members, its
         links, and the images of its published plays go with it. Publishing a playbook again removes
         the images of the plays it replaces. A play you delete is kept for 30 days, so that it can
-        be restored, and is then removed; you can also remove it at once. To delete your account and
-        the playbooks you own, write to the operator at the address below.
+        be restored, and is then removed; you can also remove it at once.
+      </p>
+      <p>
+        You delete your account on your profile page, or on the screen that asks for your user ID
+        after the first sign-in. What Airraid stores about you (your name, email address, user ID,
+        Google sign-in, and sessions) is deleted at once, and so are the playbooks you own, for the
+        coaches you shared them with too. A playbook you made another coach the owner of before that
+        stays. Plays you drew in the playbooks of other coaches stay there; they do not say who drew
+        them. If you cannot sign in, write to the operator at the address below.
+      </p>
+      <p>
+        Cloudflare keeps a history of the database, so that it can be restored after a fault. What
+        you delete stays in that history for up to 30 days and is then gone.
       </p>
 
       <h2>Contact</h2>

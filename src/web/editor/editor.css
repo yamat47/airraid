@@ -474,6 +474,16 @@
   text-underline-offset: 0.2em;
 }
 
+.button-danger {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+.button-danger:hover:not(:disabled) {
+  background: var(--color-danger);
+  color: var(--color-paper);
+}
+
 .button-primary:hover:not(:disabled) {
   border-color: var(--color-ink-soft);
   background: var(--color-ink-soft);
@@ -1154,7 +1164,7 @@
   font-size: var(--text-3);
 }
 
-/* A button that reads as a link, for an action inside a sentence. */
+/* A button that reads as a link, for an action inside a sentence, and a link in the text's color. */
 .link-button {
   padding: 0;
   border: 0;
@@ -1313,12 +1323,19 @@
   padding: 0;
 }
 
+/* What does not fit beside the name goes under it: on a phone the buttons left it no room, and an
+   owner has to see whom they make the owner. */
 .member-item {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  flex-wrap: wrap;
+  gap: 0.25rem var(--space-2);
   padding: var(--space-1) 0;
   border-bottom: var(--rule-fine);
+}
+
+.member-list + .notice {
+  margin-top: var(--space-1);
 }
 
 .member-item:last-child {
@@ -1326,7 +1343,7 @@
 }
 
 .member-name {
-  flex: 1;
+  flex: 1 1 10rem;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

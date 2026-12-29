@@ -20,6 +20,7 @@ export const API_ERROR_CODES = [
   "invalid_json",
   "invalid_body",
   "play_ids_mismatch",
+  "playbooks_changed",
   "owner_not_removable",
   "invalid_version",
   "invalid_image_key",
@@ -76,6 +77,31 @@ export type Profile = {
 export type ProfileResponse = {
   readonly profile: Profile;
 };
+
+// The playbooks the caller owns, which go with their account, each with the other coaches in it,
+// who lose it too.
+export type OwnedPlaybook = {
+  readonly id: string;
+  readonly title: string;
+  readonly editors: readonly Pick<Member, "userId" | "name" | "handle">[];
+};
+
+export type OwnedPlaybooksResponse = {
+  readonly playbooks: readonly OwnedPlaybook[];
+};
+
+const UserId = z.string().min(1);
+
+// Every playbook the caller owns, with the editors they were shown in it. The list has to be
+// complete, so that nothing is deleted, and no coach loses a playbook, without the caller having
+// seen it.
+export const DeleteAccountRequest = z.object({
+  playbooks: z.array(z.object({ id: z.uuid(), editorIds: z.array(UserId) })),
+});
+export type DeleteAccountRequest = z.infer<typeof DeleteAccountRequest>;
+
+export const TransferPlaybookRequest = z.object({ userId: UserId });
+export type TransferPlaybookRequest = z.infer<typeof TransferPlaybookRequest>;
 
 export const PLAYBOOK_TITLE_MAX_LENGTH = 200;
 export const PLAY_TITLE_MAX_LENGTH = 200;

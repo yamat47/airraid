@@ -104,6 +104,69 @@ describe("GET /api/playbooks/:id/members", () => {
   });
 });
 
+describe("PUT /api/playbooks/:id/owner", () => {
+  it("makes the editor the owner and the owner an editor, the other members staying as they were", async () => {
+    const owner = await signInUser("Owner");
+    const heir = await signInUser("Heir");
+    const editor = await signInUser("Editor");
+    const playbookId = await seedPlaybook({ ownerId: owner.id, editorIds: [heir.id, editor.id] });
+
+    const response = await callApi(`/playbooks/${playbookId}/owner`, {
+      as: owner,
+      method: "PUT",
+      body: { userId: heir.id },
+    });
+
+    expect(response.status).toBe(204);
+    const memberships = await readMemberships(playbookId);
+    expect(memberships).toHaveLength(3);
+    expect(memberships).toEqual(
+      expect.arrayContaining([
+        [owner.id, "editor"],
+        [heir.id, "owner"],
+        [editor.id, "editor"],
+      ]),
+    );
+    const row = await env.DB.prepare("select owner_id from playbooks where id = ?")
+      .bind(playbookId)
+      .first();
+    expect(row).toEqual({ owner_id: heir.id });
+  });
+
+  it("answers 404 for a user who is not in the playbook and keeps the owner", async () => {
+    const owner = await signInUser("Owner");
+    const stranger = await signInUser("Stranger");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+
+    const response = await callApi(`/playbooks/${playbookId}/owner`, {
+      as: owner,
+      method: "PUT",
+      body: { userId: stranger.id },
+    });
+
+    expect(response.status).toBe(404);
+    expect(await readMemberships(playbookId)).toEqual([[owner.id, "owner"]]);
+  });
+
+  it("answers 403 to an editor who would take the playbook over", async () => {
+    const owner = await signInUser("Owner");
+    const editor = await signInUser("Editor");
+    const playbookId = await seedPlaybook({ ownerId: owner.id, editorIds: [editor.id] });
+
+    const response = await callApi(`/playbooks/${playbookId}/owner`, {
+      as: editor,
+      method: "PUT",
+      body: { userId: editor.id },
+    });
+
+    expect(response.status).toBe(403);
+    expect(await readMemberships(playbookId)).toEqual([
+      [owner.id, "owner"],
+      [editor.id, "editor"],
+    ]);
+  });
+});
+
 describe("DELETE /api/playbooks/:id/members/:userId", () => {
   it("lets the owner remove an editor", async () => {
     const owner = await signInUser("Owner");

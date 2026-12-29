@@ -15,9 +15,10 @@ import {
 } from "../shared/api";
 import { authorize } from "./authorize";
 import { createDb } from "./db";
+import { deletePlaybook } from "./delete-playbook";
 import { membershipRoutes } from "./members";
 import { findPlays } from "./plays";
-import { deleteSnapshotImages, publishingRoutes } from "./publishing";
+import { publishingRoutes } from "./publishing";
 import { apiError, parseJsonBody } from "./request";
 import { requireProfile, requireSession, type SignedInEnv } from "./session";
 import { findPlayTagIds, findTags, playbookTagRoutes } from "./tags";
@@ -145,19 +146,12 @@ playbookRoutes.patch("/:id", async (c) => {
   return c.json<RenamePlaybookResponse>({ playbook });
 });
 
-// The foreign keys cascade, so the plays, templates, memberships, links, and snapshots go with the playbook.
 playbookRoutes.delete("/:id", async (c) => {
   const db = createDb(c.env.DB);
   const playbookId = c.req.param("id");
   await authorize(db, { userId: c.var.user.id, playbookId, action: "delete-playbook" });
 
-  // The images go first: the rows are what finds them, so a failure after the rows were gone would
-  // leave objects nothing points at, while a failure here leaves a playbook the owner can delete again.
-  await deleteSnapshotImages(c.env.SNAPSHOTS, playbookId);
-  await db.delete(playbooks).where(eq(playbooks.id, playbookId));
-  // Once more: an upload that was let in before the rows went can have written its image after
-  // the first sweep, and with the playbook gone nothing would ever delete it.
-  await deleteSnapshotImages(c.env.SNAPSHOTS, playbookId);
+  await deletePlaybook(db, c.env.SNAPSHOTS, playbookId);
 
   return c.body(null, 204);
 });
