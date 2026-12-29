@@ -1,11 +1,17 @@
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { inviteLinks, memberships, user } from "../../drizzle/schema";
-import type { InviteLinkResponse, JoinResponse, MembersResponse } from "../shared/api";
+import {
+  type InviteLinkResponse,
+  type JoinResponse,
+  type MembersResponse,
+  TransferPlaybookRequest,
+} from "../shared/api";
 import { authorize } from "./authorize";
 import { createDb, type Db } from "./db";
-import { apiError } from "./request";
+import { apiError, parseJsonBody } from "./request";
 import { requireProfile, requireSession, type SignedInEnv } from "./session";
+import { transferPlaybook } from "./transfer-playbook";
 
 // /api/playbooks/<id>/members and /api/playbooks/<id>/invite-link: who is in a playbook and how an
 // editor gets in. Nested under playbookRoutes (playbooks.ts), whose requireSession and
@@ -38,7 +44,25 @@ membershipRoutes.get("/:id/members", async (c) => {
   return c.json<MembersResponse>({ members });
 });
 
-// The owner's row is not removable: a playbook always has its owner, and the PRD has no handover.
+// Hands the playbook over to one of its editors at once, without asking them: there is no email to
+// ask with, and the new owner can hand it back.
+membershipRoutes.put("/:id/owner", async (c) => {
+  const db = createDb(c.env.DB);
+  const playbookId = c.req.param("id");
+  await authorize(db, { userId: c.var.user.id, playbookId, action: "transfer-playbook" });
+  const body = await parseJsonBody(c, TransferPlaybookRequest);
+
+  const isTransferred = await transferPlaybook(db, {
+    playbookId,
+    fromUserId: c.var.user.id,
+    toUserId: body.userId,
+  });
+  if (!isTransferred) throw apiError(404, "not_found");
+
+  return c.body(null, 204);
+});
+
+// The owner's row is not removable: a playbook always has its owner, who hands it over instead.
 membershipRoutes.delete("/:id/members/:userId", async (c) => {
   const db = createDb(c.env.DB);
   const playbookId = c.req.param("id");

@@ -10,6 +10,7 @@ export const ACTIONS = [
   "publish",
   "manage-view-link",
   "manage-members",
+  "transfer-playbook",
   "rename-playbook",
   "delete-playbook",
 ] as const;
@@ -23,6 +24,7 @@ export const ROLES_ALLOWED: Readonly<Record<Action, readonly Role[]>> = {
   publish: ["owner", "editor"],
   "manage-view-link": ["owner"],
   "manage-members": ["owner"],
+  "transfer-playbook": ["owner"],
   "rename-playbook": ["owner"],
   "delete-playbook": ["owner"],
 };

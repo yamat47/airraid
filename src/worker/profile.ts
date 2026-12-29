@@ -1,7 +1,8 @@
-import { and, asc, count, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { account, memberships, playbooks, user } from "../../drizzle/schema";
 import {
+  DeleteAccountRequest,
   type OwnedPlaybooksResponse,
   type ProfileResponse,
   UpdateProfileRequest,
@@ -10,6 +11,7 @@ import { createDb, type Db } from "./db";
 import { deletePlaybook } from "./delete-playbook";
 import { apiError, parseJsonBody } from "./request";
 import { requireSession, type SignedInEnv } from "./session";
+import { transferPlaybook } from "./transfer-playbook";
 
 // /api/me: the signed-in user's own profile, the user ID and the name the other coaches see them
 // under. The one group of routes a user without a user ID can call, since this is where they get it.
@@ -61,30 +63,49 @@ profileRoutes.put("/", async (c) => {
   return c.json<ProfileResponse>({ profile: await readProfile(db, c.var.user.id) });
 });
 
-// Read by the dialog that deletes the account. GET /api/playbooks would not do: it asks for a user
+// Read by the page that deletes the account. GET /api/playbooks would not do: it asks for a user
 // ID, and an account can be deleted without ever having chosen one.
 profileRoutes.get("/owned-playbooks", async (c) => {
   const db = createDb(c.env.DB);
+  const isOwned = eq(playbooks.ownerId, c.var.user.id);
 
-  const owned = await db
-    .select({ id: playbooks.id, title: playbooks.title, editorCount: count(memberships.userId) })
-    .from(playbooks)
-    .leftJoin(
-      memberships,
-      and(eq(memberships.playbookId, playbooks.id), eq(memberships.role, "editor")),
-    )
-    .where(eq(playbooks.ownerId, c.var.user.id))
-    .groupBy(playbooks.id)
-    .orderBy(asc(playbooks.title));
+  const [owned, editors] = await db.batch([
+    db
+      .select({ id: playbooks.id, title: playbooks.title })
+      .from(playbooks)
+      .where(isOwned)
+      .orderBy(asc(playbooks.title)),
+    db
+      .select({
+        playbookId: memberships.playbookId,
+        userId: memberships.userId,
+        name: user.name,
+        handle: user.handle,
+      })
+      .from(memberships)
+      .innerJoin(playbooks, eq(memberships.playbookId, playbooks.id))
+      .innerJoin(user, eq(memberships.userId, user.id))
+      .where(and(isOwned, eq(memberships.role, "editor")))
+      .orderBy(asc(memberships.createdAt)),
+  ]);
 
-  return c.json<OwnedPlaybooksResponse>({ playbooks: owned });
+  return c.json<OwnedPlaybooksResponse>({
+    playbooks: owned.map((playbook) => ({
+      ...playbook,
+      editors: editors
+        .filter((editor) => editor.playbookId === playbook.id)
+        .map(({ userId, name, handle }) => ({ userId, name, handle })),
+    })),
+  });
 });
 
 // Better Auth's own route for this stays off: it wants a sign-in from the last day or an email, and
 // it knows nothing of the playbooks. They go first, one by one, so that a failure on the way leaves
-// an account whose owner can sign in and delete the rest. The user's row takes the sessions, the
-// Google account, and the memberships in other coaches' playbooks with it by cascade.
+// an account whose owner can sign in and finish. The ones handed over go before the ones deleted:
+// a transfer that is refused then stops the request before anything is lost. The user's row takes
+// the sessions, the Google account, and the memberships in other coaches' playbooks by cascade.
 profileRoutes.delete("/", async (c) => {
+  const body = await parseJsonBody(c, DeleteAccountRequest);
   const db = createDb(c.env.DB);
   const userId = c.var.user.id;
 
@@ -92,7 +113,23 @@ profileRoutes.delete("/", async (c) => {
     .select({ id: playbooks.id })
     .from(playbooks)
     .where(eq(playbooks.ownerId, userId));
-  for (const { id } of owned) await deletePlaybook(db, c.env.SNAPSHOTS, id);
+  const namedIds = new Set(body.playbooks.map(({ id }) => id));
+  const isWhatTheCallerOwns =
+    body.playbooks.length === owned.length &&
+    namedIds.size === owned.length &&
+    owned.every(({ id }) => namedIds.has(id));
+  if (!isWhatTheCallerOwns) throw apiError(409, "playbooks_changed");
+
+  for (const { id, newOwnerId } of body.playbooks) {
+    if (newOwnerId === null) continue;
+    const isTransferred =
+      newOwnerId !== userId &&
+      (await transferPlaybook(db, { playbookId: id, fromUserId: userId, toUserId: newOwnerId }));
+    if (!isTransferred) throw apiError(409, "playbooks_changed");
+  }
+  for (const { id, newOwnerId } of body.playbooks) {
+    if (newOwnerId === null) await deletePlaybook(db, c.env.SNAPSHOTS, id);
+  }
   await db.delete(user).where(eq(user.id, userId));
 
   return c.body(null, 204);
