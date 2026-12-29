@@ -33,6 +33,7 @@ Players open a link on a phone. They have no account. They need to find a play q
 - Authors and editors need an account. Viewers do not
 - A coach has a **user ID**, unique across Airraid, and a **name**. They choose both right after the first sign-in, before anything else, and change them on their profile page. The name Google gave is only the suggestion the name starts from
 - The other coaches of a playbook see a coach by the name and the user ID. The email address belongs to the sign-in and is shown to its owner alone. Sign-in will not stay Google only, and the user ID and the name do not depend on how a coach signs in
+- A coach **deletes their account** themselves, on the profile page or on the screen that asks for the user ID. It happens at once and cannot be undone. The playbooks they own go with it, the shared ones included: the coach is shown them first, with how many coaches each is shared with, and types the user ID to confirm, or the email while there is no user ID. The other coaches are not told, since there is no email. The plays the coach drew in other coaches' playbooks stay
 
 ### 3.2 Screens are built around objects
 
@@ -97,13 +98,14 @@ The screens show the things a coach works with (playbooks, plays, templates, tag
 - **Editor**: PC browsers, the latest 2 versions of Chrome / Firefox / Safari / Edge, mouse input. This follows the library, which is desktop only
 - **View page**: the same desktop browsers plus Safari on iOS and Chrome on Android. The view page does not load the library, so the library's desktop restriction does not apply
 - **Language**: the UI is English only
-- **Data**: a playbook disappears only when its owner deletes it. The one thing removed without anyone asking is a deleted play, 30 days after it was deleted
+- **Data**: a playbook disappears only when its owner deletes it or their own account. The one thing removed without anyone asking is a deleted play, 30 days after it was deleted
 - **Hosting**: everything runs on Cloudflare (Workers, D1, R2) except Google sign-in
 
 ## 5. Out of scope
 
 Deliberately left out of the first release.
 
+- Handing a playbook over to another coach, before deleting an account or otherwise
 - Copying a play or a playbook, including forking another coach's playbook, and making a template out of a play
 - Tags and templates shared across playbooks, sorting by tag, and any library of plays across playbooks
 - Starting a play from a formation or a play the library ships. A new play starts on an empty field or from a template of the playbook
