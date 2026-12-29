@@ -31,7 +31,7 @@ jobs:
     # workflow cannot reach the token
     environment:
       name: deploy
-      url: https://airraid.yamat47.workers.dev
+      url: https://airraid.yamat47.me
     steps:
       # github-toolkit is referenced at @main for the reason given in ci.yml
       - name: Checkout

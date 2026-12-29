@@ -5,6 +5,7 @@ import { joinRoutes } from "./members";
 import { playbookRoutes } from "./playbooks";
 import { deletedPlayRoutes, playRoutes } from "./plays";
 import { profileRoutes } from "./profile";
+import { withVisitorAddress } from "./public-address";
 import { tagRoutes } from "./tags";
 import { templateRoutes } from "./templates";
 
@@ -15,7 +16,7 @@ api.get("/health", (c) => c.json<HealthResponse>({ status: "ok" }));
 
 // Better Auth owns everything under AUTH_BASE_PATH (/api/auth): the Google redirect, its callback,
 // the session endpoints the React client calls, and sign-out.
-api.on(["GET", "POST"], "/auth/*", (c) => getAuth(c.env).handler(c.req.raw));
+api.on(["GET", "POST"], "/auth/*", (c) => getAuth(c.env).handler(withVisitorAddress(c.req.raw)));
 
 api.route("/me", profileRoutes);
 api.route("/playbooks", playbookRoutes);

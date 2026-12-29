@@ -24,7 +24,7 @@ whose redirect URIs include `http://localhost:5175/api/auth/callback/google`. Th
 
 ## Deploy
 
-A push to `main` deploys the Worker to https://airraid.yamat47.workers.dev through `.github/workflows/deploy.yml`:
+A push to `main` deploys the Worker to https://airraid.yamat47.me through `.github/workflows/deploy.yml`:
 the migrations are applied to the production D1 database, then `cf deploy` uploads the Worker and the client build.
 The workflow runs in the GitHub environment `deploy`, which holds the Cloudflare API token; the account id is a repository
 variable. Nothing is deployed from a development machine.
@@ -41,7 +41,7 @@ Before the first deploy, once and by hand:
    pnpm exec cf workers secrets update GOOGLE_CLIENT_SECRET --worker airraid --type secret_text
    ```
 
-3. The Google OAuth client lists `https://airraid.yamat47.workers.dev/api/auth/callback/google` among its redirect URIs,
+3. The Google OAuth client lists `https://airraid.yamat47.me/api/auth/callback/google` among its redirect URIs,
    and the consent screen points at `/`, `/privacy`, and `/terms` on the same host
 
 The development commands and the layout are described for contributors and agents in `CLAUDE.md`.
