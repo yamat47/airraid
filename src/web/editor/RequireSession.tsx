@@ -1,6 +1,5 @@
 import { Navigate, Outlet } from "react-router";
 import { authClient } from "./auth-client";
-import { ProfileGate } from "./profile/ProfileGate";
 
 // Layout route of the pages that need a signed-in user. Nothing is rendered while the session is
 // being fetched, so a signed-in user does not see the landing page flash before the redirect. Each
@@ -20,9 +19,5 @@ export function RequireSession() {
   }
   if (session === null) return <Navigate to="/" replace />;
 
-  return (
-    <ProfileGate>
-      <Outlet />
-    </ProfileGate>
-  );
+  return <Outlet />;
 }

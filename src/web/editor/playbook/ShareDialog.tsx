@@ -17,6 +17,7 @@ import {
   removeMember,
   revokeInviteLink,
   revokeViewLink,
+  transferPlaybook,
   updateViewLink,
 } from "../api";
 
@@ -28,6 +29,8 @@ type ShareDialogProps = {
   /** The players' link, which the page holds: its banner offers the same link. */
   readonly viewLink: ViewLink | null;
   readonly onViewLinkChange: (viewLink: ViewLink | null) => void;
+  /** The playbook has another owner now, so this dialog is no longer the user's. */
+  readonly onTransferred: () => void;
   readonly isOpen: boolean;
   readonly onClose: () => void;
 };
@@ -66,6 +69,7 @@ export function ShareDialog({
   snapshot,
   viewLink,
   onViewLinkChange,
+  onTransferred,
   isOpen,
   onClose,
 }: ShareDialogProps) {
@@ -94,7 +98,9 @@ export function ShareDialog({
       </p>
       <PlayersSection playbookId={playbookId} viewLink={viewLink} onChange={onViewLinkChange} />
       {/* Mounted while open only, so every opening reads the members and the invite link again. */}
-      {isOpen && <CoachesSection playbookId={playbookId} title={title} />}
+      {isOpen && (
+        <CoachesSection playbookId={playbookId} title={title} onTransferred={onTransferred} />
+      )}
     </dialog>
   );
 }
@@ -277,10 +283,11 @@ function PlayersSection({ playbookId, viewLink, onChange }: PlayersSectionProps)
 type CoachesSectionProps = {
   readonly playbookId: string;
   readonly title: string;
+  readonly onTransferred: () => void;
 };
 
 // The coaches' side (PRD 3.4): the invite link, there while its switch is on, and who has joined.
-function CoachesSection({ playbookId, title }: CoachesSectionProps) {
+function CoachesSection({ playbookId, title, onTransferred }: CoachesSectionProps) {
   const [state, setState] = useState<CoachesState>({ status: "loading" });
   const [isCopied, setIsCopied] = useState(false);
   const [isSwitching, setIsSwitching] = useState(false);
@@ -336,6 +343,16 @@ function CoachesSection({ playbookId, title }: CoachesSectionProps) {
       .catch(() => window.alert(`${member.name} could not be removed. Try again.`));
   };
 
+  const handOverTo = (member: Member) => {
+    const confirmed = window.confirm(
+      `Make ${member.name} the owner of "${title}"? You stay in it as an editor. From then on only ${member.name} can share, rename, or delete it.`,
+    );
+    if (!confirmed) return;
+    transferPlaybook(playbookId, { userId: member.userId })
+      .then(onTransferred)
+      .catch(() => window.alert(`${member.name} could not be made the owner. Try again.`));
+  };
+
   const inviteLink = state.status === "ready" ? state.inviteLink : null;
 
   return (
@@ -386,13 +403,22 @@ function CoachesSection({ playbookId, title }: CoachesSectionProps) {
               </span>
               <span className="member-role">{member.role}</span>
               {member.role === "editor" && (
-                <button
-                  type="button"
-                  className="button button-small button-quiet"
-                  onClick={() => dropMember(member)}
-                >
-                  Remove
-                </button>
+                <>
+                  <button
+                    type="button"
+                    className="button button-small button-quiet"
+                    onClick={() => handOverTo(member)}
+                  >
+                    Make owner
+                  </button>
+                  <button
+                    type="button"
+                    className="button button-small button-quiet"
+                    onClick={() => dropMember(member)}
+                  >
+                    Remove
+                  </button>
+                </>
               )}
             </li>
           ))}

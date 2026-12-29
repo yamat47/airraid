@@ -1,7 +1,6 @@
-import { useState } from "react";
+import { Link } from "react-router";
 import type { Profile } from "../../../shared/api";
 import { authClient } from "../auth-client";
-import { DeleteAccountDialog } from "./DeleteAccountDialog";
 import { ProfileForm } from "./ProfileForm";
 
 type WelcomeProps = {
@@ -13,8 +12,6 @@ type WelcomeProps = {
 // coaches will see. The name starts as the one Google gave, as a suggestion to keep or replace.
 // The account exists from the Google callback on, so someone who goes no further can delete it here.
 export function Welcome({ profile, onSaved }: WelcomeProps) {
-  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
-
   return (
     <main className="welcome">
       <div className="welcome-card">
@@ -30,14 +27,11 @@ export function Welcome({ profile, onSaved }: WelcomeProps) {
             Sign out
           </button>{" "}
           or{" "}
-          <button type="button" className="link-button" onClick={() => setIsDeleteOpen(true)}>
+          <Link to="/profile/delete" className="link-button">
             delete the account
-          </button>
+          </Link>
         </p>
       </div>
-      {isDeleteOpen && (
-        <DeleteAccountDialog profile={profile} onClose={() => setIsDeleteOpen(false)} />
-      )}
     </main>
   );
 }

@@ -1164,7 +1164,7 @@
   font-size: var(--text-3);
 }
 
-/* A button that reads as a link, for an action inside a sentence. */
+/* A button that reads as a link, for an action inside a sentence, and a link in the text's color. */
 .link-button {
   padding: 0;
   border: 0;
@@ -1351,15 +1351,25 @@
   color: var(--color-muted);
 }
 
-/* An owner of many playbooks still sees the confirmation under them. */
-.delete-account-playbooks {
-  max-height: 12rem;
-  margin-bottom: var(--space-1);
-  overflow: auto;
+/* A shared playbook on the page that deletes the account: its title and coaches over the choice of
+   what becomes of it. */
+.delete-account-playbook {
+  display: grid;
+  gap: 0.375rem;
+  padding: var(--space-1) 0 var(--space-2);
 }
 
-.delete-account-shared {
+.delete-account-playbook label {
   font-weight: var(--weight-strong);
+}
+
+.delete-account-playbook select {
+  width: 100%;
+  padding: 0.5rem 0.625rem;
+  border: var(--rule);
+  background: var(--color-paper);
+  color: inherit;
+  font: inherit;
 }
 
 .publish-status-error {

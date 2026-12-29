@@ -271,6 +271,11 @@ function PublishedView({ loaded, snapshot, onRefresh }: PublishedViewProps) {
             setViewLink(next);
             setIsLinkCopied(false);
           }}
+          // Read again, the playbook comes with the editor's role, which takes this dialog away.
+          onTransferred={() => {
+            setIsShareOpen(false);
+            void onRefresh();
+          }}
           isOpen={isShareOpen}
           onClose={() => setIsShareOpen(false)}
         />

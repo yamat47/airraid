@@ -1,6 +1,5 @@
-import { useState } from "react";
+import { Link } from "react-router";
 import { AppHeader } from "../AppHeader";
-import { DeleteAccountDialog } from "../profile/DeleteAccountDialog";
 import { useProfile } from "../profile/ProfileContext";
 import { ProfileForm } from "../profile/ProfileForm";
 
@@ -10,7 +9,6 @@ const PROVIDER_NAMES: Readonly<Record<string, string>> = { google: "Google" };
 // the sign-in and is shown here only; other coaches see the name and the user ID.
 export function Profile() {
   const { profile, setProfile } = useProfile();
-  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
 
   return (
     <>
@@ -31,18 +29,11 @@ export function Profile() {
         </section>
         <section className="page-section">
           <h2>Account</h2>
-          <button
-            type="button"
-            className="button button-small button-danger"
-            onClick={() => setIsDeleteOpen(true)}
-          >
+          <Link to="/profile/delete" className="button button-small button-danger">
             Delete account
-          </button>
+          </Link>
         </section>
       </main>
-      {isDeleteOpen && (
-        <DeleteAccountDialog profile={profile} onClose={() => setIsDeleteOpen(false)} />
-      )}
     </>
   );
 }

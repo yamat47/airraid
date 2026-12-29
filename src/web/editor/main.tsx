@@ -1,10 +1,11 @@
 import { lazy, StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Route, Routes } from "react-router";
+import { BrowserRouter, Outlet, Route, Routes } from "react-router";
 import "../tokens.css";
 import "../tags/tags.css";
 import "../published/published.css";
 import "./editor.css";
+import { DeleteAccount } from "./pages/DeleteAccount";
 import { Join } from "./pages/Join";
 import { Landing } from "./pages/Landing";
 import { NotFound } from "./pages/NotFound";
@@ -15,6 +16,7 @@ import { PlaybookView } from "./pages/PlaybookView";
 import { Privacy } from "./pages/Privacy";
 import { Profile } from "./pages/Profile";
 import { Terms } from "./pages/Terms";
+import { ProfileGate } from "./profile/ProfileGate";
 import { RequireSession } from "./RequireSession";
 
 // The parts page shows every part in each of its states, for work on the stylesheets. It exists in
@@ -36,11 +38,21 @@ createRoot(container).render(
         {/* Outside RequireSession: it has to keep the token through sign-in (see Join). */}
         <Route path="/join/:token" element={<Join />} />
         <Route element={<RequireSession />}>
-          <Route path="/playbooks" element={<Playbooks />} />
-          <Route path="/playbooks/:id" element={<PlaybookView />} />
-          <Route path="/playbooks/:id/edit" element={<PlaybookEditor />} />
-          <Route path="/playbooks/:id/print" element={<PlaybookPrint />} />
-          <Route path="/profile" element={<Profile />} />
+          {/* Outside ProfileGate: an account can be deleted without having chosen a user ID. */}
+          <Route path="/profile/delete" element={<DeleteAccount />} />
+          <Route
+            element={
+              <ProfileGate>
+                <Outlet />
+              </ProfileGate>
+            }
+          >
+            <Route path="/playbooks" element={<Playbooks />} />
+            <Route path="/playbooks/:id" element={<PlaybookView />} />
+            <Route path="/playbooks/:id/edit" element={<PlaybookEditor />} />
+            <Route path="/playbooks/:id/print" element={<PlaybookPrint />} />
+            <Route path="/profile" element={<Profile />} />
+          </Route>
         </Route>
         {Parts !== null && (
           <Route

@@ -10,6 +10,7 @@ import type {
   CreateTagRequest,
   CreateTemplateRequest,
   CreateViewLinkRequest,
+  DeleteAccountRequest,
   InviteLinkResponse,
   JoinResponse,
   MembersResponse,
@@ -34,6 +35,7 @@ import type {
   SnapshotResponse,
   TagResponse,
   TemplateResponse,
+  TransferPlaybookRequest,
   UpdateProfileRequest,
   UpdateTagRequest,
   UpdateViewLinkRequest,
@@ -127,8 +129,8 @@ export function getOwnedPlaybooks(signal?: AbortSignal): Promise<OwnedPlaybooksR
   return requestJson("/me/owned-playbooks", { signal });
 }
 
-export function deleteAccount(): Promise<void> {
-  return requestNoContent("/me", { method: "DELETE" });
+export function deleteAccount(body: DeleteAccountRequest): Promise<void> {
+  return requestNoContent("/me", { method: "DELETE", body });
 }
 
 export function getPlaybooks(signal?: AbortSignal): Promise<PlaybookListResponse> {
@@ -260,6 +262,11 @@ export function removeMember(playbookId: string, userId: string): Promise<void> 
   return requestNoContent(apiPath`/playbooks/${playbookId}/members/${userId}`, {
     method: "DELETE",
   });
+}
+
+/** Makes another coach of the playbook its owner. The caller stays in it as an editor. */
+export function transferPlaybook(playbookId: string, body: TransferPlaybookRequest): Promise<void> {
+  return requestNoContent(apiPath`/playbooks/${playbookId}/owner`, { method: "PUT", body });
 }
 
 export function getInviteLink(
