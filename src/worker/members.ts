@@ -52,9 +52,14 @@ membershipRoutes.delete("/:id/members/:userId", async (c) => {
   if (member === undefined) throw apiError(404, "not_found");
   if (member.role === "owner") throw apiError(400, "owner_not_removable");
 
-  await db
-    .delete(memberships)
-    .where(and(eq(memberships.playbookId, playbookId), eq(memberships.userId, memberId)));
+  // The invite link goes with them: the editor joined through it, and opening it again would put
+  // them back. The coaches it had not reached yet need the next one.
+  await db.batch([
+    db
+      .delete(memberships)
+      .where(and(eq(memberships.playbookId, playbookId), eq(memberships.userId, memberId))),
+    revokeInviteLink(db, playbookId),
+  ]);
 
   return c.body(null, 204);
 });
@@ -64,6 +69,14 @@ async function findActiveInviteLink(db: Db, playbookId: string) {
     columns: { token: true },
     where: and(eq(inviteLinks.playbookId, playbookId), isNull(inviteLinks.revokedAt)),
   });
+}
+
+// Revoking keeps the row with revoked_at set, so the token cannot be reissued by accident.
+function revokeInviteLink(db: Db, playbookId: string) {
+  return db
+    .update(inviteLinks)
+    .set({ revokedAt: Date.now() })
+    .where(and(eq(inviteLinks.playbookId, playbookId), isNull(inviteLinks.revokedAt)));
 }
 
 membershipRoutes.get("/:id/invite-link", async (c) => {
@@ -100,16 +113,12 @@ membershipRoutes.post("/:id/invite-link", async (c) => {
   return c.json<InviteLinkResponse>({ inviteLink: active }, active.token === token ? 201 : 200);
 });
 
-// Revoking keeps the row with revoked_at set, so the token cannot be reissued by accident.
 membershipRoutes.delete("/:id/invite-link", async (c) => {
   const db = createDb(c.env.DB);
   const playbookId = c.req.param("id");
   await authorize(db, { userId: c.var.user.id, playbookId, action: "manage-members" });
 
-  await db
-    .update(inviteLinks)
-    .set({ revokedAt: Date.now() })
-    .where(and(eq(inviteLinks.playbookId, playbookId), isNull(inviteLinks.revokedAt)));
+  await revokeInviteLink(db, playbookId);
 
   return c.body(null, 204);
 });
