@@ -82,7 +82,7 @@ The screens show the things a coach works with (playbooks, plays, templates, tag
 
 ### 3.6 Sharing
 
-- Sharing is one place, in View, with the two groups a playbook is shared with: **players**, who can view, and **coaches**, who can edit. It states what is published, so a link is not handed out for a playbook the players cannot see yet
+- Sharing is one dialog, opened from View and from the row of the playbook in the list, with the two groups a playbook is shared with: **players**, who can view, and **coaches**, who can edit. It states what is published, so a link is not handed out for a playbook the players cannot see yet
 - The players' link is a random token that cannot be guessed. It exists while the owner has it switched on; switching it off stops it, and switching it on again makes a new one
 - The owner can put a password on the players' link. A viewer enters it once per browser
 - The owner can replace the players' link so that the old one stops working
