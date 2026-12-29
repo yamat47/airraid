@@ -19,6 +19,9 @@ export default defineConfig(({ mode }) => ({
       htmlHandling: "none",
     },
     observability: { enabled: true },
+    // Left out, it follows workers.dev, and every version ever deployed answers under a URL of its
+    // own with the production database and secrets, the ones from before a fix included.
+    previewUrls: false,
     // 18:00 UTC, the small hours in Japan: the scheduled handler removes the deleted plays whose
     // 30 days are over (src/worker/index.ts).
     triggers: [triggers.scheduled({ schedule: "0 18 * * *" })],
