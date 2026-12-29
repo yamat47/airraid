@@ -12,7 +12,6 @@ import { createDb, type Db } from "./db";
 import { deletePlaybook } from "./delete-playbook";
 import { apiError, parseJsonBody } from "./request";
 import { requireSession, type SignedInEnv } from "./session";
-import { transferPlaybook } from "./transfer-playbook";
 
 // /api/me: the signed-in user's own profile, the user ID and the name the other coaches see them
 // under. The one group of routes a user without a user ID can call, since this is where they get it.
@@ -101,26 +100,20 @@ profileRoutes.get("/owned-playbooks", async (c) => {
   return c.json<OwnedPlaybooksResponse>({ playbooks: owned });
 });
 
-// Whether the request still fits what the caller owns: every playbook is in it, a new owner is an
-// editor of theirs, and nobody has joined a playbook that is to be deleted since it was shown.
+// Whether the caller was shown everything that would be deleted: every playbook they own, and every
+// coach who is in one.
 function isUpToDate(request: DeleteAccountRequest, owned: readonly OwnedPlaybook[]): boolean {
-  const named = new Map(request.playbooks.map((playbook) => [playbook.id, playbook]));
-  if (named.size !== owned.length || request.playbooks.length !== owned.length) return false;
+  const shownEditors = new Map(request.playbooks.map(({ id, editorIds }) => [id, editorIds]));
   return owned.every(({ id, editors }) => {
-    const playbook = named.get(id);
-    if (playbook === undefined) return false;
-    const { newOwnerId, editorIds } = playbook;
-    return newOwnerId === null
-      ? editors.every((editor) => editorIds.includes(editor.userId))
-      : editors.some((editor) => editor.userId === newOwnerId);
+    const editorIds = shownEditors.get(id);
+    return editorIds !== undefined && editors.every(({ userId }) => editorIds.includes(userId));
   });
 }
 
 // Better Auth's own route for this stays off: it wants a sign-in from the last day or an email, and
 // it knows nothing of the playbooks. They go first, one by one, so that a failure on the way leaves
-// an account whose owner can sign in and finish. The ones handed over go before the ones deleted:
-// a transfer that is refused then stops the request before anything is lost. The user's row takes
-// the sessions, the Google account, and the memberships in other coaches' playbooks by cascade.
+// an account whose owner can sign in and delete the rest. The user's row takes the sessions, the
+// Google account, and the memberships in other coaches' playbooks with it by cascade.
 profileRoutes.delete("/", async (c) => {
   const body = await parseJsonBody(c, DeleteAccountRequest);
   const db = createDb(c.env.DB);
@@ -129,18 +122,7 @@ profileRoutes.delete("/", async (c) => {
   const owned = await findOwnedPlaybooks(db, userId);
   if (!isUpToDate(body, owned)) throw apiError(409, "playbooks_changed");
 
-  for (const { id, newOwnerId } of body.playbooks) {
-    if (newOwnerId === null) continue;
-    const isTransferred = await transferPlaybook(db, {
-      playbookId: id,
-      fromUserId: userId,
-      toUserId: newOwnerId,
-    });
-    if (!isTransferred) throw apiError(409, "playbooks_changed");
-  }
-  for (const { id, newOwnerId } of body.playbooks) {
-    if (newOwnerId === null) await deletePlaybook(db, c.env.SNAPSHOTS, id);
-  }
+  for (const { id } of owned) await deletePlaybook(db, c.env.SNAPSHOTS, id);
   await db.delete(user).where(eq(user.id, userId));
 
   return c.body(null, 204);

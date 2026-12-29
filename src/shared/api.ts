@@ -78,8 +78,8 @@ export type ProfileResponse = {
   readonly profile: Profile;
 };
 
-// The playbooks the caller owns, each with the other coaches in it: the ones it can be handed over
-// to when the caller deletes their account, and the ones who lose it otherwise.
+// The playbooks the caller owns, which go with their account, each with the other coaches in it,
+// who lose it too.
 export type OwnedPlaybook = {
   readonly id: string;
   readonly title: string;
@@ -92,14 +92,11 @@ export type OwnedPlaybooksResponse = {
 
 const UserId = z.string().min(1);
 
-// Every playbook the caller owns and what becomes of it: the editor who owns it from now on, or
-// null for one that is deleted with the account. The list has to be complete, and `editorIds` are
-// the editors the caller was shown, so that nothing is deleted, and no coach loses a playbook,
-// without the caller having seen it.
+// Every playbook the caller owns, with the editors they were shown in it. The list has to be
+// complete, so that nothing is deleted, and no coach loses a playbook, without the caller having
+// seen it.
 export const DeleteAccountRequest = z.object({
-  playbooks: z.array(
-    z.object({ id: z.uuid(), editorIds: z.array(UserId), newOwnerId: UserId.nullable() }),
-  ),
+  playbooks: z.array(z.object({ id: z.uuid(), editorIds: z.array(UserId) })),
 });
 export type DeleteAccountRequest = z.infer<typeof DeleteAccountRequest>;
 

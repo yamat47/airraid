@@ -211,7 +211,7 @@ describe("DELETE /api/me", () => {
     expect((await callApi("/me", { as: coach })).status).toBe(401);
   });
 
-  it("deletes the playbooks that are handed over to nobody, with their images and players' links", async () => {
+  it("deletes every playbook the user owns, with their images and players' links", async () => {
     const coach = await signInUser("Coach");
     const editor = await signInUser("Editor");
     const sharedId = await seedPlaybook({ ownerId: coach.id, editorIds: [editor.id] });
@@ -225,8 +225,8 @@ describe("DELETE /api/me", () => {
       method: "DELETE",
       body: {
         playbooks: [
-          { id: sharedId, editorIds: [editor.id], newOwnerId: null },
-          { id: ownId, editorIds: [], newOwnerId: null },
+          { id: sharedId, editorIds: [editor.id] },
+          { id: ownId, editorIds: [] },
         ],
       },
     });
@@ -238,42 +238,6 @@ describe("DELETE /api/me", () => {
     for (const key of imageKeys) expect(await env.SNAPSHOTS.head(key)).toBeNull();
   });
 
-  it("hands a playbook over to the editor who was chosen, with its images and players' link", async () => {
-    const coach = await signInUser("Coach");
-    const heir = await signInUser("Heir");
-    const editor = await signInUser("Editor");
-    const playbookId = await seedPlaybook({ ownerId: coach.id, editorIds: [heir.id, editor.id] });
-    const imageKey = imageKeyOf(playbookId, crypto.randomUUID(), 1);
-    await env.SNAPSHOTS.put(imageKey, PNG_BYTES);
-    const { token } = await createViewLink(coach, playbookId);
-
-    const response = await callApi("/me", {
-      as: coach,
-      method: "DELETE",
-      body: {
-        playbooks: [{ id: playbookId, editorIds: [heir.id, editor.id], newOwnerId: heir.id }],
-      },
-    });
-
-    expect(response.status).toBe(204);
-    expect(await readUser(coach.id)).toBeNull();
-    const playbook = await env.DB.prepare("select owner_id from playbooks where id = ?")
-      .bind(playbookId)
-      .first();
-    expect(playbook).toEqual({ owner_id: heir.id });
-    const members = await env.DB.prepare(
-      "select user_id, role from memberships where playbook_id = ? order by role desc",
-    )
-      .bind(playbookId)
-      .all();
-    expect(members.results).toEqual([
-      { user_id: heir.id, role: "owner" },
-      { user_id: editor.id, role: "editor" },
-    ]);
-    expect(await env.SNAPSHOTS.head(imageKey)).not.toBeNull();
-    expect((await callView(`/${token}/snapshot.json`)).status).toBe(200);
-  });
-
   it("answers 409 and deletes nothing when a playbook the user owns is not named", async () => {
     const coach = await signInUser("Coach");
     const namedId = await seedPlaybook({ ownerId: coach.id });
@@ -282,35 +246,12 @@ describe("DELETE /api/me", () => {
     const response = await callApi("/me", {
       as: coach,
       method: "DELETE",
-      body: { playbooks: [{ id: namedId, editorIds: [], newOwnerId: null }] },
+      body: { playbooks: [{ id: namedId, editorIds: [] }] },
     });
 
     expect(response.status).toBe(409);
     expect(await response.json<ApiErrorResponse>()).toEqual({ error: "playbooks_changed" });
     expect(await countPlaybooks([namedId, unnamedId])).toBe(2);
-    expect(await readUser(coach.id)).not.toBeNull();
-  });
-
-  it("answers 409 and deletes nothing when the chosen coach is not in the playbook any more", async () => {
-    const coach = await signInUser("Coach");
-    const gone = await signInUser("Gone");
-    const deletedId = await seedPlaybook({ ownerId: coach.id });
-    const handedOverId = await seedPlaybook({ ownerId: coach.id });
-
-    const response = await callApi("/me", {
-      as: coach,
-      method: "DELETE",
-      body: {
-        playbooks: [
-          { id: deletedId, editorIds: [], newOwnerId: null },
-          { id: handedOverId, editorIds: [gone.id], newOwnerId: gone.id },
-        ],
-      },
-    });
-
-    expect(response.status).toBe(409);
-    expect(await response.json<ApiErrorResponse>()).toEqual({ error: "playbooks_changed" });
-    expect(await countPlaybooks([deletedId, handedOverId])).toBe(2);
     expect(await readUser(coach.id)).not.toBeNull();
   });
 
@@ -322,7 +263,7 @@ describe("DELETE /api/me", () => {
     const response = await callApi("/me", {
       as: coach,
       method: "DELETE",
-      body: { playbooks: [{ id: sharedId, editorIds: [], newOwnerId: null }] },
+      body: { playbooks: [{ id: sharedId, editorIds: [] }] },
     });
 
     expect(response.status).toBe(409);
