@@ -1,0 +1,13 @@
+// The empty local database that check-restore.sh restores a dump into. The Worker itself is
+// configured in cloudflare.config.ts.
+{
+  "name": "airraid-backup-check",
+  "compatibility_date": "2026-11-01",
+  "d1_databases": [
+    {
+      "binding": "RESTORED",
+      "database_name": "restored",
+      "database_id": "00000000-0000-0000-0000-000000000000"
+    }
+  ]
+}

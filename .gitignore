@@ -19,3 +19,7 @@ playwright-report/
 !.dev.vars.example
 .claude/settings.local.json
 .tmp
+
+# A dump of the production database (docs/recovery.md), which holds personal data
+/*.sql
+/*.tar.gz

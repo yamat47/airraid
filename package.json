@@ -22,6 +22,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate:local": "cf d1 migrations apply 0f27f815-be67-4108-8c74-95815bb0faff --dir drizzle/migrations --local",
     "db:migrate:remote": "cf d1 migrations apply 0f27f815-be67-4108-8c74-95815bb0faff --dir drizzle/migrations",
+    "db:bookmark:remote": "cf d1 time-travel get-bookmark 0f27f815-be67-4108-8c74-95815bb0faff",
     "db:query:local": "cf d1 raw 0f27f815-be67-4108-8c74-95815bb0faff --local",
     "deploy": "cf deploy --prebuilt"
   },
@@ -51,7 +52,8 @@
     "drizzle-kit": "^0.31.11",
     "typescript": "~7.1.2",
     "vite": "^8.4.4",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
   },
   "packageManager": "pnpm@12.27.0"
 }

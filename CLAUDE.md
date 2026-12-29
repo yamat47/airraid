@@ -49,7 +49,7 @@ The `create-pr` and `writing-conventions` skills in this repository carry the sa
 | `e2e/` | The Playwright flow (`playbook.spec.ts`), its session helper, and the variables it runs on where no `.dev.vars` exists (`e2e/dev.vars`). `playwright.config.ts` at the root starts the dev server for it |
 | `public/` | Files copied to the site root as is |
 | `docker/` | Development image, compose, and the SessionStart hook for cloud sessions |
-| `docs/` | Requirements, design, and plans |
+| `docs/` | Requirements, design, plans, and how to restore the database (`recovery.md`) |
 | `cloudflare.config.ts` | The Worker: bindings (`DB`, `SNAPSHOTS`, `ASSETS`), the secrets it requires, static assets, compatibility date |
 | `Makefile` | Entry point for development commands |
 
