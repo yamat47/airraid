@@ -112,6 +112,9 @@ export function Parts() {
           <button type="button" className="button button-small button-quiet">
             Close
           </button>
+          <button type="button" className="button button-small button-danger">
+            Delete account
+          </button>
           <button type="button" className="button button-small" disabled>
             Unavailable
           </button>

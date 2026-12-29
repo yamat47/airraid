@@ -474,6 +474,16 @@
   text-underline-offset: 0.2em;
 }
 
+.button-danger {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+.button-danger:hover:not(:disabled) {
+  background: var(--color-danger);
+  color: var(--color-paper);
+}
+
 .button-primary:hover:not(:disabled) {
   border-color: var(--color-ink-soft);
   background: var(--color-ink-soft);
@@ -1339,6 +1349,17 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--color-muted);
+}
+
+/* An owner of many playbooks still sees the confirmation under them. */
+.delete-account-playbooks {
+  max-height: 12rem;
+  margin-bottom: var(--space-1);
+  overflow: auto;
+}
+
+.delete-account-shared {
+  font-weight: var(--weight-strong);
 }
 
 .publish-status-error {

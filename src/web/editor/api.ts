@@ -13,6 +13,7 @@ import type {
   InviteLinkResponse,
   JoinResponse,
   MembersResponse,
+  OwnedPlaybooksResponse,
   PatchPlayRequest,
   PatchTemplateRequest,
   Play,
@@ -119,6 +120,15 @@ export function getProfile(signal?: AbortSignal): Promise<ProfileResponse> {
 
 export function updateProfile(body: UpdateProfileRequest): Promise<ProfileResponse> {
   return requestJson("/me", { method: "PUT", body });
+}
+
+/** The playbooks that go with the caller's account. */
+export function getOwnedPlaybooks(signal?: AbortSignal): Promise<OwnedPlaybooksResponse> {
+  return requestJson("/me/owned-playbooks", { signal });
+}
+
+export function deleteAccount(): Promise<void> {
+  return requestNoContent("/me", { method: "DELETE" });
 }
 
 export function getPlaybooks(signal?: AbortSignal): Promise<PlaybookListResponse> {

@@ -1,5 +1,7 @@
+import { useState } from "react";
 import type { Profile } from "../../../shared/api";
 import { authClient } from "../auth-client";
+import { DeleteAccountDialog } from "./DeleteAccountDialog";
 import { ProfileForm } from "./ProfileForm";
 
 type WelcomeProps = {
@@ -9,7 +11,10 @@ type WelcomeProps = {
 
 // The one screen between the first sign-in and everything else: the user ID and the name the other
 // coaches will see. The name starts as the one Google gave, as a suggestion to keep or replace.
+// The account exists from the Google callback on, so someone who goes no further can delete it here.
 export function Welcome({ profile, onSaved }: WelcomeProps) {
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+
   return (
     <main className="welcome">
       <div className="welcome-card">
@@ -23,9 +28,16 @@ export function Welcome({ profile, onSaved }: WelcomeProps) {
           Signed in as {profile.email}.{" "}
           <button type="button" className="link-button" onClick={() => void authClient.signOut()}>
             Sign out
+          </button>{" "}
+          or{" "}
+          <button type="button" className="link-button" onClick={() => setIsDeleteOpen(true)}>
+            delete the account
           </button>
         </p>
       </div>
+      {isDeleteOpen && (
+        <DeleteAccountDialog profile={profile} onClose={() => setIsDeleteOpen(false)} />
+      )}
     </main>
   );
 }

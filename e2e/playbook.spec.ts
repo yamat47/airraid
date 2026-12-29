@@ -248,4 +248,21 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
       .click();
     await expect(page.getByText("Edit holds changes that are not published.")).toBeVisible();
   });
+
+  await test.step("the coach deletes the account, and the players' link goes with it", async () => {
+    await page.getByRole("button", { name: "Account" }).click();
+    await page.getByRole("link", { name: "Profile" }).click();
+    await page.getByRole("button", { name: "Delete account" }).click();
+    const dialog = page.getByRole("dialog", { name: "Delete account" });
+    await expect(dialog.getByRole("listitem")).toHaveText([new RegExp(PLAYBOOK_TITLE)]);
+    await expect(dialog.getByRole("button", { name: "Delete account" })).toBeDisabled();
+    await dialog.getByLabel("User ID").fill(USER_HANDLE);
+    await dialog.getByRole("button", { name: "Delete account" }).click();
+    const farewell = page.getByRole("dialog", { name: "Account deleted" });
+    await farewell.getByRole("button", { name: "Close" }).click();
+    await expect(page.getByRole("button", { name: /Sign in/ }).first()).toBeVisible();
+
+    await page.goto(viewUrl);
+    await expect(page.getByText("This link is not available")).toBeVisible();
+  });
 });
