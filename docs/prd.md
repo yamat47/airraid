@@ -33,7 +33,7 @@ Players open a link on a phone. They have no account. They need to find a play q
 - Authors and editors need an account. Viewers do not
 - A coach has a **user ID**, unique across Airraid, and a **name**. They choose both right after the first sign-in, before anything else, and change them on their profile page. The name Google gave is only the suggestion the name starts from
 - The other coaches of a playbook see a coach by the name and the user ID. The email address belongs to the sign-in and is shown to its owner alone. Sign-in will not stay Google only, and the user ID and the name do not depend on how a coach signs in
-- A coach **deletes their account** themselves, on the profile page or on the screen that asks for the user ID. It happens at once and cannot be undone. The playbooks they own go with it, the shared ones included: the coach is shown them first, with how many coaches each is shared with, and types the user ID to confirm, or the email while there is no user ID. The other coaches are not told, since there is no email. The plays the coach drew in other coaches' playbooks stay
+- A coach **deletes their account** themselves, on the profile page or on the screen that asks for the user ID. It happens at once and cannot be undone. A page of its own shows the playbooks they own. For each one they share, they choose a coach in it to hand it over to, or delete it for everyone; nothing is chosen for them. The ones they share with nobody go with the account. They type the user ID to confirm, or the email while there is no user ID. The other coaches are not told, since there is no email. The plays the coach drew in other coaches' playbooks stay
 
 ### 3.2 Screens are built around objects
 
@@ -66,10 +66,12 @@ The screens show the things a coach works with (playbooks, plays, templates, tag
 | Read the published version, print it | yes | yes |
 | Players' link, password, switching it off, replacing it | yes | |
 | Invite link, remove members | yes | |
+| Hand the playbook over to an editor | yes | |
 | Rename the playbook | yes | |
 | Delete the playbook | yes | |
 
 - An editor joins by opening an invite link and signing in. The owner can switch the invite link off
+- A playbook has one owner. The owner makes an editor the owner in the sharing dialog, and stays in the playbook as an editor. It takes effect at once and asks the new owner nothing; they can hand it back
 - There is one owner per playbook, the user who created it
 
 ### 3.5 View, Edit, and publishing
@@ -105,7 +107,6 @@ The screens show the things a coach works with (playbooks, plays, templates, tag
 
 Deliberately left out of the first release.
 
-- Handing a playbook over to another coach, before deleting an account or otherwise
 - Copying a play or a playbook, including forking another coach's playbook, and making a template out of a play
 - Tags and templates shared across playbooks, sorting by tag, and any library of plays across playbooks
 - Starting a play from a formation or a play the library ships. A new play starts on an empty field or from a template of the playbook
