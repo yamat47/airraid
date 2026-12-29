@@ -1,8 +1,13 @@
-import { eq } from "drizzle-orm";
+import { and, asc, count, eq } from "drizzle-orm";
 import { Hono } from "hono";
-import { account, user } from "../../drizzle/schema";
-import { type ProfileResponse, UpdateProfileRequest } from "../shared/api";
+import { account, memberships, playbooks, user } from "../../drizzle/schema";
+import {
+  type OwnedPlaybooksResponse,
+  type ProfileResponse,
+  UpdateProfileRequest,
+} from "../shared/api";
 import { createDb, type Db } from "./db";
+import { deletePlaybook } from "./delete-playbook";
 import { apiError, parseJsonBody } from "./request";
 import { requireSession, type SignedInEnv } from "./session";
 
@@ -54,4 +59,41 @@ profileRoutes.put("/", async (c) => {
   if (updated === undefined) throw apiError(404, "not_found");
 
   return c.json<ProfileResponse>({ profile: await readProfile(db, c.var.user.id) });
+});
+
+// Read by the dialog that deletes the account. GET /api/playbooks would not do: it asks for a user
+// ID, and an account can be deleted without ever having chosen one.
+profileRoutes.get("/owned-playbooks", async (c) => {
+  const db = createDb(c.env.DB);
+
+  const owned = await db
+    .select({ id: playbooks.id, title: playbooks.title, editorCount: count(memberships.userId) })
+    .from(playbooks)
+    .leftJoin(
+      memberships,
+      and(eq(memberships.playbookId, playbooks.id), eq(memberships.role, "editor")),
+    )
+    .where(eq(playbooks.ownerId, c.var.user.id))
+    .groupBy(playbooks.id)
+    .orderBy(asc(playbooks.title));
+
+  return c.json<OwnedPlaybooksResponse>({ playbooks: owned });
+});
+
+// Better Auth's own route for this stays off: it wants a sign-in from the last day or an email, and
+// it knows nothing of the playbooks. They go first, one by one, so that a failure on the way leaves
+// an account whose owner can sign in and delete the rest. The user's row takes the sessions, the
+// Google account, and the memberships in other coaches' playbooks with it by cascade.
+profileRoutes.delete("/", async (c) => {
+  const db = createDb(c.env.DB);
+  const userId = c.var.user.id;
+
+  const owned = await db
+    .select({ id: playbooks.id })
+    .from(playbooks)
+    .where(eq(playbooks.ownerId, userId));
+  for (const { id } of owned) await deletePlaybook(db, c.env.SNAPSHOTS, id);
+  await db.delete(user).where(eq(user.id, userId));
+
+  return c.body(null, 204);
 });

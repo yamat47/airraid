@@ -1,9 +1,17 @@
 import { env, SELF } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
-import type { ApiErrorResponse, ProfileResponse } from "../shared/api";
-import { callApi } from "./test-support/api";
-import { seedInviteLink, seedPlay, seedPlaybook, seedTag } from "./test-support/playbooks";
+import type { ApiErrorResponse, OwnedPlaybooksResponse, ProfileResponse } from "../shared/api";
+import { callApi, callView } from "./test-support/api";
+import {
+  imageKeyOf,
+  PNG_BYTES,
+  seedInviteLink,
+  seedPlay,
+  seedPlaybook,
+  seedTag,
+} from "./test-support/playbooks";
 import { signInUser } from "./test-support/users";
+import { createViewLink } from "./test-support/view-links";
 
 async function readUser(userId: string) {
   return env.DB.prepare("select handle, name from user where id = ?")
@@ -134,6 +142,115 @@ describe("PUT /api/me", () => {
 
     expect(response.status).toBe(400);
     expect(await readUser(coach.id)).toEqual({ handle: coach.handle, name: "Coach" });
+  });
+});
+
+describe("GET /api/me/owned-playbooks", () => {
+  it("answers the playbooks the caller owns with the number of editors, and not the joined ones", async () => {
+    const coach = await signInUser("Coach");
+    const first = await signInUser("First editor");
+    const second = await signInUser("Second editor");
+    const sharedId = await seedPlaybook({
+      ownerId: coach.id,
+      title: "Shared",
+      editorIds: [first.id, second.id],
+    });
+    const ownId = await seedPlaybook({ ownerId: coach.id, title: "Mine alone" });
+    await seedPlaybook({ ownerId: first.id, title: "Joined", editorIds: [coach.id] });
+
+    const response = await callApi("/me/owned-playbooks", { as: coach });
+
+    expect(response.status).toBe(200);
+    expect(await response.json<OwnedPlaybooksResponse>()).toEqual({
+      playbooks: [
+        { id: ownId, title: "Mine alone", editorCount: 0 },
+        { id: sharedId, title: "Shared", editorCount: 2 },
+      ],
+    });
+  });
+
+  it("answers a user who has not chosen a user ID", async () => {
+    const newcomer = await signInUser("Newcomer", { hasProfile: false });
+
+    const response = await callApi("/me/owned-playbooks", { as: newcomer });
+
+    expect(response.status).toBe(200);
+    expect(await response.json<OwnedPlaybooksResponse>()).toEqual({ playbooks: [] });
+  });
+});
+
+describe("DELETE /api/me", () => {
+  it("deletes the user with their sessions and Google account, and ends the session", async () => {
+    const coach = await signInUser("Coach");
+    await seedGoogleAccount(coach.id);
+
+    const response = await callApi("/me", { as: coach, method: "DELETE" });
+
+    expect(response.status).toBe(204);
+    expect(await readUser(coach.id)).toBeNull();
+    const left = await env.DB.prepare(
+      "select (select count(*) from session where user_id = ?1) + (select count(*) from account where user_id = ?1) as n",
+    )
+      .bind(coach.id)
+      .first();
+    expect(left).toEqual({ n: 0 });
+    expect((await callApi("/me", { as: coach })).status).toBe(401);
+  });
+
+  it("deletes every playbook the user owns, with its images and its players' link", async () => {
+    const coach = await signInUser("Coach");
+    const editor = await signInUser("Editor");
+    const sharedId = await seedPlaybook({ ownerId: coach.id, editorIds: [editor.id] });
+    const ownId = await seedPlaybook({ ownerId: coach.id });
+    const imageKeys = [sharedId, ownId].map((id) => imageKeyOf(id, crypto.randomUUID(), 1));
+    for (const key of imageKeys) await env.SNAPSHOTS.put(key, PNG_BYTES);
+    const { token } = await createViewLink(coach, sharedId);
+
+    const response = await callApi("/me", { as: coach, method: "DELETE" });
+
+    expect(response.status).toBe(204);
+    expect((await callApi(`/playbooks/${sharedId}`, { as: editor })).status).toBe(404);
+    expect((await callView(`/${token}/snapshot.json`)).status).toBe(404);
+    const left = await env.DB.prepare("select count(*) as n from playbooks where id in (?, ?)")
+      .bind(sharedId, ownId)
+      .first();
+    expect(left).toEqual({ n: 0 });
+    for (const key of imageKeys) expect(await env.SNAPSHOTS.head(key)).toBeNull();
+  });
+
+  it("leaves a joined playbook with its plays and images, and takes the user off its members", async () => {
+    const owner = await signInUser("Owner");
+    const coach = await signInUser("Coach");
+    const playbookId = await seedPlaybook({ ownerId: owner.id, editorIds: [coach.id] });
+    const playId = await seedPlay({ playbookId, position: 0, title: "Smash" });
+    const imageKey = imageKeyOf(playbookId, playId, 1);
+    await env.SNAPSHOTS.put(imageKey, PNG_BYTES);
+
+    const response = await callApi("/me", { as: coach, method: "DELETE" });
+
+    expect(response.status).toBe(204);
+    const members = await env.DB.prepare("select user_id from memberships where playbook_id = ?")
+      .bind(playbookId)
+      .all();
+    expect(members.results).toEqual([{ user_id: owner.id }]);
+    const play = await env.DB.prepare("select title from plays where id = ?").bind(playId).first();
+    expect(play).toEqual({ title: "Smash" });
+    expect(await env.SNAPSHOTS.head(imageKey)).not.toBeNull();
+  });
+
+  it("deletes the account of a user who has not chosen a user ID", async () => {
+    const newcomer = await signInUser("Newcomer", { hasProfile: false });
+
+    const response = await callApi("/me", { as: newcomer, method: "DELETE" });
+
+    expect(response.status).toBe(204);
+    expect(await readUser(newcomer.id)).toBeNull();
+  });
+
+  it("answers 401 without a session", async () => {
+    const response = await callApi("/me", { method: "DELETE" });
+
+    expect(response.status).toBe(401);
   });
 });
 

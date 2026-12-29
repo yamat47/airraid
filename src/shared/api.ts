@@ -77,6 +77,18 @@ export type ProfileResponse = {
   readonly profile: Profile;
 };
 
+// What goes with the caller's account when they delete it: the playbooks they own, each with the
+// number of other coaches who lose it too.
+export type OwnedPlaybook = {
+  readonly id: string;
+  readonly title: string;
+  readonly editorCount: number;
+};
+
+export type OwnedPlaybooksResponse = {
+  readonly playbooks: readonly OwnedPlaybook[];
+};
+
 export const PLAYBOOK_TITLE_MAX_LENGTH = 200;
 export const PLAY_TITLE_MAX_LENGTH = 200;
 export const PLAY_NOTES_MAX_LENGTH = 10_000;
