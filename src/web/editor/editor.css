@@ -1351,7 +1351,7 @@
   color: var(--color-muted);
 }
 
-/* A shared playbook on the page that deletes the account: its title and coaches over the choice of
+/* A shared playbook on the page that deletes the account: its title over the choice of
    what becomes of it. */
 .delete-account-playbook {
   display: grid;

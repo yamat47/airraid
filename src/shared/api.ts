@@ -93,10 +93,13 @@ export type OwnedPlaybooksResponse = {
 const UserId = z.string().min(1);
 
 // Every playbook the caller owns and what becomes of it: the editor who owns it from now on, or
-// null for one that is deleted with the account. The list has to be complete, so that nothing the
-// caller was not shown is deleted.
+// null for one that is deleted with the account. The list has to be complete, and `editorIds` are
+// the editors the caller was shown, so that nothing is deleted, and no coach loses a playbook,
+// without the caller having seen it.
 export const DeleteAccountRequest = z.object({
-  playbooks: z.array(z.object({ id: z.uuid(), newOwnerId: UserId.nullable() })),
+  playbooks: z.array(
+    z.object({ id: z.uuid(), editorIds: z.array(UserId), newOwnerId: UserId.nullable() }),
+  ),
 });
 export type DeleteAccountRequest = z.infer<typeof DeleteAccountRequest>;
 

@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import { account, memberships, playbooks, user } from "../../drizzle/schema";
 import {
   DeleteAccountRequest,
+  type OwnedPlaybook,
   type OwnedPlaybooksResponse,
   type ProfileResponse,
   UpdateProfileRequest,
@@ -63,12 +64,8 @@ profileRoutes.put("/", async (c) => {
   return c.json<ProfileResponse>({ profile: await readProfile(db, c.var.user.id) });
 });
 
-// Read by the page that deletes the account. GET /api/playbooks would not do: it asks for a user
-// ID, and an account can be deleted without ever having chosen one.
-profileRoutes.get("/owned-playbooks", async (c) => {
-  const db = createDb(c.env.DB);
-  const isOwned = eq(playbooks.ownerId, c.var.user.id);
-
+async function findOwnedPlaybooks(db: Db, userId: string): Promise<OwnedPlaybook[]> {
+  const isOwned = eq(playbooks.ownerId, userId);
   const [owned, editors] = await db.batch([
     db
       .select({ id: playbooks.id, title: playbooks.title })
@@ -89,15 +86,35 @@ profileRoutes.get("/owned-playbooks", async (c) => {
       .orderBy(asc(memberships.createdAt)),
   ]);
 
-  return c.json<OwnedPlaybooksResponse>({
-    playbooks: owned.map((playbook) => ({
-      ...playbook,
-      editors: editors
-        .filter((editor) => editor.playbookId === playbook.id)
-        .map(({ userId, name, handle }) => ({ userId, name, handle })),
-    })),
-  });
+  return owned.map((playbook) => ({
+    ...playbook,
+    editors: editors
+      .filter((editor) => editor.playbookId === playbook.id)
+      .map(({ userId: editorId, name, handle }) => ({ userId: editorId, name, handle })),
+  }));
+}
+
+// Read by the page that deletes the account. GET /api/playbooks would not do: it asks for a user
+// ID, and an account can be deleted without ever having chosen one.
+profileRoutes.get("/owned-playbooks", async (c) => {
+  const owned = await findOwnedPlaybooks(createDb(c.env.DB), c.var.user.id);
+  return c.json<OwnedPlaybooksResponse>({ playbooks: owned });
 });
+
+// Whether the request still fits what the caller owns: every playbook is in it, a new owner is an
+// editor of theirs, and nobody has joined a playbook that is to be deleted since it was shown.
+function isUpToDate(request: DeleteAccountRequest, owned: readonly OwnedPlaybook[]): boolean {
+  const named = new Map(request.playbooks.map((playbook) => [playbook.id, playbook]));
+  if (named.size !== owned.length || request.playbooks.length !== owned.length) return false;
+  return owned.every(({ id, editors }) => {
+    const playbook = named.get(id);
+    if (playbook === undefined) return false;
+    const { newOwnerId, editorIds } = playbook;
+    return newOwnerId === null
+      ? editors.every((editor) => editorIds.includes(editor.userId))
+      : editors.some((editor) => editor.userId === newOwnerId);
+  });
+}
 
 // Better Auth's own route for this stays off: it wants a sign-in from the last day or an email, and
 // it knows nothing of the playbooks. They go first, one by one, so that a failure on the way leaves
@@ -109,22 +126,16 @@ profileRoutes.delete("/", async (c) => {
   const db = createDb(c.env.DB);
   const userId = c.var.user.id;
 
-  const owned = await db
-    .select({ id: playbooks.id })
-    .from(playbooks)
-    .where(eq(playbooks.ownerId, userId));
-  const namedIds = new Set(body.playbooks.map(({ id }) => id));
-  const isWhatTheCallerOwns =
-    body.playbooks.length === owned.length &&
-    namedIds.size === owned.length &&
-    owned.every(({ id }) => namedIds.has(id));
-  if (!isWhatTheCallerOwns) throw apiError(409, "playbooks_changed");
+  const owned = await findOwnedPlaybooks(db, userId);
+  if (!isUpToDate(body, owned)) throw apiError(409, "playbooks_changed");
 
   for (const { id, newOwnerId } of body.playbooks) {
     if (newOwnerId === null) continue;
-    const isTransferred =
-      newOwnerId !== userId &&
-      (await transferPlaybook(db, { playbookId: id, fromUserId: userId, toUserId: newOwnerId }));
+    const isTransferred = await transferPlaybook(db, {
+      playbookId: id,
+      fromUserId: userId,
+      toUserId: newOwnerId,
+    });
     if (!isTransferred) throw apiError(409, "playbooks_changed");
   }
   for (const { id, newOwnerId } of body.playbooks) {

@@ -72,7 +72,6 @@ The screens show the things a coach works with (playbooks, plays, templates, tag
 
 - An editor joins by opening an invite link and signing in. The owner can switch the invite link off
 - A playbook has one owner. The owner makes an editor the owner in the sharing dialog, and stays in the playbook as an editor. It takes effect at once and asks the new owner nothing; they can hand it back
-- There is one owner per playbook, the user who created it
 
 ### 3.5 View, Edit, and publishing
 

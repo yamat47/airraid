@@ -124,7 +124,7 @@ export function updateProfile(body: UpdateProfileRequest): Promise<ProfileRespon
   return requestJson("/me", { method: "PUT", body });
 }
 
-/** The playbooks that go with the caller's account. */
+/** The playbooks the caller owns, with their editors. */
 export function getOwnedPlaybooks(signal?: AbortSignal): Promise<OwnedPlaybooksResponse> {
   return requestJson("/me/owned-playbooks", { signal });
 }

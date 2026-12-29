@@ -172,7 +172,11 @@ function DeleteAccountForm({
       playbooks: playbooks.map((playbook) => {
         const choice = choiceFor(playbook);
         const isDeleted = choice === "" || choice === DELETE_FOR_EVERYONE;
-        return { id: playbook.id, newOwnerId: isDeleted ? null : choice };
+        return {
+          id: playbook.id,
+          editorIds: playbook.editors.map((editor) => editor.userId),
+          newOwnerId: isDeleted ? null : choice,
+        };
       }),
     });
   };
@@ -219,8 +223,9 @@ function DeleteAccountForm({
         <section className="page-section">
           <h2>Playbooks deleted with the account</h2>
           <p className="muted">
-            Only you are in these. Their plays go too, and the players' links stop working. Save a
-            PDF of what you want to keep, or invite a coach to hand one over to.
+            Only you are in these. Their plays go too, and the players' links stop working. To keep
+            one, open it and publish it: then you can save a PDF, or share it with a coach and hand
+            it over.
           </p>
           <ul className="member-list">
             {unshared.map((playbook) => (

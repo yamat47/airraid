@@ -225,8 +225,8 @@ describe("DELETE /api/me", () => {
       method: "DELETE",
       body: {
         playbooks: [
-          { id: sharedId, newOwnerId: null },
-          { id: ownId, newOwnerId: null },
+          { id: sharedId, editorIds: [editor.id], newOwnerId: null },
+          { id: ownId, editorIds: [], newOwnerId: null },
         ],
       },
     });
@@ -250,7 +250,9 @@ describe("DELETE /api/me", () => {
     const response = await callApi("/me", {
       as: coach,
       method: "DELETE",
-      body: { playbooks: [{ id: playbookId, newOwnerId: heir.id }] },
+      body: {
+        playbooks: [{ id: playbookId, editorIds: [heir.id, editor.id], newOwnerId: heir.id }],
+      },
     });
 
     expect(response.status).toBe(204);
@@ -280,7 +282,7 @@ describe("DELETE /api/me", () => {
     const response = await callApi("/me", {
       as: coach,
       method: "DELETE",
-      body: { playbooks: [{ id: namedId, newOwnerId: null }] },
+      body: { playbooks: [{ id: namedId, editorIds: [], newOwnerId: null }] },
     });
 
     expect(response.status).toBe(409);
@@ -300,8 +302,8 @@ describe("DELETE /api/me", () => {
       method: "DELETE",
       body: {
         playbooks: [
-          { id: deletedId, newOwnerId: null },
-          { id: handedOverId, newOwnerId: gone.id },
+          { id: deletedId, editorIds: [], newOwnerId: null },
+          { id: handedOverId, editorIds: [gone.id], newOwnerId: gone.id },
         ],
       },
     });
@@ -309,6 +311,23 @@ describe("DELETE /api/me", () => {
     expect(response.status).toBe(409);
     expect(await response.json<ApiErrorResponse>()).toEqual({ error: "playbooks_changed" });
     expect(await countPlaybooks([deletedId, handedOverId])).toBe(2);
+    expect(await readUser(coach.id)).not.toBeNull();
+  });
+
+  it("answers 409 and deletes nothing when a coach has joined a playbook since the caller saw it", async () => {
+    const coach = await signInUser("Coach");
+    const joined = await signInUser("Joined");
+    const sharedId = await seedPlaybook({ ownerId: coach.id, editorIds: [joined.id] });
+
+    const response = await callApi("/me", {
+      as: coach,
+      method: "DELETE",
+      body: { playbooks: [{ id: sharedId, editorIds: [], newOwnerId: null }] },
+    });
+
+    expect(response.status).toBe(409);
+    expect(await response.json<ApiErrorResponse>()).toEqual({ error: "playbooks_changed" });
+    expect((await callApi(`/playbooks/${sharedId}`, { as: joined })).status).toBe(200);
     expect(await readUser(coach.id)).not.toBeNull();
   });
 
