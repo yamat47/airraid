@@ -4,7 +4,7 @@ This document describes the shape of the code and why it is that way. The requir
 
 ## Stack
 
-Everything runs on Cloudflare except Google sign-in.
+Everything runs on Cloudflare except Google sign-in and the error and trace reports.
 
 | Role | Choice | Notes |
 |---|---|---|
@@ -12,6 +12,7 @@ Everything runs on Cloudflare except Google sign-in.
 | Database | D1 with Drizzle ORM | Users, playbooks, plays, templates, tags, memberships, view links, snapshots |
 | Images | R2 | Diagram images of published snapshots. The bucket is private |
 | Authentication | Better Auth with the Google provider, sessions in D1 through its Drizzle adapter | Mounted at `/api/auth/*`. No email provider exists on Cloudflare, so there is no magic link |
+| Monitoring | Better Stack on its free plan, fed by the Sentry SDK | Errors and traces of the Worker and of both entries (see "Monitoring") |
 | Front end | React with Vite, two entries | The editor entry and the view entry. Only the editor entry loads `@yamat47/playmaker` |
 
 An account-less design was considered first: encrypted blobs in a store that cannot read them, with the keys in URL fragments. It was dropped because the author's own list of playbooks would have lived in the browser, and co-editing needed a server anyway. With a server in place, accounts are the ordinary way to answer "whose playbooks are these".
@@ -346,6 +347,21 @@ The job runs in the GitHub environment `deploy`, which only `main` may use (infr
 Before the first deploy the owner creates the D1 database and the R2 bucket (infra-yamat47), puts the Cloudflare API token into the `deploy` environment, and sets the three secrets with `cf workers secrets update` (see Configuration). Nothing in a development session talks to the account.
 
 The Worker has one scheduled trigger, declared in `cloudflare.config.ts` and deployed with it: once a day, at 18:00 UTC, the `scheduled` handler removes the deleted plays whose 30 days are over (see "Deleted and hidden plays"). It needs nothing the deploy's token does not already cover.
+
+## Monitoring
+
+Errors and traces go to Better Stack, which notifies Slack. The owner wants this at no cost: Sentry's free plan notifies by email only and its Slack integration starts at $29 a month, while Better Stack's free plan has Slack, 100,000 exceptions a month, and 3 GB of traces kept for 3 days. It takes the reports of the Sentry SDK, so moving to Sentry is a change of the DSN. Workers Logs (`observability` in `cloudflare.config.ts`) stays on beside it.
+
+`src/shared/monitoring.ts` holds what the Worker and the browser share: the DSN, the share of requests that is traced, what the SDK may collect, and the redaction. The DSN is a constant and no secret: it can only send, and the browser bundle carries it. An empty one turns the reports off, and it is empty outside a production build (`import.meta.env.PROD`, which Vite replaces in both bundles), so the dev server and the tests send nothing.
+
+- The Worker's default export is wrapped with `withSentry`, which also covers the scheduled handler, and `honoMiddleware` is the first middleware of `app.ts`. It names a trace after its route and reports what a handler throws, except the 4xx answers. The SDK wraps the bindings object anew for each request, so Better Auth's instance is cached by the database binding (`getAuth`)
+- The editor entry starts the SDK before it renders. The view entry loads it beside the page, because it is larger (55 kB compressed) than the page's own code; what is thrown before it has loaded is kept and reported then
+- A coach is told of a failure on the screen, so most of them are caught and not reported from the browser: the Worker reports its own side. A play that cannot be rendered on publishing is the exception, since the Worker never hears of it
+- One request in five is traced (`TRACES_SAMPLE_RATE`), for the plan's 3 GB and the 10 ms of CPU a request has on the Workers Free plan. Errors are always sent
+
+Nothing that opens a playbook or says what is in it may leave with a report. The SDK's collection of users, headers, cookies, query strings, bodies, and query parameters is off, with a type that fails the build when an update adds a category. `redact` then runs over every event and span and takes out the token of a view or an invite link, the parameters Drizzle appends to the message of a failed query, and the labels in the SDK's description of an element.
+
+The browser's stack traces are of the minified bundle: no source maps are uploaded. The Worker's bundle is not minified, so its function names read as they are.
 
 ## What Airraid does not have
 

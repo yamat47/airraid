@@ -5,6 +5,7 @@ import "../tokens.css";
 import "../tags/tags.css";
 import "../published/published.css";
 import "./editor.css";
+import { startMonitoring } from "../monitoring";
 import { DeleteAccount } from "./pages/DeleteAccount";
 import { Join } from "./pages/Join";
 import { Landing } from "./pages/Landing";
@@ -18,6 +19,8 @@ import { Profile } from "./pages/Profile";
 import { Terms } from "./pages/Terms";
 import { ProfileGate } from "./profile/ProfileGate";
 import { RequireSession } from "./RequireSession";
+
+startMonitoring();
 
 // The parts page shows every part in each of its states, for work on the stylesheets. It exists in
 // development only: a build drops the import together with the condition.

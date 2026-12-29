@@ -1,6 +1,8 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
+    // import.meta.env, without the DOM that vite/client brings along.
+    "types": ["vite/types/importMeta.d.ts"],
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.worker.tsbuildinfo"
   },
   // .cloudflare/types/index.d.ts holds the Workers runtime types and the Env bindings; cf workers
