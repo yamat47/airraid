@@ -3,7 +3,7 @@
 Repositories: `playmaker` (library), `github-toolkit` (shared skills and repository scaffolding), `infra-github` (GitHub resources), `infra-yamat47` (Cloudflare and DNS), `airraid` (the application).
 Items in the same phase do not depend on each other. Each phase depends on the one before it unless noted.
 
-Assumptions confirmed: `airraid` was private at first and is public by the owner's decision of 2026-12-29; the production host is `airraid.yamat47.workers.dev` (the `yamat47.me` zone is on Route 53, so a custom domain is a separate decision, see Phase 5).
+Assumptions confirmed: `airraid` was private at first and is public by the owner's decision of 2026-12-29; the production host is `airraid.yamat47.me`, relayed to `airraid.yamat47.workers.dev` (`docs/design.md`, "The public address").
 
 ## Phase 0: can start now, in parallel
 
@@ -71,10 +71,10 @@ The owner, in this order:
 - [x] Create the secret `CLOUDFLARE_API_TOKEN` in the `deploy` environment of the airraid repository (Settings > Environments) with a Cloudflare API token that has Workers Scripts, D1, and Workers R2 Storage Edit. infra-github declares the environment (only `main` may use it) and the repository variable `CLOUDFLARE_ACCOUNT_ID`, not the secret
 - [x] First deploy: the Deploy workflow ran on the merge of #6 (2026-12-19), `https://airraid.yamat47.workers.dev/api/health` answers, and the owner signed in with Google
 - [ ] `make setup`, then `make e2e`, on the owner's machine: the development image gets Chromium for the Playwright flow, and the image could not be rebuilt in a cloud session. If the `node` user cannot start Chromium, add `chmod -R 777 /ms-playwright` after the install in `docker/Dockerfile`
-- [ ] Google OAuth consent screen to "In production" with the redirect URI `https://airraid.yamat47.workers.dev/api/auth/callback/google` on the web client and these URLs on the consent screen:
-  - Application home page: `https://airraid.yamat47.workers.dev/`
-  - Privacy policy: `https://airraid.yamat47.workers.dev/privacy`
-  - Terms of service: `https://airraid.yamat47.workers.dev/terms`
+- [ ] Google OAuth consent screen to "In production" with the redirect URI `https://airraid.yamat47.me/api/auth/callback/google` on the web client and these URLs on the consent screen:
+  - Application home page: `https://airraid.yamat47.me/`
+  - Privacy policy: `https://airraid.yamat47.me/privacy`
+  - Terms of service: `https://airraid.yamat47.me/terms`
 
 After the first deploy:
 
@@ -84,7 +84,7 @@ After the first deploy:
 - [ ] First real playbook on the deployed site, against PRD 6: 20 plays built without instructions, published, opened on a phone, printed to PDF, and two coaches editing different plays on the same evening. Fix what that shows, one issue each; how a diagram looks (the wave of a motion, the arrow of each kind of route) is fixed in `playmaker`, released, and taken in here
 - [ ] Seen on a 20-play playbook on the dev server, to settle while using the real one:
   - The print page puts the diagram on the left two thirds of the sheet and leaves the lower third empty; a larger diagram with the note under or beside it would use the page
-- [ ] Custom domain decision, last: stay on workers.dev, or point a name under `yamat47.me` (Route 53) at the Worker. A move changes `BETTER_AUTH_URL`, the redirect URI, the consent screen URLs, `homepage` in `package.json`, and the URL in `deploy.yml` together. The Worker would then answer on two hosts, so either workers.dev is turned off or its origin is added to `trustedOrigins` in `src/worker/auth.ts`
+- [ ] The move to `airraid.yamat47.me` (the owner's decision of 2026-12-29): on the deployed site, sign in at the new address, publish, open a view link with a password, and open a view and an invite link of the workers.dev address
 - [ ] `playmaker` README and `playmaker-demo` footer: mention Airraid as the product built on the library
 - [ ] `cf deploy` creates the R2 bucket the configuration names when the account has none of that name and the deployed Worker has no such binding yet (`--provision`, on by default, as in wrangler before it). That would put a bucket outside infra-yamat47. `--no-provision` in the `deploy` script makes such a deploy fail instead; it was left off so that the first deploys through `cf` run on its defaults
 - [ ] Seen while drawing a playbook from nothing on the dev server, as a coach would (2026-12-19):

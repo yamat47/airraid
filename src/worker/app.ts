@@ -3,6 +3,7 @@ import { Hono, type MiddlewareHandler } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { type ApiErrorResponse, isApiErrorCode } from "../shared/api";
 import { api } from "./api";
+import { redirectToPublicAddress } from "./public-address";
 import { viewRoutes } from "./view";
 
 export const app = new Hono<{ Bindings: Env }>();
@@ -17,11 +18,17 @@ app.route("/api", api);
 // The data routes of the view page (view.ts) go first; every other path under /v/ gets the view
 // entry (v.html), which reads the token from the URL.
 app.route("/v", viewRoutes);
-app.get("/v/*", (c) => c.env.ASSETS.fetch(new Request(new URL("/v.html", c.req.url), c.req.raw)));
+app.get("/v/*", redirectToPublicAddress, (c) =>
+  c.env.ASSETS.fetch(new Request(new URL("/v.html", c.req.url), c.req.raw)),
+);
 
-// Only /api/* and /v/* reach the Worker (runWorkerFirst in cloudflare.config.ts) and /v/* always matches,
-// so an unmatched request is an API request and gets the API's error shape. A sub-application's own
-// notFound handler is not used by Hono once it is mounted with route().
+// Every other page is the editor's: the build answers with index.html and React Router reads the
+// path. An unknown path under /api stays an API request.
+app.all("/api/*", (c) => c.notFound());
+app.get("*", redirectToPublicAddress, (c) => c.env.ASSETS.fetch(c.req.raw));
+
+// What is left is an API request and gets the API's error shape. A sub-application's own notFound
+// handler is not used by Hono once it is mounted with route().
 app.notFound((c) => c.json<ApiErrorResponse>({ error: "not_found" }, 404));
 
 // The handlers throw apiError (an HTTPException whose message is the error code) for the answers

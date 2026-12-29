@@ -60,9 +60,9 @@ export function Privacy() {
         Cloudflare runs the application and stores the data; Google handles the sign-in. Cloudflare
         keeps request logs (such as the IP address and the page requested) for a short time to run
         and protect the service, and the operator reads them only to find faults. Amazon Web
-        Services stores the daily backup of the database, encrypted, in its Tokyo region. Nobody but
-        these three and Better Stack, described below, receives data, and it is never sold or used
-        for advertising.
+        Services relays the traffic between your browser and Cloudflare, and stores the daily backup
+        of the database, encrypted, in its Tokyo region. Nobody but these three and Better Stack,
+        described below, receives data, and it is never sold or used for advertising.
       </p>
 
       <h2>Error and performance reports</h2>

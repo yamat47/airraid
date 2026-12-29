@@ -2,7 +2,7 @@
   "name": "airraid",
   "private": true,
   "description": "Playbooks for American football coaches: gather plays, edit them together, hand them to players",
-  "homepage": "https://airraid.yamat47.workers.dev/",
+  "homepage": "https://airraid.yamat47.me/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/yamat47/airraid.git"

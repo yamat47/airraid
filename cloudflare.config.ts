@@ -10,9 +10,10 @@ export default defineConfig(({ mode }) => ({
     compatibilityFlags: ["nodejs_compat"],
     entrypoint: "src/worker/index.ts",
     assets: {
-      // The Worker handles /api/* and /v/* itself; every other path is served from the build, and an
-      // unknown one falls back to index.html so React Router can resolve it.
-      runWorkerFirst: ["/api/*", "/v/*"],
+      // Every page goes through the Worker, which sends one opened at the workers.dev address to the
+      // public one (src/worker/public-address.ts). The files of the build are served without it. An
+      // unknown path falls back to index.html so React Router can resolve it.
+      runWorkerFirst: ["/*", "!/assets/*", "!/favicon.svg"],
       notFoundHandling: "single-page-application",
       // With the default handling, a request for /v.html is redirected to /v. The Worker fetches /v.html
       // through the binding to serve the view entry, so the rewrite is turned off.
@@ -35,15 +36,14 @@ export default defineConfig(({ mode }) => ({
         id: "0f27f815-be67-4108-8c74-95815bb0faff",
       }),
       SNAPSHOTS: bindings.r2({ name: "airraid-snapshots" }),
-      // Where Better Auth lives, and so the origin of the Google redirect URI. The Worker lives on
-      // workers.dev until a custom domain is decided (infra-yamat47 owns that); a move changes this
-      // value, the Google client's redirect URI, and the URLs on the consent screen together.
+      // The public address: where Better Auth lives, and so the origin of the Google redirect URI,
+      // and where the pages of the workers.dev address redirect to. It is a CloudFront distribution
+      // in infra-yamat47 that relays to workers.dev, so the Worker declares no domain of its own
+      // and workers.dev has to stay on.
       // Only a secret takes its value from .dev.vars, so the dev server declares it as one to run
       // on the machine's own origin.
       BETTER_AUTH_URL:
-        mode === "development"
-          ? bindings.secret()
-          : bindings.text("https://airraid.yamat47.workers.dev"),
+        mode === "development" ? bindings.secret() : bindings.text("https://airraid.yamat47.me"),
       // Set on the deployed Worker with cf workers secrets, read from .dev.vars locally, never
       // written here.
       BETTER_AUTH_SECRET: bindings.secret(),
