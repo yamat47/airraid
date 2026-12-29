@@ -5,7 +5,8 @@ import type { ExhaustiveDataCollection } from "@sentry/browser";
 
 // Where the reports go. It can only send, and the browser bundle carries it, so it is no secret.
 // While it is empty nothing is sent.
-const PRODUCTION_DSN = "";
+const PRODUCTION_DSN: string =
+  "https://apXCicMF7teCC7Vj9geu8qKq@s3029229.us-west-2a.betterstackdata.com/3029229";
 
 // Vite replaces the condition in both bundles: the dev server and the tests report nothing.
 export const MONITORING_DSN = import.meta.env.PROD ? PRODUCTION_DSN : "";
