@@ -61,6 +61,13 @@ jobs:
       - name: Check the deploy configuration (cf deploy --dry-run)
         run: pnpm exec cf deploy --prebuilt --dry-run
 
+      # Where to send the database back to when a migration damages data (docs/recovery.md)
+      - name: Record the point to return to
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: pnpm run db:bookmark:remote
+
       # The migrations go first so the new Worker never meets an old schema. A migration that fails
       # stops the run before the deploy, so the current Worker keeps serving; the migration files
       # applied before the failing one stay applied, and the fix is a new migration forward

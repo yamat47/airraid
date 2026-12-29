@@ -5,7 +5,7 @@ import { CONTACT_EMAIL, OPERATOR_NAME } from "../legal/operator";
 // sharing something else, this page changes in the same pull request.
 export function Privacy() {
   return (
-    <LegalPage title="Privacy policy" updatedOn="2026-12-29">
+    <LegalPage title="Privacy policy" updatedOn="2026-12-30">
       <p>
         Airraid is run by {OPERATOR_NAME} (the operator). This page says what Airraid stores about
         you, why, and how to have it deleted. It covers coaches, who sign in, and players, who open
@@ -59,9 +59,10 @@ export function Privacy() {
       <p>
         Cloudflare runs the application and stores the data; Google handles the sign-in. Cloudflare
         keeps request logs (such as the IP address and the page requested) for a short time to run
-        and protect the service, and the operator reads them only to find faults. Nobody but these
-        two and Better Stack, described below, receives data, and it is never sold or used for
-        advertising.
+        and protect the service, and the operator reads them only to find faults. Amazon Web
+        Services stores the daily backup of the database, encrypted, in its Tokyo region. Nobody but
+        these three and Better Stack, described below, receives data, and it is never sold or used
+        for advertising.
       </p>
 
       <h2>Error and performance reports</h2>
@@ -92,8 +93,9 @@ export function Privacy() {
         them. If you cannot sign in, write to the operator at the address below.
       </p>
       <p>
-        Cloudflare keeps a history of the database, so that it can be restored after a fault. What
-        you delete stays in that history for up to 30 days and is then gone.
+        So that the database can be restored after a fault, Cloudflare keeps a history of it, and a
+        copy of it is stored every day on Amazon Web Services. What you delete stays in that history
+        and in those copies for up to 30 days and is then gone.
       </p>
 
       <h2>Contact</h2>

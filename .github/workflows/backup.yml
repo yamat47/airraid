@@ -1,0 +1,71 @@
+# Dumps the production database to S3 once a day ("Backups" in docs/design.md). How to restore from
+# a dump is in docs/recovery.md.
+#
+# The logs of this repository are public. Nothing here may print a row of the database, and wrangler
+# prints a link that downloads the whole dump, so the scripts in backup/ keep its output to themselves.
+name: Backup
+
+on:
+  schedule:
+    # 03:40 in Japan, when nobody edits: an export holds back the other requests to the database.
+    # Off the full hour, when GitHub delays scheduled runs the most
+    - cron: "40 18 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: dump the database to S3
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read # checkout
+      id-token: write # the OIDC token for the AWS role
+    # The Cloudflare token lives in this environment, and the AWS role trusts only jobs in it. Only
+    # main may use it. Nothing is deployed, so the run is not recorded as a deployment
+    environment:
+      name: deploy
+      deployment: false
+    steps:
+      # github-toolkit is referenced at @main for the reason given in ci.yml
+      - name: Checkout
+        uses: yamat47/github-toolkit/actions/checkout@main
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js with pnpm and install dependencies
+        uses: yamat47/github-toolkit/actions/setup-node-with-pnpm@main
+        with:
+          node-version-file: .node-version
+
+      - name: Dump the production database
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: .github/workflows/backup/dump.sh dump
+
+      - name: Restore the dump into an empty local database
+        run: .github/workflows/backup/check-restore.sh dump
+
+      - name: Assume the AWS role
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.AWS_BACKUP_ROLE_ARN }}
+          aws-region: ap-northeast-1
+
+      - name: Upload the dump
+        env:
+          BUCKET: ${{ vars.AWS_BACKUP_BUCKET }}
+        run: .github/workflows/backup/upload.sh dump
+
+      - name: Report a failure to Better Stack
+        if: failure()
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: .github/workflows/backup/report-failure.sh
