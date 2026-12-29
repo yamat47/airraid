@@ -68,7 +68,7 @@ The screens show the things a coach works with (playbooks, plays, templates, tag
 | Rename the playbook | yes | |
 | Delete the playbook | yes | |
 
-- An editor joins by opening an invite link and signing in. The owner can switch the invite link off
+- An editor joins by opening an invite link and signing in. The owner can switch the invite link off, and removing an editor switches it off too, so that they cannot come back with it
 - There is one owner per playbook, the user who created it
 
 ### 3.5 View, Edit, and publishing

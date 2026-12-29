@@ -88,7 +88,7 @@ The view entry is separate so that a phone downloads neither React Router's edit
 | `PATCH /api/templates/<id>` | `edit-plays` | Takes `version` with a new `title`, new `data`, or both, and answers the template at the next version, or 409 with the current row, like the PATCH of a play. 404 for a deleted template |
 | `DELETE /api/templates/<id>` | `edit-plays` | 204; the template is removed for good. The plays that started from it stay |
 | `GET /api/playbooks/<id>/members` | `view-playbook` | The members with name, user ID, and role, the owner first and then the editors as they joined. No email |
-| `DELETE /api/playbooks/<id>/members/<user id>` | `manage-members` | 204. The owner's own row answers 400 `owner_not_removable`: a playbook always has its owner, and there is no handover |
+| `DELETE /api/playbooks/<id>/members/<user id>` | `manage-members` | 204. The invite link, if one is active, is revoked in the same batch: the editor came in through it. The owner's own row answers 400 `owner_not_removable`: a playbook always has its owner, and there is no handover |
 | `GET /api/playbooks/<id>/invite-link` | `manage-members` | The active invite link (its token) or `null` |
 | `POST /api/playbooks/<id>/invite-link` | `manage-members` | 201 with a new link, or 200 with the active one. At most one link is active per playbook |
 | `DELETE /api/playbooks/<id>/invite-link` | `manage-members` | 204; the active link gets `revoked_at` |
