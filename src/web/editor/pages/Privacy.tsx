@@ -59,8 +59,21 @@ export function Privacy() {
       <p>
         Cloudflare runs the application and stores the data; Google handles the sign-in. Cloudflare
         keeps request logs (such as the IP address and the page requested) for a short time to run
-        and protect the service, and the operator reads them only to find faults. Nobody else
-        receives the data, and it is never sold or used for advertising.
+        and protect the service, and the operator reads them only to find faults. Nobody but these
+        two and Better Stack, described below, receives data, and it is never sold or used for
+        advertising.
+      </p>
+
+      <h2>Error and performance reports</h2>
+      <p>
+        When something fails in Airraid, and for a share of the requests, a report goes to Better
+        Stack, a monitoring service, so that the operator can find faults and slow pages. A report
+        holds the error, the page or request it happened on, how long each step took, and technical
+        details such as the language and time zone of the browser. Your name, your email address,
+        cookies, passwords, the addresses of view and invite links, and the contents of your plays
+        are left out. Your browser sends its reports to Better Stack directly, so Better Stack
+        receives your IP address with them, as any site you connect to does. The notices the
+        operator gets about errors arrive in Slack.
       </p>
 
       <h2>Deleting data</h2>

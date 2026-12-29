@@ -1,3 +1,4 @@
+import { captureException } from "@sentry/browser";
 import { migratePlayData, renderPlayToPng } from "@yamat47/playmaker";
 import { useState } from "react";
 import type { PublishedSnapshot, SnapshotItem } from "../../../shared/api";
@@ -70,6 +71,11 @@ export function usePublish(playbookId: string): Publisher {
           // The app sets no --playmaker-* variables, so the defaults on the document root are
           // the colors the editor draws with.
           themeFrom: document.documentElement,
+        }).catch((error: unknown) => {
+          // The coach is told and can go on, but a play that cannot be drawn is a bug, and the
+          // Worker never hears of it.
+          captureException(error);
+          throw error;
         });
         imageKey = (await uploadSnapshotImage(playbookId, play.id, play.version, png)).imageKey;
         done += 1;

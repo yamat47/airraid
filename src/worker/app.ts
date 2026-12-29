@@ -1,10 +1,16 @@
-import { Hono } from "hono";
+import { honoMiddleware } from "@sentry/cloudflare";
+import { Hono, type MiddlewareHandler } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { type ApiErrorResponse, isApiErrorCode } from "../shared/api";
 import { api } from "./api";
 import { viewRoutes } from "./view";
 
 export const app = new Hono<{ Bindings: Env }>();
+
+// Names a trace after its route and reports what a handler throws, except the 4xx answers. It goes
+// first, so that it is around every other handler ("Monitoring" in docs/design.md).
+// The cast is for the SDK's own copy of Hono's types, which exactOptionalPropertyTypes rejects.
+app.use(honoMiddleware(app) as MiddlewareHandler);
 
 app.route("/api", api);
 
@@ -19,7 +25,8 @@ app.get("/v/*", (c) => c.env.ASSETS.fetch(new Request(new URL("/v.html", c.req.u
 app.notFound((c) => c.json<ApiErrorResponse>({ error: "not_found" }, 404));
 
 // The handlers throw apiError (an HTTPException whose message is the error code) for the answers
-// they do not build themselves. Anything else is a bug, logged for observability and hidden from the client.
+// they do not build themselves. Anything else is a bug, logged for
+// observability, reported by the middleware above, and hidden from the client.
 app.onError((error, c) => {
   // An HTTPException that is not one of ours (Hono throws its own) keeps its status and gets no
   // code of its own: its message is a sentence, not part of the contract.

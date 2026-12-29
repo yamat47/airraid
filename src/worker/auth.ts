@@ -38,14 +38,15 @@ function createAuth(env: Env) {
 export type Auth = ReturnType<typeof createAuth>;
 export type SessionUser = Auth["$Infer"]["Session"]["user"];
 
-// One instance per isolate. The bindings object is the same for every request an isolate serves, and
-// betterAuth() builds its routes and checks the schema when it is created, not per request.
-const instances = new WeakMap<Env, Auth>();
+// One instance per isolate: betterAuth() builds its routes and checks the schema when it is created,
+// not per request. The key is the database binding, which is the same for every request an isolate
+// serves. The bindings object is not: the monitoring SDK wraps it anew for each request.
+const instances = new WeakMap<D1Database, Auth>();
 
 export function getAuth(env: Env): Auth {
-  const cached = instances.get(env);
+  const cached = instances.get(env.DB);
   if (cached !== undefined) return cached;
   const auth = createAuth(env);
-  instances.set(env, auth);
+  instances.set(env.DB, auth);
   return auth;
 }

@@ -78,6 +78,7 @@ The owner, in this order:
 
 After the first deploy:
 
+- [ ] Monitoring (`docs/design.md`, "Monitoring"): the owner connects Slack to the application on Better Stack's free plan. Then check on the deployed site that an error reaches Slack, that traces arrive, and that no request runs over the 10 ms of CPU
 - [ ] The Worker runs on the Workers Free plan (the owner's decision of 2026-12-16; the use is small), where a request has 10 ms of CPU. The PBKDF2 count was lowered to 20,000 for it (`docs/design.md`, "Data"); nothing else was measured against the limit, because CPU time on Cloudflare cannot be measured from a development machine. After signing in, publishing the 20 plays, and unlocking a link with a password, open the Worker's Metrics > Errors > Invocation Statuses in the Cloudflare dashboard and look for `Exceeded CPU Time Limits`. A request that runs over answers Error 1102 to the browser
 - [ ] First real playbook on the deployed site, against PRD 6: 20 plays built without instructions, published, opened on a phone, printed to PDF, and two coaches editing different plays on the same evening. Fix what that shows, one issue each; how a diagram looks (the wave of a motion, the arrow of each kind of route) is fixed in `playmaker`, released, and taken in here
 - [ ] Seen on a 20-play playbook on the dev server, to settle while using the real one:

@@ -1,4 +1,4 @@
-import { createScheduledController, env } from "cloudflare:test";
+import { createExecutionContext, createScheduledController, env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 import type {
   ApiErrorResponse,
@@ -363,7 +363,11 @@ describe("the daily removal of deleted plays", () => {
     const restorable = await seedPlay({ playbookId, position: 1, deletedAt: now - 29 * DAY_MS });
     const inPlaybook = await seedPlay({ playbookId, position: 2 });
 
-    await worker.scheduled(createScheduledController({ scheduledTime: now }), env);
+    await worker.scheduled(
+      createScheduledController({ scheduledTime: now }),
+      env,
+      createExecutionContext(),
+    );
 
     expect(await readPlay(expired)).toBeNull();
     expect(await readPlay(restorable)).not.toBeNull();
