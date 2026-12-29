@@ -74,10 +74,9 @@ export function Privacy() {
         You delete your account on your profile page, or on the screen that asks for your user ID
         after the first sign-in. What Airraid stores about you (your name, email address, user ID,
         Google sign-in, and sessions) is deleted at once, and so are the playbooks you own, for the
-        coaches you shared them with too. A shared playbook you hand over to one of its coaches
-        first stays, with that coach as its owner. Plays you drew in the playbooks of other coaches
-        stay there; they do not say who drew them. If you cannot sign in, write to the operator at
-        the address below.
+        coaches you shared them with too. A playbook you made another coach the owner of before that
+        stays. Plays you drew in the playbooks of other coaches stay there; they do not say who drew
+        them. If you cannot sign in, write to the operator at the address below.
       </p>
       <p>
         Cloudflare keeps a history of the database, so that it can be restored after a fault. What

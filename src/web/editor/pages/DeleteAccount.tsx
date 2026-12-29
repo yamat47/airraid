@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import type { DeleteAccountRequest, OwnedPlaybook, Profile } from "../../../shared/api";
 import { ApiError, deleteAccount, getOwnedPlaybooks, getProfile } from "../api";
 import { authClient } from "../auth-client";
+import { sharePath } from "../playbook/PlaybookSharing";
 
 type Loaded = {
   readonly profile: Profile;
@@ -16,9 +17,6 @@ type PageState =
   | ({ readonly status: "deleting" } & Loaded)
   | { readonly status: "deleted" };
 
-// The choice for a shared playbook that is handed over to nobody. The others are ids of coaches.
-const DELETE_FOR_EVERYONE = "delete";
-
 async function load(signal?: AbortSignal): Promise<Loaded> {
   const [{ profile }, { playbooks }] = await Promise.all([
     getProfile(signal),
@@ -27,8 +25,8 @@ async function load(signal?: AbortSignal): Promise<Loaded> {
   return { profile, playbooks };
 }
 
-// How a request that failed left the account. Some of the playbooks can be handed over or gone, so
-// they are read again. The session goes with the account: when it is gone too, the account was
+// How a request that failed left the account. Some of the playbooks can be gone, so they are read
+// again. The session goes with the account: when it is gone too, the account was
 // deleted and only the answer was lost, unless the request itself was refused for want of one.
 async function readAfterFailure(error: unknown, previous: Loaded): Promise<PageState> {
   const code = error instanceof ApiError ? error.code : "unknown";
@@ -51,14 +49,20 @@ async function readAfterFailure(error: unknown, previous: Loaded): Promise<PageS
   }
 }
 
+function describeEditors(count: number): string {
+  if (count === 0) return "Only you";
+  return count === 1 ? "Shared with 1 coach" : `Shared with ${count} coaches`;
+}
+
 // The session cookie is cleared by signing out, although the session behind it is gone already.
 // The page is loaded anew either way, so nothing of the account stays in memory.
 function leave() {
   void authClient.signOut().finally(() => window.location.assign("/"));
 }
 
-// /profile/delete: what goes with the account, who takes over the shared playbooks, and the user ID
-// typed as the confirmation. It stands outside ProfileGate, for a user who never chose a user ID,
+// /profile/delete: what goes with the account, and the user ID typed as the confirmation. A
+// playbook is not handed over here but where it is shared, which every playbook links to. The page
+// stands outside ProfileGate, for a user who never chose a user ID,
 // and so without the header's account menu.
 export function DeleteAccount() {
   const [state, setState] = useState<PageState>({ status: "loading" });
@@ -149,35 +153,18 @@ function DeleteAccountForm({
   const confirmId = useId();
   const confirmHintId = useId();
   const [typed, setTyped] = useState("");
-  const [choices, setChoices] = useState<ReadonlyMap<string, string>>(new Map());
-
-  const shared = playbooks.filter((playbook) => playbook.editors.length > 0);
-  const unshared = playbooks.filter((playbook) => playbook.editors.length === 0);
-  // Empty until something is chosen, and again when the coach who was chosen has left since.
-  const choiceFor = ({ id, editors }: OwnedPlaybook): string => {
-    const choice = choices.get(id);
-    const isOpen =
-      choice === DELETE_FOR_EVERYONE || editors.some((editor) => editor.userId === choice);
-    return choice !== undefined && isOpen ? choice : "";
-  };
-  const isDeletedForOthers = shared.some((p) => choiceFor(p) === DELETE_FOR_EVERYONE);
+  const isShared = playbooks.some((playbook) => playbook.editors.length > 0);
   const expected = profile.handle ?? profile.email;
   const isConfirmed = typed.trim().toLowerCase() === expected.toLowerCase();
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    // The selects are required, so the browser lets no shared playbook through without a choice.
-    if (!isConfirmed || shared.some((playbook) => choiceFor(playbook) === "")) return;
+    if (!isConfirmed) return;
     onSubmit({
-      playbooks: playbooks.map((playbook) => {
-        const choice = choiceFor(playbook);
-        const isDeleted = choice === "" || choice === DELETE_FOR_EVERYONE;
-        return {
-          id: playbook.id,
-          editorIds: playbook.editors.map((editor) => editor.userId),
-          newOwnerId: isDeleted ? null : choice,
-        };
-      }),
+      playbooks: playbooks.map(({ id, editors }) => ({
+        id,
+        editorIds: editors.map((editor) => editor.userId),
+      })),
     });
   };
 
@@ -190,52 +177,33 @@ function DeleteAccountForm({
         Playbooks you joined stay with their owners, and so do the plays you drew in them.
       </p>
 
-      {shared.length > 0 && (
-        <section className="page-section">
-          <h2>Playbooks you share</h2>
-          <p className="muted">
-            Hand each one over to a coach in it, or delete it. A playbook you hand over keeps its
-            plays, its coaches, and the players' link.
-          </p>
-          <ul className="plain-list">
-            {shared.map((playbook) => (
-              <SharedPlaybook
-                key={playbook.id}
-                playbook={playbook}
-                choice={choiceFor(playbook)}
-                isDisabled={isDeleting}
-                onChoose={(choice) =>
-                  setChoices((current) => new Map(current).set(playbook.id, choice))
-                }
-              />
-            ))}
-          </ul>
-          {isDeletedForOthers && (
-            <p className="notice notice-warn">
-              The other coaches lose what you delete here, and Airraid does not tell them. Tell them
-              first.
-            </p>
-          )}
-        </section>
-      )}
-
-      {unshared.length > 0 && (
+      {playbooks.length > 0 && (
         <section className="page-section">
           <h2>Playbooks deleted with the account</h2>
           <p className="muted">
-            Only you are in these. Their plays go too, and the players' links stop working. To keep
-            one, open it and publish it: then you can save a PDF, or share it with a coach and hand
-            it over.
+            Their plays go too, and the players' links stop working. To leave a playbook with your
+            staff, open Share and make one of its coaches the owner first.
           </p>
           <ul className="member-list">
-            {unshared.map((playbook) => (
+            {playbooks.map((playbook) => (
               <li key={playbook.id} className="member-item">
-                <Link to={`/playbooks/${playbook.id}`} className="member-name link-button">
-                  {playbook.title}
+                <span className="member-name">{playbook.title}</span>
+                <span className="muted">{describeEditors(playbook.editors.length)}</span>
+                <Link
+                  to={sharePath(playbook.id)}
+                  className="button button-small"
+                  aria-label={`Share ${playbook.title}`}
+                >
+                  Share
                 </Link>
               </li>
             ))}
           </ul>
+          {isShared && (
+            <p className="notice notice-warn">
+              The coaches in your shared playbooks lose them too, and Airraid does not tell them.
+            </p>
+          )}
         </section>
       )}
 
@@ -275,41 +243,5 @@ function DeleteAccountForm({
         </div>
       </section>
     </form>
-  );
-}
-
-type SharedPlaybookProps = {
-  readonly playbook: OwnedPlaybook;
-  /** The coach's id, DELETE_FOR_EVERYONE, or empty while nothing is chosen. */
-  readonly choice: string;
-  readonly isDisabled: boolean;
-  readonly onChoose: (choice: string) => void;
-};
-
-function SharedPlaybook({ playbook, choice, isDisabled, onChoose }: SharedPlaybookProps) {
-  const selectId = useId();
-
-  return (
-    <li className="delete-account-playbook">
-      <label htmlFor={selectId}>{playbook.title}</label>
-      <select
-        id={selectId}
-        value={choice}
-        required
-        disabled={isDisabled}
-        onChange={(event) => onChoose(event.target.value)}
-      >
-        <option value="" disabled>
-          Choose what happens to it
-        </option>
-        {playbook.editors.map((editor) => (
-          <option key={editor.userId} value={editor.userId}>
-            Hand over to {editor.name}
-            {editor.handle !== null && ` (@${editor.handle})`}
-          </option>
-        ))}
-        <option value={DELETE_FOR_EVERYONE}>Delete it for everyone</option>
-      </select>
-    </li>
   );
 }

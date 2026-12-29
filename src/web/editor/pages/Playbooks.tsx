@@ -1,10 +1,11 @@
 import { PLAY_PRESETS } from "@yamat47/playmaker";
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import type { PlaybookListItem } from "../../../shared/api";
 import { isRoleAllowed } from "../../../shared/roles";
 import { AppHeader } from "../AppHeader";
 import { createPlay, createPlaybook, deletePlaybook, getPlaybooks } from "../api";
+import { PlaybookSharing } from "../playbook/PlaybookSharing";
 import { PlusIcon } from "../ui/icons";
 
 type ListState =
@@ -25,6 +26,15 @@ export function Playbooks() {
   const [state, setState] = useState<ListState>({ status: "loading" });
   // A request that creates a playbook is out: a second click would create a second one.
   const [isCreating, setIsCreating] = useState(false);
+  // The playbook whose Share dialog is open is in the address, so that another page can link to it.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const sharedId = searchParams.get("share");
+  const shared =
+    state.status === "ready"
+      ? state.playbooks.find(
+          (playbook) => playbook.id === sharedId && isRoleAllowed(playbook.role, "manage-members"),
+        )
+      : undefined;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -78,6 +88,16 @@ export function Playbooks() {
     }
   };
 
+  const closeSharing = () => setSearchParams({}, { replace: true });
+
+  // The list is read again for the role the user has in the playbook now.
+  const handleTransferred = () => {
+    closeSharing();
+    getPlaybooks()
+      .then(({ playbooks }) => setState({ status: "ready", playbooks }))
+      .catch(() => setState({ status: "error" }));
+  };
+
   const removePlaybook = (playbook: PlaybookListItem) => {
     const confirmed = window.confirm(
       `Delete "${playbook.title}" with all of its plays? This cannot be undone.`,
@@ -115,6 +135,15 @@ export function Playbooks() {
           <h1>Playbooks</h1>
           {state.status === "ready" && state.playbooks.length > 0 && addButton}
         </div>
+        {shared !== undefined && (
+          <PlaybookSharing
+            key={shared.id}
+            playbookId={shared.id}
+            title={shared.title}
+            onTransferred={handleTransferred}
+            onClose={closeSharing}
+          />
+        )}
         {state.status === "loading" && <p className="muted">Loading your playbooks.</p>}
         {state.status === "error" && (
           <p className="notice notice-error">The playbooks could not be loaded. Reload the page.</p>
@@ -149,6 +178,15 @@ export function Playbooks() {
                     Updated {dateFormat.format(playbook.updatedAt)} · {playbook.role}
                   </span>
                 </Link>
+                {isRoleAllowed(playbook.role, "manage-members") && (
+                  <button
+                    type="button"
+                    className="button button-small button-quiet"
+                    onClick={() => setSearchParams({ share: playbook.id })}
+                  >
+                    Share
+                  </button>
+                )}
                 {isRoleAllowed(playbook.role, "delete-playbook") && (
                   <button
                     type="button"

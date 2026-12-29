@@ -251,9 +251,9 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await expect(page.getByText("Edit holds changes that are not published.")).toBeVisible();
   });
 
-  await test.step("the coach deletes the account and hands a shared playbook over", async () => {
+  await test.step("the coach hands a shared playbook over and deletes the account", async () => {
     // A second coach joins a second playbook through its invite link, which only the API gives
-    // here: the Share dialog belongs to a published playbook, and this one is not published.
+    // here, to keep the setup short.
     const { playbook } = await (
       await page.request.post("/api/playbooks", { data: { title: SHARED_PLAYBOOK_TITLE } })
     ).json();
@@ -271,10 +271,17 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await page.getByRole("button", { name: "Account" }).click();
     await page.getByRole("link", { name: "Profile" }).click();
     await page.getByRole("link", { name: "Delete account" }).click();
-    await expect(page.getByRole("link", { name: PLAYBOOK_TITLE })).toBeVisible();
-    await page
-      .getByLabel(SHARED_PLAYBOOK_TITLE)
-      .selectOption({ label: `Hand over to Assistant (@${ASSISTANT_HANDLE})` });
+    await expect(page.getByRole("listitem")).toHaveCount(2);
+    // The page links to where a playbook is shared, which is where it gets another owner.
+    await page.getByRole("link", { name: `Share ${SHARED_PLAYBOOK_TITLE}` }).click();
+    page.removeAllListeners("dialog");
+    page.once("dialog", (dialog) => void dialog.accept());
+    await page.getByRole("button", { name: "Make owner" }).click();
+    await expect(
+      page.getByRole("listitem").filter({ hasText: SHARED_PLAYBOOK_TITLE }),
+    ).toContainText("editor");
+    await page.goto("/profile/delete");
+    await expect(page.getByRole("listitem")).toHaveText([new RegExp(PLAYBOOK_TITLE)]);
     await expect(page.getByRole("button", { name: "Delete account" })).toBeDisabled();
     await page.getByLabel("User ID").fill(USER_HANDLE);
     await page.getByRole("button", { name: "Delete account" }).click();
