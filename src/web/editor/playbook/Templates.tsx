@@ -13,6 +13,11 @@ type TemplatesProps = {
   readonly onNewPlay: (templateId: string) => void;
 };
 
+/** A title cleared in its field would leave the template without a name to open it by. */
+export function titleOfTemplate(template: PlayTemplate): string {
+  return template.title.trim() === "" ? "Untitled template" : template.title;
+}
+
 // The templates of the playbook, under its plays in the rail. A row is a title, which opens the
 // template in the editor like a play, and the button that starts a play from it. The heading
 // stays when there is no template yet: its button is where the first one is made.
@@ -44,8 +49,7 @@ export function Templates({
       <ul className="play-list template-list">
         {templates.map((template) => {
           const isSelected = template.id === selectedTemplateId;
-          // A title cleared in its field would leave the row without a name to open it by.
-          const title = template.title.trim() === "" ? "Untitled template" : template.title;
+          const title = titleOfTemplate(template);
           return (
             <li
               key={template.id}
