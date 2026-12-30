@@ -11,6 +11,7 @@ import type {
   CreateTemplateRequest,
   CreateViewLinkRequest,
   DeleteAccountRequest,
+  DuplicatePlaybookResponse,
   InviteLinkResponse,
   JoinResponse,
   MembersResponse,
@@ -150,6 +151,11 @@ export function renamePlaybook(
 
 export function deletePlaybook(playbookId: string): Promise<void> {
   return requestNoContent(apiPath`/playbooks/${playbookId}`, { method: "DELETE" });
+}
+
+/** Answers the copy, which is the caller's own. */
+export function duplicatePlaybook(playbookId: string): Promise<DuplicatePlaybookResponse> {
+  return requestJson(apiPath`/playbooks/${playbookId}/duplicate`, { method: "POST" });
 }
 
 export function getPlaybook(playbookId: string, signal?: AbortSignal): Promise<PlaybookResponse> {

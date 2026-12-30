@@ -2,7 +2,9 @@ import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 import {
   type ApiErrorResponse,
+  type DuplicatePlaybookResponse,
   PLAY_DATA_MAX_LENGTH,
+  PLAYBOOK_TITLE_MAX_LENGTH,
   type PlaybookListResponse,
   type PlaybookResponse,
   type PlayResponse,
@@ -15,11 +17,14 @@ import {
   imageKeyOf,
   LONG_AGO,
   PNG_BYTES,
+  readPlaybook,
   readUpdatedAt,
   seedInviteLink,
   seedPlay,
   seedPlaybook,
   seedSnapshot,
+  seedTag,
+  seedTemplate,
   setUpdatedAt,
 } from "./test-support/playbooks";
 import { signInUser } from "./test-support/users";
@@ -359,6 +364,147 @@ describe("DELETE /api/playbooks/:id", () => {
   });
 });
 
+describe("POST /api/playbooks/:id/duplicate", () => {
+  it("gives the caller a playbook with the plays in order, the hidden one still hidden and the deleted one left out", async () => {
+    const owner = await signInUser("Owner");
+    const sourceId = await seedPlaybook({ ownerId: owner.id, title: "Week 1" });
+    const meshId = await seedPlay({ playbookId: sourceId, position: 0, title: "Mesh" });
+    await seedPlay({ playbookId: sourceId, position: 1, title: "Gone", deletedAt: Date.now() });
+    await seedPlay({ playbookId: sourceId, position: 2, title: "Wrinkle", hidden: true });
+    await env.DB.prepare("update plays set notes = ?, data = ?, version = 7 where id = ?")
+      .bind("Z: corner", '{"players":[1]}', meshId)
+      .run();
+
+    const response = await callApi(`/playbooks/${sourceId}/duplicate`, {
+      as: owner,
+      method: "POST",
+    });
+
+    expect(response.status).toBe(201);
+    const { playbook } = await response.json<DuplicatePlaybookResponse>();
+    expect(playbook).toMatchObject({ title: "Week 1 (copy)", ownerId: owner.id });
+    const copy = await readPlaybook(playbook.id, owner);
+    expect(copy.role).toBe("owner");
+    expect(
+      copy.plays.map(({ title, notes, data, hidden, version }) => ({
+        title,
+        notes,
+        data,
+        hidden,
+        version,
+      })),
+    ).toEqual([
+      { title: "Mesh", notes: "Z: corner", data: { players: [1] }, hidden: false, version: 1 },
+      { title: "Wrinkle", notes: "", data: {}, hidden: true, version: 1 },
+    ]);
+    expect(copy.deletedPlays).toEqual([]);
+  });
+
+  it("copies the tags and the templates in their order, each play carrying the copies of its tags", async () => {
+    const owner = await signInUser("Owner");
+    const sourceId = await seedPlaybook({ ownerId: owner.id });
+    const playId = await seedPlay({ playbookId: sourceId, position: 0 });
+    await seedPlay({ playbookId: sourceId, position: 1 });
+    const firstTagId = await seedTag({
+      playbookId: sourceId,
+      name: "3rd down",
+      color: "red",
+      playIds: [playId],
+      createdAt: LONG_AGO,
+    });
+    await seedTag({ playbookId: sourceId, name: "Trips", createdAt: LONG_AGO + 1 });
+    await seedTemplate({ playbookId: sourceId, title: "Gun", data: '{"players":[1]}' });
+
+    const response = await callApi(`/playbooks/${sourceId}/duplicate`, {
+      as: owner,
+      method: "POST",
+    });
+
+    const { playbook } = await response.json<DuplicatePlaybookResponse>();
+    const copy = await readPlaybook(playbook.id, owner);
+    expect(copy.tags.map(({ name, color }) => ({ name, color }))).toEqual([
+      { name: "3rd down", color: "red" },
+      { name: "Trips", color: "gray" },
+    ]);
+    const [firstTag] = copy.tags;
+    const [firstPlay] = copy.plays;
+    expect(firstTag?.id).not.toBe(firstTagId);
+    expect(copy.playTagIds).toEqual({ [firstPlay?.id ?? ""]: [firstTag?.id] });
+    expect(copy.templates.map(({ title, data }) => ({ title, data }))).toEqual([
+      { title: "Gun", data: { players: [1] } },
+    ]);
+  });
+
+  it("lets an editor take a copy that has no other member, no link, and nothing published", async () => {
+    const owner = await signInUser("Owner");
+    const editor = await signInUser("Editor");
+    const sourceId = await seedPlaybook({ ownerId: owner.id, editorIds: [editor.id] });
+    const playId = await seedPlay({ playbookId: sourceId, position: 0 });
+    await seedInviteLink({ playbookId: sourceId });
+    await createViewLink(owner, sourceId);
+    await seedSnapshot({
+      playbookId: sourceId,
+      items: [
+        {
+          playId,
+          title: "Play",
+          notes: "",
+          version: 1,
+          imageKey: imageKeyOf(sourceId, playId, 1),
+        },
+      ],
+    });
+
+    const response = await callApi(`/playbooks/${sourceId}/duplicate`, {
+      as: editor,
+      method: "POST",
+    });
+
+    expect(response.status).toBe(201);
+    const { playbook } = await response.json<DuplicatePlaybookResponse>();
+    expect(playbook.ownerId).toBe(editor.id);
+    expect(await countRows("memberships", playbook.id)).toBe(1);
+    expect(await countRows("invite_links", playbook.id)).toBe(0);
+    expect(await countRows("view_links", playbook.id)).toBe(0);
+    expect(await countRows("snapshots", playbook.id)).toBe(0);
+    expect((await callApi(`/playbooks/${playbook.id}`, { as: owner })).status).toBe(404);
+  });
+
+  it("cuts a title that is at the limit, so that the copy's fits it too", async () => {
+    const owner = await signInUser("Owner");
+    const sourceId = await seedPlaybook({
+      ownerId: owner.id,
+      title: "x".repeat(PLAYBOOK_TITLE_MAX_LENGTH),
+    });
+
+    const response = await callApi(`/playbooks/${sourceId}/duplicate`, {
+      as: owner,
+      method: "POST",
+    });
+
+    const { playbook } = await response.json<DuplicatePlaybookResponse>();
+    expect(playbook.title).toHaveLength(PLAYBOOK_TITLE_MAX_LENGTH);
+    expect(playbook.title.endsWith("x (copy)")).toBe(true);
+  });
+
+  it("answers 404 to a signed-in user who is not a member and copies nothing", async () => {
+    const owner = await signInUser("Owner");
+    const stranger = await signInUser("Stranger");
+    const sourceId = await seedPlaybook({ ownerId: owner.id });
+
+    const response = await callApi(`/playbooks/${sourceId}/duplicate`, {
+      as: stranger,
+      method: "POST",
+    });
+
+    expect(response.status).toBe(404);
+    const owned = await env.DB.prepare("select count(*) as n from playbooks where owner_id = ?")
+      .bind(stranger.id)
+      .first<{ n: number }>();
+    expect(owned?.n).toBe(0);
+  });
+});
+
 describe("POST /api/playbooks/:id/plays", () => {
   it("lets an editor add a play after the last one, at version 1", async () => {
     const owner = await signInUser("Owner");
@@ -413,6 +559,41 @@ describe("POST /api/playbooks/:id/plays", () => {
       .all<{ position: number }>();
     expect(answered.sort()).toEqual([1, 2, 3]);
     expect(rows.results.map((row) => row.position)).toEqual([0, 1, 2, 3]);
+  });
+
+  it("creates the play hidden and carrying the tags the request names, as a copy of a play is", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const tagId = await seedTag({ playbookId, name: "Red zone" });
+
+    const response = await callApi(`/playbooks/${playbookId}/plays`, {
+      as: owner,
+      method: "POST",
+      body: { title: "Mesh (copy)", data: {}, hidden: true, tagIds: [tagId] },
+    });
+
+    expect(response.status).toBe(201);
+    const { play } = await response.json<PlayResponse>();
+    expect(play.hidden).toBe(true);
+    const { playTagIds } = await readPlaybook(playbookId, owner);
+    expect(playTagIds[play.id]).toEqual([tagId]);
+  });
+
+  it("answers 400 and stores nothing when a tag belongs to another playbook", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const otherPlaybookId = await seedPlaybook({ ownerId: owner.id });
+    const foreignTagId = await seedTag({ playbookId: otherPlaybookId, name: "Red zone" });
+
+    const response = await callApi(`/playbooks/${playbookId}/plays`, {
+      as: owner,
+      method: "POST",
+      body: { title: "Mesh", data: {}, tagIds: [foreignTagId] },
+    });
+
+    expect(response.status).toBe(400);
+    expect(await response.json<ApiErrorResponse>()).toEqual({ error: "unknown_tag" });
+    expect(await countRows("plays", playbookId)).toBe(0);
   });
 
   it("answers 404 to a signed-in user who is not a member", async () => {

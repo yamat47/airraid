@@ -82,7 +82,9 @@ export function Privacy() {
         The owner of a playbook deletes it from the playbook list; its plays, its members, its
         links, and the images of its published plays go with it. Publishing a playbook again removes
         the images of the plays it replaces. A play you delete is kept for 30 days, so that it can
-        be restored, and is then removed; you can also remove it at once.
+        be restored, and is then removed; you can also remove it at once. A coach you shared a
+        playbook with can make a copy of it that is their own. That copy stays when you delete the
+        playbook, remove the coach from it, or delete your account.
       </p>
       <p>
         You delete your account on your profile page, or on the screen that asks for your user ID

@@ -48,6 +48,8 @@ The screens show the things a coach works with (playbooks, plays, templates, tag
 - A playbook is an ordered list of plays with a title. The owner can change the title, and players see the new one at once
 - A play has a title (required), a free-text note, and a `PlayData`. The note is where assignments and reminders go. It is not structured
 - Plays are added, edited, renamed, reordered, and deleted inside the playbook. Edits are saved as they happen. The order is changed by dragging a play in the list
+- A play is **duplicated** into the place after it. The copy has the title with "(copy)" after it, the note, the diagram, and the tags, and is hidden when the play is. Nothing ties the two afterwards
+- A playbook is **duplicated** by any of its coaches into a playbook of their own: the plays that are in it, the hidden ones too, the tags, and the templates, under the title with "(copy)" after it. The copy is shared with nobody: it has no other coach, no link, and nothing published. Deleted plays are not copied
 - The editor shows whether the latest edit is saved, in flight, or in conflict with another editor's save
 - A coach moves from one playbook to another without passing through the list, by searching their playbooks from the header
 - A **deleted** play is kept for 30 days and can be restored to the place it had, or removed for good before that. After 30 days it is removed
@@ -69,6 +71,7 @@ The screens show the things a coach works with (playbooks, plays, templates, tag
 | Hand the playbook over to an editor | yes | |
 | Rename the playbook | yes | |
 | Delete the playbook | yes | |
+| Duplicate the playbook into one of their own | yes | yes |
 
 - An editor joins by opening an invite link and signing in. The owner can switch the invite link off, and removing an editor switches it off too, so that they cannot come back with it
 - A playbook has one owner. The owner makes an editor the owner where the playbook is shared, and stays in the playbook as an editor. It takes effect at once and asks the new owner nothing; they can hand it back
@@ -106,7 +109,7 @@ The screens show the things a coach works with (playbooks, plays, templates, tag
 
 Deliberately left out of the first release.
 
-- Copying a play or a playbook, including forking another coach's playbook, and making a template out of a play
+- Copying a play into another playbook, and making a template out of a play
 - Tags and templates shared across playbooks, sorting by tag, and any library of plays across playbooks
 - Starting a play from a formation or a play the library ships. A new play starts on an empty field or from a template of the playbook
 - Viewer accounts, rosters, and view tracking

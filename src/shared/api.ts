@@ -109,6 +109,12 @@ export const PLAY_NOTES_MAX_LENGTH = 10_000;
 // The length of the JSON text. A D1 row holds 2,000,000 bytes, and a play the library emits is a few kilobytes.
 export const PLAY_DATA_MAX_LENGTH = 500_000;
 
+/** The title a copy gets, cut so that it fits where the original's does. */
+export function copyTitleOf(title: string, maxLength: number): string {
+  const suffix = " (copy)";
+  return `${title.slice(0, maxLength - suffix.length)}${suffix}`;
+}
+
 const PlaybookTitle = z.string().trim().min(1).max(PLAYBOOK_TITLE_MAX_LENGTH);
 const PlayTitle = z.string().trim().min(1).max(PLAY_TITLE_MAX_LENGTH);
 const PlayNotes = z.string().max(PLAY_NOTES_MAX_LENGTH);
@@ -123,18 +129,29 @@ export const StoredPlayData: z.ZodType<StoredPlayData> = z
   .json()
   .refine((data) => data !== null && JSON.stringify(data).length <= PLAY_DATA_MAX_LENGTH);
 
+// A play carries a handful of tags; the cap only keeps a request from naming thousands.
+export const PLAY_TAGS_MAX = 20;
+const PlayTagIds = z
+  .array(z.uuid())
+  .max(PLAY_TAGS_MAX)
+  .refine((tagIds) => new Set(tagIds).size === tagIds.length);
+
 export const CreatePlaybookRequest = z.object({ title: PlaybookTitle });
 export type CreatePlaybookRequest = z.infer<typeof CreatePlaybookRequest>;
 
 export const RenamePlaybookRequest = z.object({ title: PlaybookTitle });
 export type RenamePlaybookRequest = z.infer<typeof RenamePlaybookRequest>;
 
+// `hidden` and `tagIds` are what a copy of a play starts with. A new play has neither, so the type
+// is the one a page sends, where a field with a default can be left out.
 export const CreatePlayRequest = z.object({
   title: PlayTitle,
   notes: PlayNotes.default(""),
   data: StoredPlayData,
+  hidden: z.boolean().default(false),
+  tagIds: PlayTagIds.default([]),
 });
-export type CreatePlayRequest = z.infer<typeof CreatePlayRequest>;
+export type CreatePlayRequest = z.input<typeof CreatePlayRequest>;
 
 // `version` is the version the client last saw. The Worker applies the change only when the row still
 // has it ("Editing" in docs/design.md) and answers 409 with the current row otherwise.
@@ -166,8 +183,6 @@ export const PlayVersionText = z
   .transform(Number);
 
 export const TAG_NAME_MAX_LENGTH = 30;
-// A play carries a handful of tags; the cap only keeps a request from naming thousands.
-export const PLAY_TAGS_MAX = 20;
 
 const TagName = z.string().trim().min(1).max(TAG_NAME_MAX_LENGTH);
 const TagColorName = z.enum(TAG_COLORS);
@@ -182,12 +197,7 @@ export const UpdateTagRequest = z
 export type UpdateTagRequest = z.infer<typeof UpdateTagRequest>;
 
 // Every tag the play carries from now on; one that is left out is taken off it.
-export const SetPlayTagsRequest = z.object({
-  tagIds: z
-    .array(z.uuid())
-    .max(PLAY_TAGS_MAX)
-    .refine((tagIds) => new Set(tagIds).size === tagIds.length),
-});
+export const SetPlayTagsRequest = z.object({ tagIds: PlayTagIds });
 export type SetPlayTagsRequest = z.infer<typeof SetPlayTagsRequest>;
 
 // Whether the play is left out of what is published.
@@ -294,6 +304,10 @@ export type PlaybookResponse = {
 };
 
 export type RenamePlaybookResponse = {
+  readonly playbook: Playbook;
+};
+
+export type DuplicatePlaybookResponse = {
   readonly playbook: Playbook;
 };
 

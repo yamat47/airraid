@@ -1,10 +1,13 @@
-import { and, desc, eq, getTableColumns, gte, sql } from "drizzle-orm";
+import { and, desc, eq, getTableColumns, gte, isNull, sql } from "drizzle-orm";
 import { Hono } from "hono";
-import { memberships, playbooks, plays } from "../../drizzle/schema";
+import { memberships, playbooks, plays, playTags, playTemplates, tags } from "../../drizzle/schema";
 import {
   CreatePlaybookRequest,
   CreatePlayRequest,
+  copyTitleOf,
   DELETED_PLAY_RETENTION_MS,
+  type DuplicatePlaybookResponse,
+  PLAYBOOK_TITLE_MAX_LENGTH,
   type PlaybookListResponse,
   type PlaybookResponse,
   type PlayResponse,
@@ -21,7 +24,7 @@ import { findPlays } from "./plays";
 import { publishingRoutes } from "./publishing";
 import { apiError, parseJsonBody } from "./request";
 import { requireProfile, requireSession, type SignedInEnv } from "./session";
-import { findPlayTagIds, findTags, playbookTagRoutes } from "./tags";
+import { areTagsOf, findPlayTagIds, findTags, playbookTagRoutes } from "./tags";
 import { findTemplates, playbookTemplateRoutes } from "./templates";
 import { touchPlaybook } from "./touch-playbook";
 import { viewLinkRoutes } from "./view-links";
@@ -156,20 +159,137 @@ playbookRoutes.delete("/:id", async (c) => {
   return c.body(null, 204);
 });
 
+// A copy of the playbook that is the caller's own: the plays that are in it, the hidden ones too,
+// with the tags and the templates. Who the original is shared with stays with the original: the
+// copy has no other member, no link, and nothing published.
+playbookRoutes.post("/:id/duplicate", async (c) => {
+  const db = createDb(c.env.DB);
+  const sourceId = c.req.param("id");
+  await authorize(db, {
+    userId: c.var.user.id,
+    playbookId: sourceId,
+    action: "duplicate-playbook",
+  });
+
+  const [source, playRows, tagRows, templateRows] = await Promise.all([
+    db.query.playbooks.findFirst({ columns: { title: true }, where: eq(playbooks.id, sourceId) }),
+    db
+      .select({ id: plays.id })
+      .from(plays)
+      .where(and(eq(plays.playbookId, sourceId), isNull(plays.deletedAt))),
+    db.select({ id: tags.id }).from(tags).where(eq(tags.playbookId, sourceId)),
+    db
+      .select({ id: playTemplates.id })
+      .from(playTemplates)
+      .where(eq(playTemplates.playbookId, sourceId)),
+  ]);
+  if (source === undefined) throw apiError(404, "not_found");
+
+  const now = Date.now();
+  const playbook = {
+    id: crypto.randomUUID(),
+    ownerId: c.var.user.id,
+    title: copyTitleOf(source.title, PLAYBOOK_TITLE_MAX_LENGTH),
+    createdAt: now,
+    updatedAt: now,
+  };
+  // The rows are copied inside D1 and never read into the Worker, whose CPU time for a request
+  // would otherwise go into parsing and writing every diagram, up to PLAY_DATA_MAX_LENGTH of JSON
+  // each. What the Worker adds is the id each copy gets, as a JSON object from the id of the
+  // original, which is also how a copied play finds the copies of its tags.
+  const newIds = (rows: readonly { readonly id: string }[]) =>
+    JSON.stringify(Object.fromEntries(rows.map((row) => [row.id, crypto.randomUUID()])));
+  const playIds = sql`json_each(${newIds(playRows)}) as play`;
+  const tagIds = sql`json_each(${newIds(tagRows)}) as tag`;
+  const templateIds = sql`json_each(${newIds(templateRows)}) as template`;
+  const playbookId = sql<string>`${playbook.id}`.as("playbook_id");
+  const firstVersion = sql<number>`1`.as("version");
+  const updatedAt = sql<number>`${now}`.as("updated_at");
+
+  await db.batch([
+    db.insert(playbooks).values(playbook),
+    db.insert(memberships).values({
+      playbookId: playbook.id,
+      userId: c.var.user.id,
+      role: "owner",
+      createdAt: now,
+    }),
+    db.insert(plays).select(
+      db
+        .select({
+          id: sql<string>`play.value`.as("id"),
+          playbookId,
+          position: plays.position,
+          title: plays.title,
+          notes: plays.notes,
+          data: plays.data,
+          version: firstVersion,
+          updatedAt,
+          hidden: plays.hidden,
+          deletedAt: sql<null>`null`.as("deleted_at"),
+        })
+        .from(plays)
+        .innerJoin(playIds, sql`play.key = ${plays.id}`),
+    ),
+    // The tags and the templates keep the time they were made at, which is the order they are
+    // listed in.
+    db.insert(tags).select(
+      db
+        .select({
+          id: sql<string>`tag.value`.as("id"),
+          playbookId,
+          name: tags.name,
+          color: tags.color,
+          createdAt: tags.createdAt,
+        })
+        .from(tags)
+        .innerJoin(tagIds, sql`tag.key = ${tags.id}`),
+    ),
+    db.insert(playTags).select(
+      db
+        .select({
+          playId: sql<string>`play.value`.as("play_id"),
+          tagId: sql<string>`tag.value`.as("tag_id"),
+        })
+        .from(playTags)
+        .innerJoin(playIds, sql`play.key = ${playTags.playId}`)
+        .innerJoin(tagIds, sql`tag.key = ${playTags.tagId}`),
+    ),
+    db.insert(playTemplates).select(
+      db
+        .select({
+          id: sql<string>`template.value`.as("id"),
+          playbookId,
+          title: playTemplates.title,
+          data: playTemplates.data,
+          version: firstVersion,
+          createdAt: playTemplates.createdAt,
+          updatedAt,
+        })
+        .from(playTemplates)
+        .innerJoin(templateIds, sql`template.key = ${playTemplates.id}`),
+    ),
+  ]);
+
+  return c.json<DuplicatePlaybookResponse>({ playbook }, 201);
+});
+
 playbookRoutes.post("/:id/plays", async (c) => {
   const db = createDb(c.env.DB);
   const playbookId = c.req.param("id");
   await authorize(db, { userId: c.var.user.id, playbookId, action: "edit-plays" });
   const body = await parseJsonBody(c, CreatePlayRequest);
+  if (!(await areTagsOf(db, playbookId, body.tagIds))) throw apiError(400, "unknown_tag");
 
   // The position is worked out by the insert itself. Read first and written after, two plays added
   // at the same moment both took the place after the last one.
+  const id = crypto.randomUUID();
   const updatedAt = Date.now();
   const [inserted] = await db.batch([
     db
       .insert(plays)
       .values({
-        id: crypto.randomUUID(),
+        id,
         playbookId,
         position: sql`(select coalesce(max(${plays.position}), -1) + 1 from ${plays} where ${plays.playbookId} = ${playbookId})`,
         title: body.title,
@@ -177,8 +297,10 @@ playbookRoutes.post("/:id/plays", async (c) => {
         data: body.data,
         version: 1,
         updatedAt,
+        hidden: body.hidden,
       })
       .returning(),
+    ...body.tagIds.map((tagId) => db.insert(playTags).values({ playId: id, tagId })),
     touchPlaybook(db, playbookId, updatedAt),
   ]);
   const [play] = inserted;

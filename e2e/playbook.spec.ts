@@ -10,6 +10,8 @@ import { signInAs } from "./support/session";
 const USER_HANDLE = `coach-${Date.now().toString(36)}`;
 const ASSISTANT_HANDLE = `assistant-${Date.now().toString(36)}`;
 const SHARED_PLAYBOOK_TITLE = "Two-minute drill";
+// What the second coach calls their copy of the shared playbook.
+const COPIED_PLAYBOOK_TITLE = "Four-minute offense";
 const PLAYBOOK_TITLE = "Week 1 at Riverside";
 // The first play keeps the title it is created with.
 const FIRST_PLAY_TITLE = "Untitled play";
@@ -251,6 +253,23 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await expect(page.getByText("Edit holds changes that are not published.")).toBeVisible();
   });
 
+  await test.step("a play is duplicated with its tags, right after the original", async () => {
+    await page
+      .getByRole("navigation", { name: "Mode" })
+      .getByRole("link", { name: "Edit" })
+      .click();
+    await rail.getByRole("button", { name: `2 ${SECOND_PLAY_TITLE}` }).click();
+    await page.getByRole("button", { name: "Duplicate play" }).click();
+    await expect(page.getByLabel("Play title")).toHaveValue(`${SECOND_PLAY_TITLE} (copy)`);
+    await expect(page.getByRole("list", { name: "Tags of the play" })).toHaveText(TAG);
+    // The hidden play has no number, so the copy's "3" would not tell its place from the end.
+    await expect(
+      rail.getByRole("button", {
+        name: new RegExp(`^(\\d+ )?(${SECOND_PLAY_TITLE}|${HIDDEN_PLAY_TITLE})`),
+      }),
+    ).toHaveText([/Smash$/, /Smash \(copy\)$/, new RegExp(HIDDEN_PLAY_TITLE)]);
+  });
+
   await test.step("the coach hands a shared playbook over and deletes the account", async () => {
     // A second coach joins a second playbook through its invite link, which only the API gives
     // here, to keep the setup short.
@@ -267,6 +286,18 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await assistantPage.getByLabel("User ID").fill(ASSISTANT_HANDLE);
     await assistantPage.getByRole("button", { name: "Continue" }).click();
     await expect(assistantPage.getByRole("heading", { name: SHARED_PLAYBOOK_TITLE })).toBeVisible();
+
+    // An editor has no Share. They take a copy that is their own, which opens with its title
+    // ready to be changed.
+    await assistantPage.goto("/playbooks");
+    const shared = assistantPage.getByRole("listitem").filter({ hasText: SHARED_PLAYBOOK_TITLE });
+    await shared.getByRole("button", { name: "Duplicate" }).click();
+    await expect(assistantPage.getByLabel("Playbook title")).toHaveValue(
+      `${SHARED_PLAYBOOK_TITLE} (copy)`,
+    );
+    await assistantPage.getByLabel("Playbook title").fill(COPIED_PLAYBOOK_TITLE);
+    await assistantPage.getByLabel("Playbook title").press("Enter");
+    await expect(assistantPage.getByRole("heading", { name: COPIED_PLAYBOOK_TITLE })).toBeVisible();
 
     await page.getByRole("button", { name: "Account" }).click();
     await page.getByRole("link", { name: "Profile" }).click();

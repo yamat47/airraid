@@ -1,10 +1,16 @@
 import { PLAY_PRESETS } from "@yamat47/playmaker";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import type { PlaybookListItem } from "../../../shared/api";
+import type { Playbook, PlaybookListItem } from "../../../shared/api";
 import { isRoleAllowed } from "../../../shared/roles";
 import { AppHeader } from "../AppHeader";
-import { createPlay, createPlaybook, deletePlaybook, getPlaybooks } from "../api";
+import {
+  createPlay,
+  createPlaybook,
+  deletePlaybook,
+  duplicatePlaybook,
+  getPlaybooks,
+} from "../api";
 import { PlaybookSharing } from "../playbook/PlaybookSharing";
 import { PlusIcon } from "../ui/icons";
 
@@ -46,18 +52,26 @@ export function Playbooks() {
     return () => controller.abort();
   }, []);
 
-  // The playbook exists before it has a name: it is created as it is and opened, and its title is
-  // the first thing the editor offers to type.
-  const addPlaybook = () => {
+  // Opens a playbook that was created a moment ago in Edit, with its title as a field.
+  const openNew = (created: Promise<{ readonly playbook: Playbook }>, failureMessage: string) => {
     setIsCreating(true);
-    createPlaybook({ title: NEW_PLAYBOOK_TITLE })
+    created
       .then(({ playbook }) =>
         navigate(`/playbooks/${playbook.id}/edit`, { state: { isNew: true } }),
       )
       .catch(() => {
         setIsCreating(false);
-        window.alert("The playbook could not be created. Try again.");
+        window.alert(failureMessage);
       });
+  };
+
+  // The playbook exists before it has a name: it is created as it is and opened, and its title is
+  // the first thing the editor offers to type.
+  const addPlaybook = () => {
+    openNew(
+      createPlaybook({ title: NEW_PLAYBOOK_TITLE }),
+      "The playbook could not be created. Try again.",
+    );
   };
 
   // A playbook to try the editor on: the coach owns it like any other and changes or deletes it
@@ -88,6 +102,22 @@ export function Playbooks() {
     }
   };
 
+  // The copy is the coach's own and opens like a new playbook, its title ready to be changed.
+  const duplicate = (playbook: PlaybookListItem) => {
+    openNew(
+      duplicatePlaybook(playbook.id),
+      `"${playbook.title}" could not be duplicated. Try again.`,
+    );
+  };
+
+  const forget = (playbookId: string) => {
+    setState((current) =>
+      current.status === "ready"
+        ? { ...current, playbooks: current.playbooks.filter((p) => p.id !== playbookId) }
+        : current,
+    );
+  };
+
   const closeSharing = () => setSearchParams({}, { replace: true });
 
   // The list is read again for the role the user has in the playbook now.
@@ -104,13 +134,7 @@ export function Playbooks() {
     );
     if (!confirmed) return;
     deletePlaybook(playbook.id)
-      .then(() => {
-        setState((current) =>
-          current.status === "ready"
-            ? { ...current, playbooks: current.playbooks.filter((p) => p.id !== playbook.id) }
-            : current,
-        );
-      })
+      .then(() => forget(playbook.id))
       .catch(() => window.alert("The playbook could not be deleted. Try again."));
   };
 
@@ -185,6 +209,16 @@ export function Playbooks() {
                     onClick={() => setSearchParams({ share: playbook.id })}
                   >
                     Share
+                  </button>
+                )}
+                {isRoleAllowed(playbook.role, "duplicate-playbook") && (
+                  <button
+                    type="button"
+                    className="button button-small button-quiet"
+                    disabled={isCreating}
+                    onClick={() => duplicate(playbook)}
+                  >
+                    Duplicate
                   </button>
                 )}
                 {isRoleAllowed(playbook.role, "delete-playbook") && (

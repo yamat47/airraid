@@ -57,6 +57,16 @@ export function TrashIcon(props: IconProps) {
   );
 }
 
+// Two sheets, one behind the other: a copy.
+export function CopyIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M5.5 5.5h8v8h-8z" />
+      <path d="M10.5 5.5v-3h-8v8h3" />
+    </Icon>
+  );
+}
+
 export function EyeIcon(props: IconProps) {
   return (
     <Icon {...props}>
