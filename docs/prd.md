@@ -118,7 +118,9 @@ The screens show the things a coach works with (playbooks, plays, templates, tag
 - They list the accounts and the playbooks and find one: an account by email address, user ID, or name, a playbook by its code or by the address of one of its pages or links
 - Of an account they show the name, the user ID, the email address, how it signs in, when it was created and last used, and the playbooks it is in. Of a playbook they show its coaches, when it was created, changed, and published, and whether its links are on
 - They show nothing a coach wrote into a playbook: no title, and nothing of a play, a template, or a tag. A playbook has a **code** of six letters, which its coaches see in their list of playbooks. A coach names the playbook to the operator by it
-- The pages read. What the operator does to an account or a playbook is the next step (`docs/plans/todo.md`)
+- For an inquiry the operator can sign an account out everywhere, delete the account of a coach who cannot sign in, make another coach of a playbook its owner, add a coach by user ID and remove one, switch the players' link or the invite link off, and delete a playbook, which is then gone at once and not kept for 30 days
+- Every one of these asks for the reason and is written to a record with who did it, when, and to what. The record is on the page of the account, on the page of the playbook, and in a log of everything, and cannot be changed
+- Suspending an account or a playbook is the next step (`docs/plans/todo.md`)
 
 ## 4. Non-functional requirements
 

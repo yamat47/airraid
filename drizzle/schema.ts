@@ -7,6 +7,7 @@ import {
   text,
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
+import { ADMIN_ACTIONS } from "../src/shared/admin";
 import type { StoredPlayData, StoredSnapshotItem } from "../src/shared/api";
 import { EVENT_ACTIONS, type StoredEventSubject } from "../src/shared/events";
 import { ASSIGNABLE_ROLES, ROLES } from "../src/shared/roles";
@@ -306,3 +307,27 @@ export const unlockAttempts = sqliteTable("unlock_attempts", {
   count: integer("count").notNull(),
   windowStartedAt: integer("window_started_at").notNull(),
 });
+
+// What the operator did, and why ("The operator's pages" in docs/design.md). The ids are not
+// foreign keys: a line outlives the account or the playbook it is about, and the operator's own
+// account. `account_id` is the account the action was about, `playbook_id` the playbook, and
+// `playbook_code` the code it had, which is how a deleted playbook is still named. No name, email
+// address, or title is copied here, so a deletion leaves none behind.
+export const operatorActions = sqliteTable(
+  "operator_actions",
+  {
+    id: text("id").primaryKey(),
+    createdAt: integer("created_at").notNull(),
+    operatorId: text("operator_id").notNull(),
+    action: text("action", { enum: ADMIN_ACTIONS }).notNull(),
+    accountId: text("account_id"),
+    playbookId: text("playbook_id"),
+    playbookCode: text("playbook_code"),
+    reason: text("reason").notNull(),
+  },
+  (table) => [
+    index("operator_actions_created_at_idx").on(table.createdAt),
+    index("operator_actions_account_id_idx").on(table.accountId),
+    index("operator_actions_playbook_id_idx").on(table.playbookId),
+  ],
+);

@@ -38,6 +38,7 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
   });
   const rail = page.getByRole("navigation", { name: "Plays" });
   let userHandle = "";
+  let sharedPlaybookId = "";
 
   await test.step("choose a user ID after the first sign-in", async () => {
     await page.goto("/playbooks");
@@ -444,5 +445,31 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
       assistantPage.getByRole("listitem").filter({ hasText: SHARED_PLAYBOOK_TITLE }),
     ).toContainText("owner");
     await assistant.close();
+    sharedPlaybookId = playbook.id;
+  });
+
+  await test.step("the operator switches the invite link of the playbook off and finds it in the log", async () => {
+    const { email, passphrase } = readOperatorVars();
+    const operator = await browser.newContext();
+    await signInAs(operator, "Operator", { email });
+    const operatorPage = await operator.newPage();
+    await operatorPage.goto(`/admin/playbooks/${sharedPlaybookId}`);
+    await operatorPage.getByLabel("Passphrase").fill(passphrase);
+    await operatorPage.getByRole("button", { name: "Unlock" }).click();
+
+    await operatorPage.getByRole("button", { name: "Switch the invite link off" }).click();
+    const dialog = operatorPage.getByRole("dialog");
+    await dialog.getByLabel("Reason").fill("The coach who sent it out has left");
+    await dialog.getByRole("button", { name: "Switch the invite link off" }).click();
+    await expect(
+      operatorPage.getByRole("button", { name: "Switch the invite link off" }),
+    ).toHaveCount(0);
+    await expect(operatorPage.getByText("The coach who sent it out has left")).toBeVisible();
+
+    await operatorPage.getByRole("link", { name: "Log" }).click();
+    await expect(
+      operatorPage.getByRole("row", { name: /The coach who sent it out has left/ }).first(),
+    ).toContainText("Switched the invite link of playbook");
+    await operator.close();
   });
 });

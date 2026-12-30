@@ -39,6 +39,12 @@ import {
 } from "../shared/admin";
 import type { ApiErrorResponse } from "../shared/api";
 import type { Role } from "../shared/roles";
+import {
+  actionsOfAccount,
+  actionsOfPlaybook,
+  adminActionRoutes,
+  readActions,
+} from "./admin-actions";
 import { getAuth } from "./auth";
 import { createDb, type Db } from "./db";
 import { isSameText, signHmac } from "./hmac";
@@ -49,7 +55,7 @@ import { claimUnlockAttempt, releaseUnlockAttempt } from "./unlock-attempts";
 // /api/admin: what the operator's pages read ("The operator's pages" in docs/design.md). Two
 // things open it, the session of an account on the operator list and the passphrase, and to
 // everyone else every route here is a path that does not exist.
-type AdminEnv = {
+export type AdminEnv = {
   Bindings: Env;
   Variables: { admin: { readonly userId: string; readonly sessionId: string } };
 };
@@ -284,6 +290,7 @@ adminRoutes.get("/accounts/:id", async (c) => {
     account: described,
     providers: providers.map(({ providerId }) => providerId),
     playbooks: joined,
+    actions: await readActions(db, actionsOfAccount(userId)),
   });
 });
 
@@ -419,5 +426,12 @@ adminRoutes.get("/playbooks/:id", async (c) => {
   if (described === undefined) throw apiError(404, "not_found");
   members.sort((a, b) => Number(b.role === "owner") - Number(a.role === "owner"));
 
-  return c.json<AdminPlaybookResponse>({ playbook: described, members });
+  return c.json<AdminPlaybookResponse>({
+    playbook: described,
+    members,
+    actions: await readActions(db, actionsOfPlaybook(playbookId)),
+  });
 });
+
+// What the operator does (admin-actions.ts), behind the two checks above like what is read.
+adminRoutes.route("/", adminActionRoutes);

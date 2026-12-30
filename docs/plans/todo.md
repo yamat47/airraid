@@ -109,14 +109,7 @@ After the first deploy:
 
 ## The operator's pages
 
-`docs/design.md`, "The operator's pages". The pages that read are built. The owner's decisions of 2026-12-30: the pages live in the application, the operator sees nothing a coach wrote into a playbook, and a suspended account keeps its playbooks running for the other coaches and the players.
+`docs/design.md`, "The operator's pages". The pages that read are built, and so is what the operator does for an inquiry, with its record. The owner's decisions of 2026-12-30: the pages live in the application, the operator sees nothing a coach wrote into a playbook, and a suspended account keeps its playbooks running for the other coaches and the players.
 
-- [ ] The owner, before the pull request that adds the pages is merged, since a deploy refuses to upload while a declared secret is not set:
-  ```sh
-  pnpm exec cf workers secrets update ADMIN_EMAILS     # the operator's Google address; more than one separated by commas
-  pnpm exec cf workers secrets update ADMIN_PASSWORD   # at least twelve characters
-  ```
-  A `.dev.vars` on the owner's machine gets the same two names (`.dev.vars.example`); without them `make up` has no operator
-- [ ] What the operator does for an inquiry, each recorded with who, when, on what, and why: deleting the account of a coach who cannot sign in, making another coach the owner of a playbook, adding and removing a coach, switching the players' link or the invite link off, deleting a playbook, signing an account out everywhere
 - [ ] Suspension (the terms, "Suspension"): of an account, which then signs in to a page that says so and cannot delete itself, and of a playbook, whose links stop and which its coaches can open and not change. The terms and the privacy policy say what a suspension does
 

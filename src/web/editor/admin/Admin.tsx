@@ -7,6 +7,7 @@ import { Accounts } from "./Accounts";
 import { AdminLockContext } from "./AdminLock";
 import "./admin.css";
 import { getAdminSession } from "./api";
+import { Log } from "./Log";
 import { Overview } from "./Overview";
 import { PassphraseForm } from "./PassphraseForm";
 import { PlaybookDetail } from "./PlaybookDetail";
@@ -65,6 +66,9 @@ export function Admin() {
           <NavLink to="/admin/playbooks" className="admin-nav-link">
             Playbooks
           </NavLink>
+          <NavLink to="/admin/log" className="admin-nav-link">
+            Log
+          </NavLink>
         </nav>
       </header>
       <Routes>
@@ -73,6 +77,7 @@ export function Admin() {
         <Route path="accounts/:id" element={<AccountDetail />} />
         <Route path="playbooks" element={<Playbooks />} />
         <Route path="playbooks/:id" element={<PlaybookDetail />} />
+        <Route path="log" element={<Log />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </AdminLockContext>

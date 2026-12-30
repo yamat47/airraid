@@ -3,12 +3,17 @@
 // is kept in logs.
 
 import type {
+  AddAdminMemberRequest,
   AdminAccountResponse,
   AdminAccountsResponse,
+  AdminActionRequest,
+  AdminActionsResponse,
   AdminOverviewResponse,
   AdminPlaybookResponse,
   AdminPlaybooksResponse,
+  DeleteAdminAccountRequest,
   SearchAdminRequest,
+  TransferAdminPlaybookRequest,
   UnlockAdminRequest,
 } from "../../../shared/admin";
 import { apiPath, requestJson, requestNoContent } from "../api";
@@ -51,4 +56,59 @@ export function getAdminPlaybook(
   signal?: AbortSignal,
 ): Promise<AdminPlaybookResponse> {
   return requestJson(apiPath`/admin/playbooks/${playbookId}`, { signal });
+}
+
+export function getAdminActions(page: number, signal?: AbortSignal): Promise<AdminActionsResponse> {
+  return requestJson(apiPath`/admin/actions?page=${page}`, { signal });
+}
+
+export function signOutAdminAccount(userId: string, body: AdminActionRequest): Promise<void> {
+  return requestNoContent(apiPath`/admin/accounts/${userId}/sign-out`, { method: "POST", body });
+}
+
+export function deleteAdminAccount(userId: string, body: DeleteAdminAccountRequest): Promise<void> {
+  return requestNoContent(apiPath`/admin/accounts/${userId}/delete`, { method: "POST", body });
+}
+
+export function transferAdminPlaybook(
+  playbookId: string,
+  body: TransferAdminPlaybookRequest,
+): Promise<void> {
+  return requestNoContent(apiPath`/admin/playbooks/${playbookId}/owner`, { method: "POST", body });
+}
+
+export function addAdminMember(playbookId: string, body: AddAdminMemberRequest): Promise<void> {
+  return requestNoContent(apiPath`/admin/playbooks/${playbookId}/members`, {
+    method: "POST",
+    body,
+  });
+}
+
+export function removeAdminMember(
+  playbookId: string,
+  userId: string,
+  body: AdminActionRequest,
+): Promise<void> {
+  return requestNoContent(apiPath`/admin/playbooks/${playbookId}/members/${userId}/remove`, {
+    method: "POST",
+    body,
+  });
+}
+
+export function revokeAdminInviteLink(playbookId: string, body: AdminActionRequest): Promise<void> {
+  return requestNoContent(apiPath`/admin/playbooks/${playbookId}/invite-link/revoke`, {
+    method: "POST",
+    body,
+  });
+}
+
+export function revokeAdminViewLink(playbookId: string, body: AdminActionRequest): Promise<void> {
+  return requestNoContent(apiPath`/admin/playbooks/${playbookId}/view-link/revoke`, {
+    method: "POST",
+    body,
+  });
+}
+
+export function deleteAdminPlaybook(playbookId: string, body: AdminActionRequest): Promise<void> {
+  return requestNoContent(apiPath`/admin/playbooks/${playbookId}/delete`, { method: "POST", body });
 }
