@@ -17,8 +17,6 @@
 
 .view-notice h1 {
   margin: 0;
-  font-size: var(--text-6);
-  line-height: 1.25;
   overflow-wrap: anywhere;
 }
 
@@ -45,8 +43,6 @@
 
 .view-gate-form h1 {
   margin: 0;
-  font-size: var(--text-6);
-  line-height: 1.25;
 }
 
 .view-gate-form p {

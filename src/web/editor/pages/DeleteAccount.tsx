@@ -109,9 +109,7 @@ export function DeleteAccount() {
           <span className="app-header-separator" aria-hidden="true">
             /
           </span>
-          <Link to="/profile" className="link-button">
-            Profile
-          </Link>
+          <Link to="/profile">Profile</Link>
         </nav>
       </header>
       <main className="page page-narrow">

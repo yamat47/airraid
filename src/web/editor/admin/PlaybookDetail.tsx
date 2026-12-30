@@ -95,7 +95,7 @@ function PlaybookPage({ id }: { readonly id: string }) {
                   {playbook.viewLink !== "off" && (
                     <button
                       type="button"
-                      className="link-button"
+                      className="link-button link-button-small"
                       aria-label="Switch the players' link off"
                       onClick={() => setDialog({ kind: "revoke-view-link" })}
                     >
@@ -111,7 +111,7 @@ function PlaybookPage({ id }: { readonly id: string }) {
                   {playbook.hasInviteLink && (
                     <button
                       type="button"
-                      className="link-button"
+                      className="link-button link-button-small"
                       aria-label="Switch the invite link off"
                       onClick={() => setDialog({ kind: "revoke-invite-link" })}
                     >

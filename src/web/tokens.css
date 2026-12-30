@@ -49,6 +49,13 @@
   --text-6: 1.75rem; /* 28: the heading of a page */
   --text-display: clamp(2rem, 1.25rem + 3vw, 3.5rem);
 
+  /* Four line heights: a heading set large, a heading or a label that may run to a second line, a
+     row or a paragraph, and a text read at length (the notes of a play, the legal pages). */
+  --leading-display: 1.05;
+  --leading-tight: 1.25;
+  --leading-body: 1.5;
+  --leading-prose: 1.6;
+
   /* Seven steps of space. A length between two of them is a sign that a part has gone its own way.
      What is finer than the first step is not a space but the fit of one part (the stroke of a tag
      around its word), and is written where it is set. */
@@ -85,6 +92,10 @@
 *::before,
 *::after {
   box-sizing: border-box;
+  /* Every underline (a link, a button that reads as one, a title under the pointer) sits at the
+     same distance from its words. Set on each element and not inherited from the body, where the
+     length would be that of the body's own size, under small words and large ones alike. */
+  text-underline-offset: 0.2em;
 }
 
 body {
@@ -92,7 +103,7 @@ body {
   font-family: var(--font-sans);
   color: var(--color-ink);
   background: var(--color-paper);
-  line-height: 1.5;
+  line-height: var(--leading-body);
 }
 
 h1,
@@ -100,6 +111,33 @@ h2,
 h3 {
   font-weight: var(--weight-heavy);
   letter-spacing: -0.015em;
+  line-height: var(--leading-tight);
+}
+
+/* A heading has the size of its rank until a part gives it another, so that one a stylesheet
+   forgot is not set in the browser's own sizes, which are not on the scale. */
+h1 {
+  font-size: var(--text-6);
+}
+
+h2 {
+  font-size: var(--text-5);
+}
+
+h3 {
+  font-size: var(--text-4);
+}
+
+/* A link is the color of the text it stands in and is told from it by its underline: the browser's
+   blue would be the one accent on a page. Under the pointer an underline thickens, which moves
+   nothing, whether a link or a button draws it. */
+a {
+  color: inherit;
+}
+
+a:hover,
+button:where(:not(:disabled)):hover {
+  text-decoration-thickness: 2px;
 }
 
 b,

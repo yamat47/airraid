@@ -27,7 +27,7 @@ export function HandleChoices({ suggestions, chosen, onChoose, onShuffle }: Hand
         </span>
         <button
           type="button"
-          className="link-button handle-choices-shuffle"
+          className="link-button link-button-small handle-choices-shuffle"
           disabled={suggestions.status === "loading"}
           onClick={onShuffle}
         >
