@@ -58,6 +58,14 @@ export function Privacy() {
         either. A playbook is known there by its code, the six letters next to it in your list of
         playbooks, so name a playbook by that code when you write.
       </p>
+      <p>
+        From those pages the operator can do what you ask for and cannot do yourself: sign an
+        account out everywhere, delete an account, make another coach of a playbook its owner, add
+        or remove a coach, switch a link off, and delete a playbook. Each time, the operator writes
+        down the reason, and Airraid keeps a record of what was done, when, and why. The record
+        refers to an account by an internal identifier, not by its name, user ID, or email address,
+        and to a playbook by its code. It stays after the account or the playbook is deleted.
+      </p>
 
       <h2>Cookies</h2>
       <p>

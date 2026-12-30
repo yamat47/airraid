@@ -119,3 +119,49 @@
   gap: var(--space-1);
   white-space: nowrap;
 }
+
+/* What the operator can do to the account or the playbook on the page, under its facts. */
+.admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+
+/* A state and the button that changes it, on one line. */
+.admin-state-with-action {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.admin-state-with-action .link-button {
+  font-size: var(--text-3);
+}
+
+.admin-table .admin-row-actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.admin-row-actions .button + .button {
+  margin-left: var(--space-1);
+}
+
+.admin-table .admin-nowrap {
+  white-space: nowrap;
+}
+
+/* A reason is a sentence or two: it wraps, and a long word in it does not widen the table. */
+.admin-table .admin-reason {
+  max-width: 28rem;
+  overflow-wrap: anywhere;
+}
+
+.admin-action-text p {
+  margin: 0 0 var(--space-1);
+}
+
+.admin-action-form {
+  margin-top: var(--space-2);
+}
