@@ -33,6 +33,7 @@
   max-width: 76rem;
 }
 
+/* The field stands in a row with its button, so it is as tall as the button. */
 .admin-search {
   display: flex;
   align-items: flex-end;
@@ -43,6 +44,12 @@
 .admin-search .field {
   flex: 1;
   max-width: 32rem;
+}
+
+/* The field stands beside the button that sends it, and is as tall. */
+.admin-search .field > input {
+  min-height: var(--control);
+  padding: 0 var(--space-2);
 }
 
 .admin-table {

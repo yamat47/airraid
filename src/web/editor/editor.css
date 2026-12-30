@@ -36,7 +36,7 @@
   align-items: center;
   justify-content: center;
   min-height: var(--control-touch);
-  padding: 0 1.25rem;
+  padding: 0 var(--space-4);
   border: var(--rule);
   background: var(--color-paper);
   color: var(--color-ink);
@@ -112,7 +112,7 @@
 
 .button-small {
   min-height: var(--control);
-  padding: 0 0.875rem;
+  padding: 0 var(--space-3);
   font-size: var(--text-3);
 }
 
@@ -124,13 +124,13 @@
 }
 
 .button-with-icon {
-  gap: 0.375rem;
+  gap: var(--space-2);
 }
 
 /* The action a screen is for: a sign-in on the landing page. */
 .button-large {
   min-height: 3.25rem;
-  padding: 0 1.75rem;
+  padding: 0 var(--space-5);
 }
 
 .button:hover:not(:disabled) {
@@ -160,7 +160,7 @@
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: var(--space-2);
 }
 
 .app-header-brand,
@@ -194,7 +194,7 @@
 
 .header-title-button {
   max-width: 100%;
-  padding: var(--space-1) 0.375rem;
+  padding: var(--space-1);
   border: 0;
   background: none;
   font: inherit;
@@ -212,7 +212,7 @@
   flex: 1;
   min-width: 0;
   max-width: 28rem;
-  padding: var(--space-1) 0.375rem;
+  padding: var(--space-1);
   font: inherit;
   font-weight: var(--weight-strong);
   border: var(--rule);
@@ -236,7 +236,7 @@
   display: inline-flex;
   align-items: center;
   min-height: calc(var(--control) - 2px);
-  padding: 0 0.875rem;
+  padding: 0 var(--space-3);
   font-size: var(--text-3);
   color: var(--color-ink);
   text-decoration: none;
@@ -375,14 +375,13 @@
 
 .switcher-heading {
   margin: 0;
-  padding: 0.625rem var(--space-3) 0.375rem;
+  padding: var(--space-3) var(--space-3) var(--space-2);
   font-size: var(--text-3);
   font-weight: var(--weight-strong);
 }
 
 .switcher-search {
   margin: 0 var(--space-3) var(--space-2);
-  padding: 0.375rem var(--space-2);
   border: var(--rule);
   background: var(--color-paper);
   font: inherit;
@@ -411,7 +410,7 @@
 .switcher-item {
   display: flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
   color: inherit;
   text-decoration: none;
@@ -600,7 +599,7 @@
 }
 
 .save-status-warn {
-  padding: 0.125rem 0.375rem;
+  padding: 0.125rem var(--space-1);
   background: var(--color-highlight);
   color: var(--color-ink);
 }
@@ -640,7 +639,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.375rem;
+  gap: var(--space-1);
   padding: var(--space-2) var(--space-4);
   border-bottom: var(--rule-fine);
   font-size: var(--text-2);
@@ -881,8 +880,8 @@
   flex: 0 1 auto;
   field-sizing: content;
   min-width: 4rem;
-  padding: var(--space-1) 0.375rem;
-  margin-left: -0.375rem;
+  padding: var(--space-1) var(--space-2);
+  margin-left: calc(-1 * var(--space-2));
   border: 1px solid transparent;
   background: none;
   font: inherit;
@@ -925,7 +924,7 @@
   flex: none;
   display: flex;
   align-items: center;
-  gap: 0.125rem;
+  gap: var(--space-1);
   margin-left: auto;
 }
 
@@ -944,7 +943,6 @@
 
 .tag-picker-search {
   width: 100%;
-  padding: 0.375rem var(--space-2);
   border: var(--rule);
   background: var(--color-paper);
   font: inherit;
@@ -978,7 +976,8 @@
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
-  padding: 0.375rem var(--space-2);
+  min-height: var(--control);
+  padding: var(--space-1) var(--space-2);
   cursor: pointer;
 }
 
@@ -995,8 +994,9 @@
 }
 
 .tag-picker-create {
+  min-height: var(--control);
   margin-top: var(--space-1);
-  padding: 0.375rem var(--space-2);
+  padding: 0 var(--space-2);
   border: 0;
   background: none;
   font: inherit;
@@ -1022,7 +1022,7 @@
 
 .tag-colors {
   display: flex;
-  gap: 0.375rem;
+  gap: var(--space-1);
   margin: 0;
   padding: 0;
   border: 0;
@@ -1048,7 +1048,7 @@
 }
 
 .play-hidden-note {
-  margin-right: 0.375rem;
+  margin-right: var(--space-2);
   font-size: var(--text-3);
   color: var(--color-muted);
 }
@@ -1073,7 +1073,7 @@
 }
 
 .deleted-plays summary {
-  padding: 0.625rem var(--space-4);
+  padding: var(--space-3) var(--space-4);
   color: var(--color-muted);
   cursor: pointer;
 }
@@ -1089,7 +1089,7 @@
 
 .deleted-plays-note {
   margin: 0;
-  padding: 0 var(--space-4) 0.375rem;
+  padding: 0 var(--space-4) var(--space-2);
   font-size: var(--text-2);
 }
 
@@ -1235,17 +1235,41 @@
 .field > input,
 .field > textarea {
   font: inherit;
-  padding: var(--space-2) 0.625rem;
   border: var(--rule);
   background: var(--color-paper);
   color: inherit;
 }
 
+/* A field of a form is as tall as a control a finger has to hit: the first screen after an invite
+   is often opened on a phone. */
+.field > input {
+  min-height: var(--control-touch);
+  padding: 0 var(--space-3);
+}
+
 .field > textarea {
   flex: 1;
   min-height: 0;
+  padding: var(--space-2) var(--space-3);
   resize: none;
   line-height: 1.5;
+}
+
+/* Beside buttons a field is as tall as they are: in a dialog, and where it is no field of a form
+   but a search box or the address of a link. `:where` keeps the dialog's rule as light as the
+   field's own, so the rules for other inputs below need not outweigh it. */
+:where(.dialog) .field > input,
+.switcher-search,
+.tag-picker-search,
+.link-url,
+.link-option input[type="password"],
+.template-choices-filter {
+  min-height: var(--control);
+  padding: 0 var(--space-2);
+}
+
+:where(.dialog) .field > textarea {
+  padding: var(--space-2);
 }
 
 .field-hint,
@@ -1268,7 +1292,7 @@
 .handle-choices {
   display: flex;
   flex-direction: column;
-  gap: 0.375rem;
+  gap: var(--space-1);
 }
 
 .handle-choices-header {
@@ -1303,7 +1327,7 @@
 .handle-choice {
   display: flex;
   align-items: center;
-  gap: 0.625rem;
+  gap: var(--space-2);
   min-height: var(--control-touch);
   padding: 0 var(--space-3);
   font-size: var(--text-4);
@@ -1516,7 +1540,6 @@
 .link-url {
   flex: 1;
   min-width: 0;
-  padding: 0.375rem var(--space-2);
   font: inherit;
   font-size: var(--text-3);
   border: var(--rule);
@@ -1607,7 +1630,7 @@
 }
 
 .publish-badge {
-  padding: 0.125rem 0.375rem;
+  padding: 0.125rem var(--space-1);
   background: var(--color-highlight);
   font-size: var(--text-2);
   font-weight: var(--weight-strong);
@@ -1630,7 +1653,6 @@
 .link-option input[type="password"] {
   flex: 1;
   min-width: 8rem;
-  padding: 0.375rem var(--space-2);
   font: inherit;
   font-size: var(--text-3);
   border: var(--rule);
@@ -1896,8 +1918,6 @@
 
 .template-choices-filter {
   width: 14rem;
-  min-height: var(--control);
-  padding: 0 var(--space-2);
   border: var(--rule);
   background: var(--color-paper);
   color: var(--color-ink);
