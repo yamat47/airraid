@@ -294,6 +294,21 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await expect(page.getByText("Edit holds changes that are not published.")).toBeVisible();
   });
 
+  await test.step("the sign-in a signed-out visitor starts carries the address they asked for", async () => {
+    const playbookPath = new URL(page.url()).pathname;
+    const visitor = await browser.newContext();
+    const visitorPage = await visitor.newPage();
+    // Google is not part of the flow: the request that starts the sign-in is as far as it goes.
+    const signIn = visitorPage.waitForRequest("**/api/auth/sign-in/social");
+    await visitorPage.route("**/api/auth/sign-in/social", (route) =>
+      route.fulfill({ json: { redirect: false } }),
+    );
+    await visitorPage.goto(playbookPath);
+    await visitorPage.getByRole("button", { name: "Sign in with Google" }).click();
+    expect((await signIn).postDataJSON()).toMatchObject({ callbackURL: playbookPath });
+    await visitor.close();
+  });
+
   await test.step("a play is duplicated with its tags, right after the original", async () => {
     await page
       .getByRole("navigation", { name: "Mode" })
