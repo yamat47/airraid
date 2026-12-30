@@ -439,6 +439,17 @@
   background: var(--color-wash);
 }
 
+/* The first item of a group, under a rule that sets the group off from the one above. */
+.menu-item-first {
+  border-top: var(--rule-fine);
+}
+
+.menu-item-note {
+  display: block;
+  font-size: var(--text-2);
+  color: var(--color-muted);
+}
+
 /* The playbook switcher: a search field over a list of links. */
 .switcher:popover-open {
   display: flex;

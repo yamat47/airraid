@@ -543,7 +543,11 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await expect(assistantPage.getByText("Nothing is published yet.")).toBeVisible();
     await expect(assistantPage.getByRole("navigation", { name: "Mode" })).toHaveCount(0);
 
+    // The account menu is also where a signed-in coach finds whom to write to.
     await page.getByRole("button", { name: "Account" }).click();
+    await expect(page.getByRole("button", { name: /^Copy the contact address/ })).toContainText(
+      "@",
+    );
     await page.getByRole("link", { name: "Profile" }).click();
     await page.getByRole("link", { name: "Delete account" }).click();
     await expect(page.getByRole("listitem")).toHaveCount(2);
