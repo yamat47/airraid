@@ -21,28 +21,45 @@ function readAuthVars(): { readonly url: string; readonly secret: string } {
 }
 
 // cf reads the same .cloudflare/state the dev server persists to, so the rows are there for the
-// next request. The values are UUIDs and the name the spec passes, which goes into the statement as
-// it is and so must not hold a quote; nothing user-typed is interpolated.
+// next request. The values are UUIDs, and the name and the address the spec passes, which go into
+// the statement as they are and so must not hold a quote; nothing user-typed is interpolated.
 function executeLocalD1(sql: string): void {
   execFileSync("pnpm", ["run", "--silent", "db:query:local", "--sql", sql], {
     stdio: ["ignore", "ignore", "inherit"],
   });
 }
 
+/** The operator of the dev server: an address of its ADMIN_EMAILS and the passphrase. */
+export function readOperatorVars(): { readonly email: string; readonly passphrase: string } {
+  const { ADMIN_EMAILS: emails = "", ADMIN_PASSWORD: passphrase = "" } = loadDevVars().values;
+  const email = emails.split(/[\s,]+/).find((address) => address !== "");
+  if (email === undefined || passphrase === "") {
+    throw new Error("The flow needs ADMIN_EMAILS and ADMIN_PASSWORD (.dev.vars.example)");
+  }
+  return { email, passphrase };
+}
+
 /**
- * Signs the context in as a new user named `name`, as Google leaves one after the first sign-in:
- * without a user ID, so the flow meets the welcome screen.
+ * Signs the context in as a user named `name`, as Google leaves one after the first sign-in:
+ * without a user ID, so the flow meets the welcome screen. With `email` the user is the one who
+ * has that address, made now or by an earlier run: local D1 keeps its rows, and an address is one
+ * user's.
  */
-export async function signInAs(context: BrowserContext, name: string): Promise<void> {
+export async function signInAs(
+  context: BrowserContext,
+  name: string,
+  { email }: { readonly email?: string } = {},
+): Promise<void> {
   const { url, secret } = readAuthVars();
   const userId = crypto.randomUUID();
+  const address = email ?? `${userId}@example.com`;
   const token = crypto.randomUUID();
   const now = Date.now();
 
   executeLocalD1(
     [
-      `insert into user (id, name, email, email_verified, created_at, updated_at) values ('${userId}', '${name}', '${userId}@example.com', 1, ${now}, ${now});`,
-      `insert into session (id, expires_at, token, created_at, updated_at, user_id) values ('${crypto.randomUUID()}', ${now + ONE_DAY_MS}, '${token}', ${now}, ${now}, '${userId}');`,
+      `insert into user (id, name, email, email_verified, created_at, updated_at) values ('${userId}', '${name}', '${address}', 1, ${now}, ${now}) on conflict (email) do nothing;`,
+      `insert into session (id, expires_at, token, created_at, updated_at, user_id) select '${crypto.randomUUID()}', ${now + ONE_DAY_MS}, '${token}', ${now}, ${now}, id from user where email = '${address}';`,
     ].join(" "),
   );
 

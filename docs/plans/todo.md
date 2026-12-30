@@ -106,3 +106,17 @@ After the first deploy:
 - [ ] The scheduled handler has run only in the tests. After the deploy, read the Worker's log for its first run at 18:00 UTC
 - [ ] To try on real devices and browsers, since the screens were looked at in Chromium only: dragging a play by its handle in Safari and Firefox, the popovers (the account menu, the switcher, the tag picker) in both, `field-sizing` on the play's title (the `size` attribute stands in where it is missing), and the tag filter on a phone
 - [ ] Left for use to decide: sorting the plays by tag, tags on the view page beyond the filter (a table of contents by tag on paper), and whether an editor should see the players' link
+
+## The operator's pages
+
+`docs/design.md`, "The operator's pages". The pages that read are built. The owner's decisions of 2026-12-30: the pages live in the application, the operator sees nothing a coach wrote into a playbook, and a suspended account keeps its playbooks running for the other coaches and the players.
+
+- [ ] The owner, before the pull request that adds the pages is merged, since a deploy refuses to upload while a declared secret is not set:
+  ```sh
+  pnpm exec cf workers secrets update ADMIN_EMAILS     # the operator's Google address; more than one separated by commas
+  pnpm exec cf workers secrets update ADMIN_PASSWORD   # at least twelve characters
+  ```
+  A `.dev.vars` on the owner's machine gets the same two names (`.dev.vars.example`); without them `make up` has no operator
+- [ ] What the operator does for an inquiry, each recorded with who, when, on what, and why: deleting the account of a coach who cannot sign in, making another coach the owner of a playbook, adding and removing a coach, switching the players' link or the invite link off, deleting a playbook, signing an account out everywhere
+- [ ] Suspension (the terms, "Suspension"): of an account, which then signs in to a page that says so and cannot delete itself, and of a playbook, whose links stop and which its coaches can open and not change. The terms and the privacy policy say what a suspension does
+

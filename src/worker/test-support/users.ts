@@ -12,28 +12,50 @@ export type TestUser = {
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
-// Inserts a user and a session straight into Better Auth's tables, so no test needs Google. The cookie
-// is the session token signed the way Better Auth signs it (`<token>.<HMAC-SHA256 of the token>`), under
-// the __Secure- name that an https BETTER_AUTH_URL selects. The user has a user ID of their own
-// unless `hasProfile` is false, which is the state right after the first sign-in.
-export async function signInUser(
-  name: string,
-  { hasProfile = true }: { readonly hasProfile?: boolean } = {},
-): Promise<TestUser> {
-  const id = crypto.randomUUID();
-  const handle = hasProfile ? `u-${id.slice(0, 13)}` : null;
+type SignInOptions = {
+  readonly hasProfile?: boolean;
+  /** The address Google gave. Omitted, one that no other user has. */
+  readonly email?: string;
+  readonly isEmailVerified?: boolean;
+};
+
+// The cookie is the session token signed the way Better Auth signs it (`<token>.<HMAC-SHA256 of the
+// token>`), under the __Secure- name that an https BETTER_AUTH_URL selects.
+async function createSession(userId: string): Promise<string> {
   const token = crypto.randomUUID();
   const now = Date.now();
 
-  await env.DB.batch([
-    env.DB.prepare(
-      "insert into user (id, name, email, email_verified, handle, created_at, updated_at) values (?, ?, ?, 1, ?, ?, ?)",
-    ).bind(id, name, `${id}@example.com`, handle, now, now),
-    env.DB.prepare(
-      "insert into session (id, expires_at, token, created_at, updated_at, user_id) values (?, ?, ?, ?, ?, ?)",
-    ).bind(crypto.randomUUID(), now + ONE_DAY_MS, token, now, now, id),
-  ]);
+  await env.DB.prepare(
+    "insert into session (id, expires_at, token, created_at, updated_at, user_id) values (?, ?, ?, ?, ?, ?)",
+  )
+    .bind(crypto.randomUUID(), now + ONE_DAY_MS, token, now, now, userId)
+    .run();
   const signature = await makeSignature(token, env.BETTER_AUTH_SECRET);
 
-  return { id, name, handle, cookie: `__Secure-better-auth.session_token=${token}.${signature}` };
+  return `__Secure-better-auth.session_token=${token}.${signature}`;
+}
+
+// Inserts a user and a session straight into Better Auth's tables, so no test needs Google. The
+// user has a user ID of their own unless `hasProfile` is false, which is the state right after the
+// first sign-in.
+export async function signInUser(
+  name: string,
+  { hasProfile = true, email, isEmailVerified = true }: SignInOptions = {},
+): Promise<TestUser> {
+  const id = crypto.randomUUID();
+  const handle = hasProfile ? `u-${id.slice(0, 13)}` : null;
+  const now = Date.now();
+
+  await env.DB.prepare(
+    "insert into user (id, name, email, email_verified, handle, created_at, updated_at) values (?, ?, ?, ?, ?, ?, ?)",
+  )
+    .bind(id, name, email ?? `${id}@example.com`, isEmailVerified ? 1 : 0, handle, now, now)
+    .run();
+
+  return { id, name, handle, cookie: await createSession(id) };
+}
+
+/** The same user in a second browser: another session of theirs. */
+export async function signInAgain(user: TestUser): Promise<TestUser> {
+  return { ...user, cookie: await createSession(user.id) };
 }
