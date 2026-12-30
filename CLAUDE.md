@@ -10,6 +10,8 @@ and the test conventions in `.claude/rules/testing.md` (loaded automatically whe
 - Follow the `writing-conventions` skill for comments, commits, and PRs, the `typescript-idioms` skill for TypeScript,
   and the `react-patterns` skill for the components under `src/web/`. Everything written around code
   (documents, comments, test names, commits, PRs) is in English
+- What a screen says (a label, a message, a question before an action) follows "The words" in `docs/design.md`:
+  how a failure is worded, the tense of a consequence, and the one name each thing has on a screen
 - Measure the value of tests with the `test-audit` skill. Check Dependabot PRs with the `review-dependency-bump` skill,
   and skill update PRs with the `review-skill-update` skill
 - In `.claude/skills/`, use the imported version as is for any skill whose frontmatter `metadata.github-repo` is github-toolkit.
