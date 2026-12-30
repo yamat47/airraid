@@ -109,9 +109,7 @@ export function ActionDialog({
           <button
             type="submit"
             className={
-              confirmation === undefined
-                ? "button button-small button-primary"
-                : "button button-small button-danger"
+              confirmation === undefined ? "button button-primary" : "button button-danger"
             }
             disabled={isPending}
           >

@@ -54,9 +54,11 @@
   opacity: 0.45;
 }
 
+/* One frame for every page under the header, as wide as a published playbook's (published.css),
+   so that the heading of the list, of a form, and of a playbook start at one left edge. */
 .page {
   width: 100%;
-  max-width: 60rem;
+  max-width: 72rem;
   margin: 0 auto;
   padding: var(--space-3) var(--space-2);
   overflow: auto;
@@ -71,9 +73,10 @@
   font-size: var(--text-4);
 }
 
-/* A page that is a form: narrow enough that the fields are not stretched across the screen. */
-.page-narrow {
-  max-width: 32rem;
+/* A page that is a form: in the same frame, with what it holds narrow enough that the fields are
+   not stretched across the screen. */
+.page-narrow > * {
+  max-width: 30rem;
 }
 
 .page-section {
@@ -596,11 +599,26 @@
   color: var(--color-paper);
 }
 
+/* An action said in words alone. It has no box, so it takes no room at its sides either: its
+   words start and end where the text around it does, and the gap of its row sets it apart. */
 .button-quiet {
+  padding-inline: 0;
   border-color: transparent;
   background: none;
   text-decoration: underline;
   text-underline-offset: 0.2em;
+}
+
+/* The ring of the keyboard's place stands off the words, since there is no box for it to clear, and
+   short of the button beside it, which is var(--space-1) away. */
+.button-quiet:focus-visible {
+  outline-offset: 0.25rem;
+}
+
+/* Under the pointer the line thickens: a ground behind bare words would be a box after all. */
+.button-quiet:hover:not(:disabled) {
+  background: none;
+  text-decoration-thickness: 2px;
 }
 
 .button-danger {
@@ -1388,6 +1406,12 @@
   color: inherit;
 }
 
+/* A field of one line is as tall as the button that sends its form. */
+.field > input {
+  min-height: var(--control-touch);
+  padding-block: 0;
+}
+
 .field > textarea {
   flex: 1;
   min-height: 0;
@@ -1721,10 +1745,12 @@
   gap: var(--space-1);
 }
 
+/* As tall as the button beside it, like the password under it. */
 .link-url {
   flex: 1;
   min-width: 0;
-  padding: 0.375rem 0.5rem;
+  height: var(--control);
+  padding: 0 0.5rem;
   font: inherit;
   font-size: var(--text-3);
   border: var(--rule);
@@ -1756,11 +1782,12 @@
   overflow-y: auto;
 }
 
+/* The time is a line of its own over what was done: beside it, a short entry would be one line and
+   a long one two, and the list would not read down one edge. */
 .record-item {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--space-1);
-  padding: 0.25rem 0;
+  flex-direction: column;
+  padding: 0.375rem 0;
   border-bottom: var(--rule-fine);
   font-size: var(--text-3);
 }
@@ -1815,19 +1842,15 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-1) var(--space-2);
   white-space: nowrap;
 }
 
-/* On a phone the owner's three controls fit one line only with less air between and around them:
-   as they are here they do down to a window 360px wide, and wrap in a narrower one. */
+/* On a phone the owner's three controls fit one line only with less air between them: as they
+   are here they do down to a window 360px wide, and wrap in a narrower one. */
 @media (width < 40rem) {
   .member-controls {
-    gap: 0.25rem;
-  }
-
-  .member-controls .button {
-    padding: 0 0.25rem;
+    column-gap: 0.75rem;
   }
 }
 
@@ -1867,8 +1890,8 @@
 .link-option input[type="password"] {
   flex: 1;
   min-width: 8rem;
-  min-height: var(--control);
-  padding: 0.375rem 0.5rem;
+  height: var(--control);
+  padding: 0 0.5rem;
   font: inherit;
   font-size: var(--text-3);
   border: var(--rule);

@@ -463,7 +463,7 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await operatorPage.getByRole("button", { name: "Search" }).click();
     await operatorPage.getByRole("row", { name: userHandle }).getByRole("link").click();
     await expect(operatorPage.getByRole("heading", { name: "Coach Riverside" })).toBeVisible();
-    await operatorPage.getByRole("row", { name: /owner/ }).getByRole("link").click();
+    await operatorPage.getByRole("row", { name: /Owner/ }).getByRole("link").click();
     await expect(operatorPage.getByRole("heading", { name: /^Playbook [B-Z]{6}$/ })).toBeVisible();
     await expect(operatorPage.getByText("On, with a password")).toBeVisible();
     await expect(operatorPage.getByText(PLAYBOOK_TITLE)).toHaveCount(0);
@@ -635,7 +635,7 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await expect(ownerPage.getByRole("link", { name: "Edit" })).toHaveCount(0);
 
     // A suspended account signs in to one page.
-    await operatorPage.getByRole("row", { name: /owner/ }).getByRole("link").click();
+    await operatorPage.getByRole("row", { name: /Owner/ }).getByRole("link").click();
     await operatorPage.getByRole("button", { name: "Suspend account" }).click();
     await dialog.getByLabel("Reason").fill("Owns the playbook that was reported");
     await dialog.getByRole("button", { name: "Suspend account" }).click();

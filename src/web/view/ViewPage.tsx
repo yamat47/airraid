@@ -1,6 +1,6 @@
 import type { PublishedSnapshot } from "../../shared/api";
 import { PageLoading } from "../PageLoading";
-import { describePlayCount, formatPublishedAt } from "../published/format";
+import { describePlayCount, formatDay } from "../published/format";
 import { PublishedPlaybook } from "../published/PublishedPlaybook";
 import type { PlayNavigation, PublishedLinks } from "../published/types";
 import { useDocumentTitle } from "../useDocumentTitle";
@@ -94,8 +94,7 @@ function SharedPlaybook({ token, title, snapshot, layout, onImageError }: Shared
         <header className="overview-header">
           <h1>{title}</h1>
           <p className="overview-meta">
-            {describePlayCount(snapshot.items.length)}, published{" "}
-            {formatPublishedAt(snapshot.publishedAt)}
+            {describePlayCount(snapshot.items.length)}, published {formatDay(snapshot.publishedAt)}
           </p>
           <a className="overview-pdf" href={`/v/${token}/print`}>
             PDF

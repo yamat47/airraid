@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import type { AdminPlaybookMember } from "../../../shared/admin";
+import { ROLE_NAMES } from "../playbook/roleNames";
 import { ActionDialog } from "./ActionDialog";
 import { ActionHistory } from "./ActionHistory";
 import { useAdminAnswer } from "./AdminLock";
@@ -167,7 +168,7 @@ function PlaybookPage({ id }: { readonly id: string }) {
                         <Link to={`/admin/accounts/${member.userId}`}>{member.name}</Link>
                       </th>
                       <td>{formatHandle(member.handle)}</td>
-                      <td>{member.role}</td>
+                      <td>{ROLE_NAMES[member.role]}</td>
                       <td>{formatTime(member.joinedAt)}</td>
                       <td className="admin-row-actions">
                         {member.role !== "owner" && (
