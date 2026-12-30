@@ -19,6 +19,8 @@ const TAG = "3rd down";
 // A play the coach keeps to themselves: in the playbook, hidden from what is published.
 const HIDDEN_PLAY_TITLE = "Wrinkle for the rematch";
 const TEMPLATE_TITLE = "Trips right";
+// One of the templates a new playbook starts with.
+const STARTER_TEMPLATE_TITLE = "21 I Pro Rt vs. 4-3 Over";
 const PASSWORD = "fourth-down";
 
 async function waitForSave(page: Page) {
@@ -52,10 +54,27 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await page.getByLabel("Playbook title").press("Enter");
     await expect(page.getByRole("heading", { name: PLAYBOOK_TITLE })).toBeVisible();
 
+    // A play with nothing on its field offers the templates the playbook started with, in front
+    // of the diagram. The first play takes one: an edit like a stroke, so it is read where it
+    // leaves for the Worker, as the eleven players of each side.
+    const offer = page.getByRole("region", { name: "Start from a template" });
     await rail.getByRole("button", { name: "Add play" }).click();
     await expect(rail.getByRole("button", { name: `1 ${FIRST_PLAY_TITLE}` })).toBeVisible();
+    const applied = page.waitForRequest(
+      (request) => request.method() === "PATCH" && request.url().includes("/api/plays/"),
+    );
+    await offer.getByRole("button", { name: STARTER_TEMPLATE_TITLE }).click();
+    expect((await applied).postDataJSON().data.players).toHaveLength(22);
+    await expect(offer).toBeHidden();
+    // The focus is on the diagram, so Undo from the keyboard would take the template off.
+    await expect(page.locator("canvas.playmaker-canvas")).toBeFocused();
+
+    // The second play takes the empty field, which keeps the way back to the templates.
     await rail.getByRole("button", { name: "Add play" }).click();
     await expect(rail.getByRole("button", { name: `2 ${FIRST_PLAY_TITLE}` })).toBeVisible();
+    await offer.getByRole("button", { name: "draw on the empty field" }).click();
+    await expect(offer).toBeHidden();
+    await expect(page.getByRole("button", { name: "Start from a template" })).toBeVisible();
 
     await expect(page.getByLabel("Play title")).toHaveValue(FIRST_PLAY_TITLE);
     await page.getByLabel("Play title").fill(SECOND_PLAY_TITLE);
