@@ -104,7 +104,7 @@ The screens show the things a coach works with (playbooks, plays, templates, tag
 - The players' link is a random token that cannot be guessed. It exists while the owner has it switched on; switching it off stops it, and switching it on again makes a new one
 - The owner can put a password on the players' link. A viewer enters it once per browser
 - The owner can replace the players' link so that the old one stops working
-- The view page opens without an account, on a phone, and shows the snapshot: a grid of thumbnails with titles and tags, then one play at a time with the note under it, with swipe to move between plays. The grid can be narrowed by tag, and a play keeps its number
+- The view page opens without an account, on a phone, and shows the snapshot: a grid of thumbnails with titles and tags, then one play at a time with the note under it (beside it on a wide screen), with swipe to move between plays. The grid can be narrowed by tag, and a play keeps its number
 
 ### 3.7 Printing
 

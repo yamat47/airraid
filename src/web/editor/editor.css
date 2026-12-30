@@ -290,6 +290,9 @@
 .published-page {
   flex: none;
   width: 100%;
+  /* Where a diagram that stays in view stops: under the header, which is one row at the widths
+     that keep it there. */
+  --play-top: 3.25rem;
 }
 
 /* One play fills what the header and a banner leave of the window, so that the previous and next

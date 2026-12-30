@@ -34,8 +34,9 @@ function readIsZoomedIn(): boolean {
   return (window.visualViewport?.scale ?? 1) > 1.01;
 }
 
-// One play, full width, with the note under it. The previous and next play are a swipe, the arrow
-// keys, or the buttons away; the page's navigation decides what back does.
+// One play: the diagram with the note under it, or beside it on a wide screen. The previous and
+// next play are a swipe, the arrow keys, or the buttons away; the page's navigation decides what
+// back does.
 export function PlayScreen({
   items,
   index,
@@ -146,43 +147,45 @@ export function PlayScreen({
             onError={onImageError}
           />
         </div>
-        <div className="play-text">
-          <Title className="play-text-title">
-            <span className="play-number">{shown.number}</span>
-            {item.title}
-          </Title>
-          {item.tags.length > 0 && (
-            <p className="play-text-tags">
-              {item.tags.map((tag) => (
-                <TagChip key={tag.name} tag={tag} />
-              ))}
-            </p>
-          )}
-          {item.notes.trim() === "" ? (
-            <p className="play-text-notes play-text-notes-empty">No notes for this play.</p>
-          ) : (
-            <Notes className="play-text-notes" text={item.notes} />
-          )}
+        <div className="play-side">
+          <div className="play-text">
+            <Title className="play-text-title">
+              <span className="play-number">{shown.number}</span>
+              {item.title}
+            </Title>
+            {item.tags.length > 0 && (
+              <p className="play-text-tags">
+                {item.tags.map((tag) => (
+                  <TagChip key={tag.name} tag={tag} />
+                ))}
+              </p>
+            )}
+            {item.notes.trim() === "" ? (
+              <p className="play-text-notes play-text-notes-empty">No notes for this play.</p>
+            ) : (
+              <Notes className="play-text-notes" text={item.notes} />
+            )}
+          </div>
+          <nav className="play-nav" aria-label="Previous and next play">
+            <button
+              type="button"
+              className="view-button"
+              disabled={previous === undefined}
+              onClick={() => previous !== undefined && moveToPlay(previous.playId)}
+            >
+              Previous
+            </button>
+            <button
+              type="button"
+              className="view-button"
+              disabled={next === undefined}
+              onClick={() => next !== undefined && moveToPlay(next.playId)}
+            >
+              Next
+            </button>
+          </nav>
         </div>
       </article>
-      <nav className="play-nav" aria-label="Previous and next play">
-        <button
-          type="button"
-          className="view-button"
-          disabled={previous === undefined}
-          onClick={() => previous !== undefined && moveToPlay(previous.playId)}
-        >
-          Previous
-        </button>
-        <button
-          type="button"
-          className="view-button"
-          disabled={next === undefined}
-          onClick={() => next !== undefined && moveToPlay(next.playId)}
-        >
-          Next
-        </button>
-      </nav>
     </main>
   );
 }
