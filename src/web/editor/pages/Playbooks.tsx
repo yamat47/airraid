@@ -278,13 +278,18 @@ export function Playbooks() {
               <li key={playbook.id} className="playbook-item">
                 <Link to={`/playbooks/${playbook.id}`} className="playbook-link">
                   <span className="playbook-title">{playbook.title}</span>
-                  {/* Whose it is only where it is somebody else's: a coach's own playbooks need
-                      no name on them. */}
+                  {/* A viewer's row leaves out the count and the date of the draft, which is not
+                      theirs to know of: beside the date it was published, a later "Updated"
+                      would say that the editors have moved on. Whose the playbook is shows only
+                      where it is somebody else's: a coach's own need no name on them. */}
                   <span className="muted">
-                    {describePlayCount(playbook.playCount)} · Updated{" "}
-                    {dateFormat.format(playbook.updatedAt)}
+                    {playbook.role !== "viewer" &&
+                      `${describePlayCount(playbook.playCount)} · Updated ${dateFormat.format(playbook.updatedAt)} · `}
+                    {playbook.publishedAt === null
+                      ? "Not published"
+                      : `Published ${dateFormat.format(playbook.publishedAt)}`}
                     {playbook.role !== "owner" && ` · Owned by ${playbook.owner.name}`}
-                    {playbook.code !== null && ` · ${playbook.code}`}
+                    {playbook.code !== null && ` · Code ${playbook.code}`}
                   </span>
                 </Link>
                 {playbook.suspendedAt !== null && (

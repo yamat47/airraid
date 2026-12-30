@@ -7,6 +7,7 @@ import {
   VIEW_PASSWORD_MIN_LENGTH,
   type ViewLink,
 } from "../../../shared/api";
+import { ASSIGNABLE_ROLES, type AssignableRole } from "../../../shared/roles";
 import { describePlayCount, formatPublishedAt } from "../../published/format";
 import {
   createInviteLink,
@@ -112,22 +113,72 @@ export function ShareDialog({
 
 type SwitchProps = {
   readonly label: string;
-  readonly isOn: boolean;
+  /** What the switch is on or off for, as the words beside it name it: "Link", "Invite link". */
+  readonly subject: string;
+  /** Null until it is known, which a switch that is read with its coaches is not at first. */
+  readonly isOn: boolean | null;
   readonly isDisabled: boolean;
   readonly onChange: (isOn: boolean) => void;
 };
 
-function Switch({ label, isOn, isDisabled, onChange }: SwitchProps) {
+// The state is in words beside the switch, because which end of it is "on" is not something its
+// two colors say. The words are for the eye: the switch itself tells a screen reader its state.
+// While the state is not known there are no words, so that the dialog never says "off" of a link
+// that is on.
+function Switch({ label, subject, isOn, isDisabled, onChange }: SwitchProps) {
   return (
-    <button
-      type="button"
-      role="switch"
-      className="switch"
+    <>
+      {isOn !== null && (
+        <span className="switch-state" aria-hidden="true">
+          {subject} {isOn ? "on" : "off"}
+        </span>
+      )}
+      <button
+        type="button"
+        role="switch"
+        className="switch"
+        aria-label={label}
+        aria-checked={isOn === true}
+        disabled={isDisabled || isOn === null}
+        onClick={() => onChange(isOn !== true)}
+      />
+    </>
+  );
+}
+
+const ROLE_NAMES: Readonly<Record<AssignableRole, string>> = { editor: "Editor", viewer: "Viewer" };
+
+type RoleSelectProps = {
+  /** The name of the select where no label on the screen names it. */
+  readonly label?: string;
+  /** For the label on the screen to point at. */
+  readonly id?: string;
+  readonly role: AssignableRole;
+  readonly isDisabled?: boolean;
+  readonly onChange: (role: AssignableRole) => void;
+};
+
+// The role of one coach, or the one the invite link gives. It shows the role it was handed, so a
+// change the owner takes back at the confirm, or one the Worker refuses, leaves it where it was.
+function RoleSelect({ label, id, role, isDisabled = false, onChange }: RoleSelectProps) {
+  return (
+    <select
+      className="select"
+      id={id}
       aria-label={label}
-      aria-checked={isOn}
+      value={role}
       disabled={isDisabled}
-      onClick={() => onChange(!isOn)}
-    />
+      onChange={(event) => {
+        const chosen = ASSIGNABLE_ROLES.find((candidate) => candidate === event.target.value);
+        if (chosen !== undefined) onChange(chosen);
+      }}
+    >
+      {ASSIGNABLE_ROLES.map((candidate) => (
+        <option key={candidate} value={candidate}>
+          {ROLE_NAMES[candidate]}
+        </option>
+      ))}
+    </select>
   );
 }
 
@@ -225,9 +276,9 @@ function PlayersSection({ playbookId, viewLink, initialFailure, onChange }: Play
     <section className="dialog-section">
       <div className="dialog-section-header">
         <h3>Players</h3>
-        <span className="muted">Can view</span>
         <Switch
           label="Players can view"
+          subject="Link"
           isOn={viewLink !== null}
           isDisabled={pending === "switch"}
           onChange={(isOn) => void switchTo(isOn)}
@@ -323,6 +374,13 @@ function CoachesSection({ playbookId, title, onTransferred }: CoachesSectionProp
   const [isCopied, setIsCopied] = useState(false);
   const [isSwitching, setIsSwitching] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  const joinRoleId = useId();
+  // The role a coach is being given, while the Worker has not answered: their select shows it and
+  // takes no second choice, which would be a second entry in the record.
+  const [roleOnItsWay, setRoleOnItsWay] = useState<{
+    readonly userId: string;
+    readonly role: AssignableRole;
+  } | null>(null);
   const confirm = useConfirm();
 
   useEffect(() => {
@@ -403,11 +461,10 @@ function CoachesSection({ playbookId, title, onTransferred }: CoachesSectionProp
       .catch(() => setFailure(`${member.name} could not be removed. Try again.`));
   };
 
-  // An editor becomes a viewer and a viewer an editor. Taking the editing away asks first: it is
-  // the one of the two the coach will notice in the middle of their work.
-  const changeRole = async (member: Member) => {
+  // Taking the editing away asks first: of the two changes it is the one the coach will notice in
+  // the middle of their work.
+  const changeRole = async (member: Member, role: AssignableRole) => {
     setFailure(null);
-    const role = member.role === "editor" ? "viewer" : "editor";
     if (role === "viewer") {
       const isConfirmed = await confirm({
         title: `Make ${member.name} a viewer of "${title}"?`,
@@ -417,6 +474,7 @@ function CoachesSection({ playbookId, title, onTransferred }: CoachesSectionProp
       });
       if (!isConfirmed) return;
     }
+    setRoleOnItsWay({ userId: member.userId, role });
     setMemberRole(playbookId, member.userId, { role })
       .then(({ member: changed }) => {
         setState((current) =>
@@ -430,7 +488,8 @@ function CoachesSection({ playbookId, title, onTransferred }: CoachesSectionProp
             : current,
         );
       })
-      .catch(() => setFailure(`The role of ${member.name} could not be changed. Try again.`));
+      .catch(() => setFailure(`The role of ${member.name} could not be changed. Try again.`))
+      .finally(() => setRoleOnItsWay(null));
   };
 
   const handOverTo = async (member: Member) => {
@@ -452,11 +511,11 @@ function CoachesSection({ playbookId, title, onTransferred }: CoachesSectionProp
     <section className="dialog-section">
       <div className="dialog-section-header">
         <h3>Coaches</h3>
-        <span className="muted">Can edit or view</span>
         <Switch
           label="Coaches can join"
-          isOn={inviteLink !== null}
-          isDisabled={state.status !== "ready" || isSwitching}
+          subject="Invite link"
+          isOn={state.status === "ready" ? inviteLink !== null : null}
+          isDisabled={isSwitching}
           onChange={(isOn) => void switchTo(isOn)}
         />
       </div>
@@ -499,34 +558,34 @@ function CoachesSection({ playbookId, title, onTransferred }: CoachesSectionProp
       )}
       {inviteLink !== null && (
         <div className="link-option">
-          <span className="muted">
-            Whoever joins with it becomes {inviteLink.role === "editor" ? "an editor" : "a viewer"}.
-            It works until {expiryFormat.format(inviteLink.expiresAt)}.
+          <label htmlFor={joinRoleId}>Coaches join as</label>
+          <RoleSelect
+            id={joinRoleId}
+            role={inviteLink.role}
+            isDisabled={isSwitching}
+            onChange={setJoinRole}
+          />
+          <span className="muted link-option-end">
+            Works until {expiryFormat.format(inviteLink.expiresAt)}
           </span>
-          <button
-            type="button"
-            className="button button-small button-quiet"
-            disabled={isSwitching}
-            onClick={() => setJoinRole(inviteLink.role === "editor" ? "viewer" : "editor")}
-          >
-            {inviteLink.role === "editor" ? "Join as viewers" : "Join as editors"}
-          </button>
         </div>
       )}
       {state.status === "ready" && (
         <MemberList
           members={state.members}
+          renderRole={(member) =>
+            member.role !== "owner" && (
+              <RoleSelect
+                label={`Role of ${member.name}`}
+                role={roleOnItsWay?.userId === member.userId ? roleOnItsWay.role : member.role}
+                isDisabled={roleOnItsWay !== null}
+                onChange={(role) => void changeRole(member, role)}
+              />
+            )
+          }
           renderActions={(member) =>
             member.role !== "owner" && (
               <>
-                <button
-                  type="button"
-                  className="button button-small button-quiet"
-                  aria-label={`Make ${member.name} ${member.role === "editor" ? "a viewer" : "an editor"}`}
-                  onClick={() => void changeRole(member)}
-                >
-                  {member.role === "editor" ? "Make viewer" : "Make editor"}
-                </button>
                 <button
                   type="button"
                   className="button button-small button-quiet"

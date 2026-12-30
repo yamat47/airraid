@@ -65,6 +65,9 @@ export function PlaybookEditor() {
           initialTemplates={state.response.templates}
           people={state.response.people}
           isNew={isNew}
+          onTransferred={() =>
+            setState({ status: "ready", response: { ...state.response, role: "editor" } })
+          }
         />
       );
     default: {

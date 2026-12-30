@@ -204,6 +204,7 @@ export function Parts() {
         </Part>
 
         <Part title="Switch">
+          <span className="switch-state">Link off</span>
           <button
             type="button"
             role="switch"
@@ -211,6 +212,7 @@ export function Parts() {
             aria-label="Off"
             aria-checked="false"
           />
+          <span className="switch-state">Link on</span>
           <button
             type="button"
             role="switch"
@@ -226,6 +228,16 @@ export function Parts() {
             aria-checked="false"
             disabled
           />
+        </Part>
+
+        <Part title="Select">
+          <select className="select" aria-label="Role" defaultValue="editor">
+            <option value="editor">Editor</option>
+            <option value="viewer">Viewer</option>
+          </select>
+          <select className="select" aria-label="Unavailable" defaultValue="viewer" disabled>
+            <option value="viewer">Viewer</option>
+          </select>
         </Part>
 
         <Part title="Tags">

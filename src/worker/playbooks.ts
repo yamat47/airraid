@@ -6,6 +6,7 @@ import {
   plays,
   playTags,
   playTemplates,
+  snapshots,
   tags,
   user,
 } from "../../drizzle/schema";
@@ -66,6 +67,9 @@ playbookRoutes.get("/", async (c) => {
         ownerName: user.name,
         ownerHandle: user.handle,
         playCount: sql<number>`(select count(*) from ${plays} where ${plays.playbookId} = ${playbooks.id} and ${plays.deletedAt} is null)`,
+        publishedAt: sql<
+          number | null
+        >`(select max(${snapshots.publishedAt}) from ${snapshots} where ${snapshots.playbookId} = ${playbooks.id})`,
       })
       .from(memberships)
       .innerJoin(playbooks, eq(memberships.playbookId, playbooks.id))
