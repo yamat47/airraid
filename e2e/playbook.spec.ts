@@ -279,6 +279,21 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     ).toBeVisible();
   });
 
+  await test.step("Info says who owns the playbook and what was done to it", async () => {
+    await page.getByRole("button", { name: "Info" }).click();
+    const info = page.getByRole("dialog", { name: `About "${PLAYBOOK_TITLE}"` });
+    await expect(info.getByText("1 owner")).toBeVisible();
+    await expect(info.getByText("4 plays (1 hidden from players)")).toBeVisible();
+    // The record names what the flow did, the newest first, and no save of a play.
+    const record = info.getByRole("listitem");
+    await expect(record.first()).toContainText(`added the template "${SECOND_PLAY_TITLE} (copy)"`);
+    await expect(record.filter({ hasText: "published 2 plays" })).toBeVisible();
+    await expect(
+      record.filter({ hasText: `hid the play "${HIDDEN_PLAY_TITLE}" from players` }),
+    ).toBeVisible();
+    await info.getByRole("button", { name: "Close" }).click();
+  });
+
   await test.step("the coach hands a shared playbook over and deletes the account", async () => {
     // A second coach joins a second playbook through its invite link, which only the API gives
     // here, to keep the setup short.

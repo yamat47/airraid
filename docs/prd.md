@@ -55,6 +55,8 @@ The screens show the things a coach works with (playbooks, plays, templates, tag
 - A coach moves from one playbook to another without passing through the list, by searching their playbooks from the header
 - A **deleted** play is kept for 30 days and can be restored to the place it had, or removed for good before that. After 30 days it is removed
 - A **hidden** play stays in the playbook for the coaches and is left out of what is published, so players do not see it and it is not printed
+- A play says which coach **saved it last** and when, and the published version says who published it. An **Info** button on the playbook, in both modes, gives what the list of playbooks leaves out: the owner, when the playbook was created, how many plays and templates it holds, its coaches by role, and when it was published and by whom
+- A playbook keeps a **record** of what was done to it, for a year: it was published, renamed, copied, deleted, or restored; a play or a template was added or deleted, a play hidden or restored; a coach joined, left, was removed, was given another role, or was made the owner; a link was switched on or off, replaced, or its password changed. Every entry has who did it and when. Drawing and writing are not in it, since they are saved every moment; the play says who saved it last instead. Only the owner reads the record, in Info
 - A playbook has **templates**: a diagram under a title, drawn in the same editor as a play, that a new play starts from. A coach puts on it what many plays share, such as a formation against a front. A play started from a template is a copy: changing or deleting the template afterwards changes no play. A play is also **saved as a template**: the template takes the play's title and a copy of its diagram, and nothing ties the two afterwards. A template is not a play of the playbook. It has no number, no notes, and no tags, and it is never published. Deleting one is for good and asks first
 - A play carries **tags**. A tag is a name and one of eight colors, and belongs to the playbook, so its coaches share one set. Tags mark what the coach wants to group by: a formation, a situation, a motion. The list of plays can be narrowed to the plays that carry every chosen tag
 
@@ -73,6 +75,7 @@ The screens show the things a coach works with (playbooks, plays, templates, tag
 | Hand the playbook over to another coach | yes | | |
 | Rename the playbook | yes | | |
 | Delete the playbook | yes | | |
+| Read the record of the playbook | yes | | |
 | Duplicate the playbook into one of their own | yes | yes | |
 | See who the coaches of the playbook are | yes | yes | yes |
 | Leave the playbook | | yes | yes |
@@ -109,7 +112,7 @@ The screens show the things a coach works with (playbooks, plays, templates, tag
 - **Editor**: PC browsers, the latest 2 versions of Chrome / Firefox / Safari / Edge, mouse input. This follows the library, which is desktop only
 - **View page**: the same desktop browsers plus Safari on iOS and Chrome on Android. The view page does not load the library, so the library's desktop restriction does not apply
 - **Language**: the UI is English only
-- **Data**: a playbook disappears only when its owner deletes it or their own account. The things removed without anyone asking are a deleted play and a deleted playbook, 30 days after they were deleted
+- **Data**: a playbook disappears only when its owner deletes it or their own account. The things removed without anyone asking are a deleted play and a deleted playbook, 30 days after they were deleted, and an entry of a playbook's record, a year after it was written
 - **Hosting**: everything runs on Cloudflare (Workers, D1, R2) except Google sign-in
 
 ## 5. Out of scope
@@ -124,7 +127,8 @@ Deliberately left out of the first release.
 - Real-time co-editing on the same play. Two editors on the same play are told about the conflict instead
 - Editing on touch devices
 - Offline use of the view page
-- A history of snapshots. Publishing overwrites the previous snapshot
+- A history of snapshots. Publishing overwrites the previous snapshot. The record says that a publish happened, not what was in it
+- A record of who read what, and of the edits to a diagram, a title, or a note beyond who saved the play last
 - Comments and annotations
 - Japanese UI
 

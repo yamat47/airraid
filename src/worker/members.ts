@@ -14,6 +14,7 @@ import {
 } from "../shared/api";
 import { authorize } from "./authorize";
 import { createDb, type Db } from "./db";
+import { recordEvent } from "./events";
 import { apiError, parseJsonBody } from "./request";
 import { requireProfile, requireSession, type SignedInEnv } from "./session";
 import { transferPlaybook } from "./transfer-playbook";
@@ -64,6 +65,12 @@ membershipRoutes.put("/:id/owner", async (c) => {
     toUserId: body.userId,
   });
   if (!isTransferred) throw apiError(404, "not_found");
+  await recordEvent(db, {
+    playbookId,
+    actorId: c.var.user.id,
+    action: "playbook.transferred",
+    subject: { userId: body.userId },
+  });
 
   return c.body(null, 204);
 });
@@ -95,6 +102,12 @@ membershipRoutes.put("/:id/members/:userId", async (c) => {
       ? apiError(400, "owner_role_fixed")
       : apiError(404, "not_found");
   }
+  await recordEvent(db, {
+    playbookId,
+    actorId: c.var.user.id,
+    action: "member.role_changed",
+    subject: { userId: memberId, role: body.role },
+  });
 
   return c.json<MemberResponse>({ member });
 });
@@ -120,6 +133,12 @@ membershipRoutes.delete("/:id/members/:userId", async (c) => {
       .delete(memberships)
       .where(and(eq(memberships.playbookId, playbookId), eq(memberships.userId, memberId))),
     revokeInviteLink(db, playbookId),
+    recordEvent(db, {
+      playbookId,
+      actorId: c.var.user.id,
+      action: "member.removed",
+      subject: { userId: memberId },
+    }),
   ]);
 
   return c.body(null, 204);
@@ -145,6 +164,7 @@ membershipRoutes.delete("/:id/membership", async (c) => {
     )
     .returning({ userId: memberships.userId });
   if (left.length === 0) throw apiError(403, "forbidden");
+  await recordEvent(db, { playbookId, actorId: c.var.user.id, action: "member.left" });
 
   return c.body(null, 204);
 });
@@ -227,8 +247,18 @@ membershipRoutes.post("/:id/invite-link", async (c) => {
       .returning(inviteLinkColumns),
   ]);
   if (active === undefined) throw new Error("the invite link was neither created nor found");
+  const isNew = active.token === token;
+  if (isNew) {
+    await recordEvent(db, {
+      playbookId,
+      actorId: c.var.user.id,
+      action: "invite_link.created",
+      subject: { role: active.role },
+      at: now,
+    });
+  }
 
-  return c.json<InviteLinkResponse>({ inviteLink: active }, active.token === token ? 201 : 200);
+  return c.json<InviteLinkResponse>({ inviteLink: active }, isNew ? 201 : 200);
 });
 
 // What the coaches who join from now on become. The ones who joined already keep their role.
@@ -244,6 +274,12 @@ membershipRoutes.put("/:id/invite-link", async (c) => {
     .where(and(eq(inviteLinks.playbookId, playbookId), isActive(Date.now())))
     .returning(inviteLinkColumns);
   if (inviteLink === undefined) throw apiError(404, "not_found");
+  await recordEvent(db, {
+    playbookId,
+    actorId: c.var.user.id,
+    action: "invite_link.role_changed",
+    subject: { role: body.role },
+  });
 
   return c.json<InviteLinkResponse>({ inviteLink });
 });
@@ -253,7 +289,11 @@ membershipRoutes.delete("/:id/invite-link", async (c) => {
   const playbookId = c.req.param("id");
   await authorize(db, { userId: c.var.user.id, playbookId, action: "manage-members" });
 
-  await revokeInviteLink(db, playbookId);
+  // Switching off a link that is not on is not something that was done to the playbook.
+  const revoked = await revokeInviteLink(db, playbookId).returning({ id: inviteLinks.id });
+  if (revoked.length > 0) {
+    await recordEvent(db, { playbookId, actorId: c.var.user.id, action: "invite_link.revoked" });
+  }
 
   return c.body(null, 204);
 });
@@ -332,6 +372,12 @@ joinRoutes.post("/:token", async (c) => {
     .onConflictDoNothing()
     .returning({ role: memberships.role });
   if (joined.length > 0) {
+    await recordEvent(db, {
+      playbookId: link.playbookId,
+      actorId: c.var.user.id,
+      action: "member.joined",
+      subject: { role: link.role },
+    });
     return c.json<JoinResponse>({ playbookId: link.playbookId, role: link.role }, 201);
   }
 

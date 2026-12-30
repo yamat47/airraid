@@ -4,6 +4,7 @@ import { useNavigate } from "react-router";
 import {
   copyTitleOf,
   type DeletedPlay,
+  type Person,
   PLAY_TITLE_MAX_LENGTH,
   type Play,
   type Playbook,
@@ -30,6 +31,7 @@ import {
   setPlayHidden,
 } from "../api";
 import { PlusIcon } from "../ui/icons";
+import { InfoDialog } from "./InfoDialog";
 import { ModeSwitch } from "./ModeSwitch";
 import { PlaybookSwitcher } from "./PlaybookSwitcher";
 import { PlaybookTitle } from "./PlaybookTitle";
@@ -58,6 +60,8 @@ type PlaybookWorkspaceProps = {
   readonly initialTags: readonly Tag[];
   readonly initialPlayTagIds: Readonly<Record<string, readonly string[]>>;
   readonly initialTemplates: readonly PlayTemplate[];
+  /** The coaches the plays name as the ones who saved them last, by id. */
+  readonly people: Readonly<Record<string, Person>>;
   /** The playbook was created a moment ago, so its title opens as a field to type the name into. */
   readonly isNew: boolean;
 };
@@ -116,6 +120,7 @@ export function PlaybookWorkspace({
   initialTags,
   initialPlayTagIds,
   initialTemplates,
+  people,
   isNew,
 }: PlaybookWorkspaceProps) {
   const navigate = useNavigate();
@@ -127,6 +132,7 @@ export function PlaybookWorkspace({
   const [notice, setNotice] = useState<string | null>(null);
   const [isAddingPlay, setIsAddingPlay] = useState(false);
   const [isAddingTemplate, setIsAddingTemplate] = useState(false);
+  const [isInfoOpen, setIsInfoOpen] = useState(false);
   // The tags the rail is narrowed to. Held here because a play added from outside the rail, from
   // the open template, has to clear it too.
   const [filterTagIds, setFilterTagIds] = useState<readonly string[]>([]);
@@ -169,9 +175,10 @@ export function PlaybookWorkspace({
   const saver = useSaver({
     onSaved: (saved) => {
       const { id, version, updatedAt } = saved.row;
-      if (saved.kind === "play")
-        setPlays((current) => withRow(current, id, { version, updatedAt }));
-      else setTemplates((current) => withRow(current, id, { version, updatedAt }));
+      if (saved.kind === "play") {
+        const { updatedBy } = saved.row;
+        setPlays((current) => withRow(current, id, { version, updatedAt, updatedBy }));
+      } else setTemplates((current) => withRow(current, id, { version, updatedAt }));
     },
     onConflict: (local, server) => {
       if (server.kind === "play") void resolveConflict(local, server.row);
@@ -628,6 +635,9 @@ export function PlaybookWorkspace({
           canView={snapshot != null}
           onOpenView={() => void openView()}
         />
+        <button type="button" className="button button-small" onClick={() => setIsInfoOpen(true)}>
+          Info
+        </button>
         <button
           type="button"
           className="button button-small button-primary"
@@ -639,6 +649,18 @@ export function PlaybookWorkspace({
           Publish
         </button>
       </AppHeader>
+      <InfoDialog
+        playbook={playbook}
+        title={title}
+        role={role}
+        draft={{
+          plays: plays.length,
+          hiddenPlays: plays.filter((play) => play.hidden).length,
+          templates: templates.length,
+        }}
+        isOpen={isInfoOpen}
+        onClose={() => setIsInfoOpen(false)}
+      />
       <main className="editor">
         {notice !== null && (
           <div className="notice notice-warn editor-notice" role="status">
@@ -708,7 +730,9 @@ export function PlaybookWorkspace({
                 />
               )}
               <PlayDiagram loaded={loaded} onChange={handleDiagramChange} />
-              {selectedPlay !== null && <PlayNotes play={selectedPlay} onChange={updatePlay} />}
+              {selectedPlay !== null && (
+                <PlayNotes play={selectedPlay} people={people} onChange={updatePlay} />
+              )}
             </div>
           ) : (
             <div className="editor-empty">

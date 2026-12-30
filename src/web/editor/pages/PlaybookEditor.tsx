@@ -56,6 +56,7 @@ export function PlaybookEditor() {
           initialTags={state.response.tags}
           initialPlayTagIds={state.response.playTagIds}
           initialTemplates={state.response.templates}
+          people={state.response.people}
           isNew={isNew}
         />
       );

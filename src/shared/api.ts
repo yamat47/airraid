@@ -3,6 +3,7 @@
 // boundary, and the response shapes, which the pages read.
 
 import { z } from "zod";
+import type { EventAction } from "./events";
 import { ASSIGNABLE_ROLES, type AssignableRole, type Role } from "./roles";
 import { TAG_COLORS, type TagColor } from "./tags";
 
@@ -234,6 +235,8 @@ export type Play = {
   readonly data: StoredPlayData;
   readonly version: number;
   readonly updatedAt: number;
+  /** The id of the coach who made the play or saved it last, where that is known. */
+  readonly updatedBy: string | null;
   /** Left out of the published snapshot, and so of the view page and the PDF. */
   readonly hidden: boolean;
   /** When the play was deleted; null for a play that is in the playbook. */
@@ -328,6 +331,8 @@ export type PlaybookResponse = {
   readonly playTagIds: Readonly<Record<string, readonly string[]>>;
   /** The playbook's templates, in the order they were made. */
   readonly templates: readonly PlayTemplate[];
+  /** The coaches the plays name as the one who saved them last, by user id. */
+  readonly people: Readonly<Record<string, Person>>;
 };
 
 export type RenamePlaybookResponse = {
@@ -353,6 +358,12 @@ export type PlaysResponse = {
 export type PlayConflictResponse = {
   readonly error: "version_conflict";
   readonly play: Play;
+};
+
+// A coach as the others see them: the name and the user ID they chose, never the email.
+export type Person = {
+  readonly name: string;
+  readonly handle: string | null;
 };
 
 // A member as the other members see them: the name and the user ID they chose, never the email.
@@ -492,6 +503,32 @@ export type PublishedSnapshot = {
 // the players see, shown in View, and what the "Unpublished changes" rule compares the plays with.
 export type SnapshotResponse = {
   readonly snapshot: PublishedSnapshot | null;
+  /** The coach who published it, where that is known. The players are not told. */
+  readonly publishedBy: Person | null;
+};
+
+// One line of the record of a playbook, as its owner reads it. A coach who deleted their account
+// since is null.
+export type PlaybookEvent = {
+  readonly id: string;
+  readonly action: EventAction;
+  readonly at: number;
+  readonly actor: Person | null;
+  /** The title the play, the template, or the playbook had at that moment. */
+  readonly title?: string;
+  /** The coach the event is about, where that is not the actor. */
+  readonly member?: Person | null;
+  /** The role a coach or an invite link was given. */
+  readonly role?: Role;
+  /** How many plays were published. */
+  readonly playCount?: number;
+};
+
+export type PlaybookEventsResponse = {
+  /** The newest first. */
+  readonly events: readonly PlaybookEvent[];
+  /** What to send as `before` for the events before these; null when there are none. */
+  readonly earlier: number | null;
 };
 
 // The password a viewer types. The limits above are for setting one; here a length outside them is

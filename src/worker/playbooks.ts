@@ -29,6 +29,7 @@ import { isRoleAllowed } from "../shared/roles";
 import { authorize } from "./authorize";
 import { createDb } from "./db";
 import { deletePlaybook, isRestorable } from "./delete-playbook";
+import { eventRoutes, recordEvent } from "./events";
 import { membershipRoutes } from "./members";
 import { findPlays } from "./plays";
 import { publishingRoutes } from "./publishing";
@@ -49,6 +50,7 @@ playbookRoutes.route("/", viewLinkRoutes);
 playbookRoutes.route("/", publishingRoutes);
 playbookRoutes.route("/", playbookTagRoutes);
 playbookRoutes.route("/", playbookTemplateRoutes);
+playbookRoutes.route("/", eventRoutes);
 
 // The owner is a membership row like an editor, so one query on memberships lists both kinds.
 // The playbooks the caller deleted and can still restore come with them, for the foot of the list.
@@ -110,6 +112,13 @@ playbookRoutes.post("/", async (c) => {
       role: "owner",
       createdAt: now,
     }),
+    recordEvent(db, {
+      playbookId: playbook.id,
+      actorId: c.var.user.id,
+      action: "playbook.created",
+      subject: { title: playbook.title },
+      at: now,
+    }),
   ]);
 
   return c.json<PlaybookResponse>(
@@ -121,6 +130,7 @@ playbookRoutes.post("/", async (c) => {
       tags: [],
       playTagIds: {},
       templates: [],
+      people: {},
     },
     201,
   );
@@ -148,9 +158,10 @@ playbookRoutes.get("/:id", async (c) => {
       tags: [],
       playTagIds: {},
       templates: [],
+      people: {},
     });
   }
-  const [playRows, tagRows, playTagIds, templates, deletedPlays] = await Promise.all([
+  const [playRows, tagRows, playTagIds, templates, deletedPlays, savers] = await Promise.all([
     findPlays(db, playbookId),
     findTags(db, playbookId),
     findPlayTagIds(db, playbookId),
@@ -167,6 +178,12 @@ playbookRoutes.get("/:id", async (c) => {
         ),
       )
       .orderBy(desc(plays.deletedAt)),
+    // The coaches the plays name, one row each however many plays they saved.
+    db
+      .selectDistinct({ id: user.id, name: user.name, handle: user.handle })
+      .from(plays)
+      .innerJoin(user, eq(plays.updatedBy, user.id))
+      .where(and(eq(plays.playbookId, playbookId), isNull(plays.deletedAt))),
   ]);
 
   return c.json<PlaybookResponse>({
@@ -177,6 +194,7 @@ playbookRoutes.get("/:id", async (c) => {
     tags: tagRows,
     playTagIds,
     templates,
+    people: Object.fromEntries(savers.map(({ id, name, handle }) => [id, { name, handle }])),
   });
 });
 
@@ -188,11 +206,21 @@ playbookRoutes.patch("/:id", async (c) => {
   await authorize(db, { userId: c.var.user.id, playbookId, action: "rename-playbook" });
   const body = await parseJsonBody(c, RenamePlaybookRequest);
 
-  const [playbook] = await db
-    .update(playbooks)
-    .set({ title: body.title, updatedAt: Date.now() })
-    .where(eq(playbooks.id, playbookId))
-    .returning();
+  const now = Date.now();
+  const [[playbook]] = await db.batch([
+    db
+      .update(playbooks)
+      .set({ title: body.title, updatedAt: now })
+      .where(eq(playbooks.id, playbookId))
+      .returning(),
+    recordEvent(db, {
+      playbookId,
+      actorId: c.var.user.id,
+      action: "playbook.renamed",
+      subject: { title: body.title },
+      at: now,
+    }),
+  ]);
   if (playbook === undefined) throw apiError(404, "not_found");
 
   return c.json<RenamePlaybookResponse>({ playbook });
@@ -206,10 +234,19 @@ playbookRoutes.delete("/:id", async (c) => {
   const playbookId = c.req.param("id");
   await authorize(db, { userId: c.var.user.id, playbookId, action: "delete-playbook" });
 
-  await db
-    .update(playbooks)
-    .set({ deletedAt: Date.now() })
-    .where(and(eq(playbooks.id, playbookId), isNull(playbooks.deletedAt)));
+  const now = Date.now();
+  await db.batch([
+    db
+      .update(playbooks)
+      .set({ deletedAt: now })
+      .where(and(eq(playbooks.id, playbookId), isNull(playbooks.deletedAt))),
+    recordEvent(db, {
+      playbookId,
+      actorId: c.var.user.id,
+      action: "playbook.deleted",
+      at: now,
+    }),
+  ]);
 
   return c.body(null, 204);
 });
@@ -235,6 +272,11 @@ deletedPlaybookRoutes.post("/:id/restore", async (c) => {
     .where(isDeletedPlaybookOf(c.req.param("id"), c.var.user.id))
     .returning();
   if (playbook === undefined) throw apiError(404, "not_found");
+  await recordEvent(db, {
+    playbookId: playbook.id,
+    actorId: c.var.user.id,
+    action: "playbook.restored",
+  });
 
   return c.json<RestorePlaybookResponse>({ playbook });
 });
@@ -322,6 +364,8 @@ playbookRoutes.post("/:id/duplicate", async (c) => {
           data: plays.data,
           version: firstVersion,
           updatedAt,
+          // The copies are the caller's doing, whoever drew the originals.
+          updatedBy: sql<string>`${c.var.user.id}`.as("updated_by"),
           hidden: plays.hidden,
           deletedAt: sql<null>`null`.as("deleted_at"),
         })
@@ -366,6 +410,20 @@ playbookRoutes.post("/:id/duplicate", async (c) => {
         .from(playTemplates)
         .innerJoin(templateIds, sql`template.key = ${playTemplates.id}`),
     ),
+    // In the record of both: the owner of the original learns that a copy was taken.
+    recordEvent(db, {
+      playbookId: sourceId,
+      actorId: c.var.user.id,
+      action: "playbook.duplicated",
+      at: now,
+    }),
+    recordEvent(db, {
+      playbookId: playbook.id,
+      actorId: c.var.user.id,
+      action: "playbook.created",
+      subject: { title: playbook.title },
+      at: now,
+    }),
   ]);
 
   return c.json<DuplicatePlaybookResponse>({ playbook }, 201);
@@ -394,11 +452,19 @@ playbookRoutes.post("/:id/plays", async (c) => {
         data: body.data,
         version: 1,
         updatedAt,
+        updatedBy: c.var.user.id,
         hidden: body.hidden,
       })
       .returning(),
     ...body.tagIds.map((tagId) => db.insert(playTags).values({ playId: id, tagId })),
     touchPlaybook(db, playbookId, updatedAt),
+    recordEvent(db, {
+      playbookId,
+      actorId: c.var.user.id,
+      action: "play.created",
+      subject: { title: body.title },
+      at: updatedAt,
+    }),
   ]);
   const [play] = inserted;
   if (play === undefined) throw new Error("the insert returned no play");

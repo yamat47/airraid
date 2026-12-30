@@ -8,6 +8,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
 import type { StoredPlayData, StoredSnapshotItem } from "../src/shared/api";
+import { EVENT_ACTIONS, type StoredEventSubject } from "../src/shared/events";
 import { ASSIGNABLE_ROLES, ROLES } from "../src/shared/roles";
 import { TAG_COLORS } from "../src/shared/tags";
 
@@ -125,6 +126,9 @@ export const plays = sqliteTable(
     data: text("data", { mode: "json" }).$type<StoredPlayData>().notNull(),
     version: integer("version").notNull(),
     updatedAt: integer("updated_at").notNull(),
+    // Who made the play or saved it last. Null for a play from before this was kept, and once
+    // that coach deleted their account.
+    updatedBy: text("updated_by").references(() => user.id, { onDelete: "set null" }),
     // Left out of the published snapshot while set, and so of the view page and the PDF.
     hidden: integer("hidden", { mode: "boolean" }).notNull().default(false),
     // When the play was deleted. A deleted play stays for DELETED_PLAY_RETENTION_MS, to be
@@ -259,9 +263,33 @@ export const snapshots = sqliteTable(
       .notNull()
       .references(() => playbooks.id, { onDelete: "cascade" }),
     publishedAt: integer("published_at").notNull(),
+    // Who published. Null for a snapshot from before this was kept, and once that coach deleted
+    // their account.
+    publishedBy: text("published_by").references(() => user.id, { onDelete: "set null" }),
     items: text("items", { mode: "json" }).$type<readonly StoredSnapshotItem[]>().notNull(),
   },
   (table) => [index("snapshots_playbook_id_idx").on(table.playbookId)],
+);
+
+// The record of a playbook ("The record of a playbook" in docs/design.md): one row per thing that
+// was done to it, written once and never changed. It goes with the playbook, and the scheduled
+// handler removes a row after EVENT_RETENTION_MS. The actor is null once that coach deleted their
+// account.
+export const playbookEvents = sqliteTable(
+  "playbook_events",
+  {
+    id: text("id").primaryKey(),
+    playbookId: text("playbook_id")
+      .notNull()
+      .references(() => playbooks.id, { onDelete: "cascade" }),
+    actorId: text("actor_id").references(() => user.id, { onDelete: "set null" }),
+    action: text("action", { enum: EVENT_ACTIONS }).notNull(),
+    subject: text("subject", { mode: "json" }).$type<StoredEventSubject>().notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (table) => [
+    index("playbook_events_playbook_id_created_at_idx").on(table.playbookId, table.createdAt),
+  ],
 );
 
 // Failed password attempts per view link token ("The view page" in docs/design.md). One row per token:

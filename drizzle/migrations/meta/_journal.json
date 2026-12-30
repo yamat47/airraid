@@ -64,6 +64,13 @@
       "when": 1798598091926,
       "tag": "0008_deleted-playbooks",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1798598601451,
+      "tag": "0009_playbook-record",
+      "breakpoints": true
     }
   ]
 }

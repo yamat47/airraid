@@ -22,6 +22,7 @@ import type {
   PatchPlayRequest,
   PatchTemplateRequest,
   Play,
+  PlaybookEventsResponse,
   PlaybookListResponse,
   PlaybookResponse,
   PlayResponse,
@@ -397,4 +398,14 @@ export function createSnapshot(
 
 export function getSnapshot(playbookId: string, signal?: AbortSignal): Promise<SnapshotResponse> {
   return requestJson(apiPath`/playbooks/${playbookId}/snapshot`, { signal });
+}
+
+/** A page of the record of a playbook, the newest first; `before` is the `earlier` of the page before. */
+export function getEvents(
+  playbookId: string,
+  before: number | null,
+  signal?: AbortSignal,
+): Promise<PlaybookEventsResponse> {
+  const query = before === null ? "" : `?before=${before}`;
+  return requestJson(`${apiPath`/playbooks/${playbookId}/events`}${query}`, { signal });
 }
