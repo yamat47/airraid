@@ -17,15 +17,28 @@ type HandleChoicesProps = {
 // chosen to begin with: the ID stays for good, so it is the coach who picks it.
 export function HandleChoices({ suggestions, chosen, onChoose, onShuffle }: HandleChoicesProps) {
   const name = useId();
+  const labelId = useId();
 
   return (
-    <fieldset className="handle-choices">
-      <legend className="field-label">User ID</legend>
-      <div className="handle-choices-list">
+    <div className="handle-choices">
+      <div className="handle-choices-header">
+        <span id={labelId} className="field-label">
+          User ID
+        </span>
+        <button
+          type="button"
+          className="link-button handle-choices-shuffle"
+          disabled={suggestions.status === "loading"}
+          onClick={onShuffle}
+        >
+          {suggestions.status === "failed" ? "Try again" : "Show other IDs"}
+        </button>
+      </div>
+      <div className="handle-choices-list" role="radiogroup" aria-labelledby={labelId}>
         {suggestions.status === "loading" && <p className="muted">Finding free IDs.</p>}
         {suggestions.status === "failed" && (
           <p className="field-error" role="alert">
-            The IDs could not be loaded. Try again.
+            The IDs could not be loaded.
           </p>
         )}
         {suggestions.status === "ready" &&
@@ -42,14 +55,6 @@ export function HandleChoices({ suggestions, chosen, onChoose, onShuffle }: Hand
             </label>
           ))}
       </div>
-      <button
-        type="button"
-        className="link-button handle-choices-shuffle"
-        disabled={suggestions.status === "loading"}
-        onClick={onShuffle}
-      >
-        {suggestions.status === "failed" ? "Try again" : "Show other IDs"}
-      </button>
-    </fieldset>
+    </div>
   );
 }

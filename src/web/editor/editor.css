@@ -1154,20 +1154,28 @@
 }
 
 /* The user ID as a choice: the offered IDs as one framed list, the chosen row inverted like the
-   current side of the mode switch. The list keeps the height of three rows while other IDs load. */
+   current side of the mode switch. The button that asks for other IDs sits over the list, across
+   from the caption. The list keeps the height of three rows while other IDs load. */
 .handle-choices {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
+  gap: 0.375rem;
 }
 
-.handle-choices legend {
-  padding: 0;
-  margin-bottom: 0.25rem;
+.handle-choices-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.handle-choices-shuffle {
+  font-size: var(--text-3);
+}
+
+.handle-choices-shuffle:disabled {
+  color: var(--color-muted);
+  cursor: default;
 }
 
 .handle-choices-list {
@@ -1215,6 +1223,7 @@
 /* Drawn here and not by the browser, whose radio button has no color that reads on both grounds. */
 .handle-choice input {
   appearance: none;
+  color: inherit;
   flex: none;
   width: 1rem;
   height: 1rem;
@@ -1230,16 +1239,6 @@
 
 .handle-choice input:focus-visible {
   outline: none;
-}
-
-.handle-choices-shuffle {
-  align-self: flex-start;
-  font-size: var(--text-3);
-}
-
-.handle-choices-shuffle:disabled {
-  color: var(--color-muted);
-  cursor: default;
 }
 
 .form {
@@ -1291,6 +1290,11 @@
 
 .welcome-card > p {
   margin: 0 0 var(--space-2);
+}
+
+/* Two groups, each with a note under it, so they stand further apart than the fields of a form. */
+.welcome-card .form {
+  gap: 1.5rem;
 }
 
 .welcome-card > .welcome-account {

@@ -17,7 +17,6 @@ import {
 } from "./test-support/playbooks";
 import { signInUser, type TestUser } from "./test-support/users";
 import { createViewLink } from "./test-support/view-links";
-import { HANDLE_PLAYS, HANDLE_REGIONS } from "./user-handles";
 
 async function readUser(userId: string) {
   return env.DB.prepare("select handle, name from user where id = ?")
@@ -79,7 +78,7 @@ describe("GET /api/me", () => {
 });
 
 describe("GET /api/me/handle-suggestions", () => {
-  it("answers three different user IDs, each a region and a play", async () => {
+  it("answers three different user IDs, each a region, a play, and a number", async () => {
     const newcomer = await signInUser("Newcomer", { hasProfile: false });
 
     const response = await callApi("/me/handle-suggestions", { as: newcomer });
@@ -87,7 +86,7 @@ describe("GET /api/me/handle-suggestions", () => {
     expect(response.status).toBe(200);
     const { handles } = await response.json<HandleSuggestionsResponse>();
     expect(new Set(handles).size).toBe(3);
-    for (const handle of handles) expect(handle).toMatch(/^[a-z]+-[a-z]+$/);
+    for (const handle of handles) expect(handle).toMatch(/^[a-z]+-[a-z]+-[1-9][0-9]?$/);
   });
 });
 
@@ -114,19 +113,6 @@ describe("PUT /api/me", () => {
     const { profile } = await response.json<ProfileResponse>();
     expect(profile).toMatchObject({ handle, name: "Coach Yamaguchi" });
     expect(await readUser(newcomer.id)).toEqual({ handle, name: "Coach Yamaguchi" });
-  });
-
-  it("takes a user ID that ends in a number from 2 to 99", async () => {
-    const newcomer = await signInUser("Newcomer", { hasProfile: false });
-
-    const response = await callApi("/me", {
-      as: newcomer,
-      method: "PUT",
-      body: { handle: "denver-waggle-42", name: "Newcomer" },
-    });
-
-    expect(response.status).toBe(200);
-    expect(await readUser(newcomer.id)).toEqual({ handle: "denver-waggle-42", name: "Newcomer" });
   });
 
   it("answers 409 for a user ID another user took since it was suggested", async () => {
@@ -189,12 +175,13 @@ describe("PUT /api/me", () => {
 
   it.each([
     ["the user typed", "coach-yamaguchi"],
-    ["with a region alone", "seattle"],
-    ["with a play that is not offered", "seattle-jet"],
-    ["with a region of two words", "green-bay-mesh"],
-    ["with an uppercase letter", "Seattle-mesh"],
-    ["that ends in the number 1", "seattle-mesh-1"],
+    ["without a number", "seattle-mesh"],
+    ["with a play that is not offered", "seattle-jet-12"],
+    ["with a region of two words", "green-bay-mesh-12"],
+    ["with an uppercase letter", "Seattle-mesh-12"],
+    ["that ends in the number 0", "seattle-mesh-0"],
     ["that ends in a number of three digits", "seattle-mesh-100"],
+    ["that ends in a number with a leading zero", "seattle-mesh-07"],
   ])("answers 400 for a user ID %s", async (_description, handle) => {
     const newcomer = await signInUser("Newcomer", { hasProfile: false });
 
@@ -220,33 +207,6 @@ describe("PUT /api/me", () => {
 
     expect(response.status).toBe(400);
     expect(await readUser(coach.id)).toEqual({ handle: coach.handle, name: "Coach" });
-  });
-});
-
-// Leaves every user ID without a number held for the rest of the file, so it comes after the tests
-// that take one.
-describe("GET /api/me/handle-suggestions when the user IDs without a number are held", () => {
-  it("answers user IDs that end in a number", async () => {
-    const newcomer = await signInUser("Newcomer", { hasProfile: false });
-    const now = Date.now();
-    const insert = env.DB.prepare(
-      "insert or ignore into user (id, name, email, email_verified, handle, created_at, updated_at) values (?, 'Holder', ?, 1, ?, ?, ?)",
-    );
-    await env.DB.batch(
-      HANDLE_REGIONS.flatMap((region) =>
-        HANDLE_PLAYS.map((play) => {
-          const id = crypto.randomUUID();
-          return insert.bind(id, `${id}@example.com`, `${region}-${play}`, now, now);
-        }),
-      ),
-    );
-
-    const response = await callApi("/me/handle-suggestions", { as: newcomer });
-
-    expect(response.status).toBe(200);
-    const { handles } = await response.json<HandleSuggestionsResponse>();
-    expect(new Set(handles).size).toBe(3);
-    for (const handle of handles) expect(handle).toMatch(/^[a-z]+-[a-z]+-[1-9][0-9]?$/);
   });
 });
 

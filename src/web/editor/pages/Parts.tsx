@@ -28,7 +28,7 @@ const SIZES = [
   ["--text-6", "The heading of a page"],
 ] as const;
 
-const PARTS_HANDLES = ["seattle-mesh", "denver-waggle", "chicago-power"] as const;
+const PARTS_HANDLES = ["seattle-mesh-12", "denver-waggle-80", "chicago-power-7"] as const;
 
 const SAVE_STATUSES = ["pending", "saving", "saved", "conflict", "error"] as const;
 
@@ -49,7 +49,7 @@ function Part({ title, children }: { readonly title: string; readonly children: 
 // What opens over a page (a menu, the tag picker, the Share dialog) is looked at where it opens.
 export function Parts() {
   const [tagColor, setTagColor] = useState<TagColor>("yellow");
-  const [handle, setHandle] = useState<string | null>("denver-waggle");
+  const [handle, setHandle] = useState<string | null>("denver-waggle-80");
 
   return (
     <>

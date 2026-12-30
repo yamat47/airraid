@@ -2,16 +2,18 @@ import { inArray } from "drizzle-orm";
 import { user } from "../../drizzle/schema";
 import type { Db } from "./db";
 
-// A user ID is not typed but picked from a few that Airraid offers: a region of an NFL team and the
-// name of a play, as in `seattle-mesh`. A coach has nothing to think up, and no ID can be
-// offensive or pass for another coach's.
+// A user ID is not typed but picked from a few that Airraid offers: a region of an NFL team, the
+// name of a play, and a jersey number, as in `seattle-mesh-12`. A coach has nothing to think up,
+// and no ID can be offensive or pass for another coach's. The number is there from the first ID
+// on, not only once the words run out: it makes a hundred thousand IDs of a thousand, so two
+// coaches seldom get the same one offered.
 //
 // Every part is one word, so the hyphen only ever stands between two parts, as in the names Heroku
 // gives an app: the regions of two words (Green Bay, New York) are left out. The regions are the
 // places the teams are named after, never the teams. A word that reads as something else next to a
 // region is left out of the plays: a team (jet, rocket), a newspaper (post), a disaster (flood),
 // a wheel clamp (boot), and the ones that are not about football out of context.
-export const HANDLE_REGIONS = [
+const REGIONS = [
   "arizona",
   "atlanta",
   "baltimore",
@@ -35,7 +37,7 @@ export const HANDLE_REGIONS = [
   "washington",
 ] as const;
 
-export const HANDLE_PLAYS = [
+const PLAYS = [
   "bash",
   "bubble",
   "choice",
@@ -88,55 +90,41 @@ export const HANDLE_PLAYS = [
   "zone",
 ] as const;
 
-// What follows an ID once the plain ones run short, read as a jersey number: `seattle-mesh-12`.
-const NUMBER_MIN = 2;
+const NUMBER_MIN = 1;
 const NUMBER_MAX = 99;
 
 const OFFERED_HANDLE = new RegExp(
-  `^(?:${HANDLE_REGIONS.join("|")})-(?:${HANDLE_PLAYS.join("|")})(?:-([1-9][0-9]*))?$`,
+  `^(?:${REGIONS.join("|")})-(?:${PLAYS.join("|")})-([1-9][0-9]*)$`,
 );
 
 /** Whether the ID is one Airraid could have offered, which is the only kind a user can take. */
 export function isOfferedHandle(handle: string): boolean {
-  const match = OFFERED_HANDLE.exec(handle);
-  if (match === null) return false;
-  const [, number] = match;
-  return number === undefined || (Number(number) >= NUMBER_MIN && Number(number) <= NUMBER_MAX);
+  const number = Number(OFFERED_HANDLE.exec(handle)?.[1]);
+  return number >= NUMBER_MIN && number <= NUMBER_MAX;
 }
 
 function pick(items: readonly [string, ...string[]]): string {
   return items[Math.floor(Math.random() * items.length)] ?? items[0];
 }
 
-function drawPlain(): string {
-  return `${pick(HANDLE_REGIONS)}-${pick(HANDLE_PLAYS)}`;
-}
-
-function drawNumbered(): string {
+function draw(): string {
   const number = NUMBER_MIN + Math.floor(Math.random() * (NUMBER_MAX - NUMBER_MIN + 1));
-  return `${drawPlain()}-${number}`;
+  return `${pick(REGIONS)}-${pick(PLAYS)}-${number}`;
 }
 
 const SUGGESTION_COUNT = 3;
 const DRAW_SIZE = 12;
 
-// A few IDs nobody holds, different at every call. Each round draws more than it needs and drops
-// the held ones with one query. The numbered rounds fill only what the plain one left open, so an
-// ID gets a number when most of the plain ones are held and not before. An ID offered here can
-// still be taken by the time it is chosen; PUT /api/me answers that.
+// A few IDs nobody holds, different at every call: more are drawn than needed, and the held ones
+// are dropped with one query. The answer is short of three only when most of the IDs drawn are
+// held, which is far off. An ID offered here can still be taken by the time it is chosen;
+// PUT /api/me answers that.
 export async function suggestHandles(db: Db): Promise<string[]> {
-  const free = new Set<string>();
-  for (const draw of [drawPlain, drawNumbered, drawNumbered]) {
-    if (free.size >= SUGGESTION_COUNT) break;
-    const drawn = [...new Set(Array.from({ length: DRAW_SIZE }, draw))];
-    const rows = await db
-      .select({ handle: user.handle })
-      .from(user)
-      .where(inArray(user.handle, drawn));
-    const held = new Set(rows.map(({ handle }) => handle));
-    for (const handle of drawn) {
-      if (!held.has(handle)) free.add(handle);
-    }
-  }
-  return [...free].slice(0, SUGGESTION_COUNT);
+  const drawn = [...new Set(Array.from({ length: DRAW_SIZE }, draw))];
+  const rows = await db
+    .select({ handle: user.handle })
+    .from(user)
+    .where(inArray(user.handle, drawn));
+  const held = new Set(rows.map(({ handle }) => handle));
+  return drawn.filter((handle) => !held.has(handle)).slice(0, SUGGESTION_COUNT);
 }

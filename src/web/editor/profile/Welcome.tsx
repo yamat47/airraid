@@ -80,7 +80,7 @@ export function Welcome({ profile, onSaved }: WelcomeProps) {
       <div className="welcome-card">
         <p className="wordmark">Airraid</p>
         <h1>Welcome</h1>
-        <p className="muted">Pick the user ID and the name other coaches see you by.</p>
+        <p className="muted">Choose how other coaches see you.</p>
         <form className="form" onSubmit={submit}>
           <div className="field">
             <HandleChoices
@@ -97,12 +97,11 @@ export function Welcome({ profile, onSaved }: WelcomeProps) {
                 @{state.handle} was taken just now. Choose another one.
               </p>
             )}
-            <p className="field-hint">
-              The user ID stays as it is from here on. The name can be changed in your profile.
-            </p>
+            <p className="field-hint">Your user ID cannot be changed later.</p>
           </div>
           <NameField
             value={name}
+            hint="You can change your name later in your profile."
             onChange={(next) => {
               setName(next);
               setState({ status: "idle" });
