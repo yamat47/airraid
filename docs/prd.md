@@ -52,31 +52,44 @@ The screens show the things a coach works with (playbooks, plays, templates, tag
 - A playbook is an ordered list of plays with a title. The owner can change the title, and players see the new one at once
 - A play has a title (required), a free-text note, and a `PlayData`. The note is where assignments and reminders go. It is not structured
 - Plays are added, edited, renamed, reordered, and deleted inside the playbook. Edits are saved as they happen. The order is changed by dragging a play in the list
+- A play is **duplicated** into the place after it. The copy has the title with "(copy)" after it, the note, the diagram, and the tags, and is hidden when the play is. Nothing ties the two afterwards
+- A playbook is **duplicated** by any of its coaches into a playbook of their own: the plays that are in it, the hidden ones too, the tags, and the templates, under the title with "(copy)" after it. The copy is shared with nobody: it has no other coach, no link, and nothing published. Deleted plays are not copied
+- A **deleted** playbook is kept for 30 days. Until then it is out of use: its coaches no longer see it, and the players' link and the invite link do not work. Its owner restores it as it was, with its coaches, its links, and what is published, or removes it for good before that. After 30 days it is removed
 - The editor shows whether the latest edit is saved, in flight, or in conflict with another editor's save
 - A coach moves from one playbook to another without passing through the list, by searching their playbooks from the header
 - A **deleted** play is kept for 30 days and can be restored to the place it had, or removed for good before that. After 30 days it is removed
 - A **hidden** play stays in the playbook for the coaches and is left out of what is published, so players do not see it and it is not printed
-- A playbook has **templates**: a diagram under a title, drawn in the same editor as a play, that a new play starts from. A coach puts on it what many plays share, such as a formation against a front. A play started from a template is a copy: changing or deleting the template afterwards changes no play. A template is not a play of the playbook. It has no number, no notes, and no tags, and it is never published. Deleting one is for good and asks first
+- A play says which coach **saved it last** and when, and the published version says who published it. An **Info** button on the playbook, in both modes, gives what the list of playbooks leaves out: the owner, when the playbook was created, how many plays and templates it holds, its coaches by role, and when it was published and by whom
+- A playbook keeps a **record** of what was done to it, for a year: it was published, renamed, copied, deleted, or restored; a play or a template was added or deleted, a play hidden or restored; a coach joined, left, was removed, was given another role, or was made the owner; a link was switched on or off, replaced, or its password changed. Every entry has who did it and when. Drawing and writing are not in it, since they are saved every moment; the play says who saved it last instead. Only the owner reads the record, in Info
+- A playbook has **templates**: a diagram under a title, drawn in the same editor as a play, that a new play starts from. A coach puts on it what many plays share, such as a formation against a front. A play started from a template is a copy: changing or deleting the template afterwards changes no play. A play is also **saved as a template**: the template takes the play's title and a copy of its diagram, and nothing ties the two afterwards. A template is not a play of the playbook. It has no number, no notes, and no tags, and it is never published. Deleting one is for good and asks first
 - A new playbook starts with two templates, a formation against a front each, which are the playbook's own to change or delete. A play with nothing on its field puts the playbook's templates in front of the field, and the field is not drawn on until the coach takes one of them or the empty field. This holds whenever the field is empty, so a play emptied later is offered the templates again
 - A play carries **tags**. A tag is a name and one of eight colors, and belongs to the playbook, so its coaches share one set. Tags mark what the coach wants to group by: a formation, a situation, a motion. The list of plays can be narrowed to the plays that carry every chosen tag
 
 ### 3.4 Roles
 
-| Action | Owner | Editor |
-|---|---|---|
-| Edit plays, reorder, add, delete, restore, hide plays | yes | yes |
-| Make, change, and delete tags, and put them on plays | yes | yes |
-| Make, draw, and delete templates, and start plays from them | yes | yes |
-| Publish | yes | yes |
-| Read the published version, print it | yes | yes |
-| Players' link, password, switching it off, replacing it | yes | |
-| Invite link, remove members | yes | |
-| Hand the playbook over to an editor | yes | |
-| Rename the playbook | yes | |
-| Delete the playbook | yes | |
+| Action | Owner | Editor | Viewer |
+|---|---|---|---|
+| Edit plays, reorder, add, delete, restore, hide plays | yes | yes | |
+| Make, change, and delete tags, and put them on plays | yes | yes | |
+| Make, draw, and delete templates, and start plays from them | yes | yes | |
+| Publish | yes | yes | |
+| Read the plays as they are saved, the hidden ones too | yes | yes | |
+| Read the published version, print it | yes | yes | yes |
+| Players' link, password, switching it off, replacing it | yes | | |
+| Invite link, remove members, make a coach an editor or a viewer | yes | | |
+| Hand the playbook over to another coach | yes | | |
+| Rename the playbook | yes | | |
+| Delete the playbook | yes | | |
+| Read the record of the playbook | yes | | |
+| Duplicate the playbook into one of their own | yes | yes | |
+| See who the coaches of the playbook are | yes | yes | yes |
+| Leave the playbook | | yes | yes |
 
-- An editor joins by opening an invite link and signing in. The owner can switch the invite link off, and removing an editor switches it off too, so that they cannot come back with it
-- A playbook has one owner. The owner makes an editor the owner where the playbook is shared, and stays in the playbook as an editor. It takes effect at once and asks the new owner nothing; they can hand it back
+- A **viewer** is a coach who reads what is published of the playbook and nothing else: not the plays as the editors have them, the hidden ones, or the templates. What a viewer has over a player with the link is a place among the coaches: the owner sees them by name, makes them an editor, or takes them out, and no password or link is passed around. The owner makes an editor a viewer and a viewer an editor where the playbook is shared. A viewer takes no copy of the playbook
+
+- A coach joins through an invite link: they open it, sign in, are shown which playbook it is, whose, and whether they join as an editor or a viewer, and join. The owner decides which of the two the link gives; it gives editors until the owner changes it. The link works for seven days. The owner can switch it off before that, and removing a coach switches it off too, so that they cannot come back with it
+- A playbook has one owner. The owner makes another coach the owner where the playbook is shared, and stays in the playbook as an editor. It takes effect at once and asks the new owner nothing; they can hand it back
+- An editor or a viewer leaves a playbook by themselves, from the list of its coaches. The invite link stays as it is, so they can come back with it while it is on. The owner cannot leave: they hand the playbook over first, or delete it
 
 ### 3.5 View, Edit, and publishing
 
@@ -105,7 +118,7 @@ The screens show the things a coach works with (playbooks, plays, templates, tag
 - They list the accounts and the playbooks and find one: an account by email address, user ID, or name, a playbook by its code or by the address of one of its pages or links
 - Of an account they show the name, the user ID, the email address, how it signs in, when it was created and last used, and the playbooks it is in. Of a playbook they show its coaches, when it was created, changed, and published, and whether its links are on
 - They show nothing a coach wrote into a playbook: no title, and nothing of a play, a template, or a tag. A playbook has a **code** of six letters, which its coaches see in their list of playbooks. A coach names the playbook to the operator by it
-- For an inquiry the operator can sign an account out everywhere, delete the account of a coach who cannot sign in, make another coach of a playbook its owner, add a coach by user ID and remove one, switch the players' link or the invite link off, and delete a playbook
+- For an inquiry the operator can sign an account out everywhere, delete the account of a coach who cannot sign in, make another coach of a playbook its owner, add a coach by user ID and remove one, switch the players' link or the invite link off, and delete a playbook, which is then gone at once and not kept for 30 days
 - Every one of these asks for the reason and is written to a record with who did it, when, and to what. The record is on the page of the account, on the page of the playbook, and in a log of everything, and cannot be changed
 - Suspending an account or a playbook is the next step (`docs/plans/todo.md`)
 
@@ -114,14 +127,14 @@ The screens show the things a coach works with (playbooks, plays, templates, tag
 - **Editor**: PC browsers, the latest 2 versions of Chrome / Firefox / Safari / Edge, mouse input. This follows the library, which is desktop only
 - **View page**: the same desktop browsers plus Safari on iOS and Chrome on Android. The view page does not load the library, so the library's desktop restriction does not apply
 - **Language**: the UI is English only
-- **Data**: a playbook disappears only when its owner deletes it or their own account. The one thing removed without anyone asking is a deleted play, 30 days after it was deleted
+- **Data**: a playbook disappears only when its owner deletes it or their own account. The things removed without anyone asking are a deleted play and a deleted playbook, 30 days after they were deleted, and an entry of a playbook's record, a year after it was written
 - **Hosting**: everything runs on Cloudflare (Workers, D1, R2) except Google sign-in
 
 ## 5. Out of scope
 
 Deliberately left out of the first release.
 
-- Copying a play or a playbook, including forking another coach's playbook, and making a template out of a play
+- Copying a play into another playbook
 - Tags and templates shared across playbooks, sorting by tag, and any library of plays across playbooks
 - Starting a play from a formation or a play the library ships. A new play starts on an empty field or from a template of the playbook
 - Viewer accounts, rosters, and view tracking
@@ -129,7 +142,8 @@ Deliberately left out of the first release.
 - Real-time co-editing on the same play. Two editors on the same play are told about the conflict instead
 - Editing on touch devices
 - Offline use of the view page
-- A history of snapshots. Publishing overwrites the previous snapshot
+- A history of snapshots. Publishing overwrites the previous snapshot. The record says that a publish happened, not what was in it
+- A record of who read what, and of the edits to a diagram, a title, or a note beyond who saved the play last
 - Comments and annotations
 - Japanese UI
 

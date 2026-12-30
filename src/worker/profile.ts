@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, or } from "drizzle-orm";
+import { and, asc, eq, isNull, ne, or } from "drizzle-orm";
 import { Hono } from "hono";
 import { account, memberships, playbooks, user } from "../../drizzle/schema";
 import {
@@ -85,9 +85,11 @@ profileRoutes.put("/", async (c) => {
   return c.json<ProfileResponse>({ profile: await readProfile(db, userId) });
 });
 
+// The playbooks the user owns and has in use. The ones they deleted and can still restore are
+// theirs too, and are not listed: to the user they are deleted already.
 async function findOwnedPlaybooks(db: Db, userId: string): Promise<OwnedPlaybook[]> {
-  const isOwned = eq(playbooks.ownerId, userId);
-  const [owned, editors] = await db.batch([
+  const isOwned = and(eq(playbooks.ownerId, userId), isNull(playbooks.deletedAt));
+  const [owned, coaches] = await db.batch([
     db
       .select({ id: playbooks.id, title: playbooks.title })
       .from(playbooks)
@@ -103,15 +105,15 @@ async function findOwnedPlaybooks(db: Db, userId: string): Promise<OwnedPlaybook
       .from(memberships)
       .innerJoin(playbooks, eq(memberships.playbookId, playbooks.id))
       .innerJoin(user, eq(memberships.userId, user.id))
-      .where(and(isOwned, eq(memberships.role, "editor")))
+      .where(and(isOwned, ne(memberships.role, "owner")))
       .orderBy(asc(memberships.createdAt)),
   ]);
 
   return owned.map((playbook) => ({
     ...playbook,
-    editors: editors
-      .filter((editor) => editor.playbookId === playbook.id)
-      .map(({ userId: editorId, name, handle }) => ({ userId: editorId, name, handle })),
+    coaches: coaches
+      .filter((coach) => coach.playbookId === playbook.id)
+      .map(({ userId: coachId, name, handle }) => ({ userId: coachId, name, handle })),
   }));
 }
 
@@ -125,10 +127,10 @@ profileRoutes.get("/owned-playbooks", async (c) => {
 // Whether the caller was shown everything that would be deleted: every playbook they own, and every
 // coach who is in one.
 function isUpToDate(request: DeleteAccountRequest, owned: readonly OwnedPlaybook[]): boolean {
-  const shownEditors = new Map(request.playbooks.map(({ id, editorIds }) => [id, editorIds]));
-  return owned.every(({ id, editors }) => {
-    const editorIds = shownEditors.get(id);
-    return editorIds !== undefined && editors.every(({ userId }) => editorIds.includes(userId));
+  const shownCoaches = new Map(request.playbooks.map(({ id, coachIds }) => [id, coachIds]));
+  return owned.every(({ id, coaches }) => {
+    const coachIds = shownCoaches.get(id);
+    return coachIds !== undefined && coaches.every(({ userId }) => coachIds.includes(userId));
   });
 }
 
@@ -144,7 +146,13 @@ profileRoutes.delete("/", async (c) => {
   const owned = await findOwnedPlaybooks(db, userId);
   if (!isUpToDate(body, owned)) throw apiError(409, "playbooks_changed");
 
-  for (const { id } of owned) await deletePlaybook(db, c.env.SNAPSHOTS, id);
+  // The playbooks the user deleted earlier and could still restore go with the rest: the row of a
+  // user who owns a playbook cannot be deleted, and nobody would be left to restore them.
+  const all = await db
+    .select({ id: playbooks.id })
+    .from(playbooks)
+    .where(eq(playbooks.ownerId, userId));
+  for (const { id } of all) await deletePlaybook(db, c.env.SNAPSHOTS, id);
   await db.delete(user).where(eq(user.id, userId));
 
   return c.body(null, 204);

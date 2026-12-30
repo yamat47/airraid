@@ -1,16 +1,27 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import type { PlaybookListItem } from "../../../shared/api";
+import type {
+  DeletedPlaybook,
+  Playbook,
+  PlaybookListItem,
+  PlaybookListResponse,
+} from "../../../shared/api";
 import { isRoleAllowed } from "../../../shared/roles";
+import { describePlayCount } from "../../published/format";
 import { AppHeader } from "../AppHeader";
 import {
   createPlay,
   createPlaybook,
   createTemplate,
   deletePlaybook,
+  duplicatePlaybook,
   getPlaybooks,
+  removeDeletedPlaybook,
+  restorePlaybook,
   setPlayHidden,
 } from "../api";
+import { CoachesDialog } from "../playbook/CoachesDialog";
+import { DeletedPlaybooks } from "../playbook/DeletedPlaybooks";
 import { PlaybookSharing } from "../playbook/PlaybookSharing";
 import { SAMPLE_PLAYS } from "../starter/plays";
 import { STARTER_TEMPLATES } from "../starter/templates";
@@ -19,7 +30,7 @@ import { PlusIcon } from "../ui/icons";
 type ListState =
   | { readonly status: "loading" }
   | { readonly status: "error" }
-  | { readonly status: "ready"; readonly playbooks: readonly PlaybookListItem[] };
+  | ({ readonly status: "ready" } & PlaybookListResponse);
 
 // What a playbook is called until the coach names it, which the editor asks for first.
 const NEW_PLAYBOOK_TITLE = "Untitled playbook";
@@ -41,6 +52,8 @@ export function Playbooks() {
   const [state, setState] = useState<ListState>({ status: "loading" });
   // A request that creates a playbook is out: a second click would create a second one.
   const [isCreating, setIsCreating] = useState(false);
+  // The playbook an editor has the coaches open of. The owner's Share dialog shows them too.
+  const [coachesOfId, setCoachesOfId] = useState<string | null>(null);
   // The playbook whose Share dialog is open is in the address, so that another page can link to it.
   const [searchParams, setSearchParams] = useSearchParams();
   const sharedId = searchParams.get("share");
@@ -50,30 +63,50 @@ export function Playbooks() {
           (playbook) => playbook.id === sharedId && isRoleAllowed(playbook.role, "manage-members"),
         )
       : undefined;
+  const coachesOf =
+    state.status === "ready"
+      ? (state.playbooks.find((playbook) => playbook.id === coachesOfId) ?? null)
+      : null;
 
   useEffect(() => {
     const controller = new AbortController();
     getPlaybooks(controller.signal)
-      .then(({ playbooks }) => setState({ status: "ready", playbooks }))
+      .then((list) => setState({ status: "ready", ...list }))
       .catch(() => {
         if (!controller.signal.aborted) setState({ status: "error" });
       });
     return () => controller.abort();
   }, []);
 
+  // The list as the Worker has it now: after a change that moves a playbook in or out of it.
+  const reload = () =>
+    getPlaybooks()
+      .then((list) => setState({ status: "ready", ...list }))
+      .catch(() => setState({ status: "error" }));
+
+  // Opens a playbook that was created a moment ago in Edit, with its title as a field.
+  const openNew = (created: Promise<{ readonly playbook: Playbook }>, failureMessage: string) => {
+    setIsCreating(true);
+    created
+      .then(({ playbook }) =>
+        navigate(`/playbooks/${playbook.id}/edit`, { state: { isNew: true } }),
+      )
+      .catch(() => {
+        setIsCreating(false);
+        window.alert(failureMessage);
+      });
+  };
+
   // The playbook exists before it has a name: it is created as it is and opened, and its title is
   // the first thing the editor offers to type.
   const addPlaybook = () => {
-    setIsCreating(true);
-    createPlaybook({ title: NEW_PLAYBOOK_TITLE })
-      .then(async ({ playbook }) => {
-        await addStarterTemplates(playbook.id);
-        await navigate(`/playbooks/${playbook.id}/edit`, { state: { isNew: true } });
-      })
-      .catch(() => {
-        setIsCreating(false);
-        window.alert("The playbook could not be created. Try again.");
-      });
+    openNew(
+      createPlaybook({ title: NEW_PLAYBOOK_TITLE }).then(async (created) => {
+        await addStarterTemplates(created.playbook.id);
+        return created;
+      }),
+      "The playbook could not be created. Try again.",
+    );
   };
 
   // A playbook to try the editor on: the coach owns it like any other and changes or deletes it
@@ -92,15 +125,34 @@ export function Playbooks() {
       }
       await navigate(`/playbooks/${playbook.id}/edit`);
     } catch {
-      // A playbook with some of the plays is not the sample: it is taken away again, and the
-      // list is read again in case that failed too.
-      if (playbookId !== undefined) await deletePlaybook(playbookId).catch(() => {});
-      await getPlaybooks()
-        .then(({ playbooks }) => setState({ status: "ready", playbooks }))
-        .catch(() => {});
+      // A playbook with some of the plays is not the sample: it is taken away again, for good and
+      // not into the deleted playbooks, and the list is read again in case that failed too.
+      if (playbookId !== undefined) {
+        const id = playbookId;
+        await deletePlaybook(id)
+          .then(() => removeDeletedPlaybook(id))
+          .catch(() => {});
+      }
+      await reload();
       setIsCreating(false);
       window.alert("The sample playbook could not be created. Try again.");
     }
+  };
+
+  // The copy is the coach's own and opens like a new playbook, its title ready to be changed.
+  const duplicate = (playbook: PlaybookListItem) => {
+    openNew(
+      duplicatePlaybook(playbook.id),
+      `"${playbook.title}" could not be duplicated. Try again.`,
+    );
+  };
+
+  const forget = (playbookId: string) => {
+    setState((current) =>
+      current.status === "ready"
+        ? { ...current, playbooks: current.playbooks.filter((p) => p.id !== playbookId) }
+        : current,
+    );
   };
 
   const closeSharing = () => setSearchParams({}, { replace: true });
@@ -108,25 +160,35 @@ export function Playbooks() {
   // The list is read again for the role the user has in the playbook now.
   const handleTransferred = () => {
     closeSharing();
-    getPlaybooks()
-      .then(({ playbooks }) => setState({ status: "ready", playbooks }))
-      .catch(() => setState({ status: "error" }));
+    void reload();
   };
 
+  // Deleting can be taken back for 30 days, and still asks: the other coaches lose the playbook
+  // and the players' link stops at once.
   const removePlaybook = (playbook: PlaybookListItem) => {
     const confirmed = window.confirm(
-      `Delete "${playbook.title}" with all of its plays? This cannot be undone.`,
+      `Delete "${playbook.title}"? Its coaches no longer see it and its links stop working. You can restore it for 30 days.`,
     );
     if (!confirmed) return;
     deletePlaybook(playbook.id)
-      .then(() => {
-        setState((current) =>
-          current.status === "ready"
-            ? { ...current, playbooks: current.playbooks.filter((p) => p.id !== playbook.id) }
-            : current,
-        );
-      })
+      .then(reload)
       .catch(() => window.alert("The playbook could not be deleted. Try again."));
+  };
+
+  const restore = (playbook: DeletedPlaybook) => {
+    restorePlaybook(playbook.id)
+      .then(reload)
+      .catch(() => window.alert(`"${playbook.title}" could not be restored. Try again.`));
+  };
+
+  const removeForever = (playbook: DeletedPlaybook) => {
+    const confirmed = window.confirm(
+      `Delete "${playbook.title}" with all of its plays for good? This cannot be undone.`,
+    );
+    if (!confirmed) return;
+    removeDeletedPlaybook(playbook.id)
+      .then(reload)
+      .catch(() => window.alert(`"${playbook.title}" could not be deleted. Try again.`));
   };
 
   const addButton = (
@@ -159,6 +221,14 @@ export function Playbooks() {
             onClose={closeSharing}
           />
         )}
+        <CoachesDialog
+          playbook={coachesOf}
+          onLeft={() => {
+            if (coachesOfId !== null) forget(coachesOfId);
+            setCoachesOfId(null);
+          }}
+          onClose={() => setCoachesOfId(null)}
+        />
         {state.status === "loading" && <p className="muted">Loading your playbooks.</p>}
         {state.status === "error" && (
           <p className="notice notice-error">The playbooks could not be loaded. Reload the page.</p>
@@ -189,11 +259,16 @@ export function Playbooks() {
               <li key={playbook.id} className="playbook-item">
                 <Link to={`/playbooks/${playbook.id}`} className="playbook-link">
                   <span className="playbook-title">{playbook.title}</span>
+                  {/* Whose it is only where it is somebody else's: a coach's own playbooks need
+                      no name on them. */}
                   <span className="muted">
-                    Updated {dateFormat.format(playbook.updatedAt)} · {playbook.role}
+                    {describePlayCount(playbook.playCount)} · Updated{" "}
+                    {dateFormat.format(playbook.updatedAt)}
+                    {playbook.role !== "owner" && ` · Owned by ${playbook.owner.name}`}
                     {playbook.code !== null && ` · ${playbook.code}`}
                   </span>
                 </Link>
+                <span className="member-role">{playbook.role}</span>
                 {isRoleAllowed(playbook.role, "manage-members") && (
                   <button
                     type="button"
@@ -201,6 +276,25 @@ export function Playbooks() {
                     onClick={() => setSearchParams({ share: playbook.id })}
                   >
                     Share
+                  </button>
+                )}
+                {isRoleAllowed(playbook.role, "leave-playbook") && (
+                  <button
+                    type="button"
+                    className="button button-small button-quiet"
+                    onClick={() => setCoachesOfId(playbook.id)}
+                  >
+                    Coaches
+                  </button>
+                )}
+                {isRoleAllowed(playbook.role, "duplicate-playbook") && (
+                  <button
+                    type="button"
+                    className="button button-small button-quiet"
+                    disabled={isCreating}
+                    onClick={() => duplicate(playbook)}
+                  >
+                    Duplicate
                   </button>
                 )}
                 {isRoleAllowed(playbook.role, "delete-playbook") && (
@@ -215,6 +309,13 @@ export function Playbooks() {
               </li>
             ))}
           </ul>
+        )}
+        {state.status === "ready" && (
+          <DeletedPlaybooks
+            deletedPlaybooks={state.deletedPlaybooks}
+            onRestore={restore}
+            onDeleteForever={removeForever}
+          />
         )}
       </main>
     </>

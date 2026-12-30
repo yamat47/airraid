@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router";
+import { Navigate, useParams } from "react-router";
 import type { PlaybookResponse } from "../../../shared/api";
+import { isRoleAllowed } from "../../../shared/roles";
 import { AppHeader } from "../AppHeader";
 import { ApiError, getPlaybook } from "../api";
 import { PlaybookUnavailable } from "../playbook/PlaybookUnavailable";
@@ -41,6 +42,10 @@ export function PlaybookEditor() {
     case "error":
       return <PlaybookUnavailable reason={state.status} />;
     case "ready":
+      // A viewer has View and nothing here: the draft is not theirs to read.
+      if (!isRoleAllowed(state.response.role, "read-draft")) {
+        return <Navigate to={`/playbooks/${playbookId}`} replace />;
+      }
       return (
         <PlaybookWorkspace
           key={state.response.playbook.id}
@@ -51,6 +56,7 @@ export function PlaybookEditor() {
           initialTags={state.response.tags}
           initialPlayTagIds={state.response.playTagIds}
           initialTemplates={state.response.templates}
+          people={state.response.people}
           isNew={isNew}
         />
       );

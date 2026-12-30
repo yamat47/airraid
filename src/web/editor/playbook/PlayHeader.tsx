@@ -1,6 +1,6 @@
 import type { Play, Tag } from "../../../shared/api";
 import { TagChip } from "../../tags/TagChip";
-import { EyeIcon, EyeOffIcon, TrashIcon } from "../ui/icons";
+import { CopyIcon, EyeIcon, EyeOffIcon, TemplateIcon, TrashIcon } from "../ui/icons";
 import { type TagActions, TagPicker } from "./TagPicker";
 import { TitleField } from "./TitleField";
 import type { PlayChanges } from "./useSaver";
@@ -14,6 +14,12 @@ type PlayHeaderProps = {
   readonly onTagsChange: (playId: string, tagIds: readonly string[]) => void;
   readonly tagActions: TagActions;
   readonly onHiddenChange: (playId: string, hidden: boolean) => void;
+  /** A play is being added: a second click would add a second copy. */
+  readonly isAddingPlay: boolean;
+  readonly onDuplicate: (playId: string) => void;
+  /** A template is being added, by this button or from the list. */
+  readonly isAddingTemplate: boolean;
+  readonly onSaveAsTemplate: (playId: string) => void;
   readonly onDelete: (playId: string) => void;
 };
 
@@ -27,6 +33,10 @@ export function PlayHeader({
   onTagsChange,
   tagActions,
   onHiddenChange,
+  isAddingPlay,
+  onDuplicate,
+  isAddingTemplate,
+  onSaveAsTemplate,
   onDelete,
 }: PlayHeaderProps) {
   const carried = tags.filter((tag) => tagIds.includes(tag.id));
@@ -67,6 +77,26 @@ export function PlayHeader({
           onClick={() => onHiddenChange(play.id, !play.hidden)}
         >
           {play.hidden ? <EyeOffIcon /> : <EyeIcon />}
+        </button>
+        <button
+          type="button"
+          className="icon-button"
+          aria-label="Duplicate play"
+          title="Duplicate"
+          disabled={isAddingPlay}
+          onClick={() => onDuplicate(play.id)}
+        >
+          <CopyIcon />
+        </button>
+        <button
+          type="button"
+          className="icon-button"
+          aria-label="Save as template"
+          title="Save as template"
+          disabled={isAddingTemplate}
+          onClick={() => onSaveAsTemplate(play.id)}
+        >
+          <TemplateIcon />
         </button>
         <button
           type="button"

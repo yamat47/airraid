@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import { Hono } from "hono";
-import { plays, snapshots } from "../../drizzle/schema";
+import { plays, snapshots, user } from "../../drizzle/schema";
 import {
   CreateSnapshotRequest,
   PlayVersionText,
@@ -13,6 +13,7 @@ import {
 } from "../shared/api";
 import { authorize } from "./authorize";
 import { createDb, type Db } from "./db";
+import { recordEvent } from "./events";
 import { apiError, parseJsonBody } from "./request";
 import type { SignedInEnv } from "./session";
 import { findPublishedTags } from "./tags";
@@ -266,11 +267,19 @@ publishingRoutes.post("/:id/snapshots", async (c) => {
     id: crypto.randomUUID(),
     playbookId,
     publishedAt: Date.now(),
+    publishedBy: c.var.user.id,
     items: body.items,
   };
   await db.batch([
     db.delete(snapshots).where(eq(snapshots.playbookId, playbookId)),
     db.insert(snapshots).values(snapshot),
+    recordEvent(db, {
+      playbookId,
+      actorId: c.var.user.id,
+      action: "playbook.published",
+      subject: { playCount: body.items.length },
+      at: snapshot.publishedAt,
+    }),
   ]);
 
   const published = new Set(body.items.map((item) => item.imageKey));
@@ -285,7 +294,13 @@ publishingRoutes.post("/:id/snapshots", async (c) => {
     });
   }
 
-  return c.json<SnapshotResponse>({ snapshot: toPublished(snapshot) }, 201);
+  return c.json<SnapshotResponse>(
+    {
+      snapshot: toPublished(snapshot),
+      publishedBy: { name: c.var.user.name, handle: c.var.user.handle ?? null },
+    },
+    201,
+  );
 });
 
 publishingRoutes.get("/:id/snapshot", async (c) => {
@@ -294,9 +309,18 @@ publishingRoutes.get("/:id/snapshot", async (c) => {
   await authorize(db, { userId: c.var.user.id, playbookId, action: "view-playbook" });
 
   const snapshot = await findCurrentSnapshot(db, playbookId);
+  const publisherId = snapshot?.publishedBy ?? null;
+  const publishedBy =
+    publisherId === null
+      ? undefined
+      : await db.query.user.findFirst({
+          columns: { name: true, handle: true },
+          where: eq(user.id, publisherId),
+        });
 
   return c.json<SnapshotResponse>({
     snapshot: snapshot === undefined ? null : toPublished(snapshot),
+    publishedBy: publishedBy ?? null,
   });
 });
 

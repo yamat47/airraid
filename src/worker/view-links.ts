@@ -5,6 +5,7 @@ import { CreateViewLinkRequest, UpdateViewLinkRequest, type ViewLinkResponse } f
 import { authorize } from "./authorize";
 import { randomBytes, toBase64Url } from "./base64url";
 import { createDb, type Db } from "./db";
+import { recordEvent } from "./events";
 import { hashPassword } from "./password";
 import { apiError, parseJsonBody } from "./request";
 import type { SignedInEnv } from "./session";
@@ -81,8 +82,12 @@ viewLinkRoutes.post("/:id/view-link", async (c) => {
     })
     .returning({ token: viewLinks.token, passwordHash: viewLinks.passwordHash });
   if (active === undefined) throw new Error("the view link was neither created nor found");
+  const isNew = active.token === link.token;
+  if (isNew) {
+    await recordEvent(db, { playbookId, actorId: c.var.user.id, action: "view_link.created" });
+  }
 
-  return c.json<ViewLinkResponse>(toResponse(active), active.token === link.token ? 201 : 200);
+  return c.json<ViewLinkResponse>(toResponse(active), isNew ? 201 : 200);
 });
 
 // Sets or clears the password of the active link. The token stays, so the link already sent out
@@ -97,7 +102,14 @@ viewLinkRoutes.patch("/:id/view-link", async (c) => {
   if (existing === undefined) throw apiError(404, "not_found");
 
   const passwordHash = body.password === null ? null : await hashPassword(body.password);
-  await db.update(viewLinks).set({ passwordHash }).where(eq(viewLinks.id, existing.id));
+  await db.batch([
+    db.update(viewLinks).set({ passwordHash }).where(eq(viewLinks.id, existing.id)),
+    recordEvent(db, {
+      playbookId,
+      actorId: c.var.user.id,
+      action: "view_link.password_changed",
+    }),
+  ]);
 
   return c.json<ViewLinkResponse>(toResponse({ token: existing.token, passwordHash }));
 });
@@ -114,7 +126,11 @@ viewLinkRoutes.post("/:id/view-link/regenerate", async (c) => {
   const existing = await findActiveViewLink(db, playbookId);
   if (existing === undefined) throw apiError(404, "not_found");
   const { link, query } = insertViewLink(db, playbookId, existing.passwordHash);
-  await db.batch([revokeActiveViewLink(db, playbookId), query]);
+  await db.batch([
+    revokeActiveViewLink(db, playbookId),
+    query,
+    recordEvent(db, { playbookId, actorId: c.var.user.id, action: "view_link.regenerated" }),
+  ]);
 
   return c.json<ViewLinkResponse>(toResponse(link), 201);
 });
@@ -125,7 +141,10 @@ viewLinkRoutes.delete("/:id/view-link", async (c) => {
   const playbookId = c.req.param("id");
   await authorize(db, { userId: c.var.user.id, playbookId, action: "manage-view-link" });
 
-  await revokeActiveViewLink(db, playbookId);
+  const revoked = await revokeActiveViewLink(db, playbookId).returning({ id: viewLinks.id });
+  if (revoked.length > 0) {
+    await recordEvent(db, { playbookId, actorId: c.var.user.id, action: "view_link.revoked" });
+  }
 
   return c.body(null, 204);
 });

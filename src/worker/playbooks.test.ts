@@ -2,12 +2,15 @@ import { createExecutionContext, createScheduledController, env } from "cloudfla
 import { describe, expect, it } from "vitest";
 import {
   type ApiErrorResponse,
+  type DuplicatePlaybookResponse,
   PLAY_DATA_MAX_LENGTH,
+  PLAYBOOK_TITLE_MAX_LENGTH,
   type PlaybookListResponse,
   type PlaybookResponse,
   type PlayResponse,
   type PlaysResponse,
   type RenamePlaybookResponse,
+  type RestorePlaybookResponse,
   type ViewSnapshotResponse,
 } from "../shared/api";
 import worker from "./index";
@@ -16,15 +19,21 @@ import {
   imageKeyOf,
   LONG_AGO,
   PNG_BYTES,
+  readPlaybook,
   readUpdatedAt,
   seedInviteLink,
   seedPlay,
   seedPlaybook,
   seedSnapshot,
+  seedTag,
+  seedTemplate,
+  setDeletedAt,
   setUpdatedAt,
 } from "./test-support/playbooks";
 import { signInUser } from "./test-support/users";
 import { createViewLink } from "./test-support/view-links";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 async function countRows(table: string, playbookId: string): Promise<number> {
   const column = table === "playbooks" ? "id" : "playbook_id";
@@ -60,6 +69,26 @@ describe("GET /api/playbooks", () => {
     ).toEqual([
       { title: "Mine", role: "owner" },
       { title: "Shared", role: "editor" },
+    ]);
+  });
+
+  it("lists each playbook with its owner and the number of plays that are in it", async () => {
+    const coach = await signInUser("Coach");
+    const head = await signInUser("Head");
+    const playbookId = await seedPlaybook({ ownerId: head.id, editorIds: [coach.id] });
+    await seedPlay({ playbookId, position: 0 });
+    await seedPlay({ playbookId, position: 1, hidden: true });
+    await seedPlay({ playbookId, position: 2, deletedAt: Date.now() });
+
+    const response = await callApi("/playbooks", { as: coach });
+
+    const { playbooks } = await response.json<PlaybookListResponse>();
+    expect(playbooks).toEqual([
+      expect.objectContaining({
+        id: playbookId,
+        owner: { name: "Head", handle: head.handle },
+        playCount: 2,
+      }),
     ]);
   });
 
@@ -337,7 +366,7 @@ describe("PATCH /api/playbooks/:id", () => {
 });
 
 describe("DELETE /api/playbooks/:id", () => {
-  it("lets the owner delete the playbook together with its plays and memberships", async () => {
+  it("takes the playbook out of use for the owner and its coaches and keeps everything of it", async () => {
     const owner = await signInUser("Owner");
     const editor = await signInUser("Editor");
     const playbookId = await seedPlaybook({ ownerId: owner.id, editorIds: [editor.id] });
@@ -346,9 +375,142 @@ describe("DELETE /api/playbooks/:id", () => {
     const response = await callApi(`/playbooks/${playbookId}`, { as: owner, method: "DELETE" });
 
     expect(response.status).toBe(204);
-    expect(await countRows("playbooks", playbookId)).toBe(0);
-    expect(await countRows("plays", playbookId)).toBe(0);
-    expect(await countRows("memberships", playbookId)).toBe(0);
+    expect((await callApi(`/playbooks/${playbookId}`, { as: owner })).status).toBe(404);
+    expect((await callApi(`/playbooks/${playbookId}`, { as: editor })).status).toBe(404);
+    const list = await callApi("/playbooks", { as: editor });
+    expect((await list.json<PlaybookListResponse>()).playbooks).toEqual([]);
+    expect(await countRows("plays", playbookId)).toBe(1);
+    expect(await countRows("memberships", playbookId)).toBe(2);
+  });
+
+  it("lists the playbook among the owner's deleted ones, and among nobody else's", async () => {
+    const owner = await signInUser("Owner");
+    const editor = await signInUser("Editor");
+    const playbookId = await seedPlaybook({
+      ownerId: owner.id,
+      title: "Week 1",
+      editorIds: [editor.id],
+    });
+
+    await callApi(`/playbooks/${playbookId}`, { as: owner, method: "DELETE" });
+
+    const asOwner = await callApi("/playbooks", { as: owner });
+    expect((await asOwner.json<PlaybookListResponse>()).deletedPlaybooks).toEqual([
+      { id: playbookId, title: "Week 1", deletedAt: expect.any(Number) },
+    ]);
+    const asEditor = await callApi("/playbooks", { as: editor });
+    expect((await asEditor.json<PlaybookListResponse>()).deletedPlaybooks).toEqual([]);
+  });
+
+  it("stops the players' link and the invite link while the playbook is deleted", async () => {
+    const owner = await signInUser("Owner");
+    const newcomer = await signInUser("Newcomer");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const { token } = await createViewLink(owner, playbookId);
+    const inviteToken = await seedInviteLink({ playbookId });
+    await seedSnapshot({ playbookId, items: [] });
+
+    await callApi(`/playbooks/${playbookId}`, { as: owner, method: "DELETE" });
+
+    expect((await callView(`/${token}/snapshot.json`)).status).toBe(404);
+    expect((await callApi(`/join/${inviteToken}`, { as: newcomer })).status).toBe(404);
+    const joined = await callApi(`/join/${inviteToken}`, { as: newcomer, method: "POST" });
+    expect(joined.status).toBe(404);
+    expect(await countRows("memberships", playbookId)).toBe(1);
+  });
+
+  it("answers 403 to an editor and keeps the playbook in use", async () => {
+    const owner = await signInUser("Owner");
+    const editor = await signInUser("Editor");
+    const playbookId = await seedPlaybook({ ownerId: owner.id, editorIds: [editor.id] });
+
+    const response = await callApi(`/playbooks/${playbookId}`, { as: editor, method: "DELETE" });
+
+    expect(response.status).toBe(403);
+    expect(await response.json<ApiErrorResponse>()).toEqual({ error: "forbidden" });
+    expect((await callApi(`/playbooks/${playbookId}`, { as: owner })).status).toBe(200);
+  });
+});
+
+describe("POST /api/deleted-playbooks/:id/restore", () => {
+  it("puts the playbook back in use, with its coaches and its links", async () => {
+    const owner = await signInUser("Owner");
+    const editor = await signInUser("Editor");
+    const playbookId = await seedPlaybook({ ownerId: owner.id, editorIds: [editor.id] });
+    const { token } = await createViewLink(owner, playbookId);
+    await seedSnapshot({ playbookId, items: [] });
+    await setDeletedAt(playbookId, Date.now() - DAY_MS);
+
+    const response = await callApi(`/deleted-playbooks/${playbookId}/restore`, {
+      as: owner,
+      method: "POST",
+    });
+
+    expect(response.status).toBe(200);
+    const { playbook } = await response.json<RestorePlaybookResponse>();
+    expect(playbook).toMatchObject({ id: playbookId, deletedAt: null });
+    expect((await callApi(`/playbooks/${playbookId}`, { as: editor })).status).toBe(200);
+    expect((await callView(`/${token}/snapshot.json`)).status).toBe(200);
+  });
+
+  it("answers 404 to an editor of the playbook, which stays deleted", async () => {
+    const owner = await signInUser("Owner");
+    const editor = await signInUser("Editor");
+    const playbookId = await seedPlaybook({ ownerId: owner.id, editorIds: [editor.id] });
+    await setDeletedAt(playbookId, Date.now());
+
+    const response = await callApi(`/deleted-playbooks/${playbookId}/restore`, {
+      as: editor,
+      method: "POST",
+    });
+
+    expect(response.status).toBe(404);
+    expect((await callApi(`/playbooks/${playbookId}`, { as: owner })).status).toBe(404);
+  });
+
+  it("answers 404 once the 30 days are over", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    await setDeletedAt(playbookId, Date.now() - 31 * DAY_MS);
+
+    const response = await callApi(`/deleted-playbooks/${playbookId}/restore`, {
+      as: owner,
+      method: "POST",
+    });
+
+    expect(response.status).toBe(404);
+    const list = await callApi("/playbooks", { as: owner });
+    expect((await list.json<PlaybookListResponse>()).deletedPlaybooks).toEqual([]);
+  });
+});
+
+describe("DELETE /api/deleted-playbooks/:id", () => {
+  it("removes the deleted playbook for good, with its plays, memberships, links, and snapshot", async () => {
+    const owner = await signInUser("Owner");
+    const editor = await signInUser("Editor");
+    const playbookId = await seedPlaybook({ ownerId: owner.id, editorIds: [editor.id] });
+    await seedPlay({ playbookId, position: 0 });
+    await createViewLink(owner, playbookId);
+    await seedInviteLink({ playbookId });
+    await seedSnapshot({ playbookId, items: [] });
+    await setDeletedAt(playbookId, Date.now());
+
+    const response = await callApi(`/deleted-playbooks/${playbookId}`, {
+      as: owner,
+      method: "DELETE",
+    });
+
+    expect(response.status).toBe(204);
+    for (const table of [
+      "playbooks",
+      "plays",
+      "memberships",
+      "view_links",
+      "invite_links",
+      "snapshots",
+    ]) {
+      expect(await countRows(table, playbookId)).toBe(0);
+    }
   });
 
   it("deletes the published images of the playbook and leaves those of other playbooks", async () => {
@@ -359,40 +521,195 @@ describe("DELETE /api/playbooks/:id", () => {
     const otherImageKey = imageKeyOf(otherPlaybookId, crypto.randomUUID(), 1);
     await env.SNAPSHOTS.put(imageKey, PNG_BYTES);
     await env.SNAPSHOTS.put(otherImageKey, PNG_BYTES);
+    await setDeletedAt(playbookId, Date.now());
 
-    const response = await callApi(`/playbooks/${playbookId}`, { as: owner, method: "DELETE" });
+    const response = await callApi(`/deleted-playbooks/${playbookId}`, {
+      as: owner,
+      method: "DELETE",
+    });
 
     expect(response.status).toBe(204);
     expect(await env.SNAPSHOTS.head(imageKey)).toBeNull();
     expect(await env.SNAPSHOTS.head(otherImageKey)).not.toBeNull();
   });
 
-  it("deletes the view link, the invite link, and the snapshot with the playbook", async () => {
+  it("answers 404 for a playbook that is in use and removes nothing", async () => {
     const owner = await signInUser("Owner");
     const playbookId = await seedPlaybook({ ownerId: owner.id });
-    const { token } = await createViewLink(owner, playbookId);
-    await seedInviteLink({ playbookId });
-    await seedSnapshot({ playbookId, items: [] });
 
-    const response = await callApi(`/playbooks/${playbookId}`, { as: owner, method: "DELETE" });
+    const response = await callApi(`/deleted-playbooks/${playbookId}`, {
+      as: owner,
+      method: "DELETE",
+    });
 
-    expect(response.status).toBe(204);
-    expect(await countRows("view_links", playbookId)).toBe(0);
-    expect(await countRows("invite_links", playbookId)).toBe(0);
-    expect(await countRows("snapshots", playbookId)).toBe(0);
-    expect((await callView(`/${token}/snapshot.json`)).status).toBe(404);
+    expect(response.status).toBe(404);
+    expect(await countRows("playbooks", playbookId)).toBe(1);
+  });
+});
+
+describe("the scheduled removal of deleted playbooks", () => {
+  it("removes the playbooks deleted more than 30 days ago, with their images, and keeps the others", async () => {
+    const owner = await signInUser("Owner");
+    const now = Date.now();
+    const expired = await seedPlaybook({ ownerId: owner.id });
+    const restorable = await seedPlaybook({ ownerId: owner.id });
+    const inUse = await seedPlaybook({ ownerId: owner.id });
+    await setDeletedAt(expired, now - 31 * DAY_MS);
+    await setDeletedAt(restorable, now - 29 * DAY_MS);
+    const imageKey = imageKeyOf(expired, crypto.randomUUID(), 1);
+    await env.SNAPSHOTS.put(imageKey, PNG_BYTES);
+
+    await worker.scheduled(
+      createScheduledController({ scheduledTime: now }),
+      env,
+      createExecutionContext(),
+    );
+
+    expect(await countRows("playbooks", expired)).toBe(0);
+    expect(await env.SNAPSHOTS.head(imageKey)).toBeNull();
+    expect(await countRows("playbooks", restorable)).toBe(1);
+    expect(await countRows("playbooks", inUse)).toBe(1);
+  });
+});
+
+describe("POST /api/playbooks/:id/duplicate", () => {
+  it("gives the caller a playbook with the plays in order, the hidden one still hidden and the deleted one left out", async () => {
+    const owner = await signInUser("Owner");
+    const sourceId = await seedPlaybook({ ownerId: owner.id, title: "Week 1" });
+    const meshId = await seedPlay({ playbookId: sourceId, position: 0, title: "Mesh" });
+    await seedPlay({ playbookId: sourceId, position: 1, title: "Gone", deletedAt: Date.now() });
+    await seedPlay({ playbookId: sourceId, position: 2, title: "Wrinkle", hidden: true });
+    await env.DB.prepare("update plays set notes = ?, data = ?, version = 7 where id = ?")
+      .bind("Z: corner", '{"players":[1]}', meshId)
+      .run();
+
+    const response = await callApi(`/playbooks/${sourceId}/duplicate`, {
+      as: owner,
+      method: "POST",
+    });
+
+    expect(response.status).toBe(201);
+    const { playbook } = await response.json<DuplicatePlaybookResponse>();
+    expect(playbook).toMatchObject({ title: "Week 1 (copy)", ownerId: owner.id });
+    const copy = await readPlaybook(playbook.id, owner);
+    expect(copy.role).toBe("owner");
+    expect(
+      copy.plays.map(({ title, notes, data, hidden, version }) => ({
+        title,
+        notes,
+        data,
+        hidden,
+        version,
+      })),
+    ).toEqual([
+      { title: "Mesh", notes: "Z: corner", data: { players: [1] }, hidden: false, version: 1 },
+      { title: "Wrinkle", notes: "", data: {}, hidden: true, version: 1 },
+    ]);
+    expect(copy.deletedPlays).toEqual([]);
   });
 
-  it("answers 403 to an editor and keeps the playbook", async () => {
+  it("copies the tags and the templates in their order, each play carrying the copies of its tags", async () => {
+    const owner = await signInUser("Owner");
+    const sourceId = await seedPlaybook({ ownerId: owner.id });
+    const playId = await seedPlay({ playbookId: sourceId, position: 0 });
+    await seedPlay({ playbookId: sourceId, position: 1 });
+    const firstTagId = await seedTag({
+      playbookId: sourceId,
+      name: "3rd down",
+      color: "red",
+      playIds: [playId],
+      createdAt: LONG_AGO,
+    });
+    await seedTag({ playbookId: sourceId, name: "Trips", createdAt: LONG_AGO + 1 });
+    await seedTemplate({ playbookId: sourceId, title: "Gun", data: '{"players":[1]}' });
+
+    const response = await callApi(`/playbooks/${sourceId}/duplicate`, {
+      as: owner,
+      method: "POST",
+    });
+
+    const { playbook } = await response.json<DuplicatePlaybookResponse>();
+    const copy = await readPlaybook(playbook.id, owner);
+    expect(copy.tags.map(({ name, color }) => ({ name, color }))).toEqual([
+      { name: "3rd down", color: "red" },
+      { name: "Trips", color: "gray" },
+    ]);
+    const [firstTag] = copy.tags;
+    const [firstPlay] = copy.plays;
+    expect(firstTag?.id).not.toBe(firstTagId);
+    expect(copy.playTagIds).toEqual({ [firstPlay?.id ?? ""]: [firstTag?.id] });
+    expect(copy.templates.map(({ title, data }) => ({ title, data }))).toEqual([
+      { title: "Gun", data: { players: [1] } },
+    ]);
+  });
+
+  it("lets an editor take a copy that has no other member, no link, and nothing published", async () => {
     const owner = await signInUser("Owner");
     const editor = await signInUser("Editor");
-    const playbookId = await seedPlaybook({ ownerId: owner.id, editorIds: [editor.id] });
+    const sourceId = await seedPlaybook({ ownerId: owner.id, editorIds: [editor.id] });
+    const playId = await seedPlay({ playbookId: sourceId, position: 0 });
+    await seedInviteLink({ playbookId: sourceId });
+    await createViewLink(owner, sourceId);
+    await seedSnapshot({
+      playbookId: sourceId,
+      items: [
+        {
+          playId,
+          title: "Play",
+          notes: "",
+          version: 1,
+          imageKey: imageKeyOf(sourceId, playId, 1),
+        },
+      ],
+    });
 
-    const response = await callApi(`/playbooks/${playbookId}`, { as: editor, method: "DELETE" });
+    const response = await callApi(`/playbooks/${sourceId}/duplicate`, {
+      as: editor,
+      method: "POST",
+    });
 
-    expect(response.status).toBe(403);
-    expect(await response.json<ApiErrorResponse>()).toEqual({ error: "forbidden" });
-    expect(await countRows("playbooks", playbookId)).toBe(1);
+    expect(response.status).toBe(201);
+    const { playbook } = await response.json<DuplicatePlaybookResponse>();
+    expect(playbook.ownerId).toBe(editor.id);
+    expect(await countRows("memberships", playbook.id)).toBe(1);
+    expect(await countRows("invite_links", playbook.id)).toBe(0);
+    expect(await countRows("view_links", playbook.id)).toBe(0);
+    expect(await countRows("snapshots", playbook.id)).toBe(0);
+    expect((await callApi(`/playbooks/${playbook.id}`, { as: owner })).status).toBe(404);
+  });
+
+  it("cuts a title that is at the limit, so that the copy's fits it too", async () => {
+    const owner = await signInUser("Owner");
+    const sourceId = await seedPlaybook({
+      ownerId: owner.id,
+      title: "x".repeat(PLAYBOOK_TITLE_MAX_LENGTH),
+    });
+
+    const response = await callApi(`/playbooks/${sourceId}/duplicate`, {
+      as: owner,
+      method: "POST",
+    });
+
+    const { playbook } = await response.json<DuplicatePlaybookResponse>();
+    expect(playbook.title).toHaveLength(PLAYBOOK_TITLE_MAX_LENGTH);
+    expect(playbook.title.endsWith("x (copy)")).toBe(true);
+  });
+
+  it("answers 404 to a signed-in user who is not a member and copies nothing", async () => {
+    const owner = await signInUser("Owner");
+    const stranger = await signInUser("Stranger");
+    const sourceId = await seedPlaybook({ ownerId: owner.id });
+
+    const response = await callApi(`/playbooks/${sourceId}/duplicate`, {
+      as: stranger,
+      method: "POST",
+    });
+
+    expect(response.status).toBe(404);
+    const owned = await env.DB.prepare("select count(*) as n from playbooks where owner_id = ?")
+      .bind(stranger.id)
+      .first<{ n: number }>();
+    expect(owned?.n).toBe(0);
   });
 });
 
@@ -450,6 +767,41 @@ describe("POST /api/playbooks/:id/plays", () => {
       .all<{ position: number }>();
     expect(answered.sort()).toEqual([1, 2, 3]);
     expect(rows.results.map((row) => row.position)).toEqual([0, 1, 2, 3]);
+  });
+
+  it("creates the play hidden and carrying the tags the request names, as a copy of a play is", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const tagId = await seedTag({ playbookId, name: "Red zone" });
+
+    const response = await callApi(`/playbooks/${playbookId}/plays`, {
+      as: owner,
+      method: "POST",
+      body: { title: "Mesh (copy)", data: {}, hidden: true, tagIds: [tagId] },
+    });
+
+    expect(response.status).toBe(201);
+    const { play } = await response.json<PlayResponse>();
+    expect(play.hidden).toBe(true);
+    const { playTagIds } = await readPlaybook(playbookId, owner);
+    expect(playTagIds[play.id]).toEqual([tagId]);
+  });
+
+  it("answers 400 and stores nothing when a tag belongs to another playbook", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const otherPlaybookId = await seedPlaybook({ ownerId: owner.id });
+    const foreignTagId = await seedTag({ playbookId: otherPlaybookId, name: "Red zone" });
+
+    const response = await callApi(`/playbooks/${playbookId}/plays`, {
+      as: owner,
+      method: "POST",
+      body: { title: "Mesh", data: {}, tagIds: [foreignTagId] },
+    });
+
+    expect(response.status).toBe(400);
+    expect(await response.json<ApiErrorResponse>()).toEqual({ error: "unknown_tag" });
+    expect(await countRows("plays", playbookId)).toBe(0);
   });
 
   it("answers 404 to a signed-in user who is not a member", async () => {

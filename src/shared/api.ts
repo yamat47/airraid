@@ -3,7 +3,8 @@
 // boundary, and the response shapes, which the pages read.
 
 import { z } from "zod";
-import type { Role } from "./roles";
+import type { EventAction } from "./events";
+import { ASSIGNABLE_ROLES, type AssignableRole, type Role } from "./roles";
 import { TAG_COLORS, type TagColor } from "./tags";
 
 export type HealthResponse = {
@@ -24,6 +25,7 @@ export const API_ERROR_CODES = [
   "owner_not_removable",
   "already_member",
   "unknown_handle",
+  "owner_role_fixed",
   "invalid_version",
   "invalid_image_key",
   "unknown_image_key",
@@ -84,7 +86,7 @@ export type ProfileResponse = {
 export type OwnedPlaybook = {
   readonly id: string;
   readonly title: string;
-  readonly editors: readonly Pick<Member, "userId" | "name" | "handle">[];
+  readonly coaches: readonly Pick<Member, "userId" | "name" | "handle">[];
 };
 
 export type OwnedPlaybooksResponse = {
@@ -93,15 +95,19 @@ export type OwnedPlaybooksResponse = {
 
 const UserId = z.string().min(1);
 
-// Every playbook the caller owns, with the editors they were shown in it. The list has to be
+// Every playbook the caller owns, with the coaches they were shown in it. The list has to be
 // complete, so that nothing is deleted, and no coach loses a playbook, without the caller having
 // seen it.
 export const DeleteAccountRequest = z.object({
-  playbooks: z.array(z.object({ id: z.uuid(), editorIds: z.array(UserId) })),
+  playbooks: z.array(z.object({ id: z.uuid(), coachIds: z.array(UserId) })),
 });
 export type DeleteAccountRequest = z.infer<typeof DeleteAccountRequest>;
 
 export const TransferPlaybookRequest = z.object({ userId: UserId });
+
+// What a coach who is in the playbook can do from now on.
+export const SetMemberRoleRequest = z.object({ role: z.enum(ASSIGNABLE_ROLES) });
+export type SetMemberRoleRequest = z.infer<typeof SetMemberRoleRequest>;
 export type TransferPlaybookRequest = z.infer<typeof TransferPlaybookRequest>;
 
 export const PLAYBOOK_TITLE_MAX_LENGTH = 200;
@@ -109,6 +115,12 @@ export const PLAY_TITLE_MAX_LENGTH = 200;
 export const PLAY_NOTES_MAX_LENGTH = 10_000;
 // The length of the JSON text. A D1 row holds 2,000,000 bytes, and a play the library emits is a few kilobytes.
 export const PLAY_DATA_MAX_LENGTH = 500_000;
+
+/** The title a copy gets, cut so that it fits where the original's does. */
+export function copyTitleOf(title: string, maxLength: number): string {
+  const suffix = " (copy)";
+  return `${title.slice(0, maxLength - suffix.length)}${suffix}`;
+}
 
 const PlaybookTitle = z.string().trim().min(1).max(PLAYBOOK_TITLE_MAX_LENGTH);
 const PlayTitle = z.string().trim().min(1).max(PLAY_TITLE_MAX_LENGTH);
@@ -124,18 +136,29 @@ export const StoredPlayData: z.ZodType<StoredPlayData> = z
   .json()
   .refine((data) => data !== null && JSON.stringify(data).length <= PLAY_DATA_MAX_LENGTH);
 
+// A play carries a handful of tags; the cap only keeps a request from naming thousands.
+export const PLAY_TAGS_MAX = 20;
+const PlayTagIds = z
+  .array(z.uuid())
+  .max(PLAY_TAGS_MAX)
+  .refine((tagIds) => new Set(tagIds).size === tagIds.length);
+
 export const CreatePlaybookRequest = z.object({ title: PlaybookTitle });
 export type CreatePlaybookRequest = z.infer<typeof CreatePlaybookRequest>;
 
 export const RenamePlaybookRequest = z.object({ title: PlaybookTitle });
 export type RenamePlaybookRequest = z.infer<typeof RenamePlaybookRequest>;
 
+// `hidden` and `tagIds` are what a copy of a play starts with. A new play has neither, so the type
+// is the one a page sends, where a field with a default can be left out.
 export const CreatePlayRequest = z.object({
   title: PlayTitle,
   notes: PlayNotes.default(""),
   data: StoredPlayData,
+  hidden: z.boolean().default(false),
+  tagIds: PlayTagIds.default([]),
 });
-export type CreatePlayRequest = z.infer<typeof CreatePlayRequest>;
+export type CreatePlayRequest = z.input<typeof CreatePlayRequest>;
 
 // `version` is the version the client last saw. The Worker applies the change only when the row still
 // has it ("Editing" in docs/design.md) and answers 409 with the current row otherwise.
@@ -167,8 +190,6 @@ export const PlayVersionText = z
   .transform(Number);
 
 export const TAG_NAME_MAX_LENGTH = 30;
-// A play carries a handful of tags; the cap only keeps a request from naming thousands.
-export const PLAY_TAGS_MAX = 20;
 
 const TagName = z.string().trim().min(1).max(TAG_NAME_MAX_LENGTH);
 const TagColorName = z.enum(TAG_COLORS);
@@ -183,12 +204,7 @@ export const UpdateTagRequest = z
 export type UpdateTagRequest = z.infer<typeof UpdateTagRequest>;
 
 // Every tag the play carries from now on; one that is left out is taken off it.
-export const SetPlayTagsRequest = z.object({
-  tagIds: z
-    .array(z.uuid())
-    .max(PLAY_TAGS_MAX)
-    .refine((tagIds) => new Set(tagIds).size === tagIds.length),
-});
+export const SetPlayTagsRequest = z.object({ tagIds: PlayTagIds });
 export type SetPlayTagsRequest = z.infer<typeof SetPlayTagsRequest>;
 
 // Whether the play is left out of what is published.
@@ -208,6 +224,8 @@ export type Playbook = {
   readonly title: string;
   readonly createdAt: number;
   readonly updatedAt: number;
+  /** When the playbook was deleted; null for one that is in use, which is all a route but the list of deleted ones answers. */
+  readonly deletedAt: number | null;
   /**
    * Six letters that name the playbook to the operator, who is not shown its title. Null for at
    * most a day, on a playbook that was created while a deploy was under way.
@@ -224,6 +242,8 @@ export type Play = {
   readonly data: StoredPlayData;
   readonly version: number;
   readonly updatedAt: number;
+  /** The id of the coach who made the play or saved it last, where that is known. */
+  readonly updatedBy: string | null;
   /** Left out of the published snapshot, and so of the view page and the PDF. */
   readonly hidden: boolean;
   /** When the play was deleted; null for a play that is in the playbook. */
@@ -276,14 +296,35 @@ export type PlayTagsResponse = {
   readonly tagIds: readonly string[];
 };
 
+// A playbook as the list shows it: enough to tell one from another and whose it is. What else there
+// is to know of a playbook is read inside it.
 export type PlaybookListItem = Playbook & {
   readonly role: Role;
+  /** The owner as the other coaches see them: the name and the user ID, never the email. */
+  readonly owner: { readonly name: string; readonly handle: string | null };
+  /** The plays that are in the playbook, the hidden ones too. Deleted plays are not counted. */
+  readonly playCount: number;
+};
+
+// How long a deleted playbook can still be restored. After it the playbook is removed for good.
+export const DELETED_PLAYBOOK_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
+
+// A deleted playbook as its owner's list shows it: enough to recognize it and to tell how long it
+// can still be restored.
+export type DeletedPlaybook = {
+  readonly id: string;
+  readonly title: string;
+  readonly deletedAt: number;
 };
 
 export type PlaybookListResponse = {
   readonly playbooks: readonly PlaybookListItem[];
+  /** The playbooks the caller owns and deleted within DELETED_PLAYBOOK_RETENTION_MS, the last deleted first. */
+  readonly deletedPlaybooks: readonly DeletedPlaybook[];
 };
 
+// The playbook as the editor works on it. A viewer is answered the playbook and their role, and
+// every list empty: the draft is not theirs to read.
 export type PlaybookResponse = {
   readonly playbook: Playbook;
   readonly role: Role;
@@ -297,9 +338,19 @@ export type PlaybookResponse = {
   readonly playTagIds: Readonly<Record<string, readonly string[]>>;
   /** The playbook's templates, in the order they were made. */
   readonly templates: readonly PlayTemplate[];
+  /** The coaches the plays name as the one who saved them last, by user id. */
+  readonly people: Readonly<Record<string, Person>>;
 };
 
 export type RenamePlaybookResponse = {
+  readonly playbook: Playbook;
+};
+
+export type RestorePlaybookResponse = {
+  readonly playbook: Playbook;
+};
+
+export type DuplicatePlaybookResponse = {
   readonly playbook: Playbook;
 };
 
@@ -316,6 +367,12 @@ export type PlayConflictResponse = {
   readonly play: Play;
 };
 
+// A coach as the others see them: the name and the user ID they chose, never the email.
+export type Person = {
+  readonly name: string;
+  readonly handle: string | null;
+};
+
 // A member as the other members see them: the name and the user ID they chose, never the email.
 // `handle` is null for a member from before user IDs who has not signed in since to choose one.
 export type Member = {
@@ -330,9 +387,32 @@ export type MembersResponse = {
   readonly members: readonly Member[];
 };
 
+export type MemberResponse = {
+  readonly member: Pick<Member, "userId" | "role">;
+};
+
+// How long an invite link works. A link that was sent to a staff is used within days; one that
+// is found months later in a chat should not let anybody in.
+export const INVITE_LINK_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
+
 // The page builds the URL (/join/<token>) from the token, so the Worker does not need to know its origin.
 export type InviteLink = {
   readonly token: string;
+  /** What a coach who joins through the link becomes. */
+  readonly role: AssignableRole;
+  readonly expiresAt: number;
+};
+
+export const SetInviteLinkRoleRequest = z.object({ role: z.enum(ASSIGNABLE_ROLES) });
+export type SetInviteLinkRoleRequest = z.infer<typeof SetInviteLinkRoleRequest>;
+
+// What the page behind an invite link shows before the caller joins: which playbook, whose, and
+// as what. `membership` is the role the caller already has in it, if any.
+export type InvitationResponse = {
+  readonly playbook: Pick<Playbook, "id" | "title">;
+  readonly owner: { readonly name: string; readonly handle: string | null };
+  readonly role: AssignableRole;
+  readonly membership: Role | null;
 };
 
 export type InviteLinkResponse = {
@@ -430,6 +510,32 @@ export type PublishedSnapshot = {
 // the players see, shown in View, and what the "Unpublished changes" rule compares the plays with.
 export type SnapshotResponse = {
   readonly snapshot: PublishedSnapshot | null;
+  /** The coach who published it, where that is known. The players are not told. */
+  readonly publishedBy: Person | null;
+};
+
+// One line of the record of a playbook, as its owner reads it. A coach who deleted their account
+// since is null.
+export type PlaybookEvent = {
+  readonly id: string;
+  readonly action: EventAction;
+  readonly at: number;
+  readonly actor: Person | null;
+  /** The title the play, the template, or the playbook had at that moment. */
+  readonly title?: string;
+  /** The coach the event is about, where that is not the actor. */
+  readonly member?: Person | null;
+  /** The role a coach or an invite link was given. */
+  readonly role?: Role;
+  /** How many plays were published. */
+  readonly playCount?: number;
+};
+
+export type PlaybookEventsResponse = {
+  /** The newest first. */
+  readonly events: readonly PlaybookEvent[];
+  /** What to send as `before` for the events before these; null when there are none. */
+  readonly earlier: number | null;
 };
 
 // The password a viewer types. The limits above are for setting one; here a length outside them is

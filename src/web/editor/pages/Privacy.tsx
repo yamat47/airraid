@@ -37,6 +37,14 @@ export function Privacy() {
         the Asia-Pacific region. The coaches you invite into a playbook see all of it, including the
         names and user IDs of its members.
       </p>
+      <p>
+        A play says which coach saved it last and when, and a published playbook says which coach
+        published it; the coaches of the playbook see both. Airraid also keeps a record of what was
+        done to a playbook and by whom: publishing, renaming, copying, deleting, and restoring it,
+        adding, deleting, and hiding plays and templates, coaches joining, leaving, and being given
+        another role, and changes to its links. The record does not hold what was drawn or written.
+        Only the owner of the playbook reads it, and an entry is removed after a year.
+      </p>
 
       <h2>View links</h2>
       <p>
@@ -100,18 +108,23 @@ export function Privacy() {
 
       <h2>Deleting data</h2>
       <p>
-        The owner of a playbook deletes it from the playbook list; its plays, its members, its
-        links, and the images of its published plays go with it. Publishing a playbook again removes
-        the images of the plays it replaces. A play you delete is kept for 30 days, so that it can
-        be restored, and is then removed; you can also remove it at once.
+        The owner of a playbook deletes it from the playbook list. A deleted playbook is kept for 30
+        days, so that its owner can restore it, and nobody else sees it meanwhile; then its plays,
+        its members, its links, and the images of its published plays are removed. Its owner can
+        also remove it at once. Publishing a playbook again removes the images of the plays it
+        replaces. A play you delete is kept for 30 days, so that it can be restored, and is then
+        removed; you can also remove it at once. A coach you shared a playbook with can make a copy
+        of it that is their own. That copy stays when you delete the playbook, remove the coach from
+        it, or delete your account.
       </p>
       <p>
         You delete your account on your profile page, or on the screen that asks for your user ID
         after the first sign-in. What Airraid stores about you (your name, email address, user ID,
-        Google sign-in, and sessions) is deleted at once, and so are the playbooks you own, for the
-        coaches you shared them with too. A playbook you made another coach the owner of before that
-        stays. Plays you drew in the playbooks of other coaches stay there; they do not say who drew
-        them. If you cannot sign in, write to the operator at the address below.
+        Google sign-in, and sessions) is deleted at once, and so are the playbooks you own, the ones
+        you deleted in the last 30 days included, for the coaches you shared them with too. A
+        playbook you made another coach the owner of before that stays. Plays you drew in the
+        playbooks of other coaches stay there, and so does the record of those playbooks; neither
+        names you any longer. If you cannot sign in, write to the operator at the address below.
       </p>
       <p>
         So that the database can be restored after a fault, Cloudflare keeps a history of it, and a

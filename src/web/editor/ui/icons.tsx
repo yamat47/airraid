@@ -57,6 +57,26 @@ export function TrashIcon(props: IconProps) {
   );
 }
 
+// Two sheets, one behind the other: a copy.
+export function CopyIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M5.5 5.5h8v8h-8z" />
+      <path d="M10.5 5.5v-3h-8v8h3" />
+    </Icon>
+  );
+}
+
+// A sheet with a dashed outline: a diagram to start other plays from.
+export function TemplateIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M2.5 2.5h11v11h-11z" strokeDasharray="2 2" />
+      <path d="M8 5.5v5M5.5 8h5" />
+    </Icon>
+  );
+}
+
 export function EyeIcon(props: IconProps) {
   return (
     <Icon {...props}>

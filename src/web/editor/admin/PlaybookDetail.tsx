@@ -133,7 +133,7 @@ function PlaybookPage({ id }: { readonly id: string }) {
                       <td>{member.role}</td>
                       <td>{formatTime(member.joinedAt)}</td>
                       <td className="admin-row-actions">
-                        {member.role === "editor" && (
+                        {member.role !== "owner" && (
                           <>
                             <button
                               type="button"
@@ -284,7 +284,8 @@ function PlaybookDialog({
         >
           <p>
             Playbook {code} is deleted for every coach in it, with its plays, its links, and what it
-            published. This cannot be taken back.
+            published. It is not kept for 30 days as when its owner deletes it: this cannot be taken
+            back.
           </p>
         </ActionDialog>
       );

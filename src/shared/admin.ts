@@ -105,7 +105,7 @@ export type AdminPlaybookMember = {
 
 export type AdminPlaybookResponse = {
   readonly playbook: AdminPlaybook;
-  /** The owner first, then the editors in the order they joined. */
+  /** The owner first, then the other coaches in the order they joined. */
   readonly members: readonly AdminPlaybookMember[];
   /** What the operator did to the playbook, the latest first, ADMIN_PAGE_SIZE at most. */
   readonly actions: readonly AdminAction[];

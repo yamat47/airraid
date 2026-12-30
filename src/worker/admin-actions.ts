@@ -30,7 +30,9 @@ import { revokeActiveViewLink } from "./view-links";
 // What the operator does for an inquiry, under /api/admin behind the same two checks as what the
 // operator reads (admin.ts). Every route takes the reason and writes a line of the record, and
 // calls what a coach's own route calls, so an account or a playbook ends up as it would have by
-// the coach's hand.
+// the coach's hand. Two things differ. A playbook the operator deletes is gone at once, where its
+// owner's stays 30 days to be restored. And the line goes to the operator's record alone: the
+// record of the playbook (events.ts) holds what its coaches did, under their names.
 export const adminActionRoutes = new Hono<AdminEnv>();
 
 type ActionTarget = {
@@ -235,7 +237,7 @@ adminActionRoutes.post("/playbooks/:id/members", async (c) => {
   return c.body(null, 204);
 });
 
-// As when the owner removes an editor (members.ts): the invite link goes with them, or opening
+// As when the owner removes a coach (members.ts): the invite link goes with them, or opening
 // it again would put them back.
 adminActionRoutes.post("/playbooks/:id/members/:userId/remove", async (c) => {
   const { reason } = await parseJsonBody(c, AdminActionRequest);
