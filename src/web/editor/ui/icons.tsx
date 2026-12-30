@@ -67,6 +67,16 @@ export function CopyIcon(props: IconProps) {
   );
 }
 
+// A sheet with a dashed outline: a diagram to start other plays from.
+export function TemplateIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M2.5 2.5h11v11h-11z" strokeDasharray="2 2" />
+      <path d="M8 5.5v5M5.5 8h5" />
+    </Icon>
+  );
+}
+
 export function EyeIcon(props: IconProps) {
   return (
     <Icon {...props}>

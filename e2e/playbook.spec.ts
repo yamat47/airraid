@@ -271,6 +271,14 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     ).toHaveText([/Smash$/, /Smash \(copy\)$/, new RegExp(HIDDEN_PLAY_TITLE)]);
   });
 
+  await test.step("a play is saved as a template under its title", async () => {
+    await page.getByRole("button", { name: "Save as template" }).click();
+    await expect(page.getByLabel("Template title")).toHaveValue(`${SECOND_PLAY_TITLE} (copy)`);
+    await expect(
+      rail.getByRole("button", { name: `New play from ${SECOND_PLAY_TITLE} (copy)` }),
+    ).toBeVisible();
+  });
+
   await test.step("the coach hands a shared playbook over and deletes the account", async () => {
     // A second coach joins a second playbook through its invite link, which only the API gives
     // here, to keep the setup short.

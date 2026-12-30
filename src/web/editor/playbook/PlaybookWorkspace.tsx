@@ -468,6 +468,25 @@ export function PlaybookWorkspace({
       .finally(() => setIsAddingTemplate(false));
   };
 
+  // The template takes a copy of the play's diagram as the screen holds it and the play's title,
+  // and nothing ties the two afterwards. It is opened, where it can be renamed.
+  const saveAsTemplate = (playId: string) => {
+    const play = plays.find((other) => other.id === playId);
+    if (play === undefined) return;
+    setIsAddingTemplate(true);
+    createTemplate(playbook.id, {
+      // A title cleared in the field is on the screen only, and the template needs one.
+      title: play.title.trim() === "" ? NEW_TEMPLATE_TITLE : play.title,
+      data: play.data,
+    })
+      .then(({ template }) => {
+        setTemplates((current) => [...current, template]);
+        setLoaded(templateToLoaded(template));
+      })
+      .catch(() => setNotice(`"${play.title}" could not be saved as a template. Try again.`))
+      .finally(() => setIsAddingTemplate(false));
+  };
+
   // A deleted template is gone for good, so this asks first, unlike deleting a play. The plays
   // that started from it are copies and stay.
   const removeTemplate = (templateId: string) => {
@@ -674,6 +693,8 @@ export function PlaybookWorkspace({
                   onHiddenChange={setHidden}
                   isAddingPlay={isAddingPlay}
                   onDuplicate={duplicatePlay}
+                  isAddingTemplate={isAddingTemplate}
+                  onSaveAsTemplate={saveAsTemplate}
                   onDelete={removePlay}
                 />
               )}

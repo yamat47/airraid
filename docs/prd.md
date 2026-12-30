@@ -54,7 +54,7 @@ The screens show the things a coach works with (playbooks, plays, templates, tag
 - A coach moves from one playbook to another without passing through the list, by searching their playbooks from the header
 - A **deleted** play is kept for 30 days and can be restored to the place it had, or removed for good before that. After 30 days it is removed
 - A **hidden** play stays in the playbook for the coaches and is left out of what is published, so players do not see it and it is not printed
-- A playbook has **templates**: a diagram under a title, drawn in the same editor as a play, that a new play starts from. A coach puts on it what many plays share, such as a formation against a front. A play started from a template is a copy: changing or deleting the template afterwards changes no play. A template is not a play of the playbook. It has no number, no notes, and no tags, and it is never published. Deleting one is for good and asks first
+- A playbook has **templates**: a diagram under a title, drawn in the same editor as a play, that a new play starts from. A coach puts on it what many plays share, such as a formation against a front. A play started from a template is a copy: changing or deleting the template afterwards changes no play. A play is also **saved as a template**: the template takes the play's title and a copy of its diagram, and nothing ties the two afterwards. A template is not a play of the playbook. It has no number, no notes, and no tags, and it is never published. Deleting one is for good and asks first
 - A play carries **tags**. A tag is a name and one of eight colors, and belongs to the playbook, so its coaches share one set. Tags mark what the coach wants to group by: a formation, a situation, a motion. The list of plays can be narrowed to the plays that carry every chosen tag
 
 ### 3.4 Roles
@@ -112,7 +112,7 @@ The screens show the things a coach works with (playbooks, plays, templates, tag
 
 Deliberately left out of the first release.
 
-- Copying a play into another playbook, and making a template out of a play
+- Copying a play into another playbook
 - Tags and templates shared across playbooks, sorting by tag, and any library of plays across playbooks
 - Starting a play from a formation or a play the library ships. A new play starts on an empty field or from a template of the playbook
 - Viewer accounts, rosters, and view tracking
