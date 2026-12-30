@@ -371,11 +371,19 @@ html:has(.enlarged-diagram[open]) {
   padding: var(--space-2) var(--space-2) var(--space-3);
 }
 
+/* The number is a column of its own: a title of two lines continues under its first word and
+   not under the number. */
 .play-text-title {
+  display: flex;
+  align-items: baseline;
   margin: 0 0 var(--space-1);
   font-size: var(--text-6);
   line-height: 1.25;
   overflow-wrap: anywhere;
+}
+
+.play-text-title .play-number {
+  flex: none;
 }
 
 .play-text-tags {
