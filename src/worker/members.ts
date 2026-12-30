@@ -88,6 +88,30 @@ membershipRoutes.delete("/:id/members/:userId", async (c) => {
   return c.body(null, 204);
 });
 
+// An editor leaves by themselves. The invite link stays as it is, unlike when the owner removes
+// an editor: the owner decided nothing here, and the link is not the editor's to switch off.
+membershipRoutes.delete("/:id/membership", async (c) => {
+  const db = createDb(c.env.DB);
+  const playbookId = c.req.param("id");
+  await authorize(db, { userId: c.var.user.id, playbookId, action: "leave-playbook" });
+
+  // The role is in the delete too: a transfer that made the caller the owner since the check
+  // above would otherwise leave a playbook whose owner is not in it.
+  const left = await db
+    .delete(memberships)
+    .where(
+      and(
+        eq(memberships.playbookId, playbookId),
+        eq(memberships.userId, c.var.user.id),
+        eq(memberships.role, "editor"),
+      ),
+    )
+    .returning({ userId: memberships.userId });
+  if (left.length === 0) throw apiError(403, "forbidden");
+
+  return c.body(null, 204);
+});
+
 async function findActiveInviteLink(db: Db, playbookId: string) {
   return db.query.inviteLinks.findFirst({
     columns: { token: true },

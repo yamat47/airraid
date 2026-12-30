@@ -270,6 +270,11 @@ export function removeMember(playbookId: string, userId: string): Promise<void> 
   });
 }
 
+/** Takes the caller, an editor, out of the playbook. */
+export function leavePlaybook(playbookId: string): Promise<void> {
+  return requestNoContent(apiPath`/playbooks/${playbookId}/membership`, { method: "DELETE" });
+}
+
 /** Makes another coach of the playbook its owner. The caller stays in it as an editor. */
 export function transferPlaybook(playbookId: string, body: TransferPlaybookRequest): Promise<void> {
   return requestNoContent(apiPath`/playbooks/${playbookId}/owner`, { method: "PUT", body });

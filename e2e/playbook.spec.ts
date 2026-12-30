@@ -299,6 +299,18 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await assistantPage.getByLabel("Playbook title").press("Enter");
     await expect(assistantPage.getByRole("heading", { name: COPIED_PLAYBOOK_TITLE })).toBeVisible();
 
+    // They see who is in the shared playbook and leave it. The invite link is still on, so it
+    // takes them back.
+    await assistantPage.goto("/playbooks");
+    await shared.getByRole("button", { name: "Coaches" }).click();
+    const coaches = assistantPage.getByRole("dialog");
+    await expect(coaches.getByRole("listitem")).toHaveText([/Coach Riverside.*owner/, /editor/]);
+    assistantPage.once("dialog", (dialog) => void dialog.accept());
+    await coaches.getByRole("button", { name: "Leave" }).click();
+    await expect(shared).toHaveCount(0);
+    await assistantPage.goto(`/join/${inviteLink.token}`);
+    await expect(assistantPage.getByRole("heading", { name: SHARED_PLAYBOOK_TITLE })).toBeVisible();
+
     await page.getByRole("button", { name: "Account" }).click();
     await page.getByRole("link", { name: "Profile" }).click();
     await page.getByRole("link", { name: "Delete account" }).click();

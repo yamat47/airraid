@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, Navigate, useParams } from "react-router";
+import { Link, Navigate, useNavigate, useParams } from "react-router";
 import type { PlaybookResponse, PublishedSnapshot, ViewLink } from "../../../shared/api";
 import { hasUnpublishedChanges, publishablePlays } from "../../../shared/publishing";
 import { isRoleAllowed } from "../../../shared/roles";
@@ -8,6 +8,7 @@ import { PublishedPlaybook } from "../../published/PublishedPlaybook";
 import type { PublishedLinks } from "../../published/types";
 import { AppHeader } from "../AppHeader";
 import { ApiError, getPlaybook, getSnapshot, getViewLink, renamePlaybook } from "../api";
+import { CoachesDialog } from "../playbook/CoachesDialog";
 import { ModeSwitch } from "../playbook/ModeSwitch";
 import { PlaybookSwitcher } from "../playbook/PlaybookSwitcher";
 import { PlaybookTitle } from "../playbook/PlaybookTitle";
@@ -123,11 +124,13 @@ type PublishedViewProps = {
 
 function PublishedView({ loaded, snapshot, onRefresh }: PublishedViewProps) {
   const { playbook, role } = loaded;
+  const navigate = useNavigate();
   const navigation = useRouterPlayNavigation();
   const publisher = usePublish(playbook.id);
   const [title, setTitle] = useState(playbook.title);
   const [renameError, setRenameError] = useState<string | null>(null);
   const [isShareOpen, setIsShareOpen] = useState(false);
+  const [isCoachesOpen, setIsCoachesOpen] = useState(false);
   // The players' link, for the owner: null while there is none, undefined until it is known.
   const [viewLink, setViewLink] = useState<ViewLink | null | undefined>(undefined);
   const [isLinkCopied, setIsLinkCopied] = useState(false);
@@ -135,6 +138,8 @@ function PublishedView({ loaded, snapshot, onRefresh }: PublishedViewProps) {
   const cameFromPublish = useOneTimeFlag("justPublished");
   const [wasJustPublished, setWasJustPublished] = useState(cameFromPublish);
   const canShare = isRoleAllowed(role, "manage-view-link");
+  // The editor's counterpart of Share: who is in the playbook, and leaving it.
+  const canLeave = isRoleAllowed(role, "leave-playbook");
   // Whether Edit holds changes the players have not got.
   const hasChanges = hasUnpublishedChanges(publishablePlays(loaded), snapshot.items);
 
@@ -187,6 +192,15 @@ function PublishedView({ loaded, snapshot, onRefresh }: PublishedViewProps) {
             onClick={() => setIsShareOpen(true)}
           >
             Share
+          </button>
+        )}
+        {canLeave && (
+          <button
+            type="button"
+            className="button button-small"
+            onClick={() => setIsCoachesOpen(true)}
+          >
+            Coaches
           </button>
         )}
         <Link to={`/playbooks/${playbook.id}/print`} className="button button-small">
@@ -261,6 +275,13 @@ function PublishedView({ loaded, snapshot, onRefresh }: PublishedViewProps) {
           onImageError={() => void onRefresh()}
         />
       </div>
+      {canLeave && (
+        <CoachesDialog
+          playbook={isCoachesOpen ? { id: playbook.id, title } : null}
+          onLeft={() => void navigate("/playbooks", { replace: true })}
+          onClose={() => setIsCoachesOpen(false)}
+        />
+      )}
       {canShare && (
         <ShareDialog
           playbookId={playbook.id}

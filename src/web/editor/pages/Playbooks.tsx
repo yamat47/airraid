@@ -11,6 +11,7 @@ import {
   duplicatePlaybook,
   getPlaybooks,
 } from "../api";
+import { CoachesDialog } from "../playbook/CoachesDialog";
 import { PlaybookSharing } from "../playbook/PlaybookSharing";
 import { PlusIcon } from "../ui/icons";
 
@@ -32,6 +33,8 @@ export function Playbooks() {
   const [state, setState] = useState<ListState>({ status: "loading" });
   // A request that creates a playbook is out: a second click would create a second one.
   const [isCreating, setIsCreating] = useState(false);
+  // The playbook an editor has the coaches open of. The owner's Share dialog shows them too.
+  const [coachesOfId, setCoachesOfId] = useState<string | null>(null);
   // The playbook whose Share dialog is open is in the address, so that another page can link to it.
   const [searchParams, setSearchParams] = useSearchParams();
   const sharedId = searchParams.get("share");
@@ -41,6 +44,10 @@ export function Playbooks() {
           (playbook) => playbook.id === sharedId && isRoleAllowed(playbook.role, "manage-members"),
         )
       : undefined;
+  const coachesOf =
+    state.status === "ready"
+      ? (state.playbooks.find((playbook) => playbook.id === coachesOfId) ?? null)
+      : null;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -168,6 +175,14 @@ export function Playbooks() {
             onClose={closeSharing}
           />
         )}
+        <CoachesDialog
+          playbook={coachesOf}
+          onLeft={() => {
+            if (coachesOfId !== null) forget(coachesOfId);
+            setCoachesOfId(null);
+          }}
+          onClose={() => setCoachesOfId(null)}
+        />
         {state.status === "loading" && <p className="muted">Loading your playbooks.</p>}
         {state.status === "error" && (
           <p className="notice notice-error">The playbooks could not be loaded. Reload the page.</p>
@@ -209,6 +224,15 @@ export function Playbooks() {
                     onClick={() => setSearchParams({ share: playbook.id })}
                   >
                     Share
+                  </button>
+                )}
+                {isRoleAllowed(playbook.role, "leave-playbook") && (
+                  <button
+                    type="button"
+                    className="button button-small button-quiet"
+                    onClick={() => setCoachesOfId(playbook.id)}
+                  >
+                    Coaches
                   </button>
                 )}
                 {isRoleAllowed(playbook.role, "duplicate-playbook") && (

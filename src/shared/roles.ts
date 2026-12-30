@@ -14,6 +14,7 @@ export const ACTIONS = [
   "rename-playbook",
   "delete-playbook",
   "duplicate-playbook",
+  "leave-playbook",
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -29,6 +30,8 @@ export const ROLES_ALLOWED: Readonly<Record<Action, readonly Role[]>> = {
   "rename-playbook": ["owner"],
   "delete-playbook": ["owner"],
   "duplicate-playbook": ["owner", "editor"],
+  // The owner cannot leave: a playbook always has its owner, who hands it over first.
+  "leave-playbook": ["editor"],
 };
 
 export function isRoleAllowed(role: Role, action: Action): boolean {

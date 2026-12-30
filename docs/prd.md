@@ -72,9 +72,12 @@ The screens show the things a coach works with (playbooks, plays, templates, tag
 | Rename the playbook | yes | |
 | Delete the playbook | yes | |
 | Duplicate the playbook into one of their own | yes | yes |
+| See who the coaches of the playbook are | yes | yes |
+| Leave the playbook | | yes |
 
 - An editor joins by opening an invite link and signing in. The owner can switch the invite link off, and removing an editor switches it off too, so that they cannot come back with it
 - A playbook has one owner. The owner makes an editor the owner where the playbook is shared, and stays in the playbook as an editor. It takes effect at once and asks the new owner nothing; they can hand it back
+- An editor leaves a playbook by themselves, from the list of its coaches. The invite link stays as it is, so they can come back with it while it is on. The owner cannot leave: they hand the playbook over first, or delete it
 
 ### 3.5 View, Edit, and publishing
 

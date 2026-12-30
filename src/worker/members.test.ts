@@ -229,6 +229,56 @@ describe("DELETE /api/playbooks/:id/members/:userId", () => {
   });
 });
 
+describe("DELETE /api/playbooks/:id/membership", () => {
+  it("lets an editor leave, the other members staying", async () => {
+    const owner = await signInUser("Owner");
+    const editor = await signInUser("Editor");
+    const other = await signInUser("Other");
+    const playbookId = await seedPlaybook({
+      ownerId: owner.id,
+      editorIds: [editor.id, other.id],
+    });
+
+    const response = await callApi(`/playbooks/${playbookId}/membership`, {
+      as: editor,
+      method: "DELETE",
+    });
+
+    expect(response.status).toBe(204);
+    expect(await readMemberships(playbookId)).toEqual([
+      [owner.id, "owner"],
+      [other.id, "editor"],
+    ]);
+  });
+
+  it("keeps the invite link on, so the editor who left can join again with it", async () => {
+    const owner = await signInUser("Owner");
+    const editor = await signInUser("Editor");
+    const playbookId = await seedPlaybook({ ownerId: owner.id, editorIds: [editor.id] });
+    const token = await seedInviteLink({ playbookId });
+
+    await callApi(`/playbooks/${playbookId}/membership`, { as: editor, method: "DELETE" });
+    const response = await callApi(`/join/${token}`, { as: editor, method: "POST" });
+
+    expect(response.status).toBe(201);
+  });
+
+  it("answers 403 to the owner and keeps them in the playbook", async () => {
+    const owner = await signInUser("Owner");
+    const editor = await signInUser("Editor");
+    const playbookId = await seedPlaybook({ ownerId: owner.id, editorIds: [editor.id] });
+
+    const response = await callApi(`/playbooks/${playbookId}/membership`, {
+      as: owner,
+      method: "DELETE",
+    });
+
+    expect(response.status).toBe(403);
+    expect(await response.json<ApiErrorResponse>()).toEqual({ error: "forbidden" });
+    expect(await readMemberships(playbookId)).toHaveLength(2);
+  });
+});
+
 describe("POST /api/playbooks/:id/invite-link", () => {
   it("creates a link for the owner", async () => {
     const owner = await signInUser("Owner");
