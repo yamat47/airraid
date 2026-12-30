@@ -100,7 +100,14 @@ export function PlaybookView() {
     case "error":
       return <PlaybookUnavailable reason={state.status} />;
     case "ready":
-      if (state.snapshot === null) return <Navigate to={`/playbooks/${playbookId}/edit`} replace />;
+      if (state.snapshot === null) {
+        // Edit is where an unpublished playbook is worked on. A viewer has no Edit, and waits.
+        return isRoleAllowed(state.playbook.role, "read-draft") ? (
+          <Navigate to={`/playbooks/${playbookId}/edit`} replace />
+        ) : (
+          <NothingPublished key={playbookId} playbook={state.playbook.playbook} />
+        );
+      }
       return (
         <PublishedView
           key={playbookId}
@@ -114,6 +121,51 @@ export function PlaybookView() {
       return exhaustive;
     }
   }
+}
+
+type NothingPublishedProps = {
+  readonly playbook: PlaybookResponse["playbook"];
+};
+
+// What a viewer sees of a playbook that was not published yet: that it is there, who is in it,
+// and that there is nothing to read.
+function NothingPublished({ playbook }: NothingPublishedProps) {
+  const navigate = useNavigate();
+  const [isCoachesOpen, setIsCoachesOpen] = useState(false);
+
+  return (
+    <>
+      <AppHeader
+        breadcrumb={
+          <>
+            <PlaybookTitle title={playbook.title} canRename={false} onRename={() => {}} />
+            <PlaybookSwitcher currentId={playbook.id} />
+          </>
+        }
+      >
+        <button
+          type="button"
+          className="button button-small"
+          onClick={() => setIsCoachesOpen(true)}
+        >
+          Coaches
+        </button>
+      </AppHeader>
+      <main className="page">
+        <div className="empty">
+          <p>Nothing is published yet.</p>
+          <p className="empty-note">
+            You can view this playbook. Its plays show here once its coaches publish them.
+          </p>
+        </div>
+      </main>
+      <CoachesDialog
+        playbook={isCoachesOpen ? { id: playbook.id, title: playbook.title } : null}
+        onLeft={() => void navigate("/playbooks", { replace: true })}
+        onClose={() => setIsCoachesOpen(false)}
+      />
+    </>
+  );
 }
 
 type PublishedViewProps = {
@@ -140,9 +192,11 @@ function PublishedView({ loaded, snapshot, onRefresh }: PublishedViewProps) {
   const canShare = isRoleAllowed(role, "manage-view-link");
   // The editor's counterpart of Share: who is in the playbook, and leaving it.
   const canLeave = isRoleAllowed(role, "leave-playbook");
-  const canPublish = isRoleAllowed(role, "publish");
+  // A viewer has this page only: no Edit to switch to, and no word of what is not published.
+  const canReadDraft = isRoleAllowed(role, "read-draft");
   // Whether Edit holds changes the players have not got.
-  const hasChanges = hasUnpublishedChanges(publishablePlays(loaded), snapshot.items);
+  const hasChanges =
+    canReadDraft && hasUnpublishedChanges(publishablePlays(loaded), snapshot.items);
 
   useEffect(() => {
     if (!canShare) return;
@@ -185,12 +239,7 @@ function PublishedView({ loaded, snapshot, onRefresh }: PublishedViewProps) {
           </>
         }
       >
-        <ModeSwitch
-          playbookId={playbook.id}
-          mode="view"
-          editLabel={isRoleAllowed(role, "edit-plays") ? "Edit" : "Draft"}
-          canView
-        />
+        {canReadDraft && <ModeSwitch playbookId={playbook.id} mode="view" canView />}
         {canShare && (
           <button
             type="button"
@@ -223,18 +272,16 @@ function PublishedView({ loaded, snapshot, onRefresh }: PublishedViewProps) {
           <div className="published-banner notice notice-warn" role="status">
             <span>
               {publisher.message ??
-                `${canPublish ? "Edit" : "The draft"} holds changes that are not published. Players still see this version.`}
+                "Edit holds changes that are not published. Players still see this version."}
             </span>
-            {canPublish && (
-              <button
-                type="button"
-                className="button button-small button-primary"
-                disabled={publisher.isBusy}
-                onClick={() => void publish()}
-              >
-                Publish
-              </button>
-            )}
+            <button
+              type="button"
+              className="button button-small button-primary"
+              disabled={publisher.isBusy}
+              onClick={() => void publish()}
+            >
+              Publish
+            </button>
           </div>
         ) : (
           wasJustPublished && (

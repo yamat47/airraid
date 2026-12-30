@@ -10,7 +10,15 @@ import {
   type MembersResponse,
 } from "../shared/api";
 import { callApi } from "./test-support/api";
-import { readPlaybook, seedInviteLink, seedPlay, seedPlaybook } from "./test-support/playbooks";
+import {
+  readPlaybook,
+  seedInviteLink,
+  seedPlay,
+  seedPlaybook,
+  seedSnapshot,
+  seedTag,
+  seedTemplate,
+} from "./test-support/playbooks";
 import { signInUser } from "./test-support/users";
 
 // The owner first, then the editors as they joined (the seeds write every row at the same instant).
@@ -304,19 +312,35 @@ describe("a viewer", () => {
     expect(await response.json<ApiErrorResponse>()).toEqual({ error: "forbidden" });
   });
 
-  it("reads the plays as they are saved, the hidden ones too, and the coaches", async () => {
+  it("reads the playbook's title, the coaches, and the published version, and no play as it is saved", async () => {
     const owner = await signInUser("Owner");
     const viewer = await signInUser("Viewer");
-    const playbookId = await seedPlaybook({ ownerId: owner.id, viewerIds: [viewer.id] });
-    await seedPlay({ playbookId, position: 0, title: "Shown" });
-    await seedPlay({ playbookId, position: 1, title: "Hidden", hidden: true });
+    const playbookId = await seedPlaybook({
+      ownerId: owner.id,
+      title: "Red zone",
+      viewerIds: [viewer.id],
+    });
+    const playId = await seedPlay({ playbookId, position: 0, title: "Saved" });
+    await seedPlay({ playbookId, position: 1, title: "Deleted", deletedAt: Date.now() });
+    await seedTag({ playbookId, name: "Trips", playIds: [playId] });
+    await seedTemplate({ playbookId });
+    await seedSnapshot({ playbookId, items: [] });
 
     const playbook = await readPlaybook(playbookId, viewer);
     const members = await callApi(`/playbooks/${playbookId}/members`, { as: viewer });
+    const snapshot = await callApi(`/playbooks/${playbookId}/snapshot`, { as: viewer });
 
-    expect(playbook.role).toBe("viewer");
-    expect(playbook.plays.map((play) => play.title)).toEqual(["Shown", "Hidden"]);
+    expect(playbook).toMatchObject({
+      playbook: { title: "Red zone" },
+      role: "viewer",
+      plays: [],
+      deletedPlays: [],
+      tags: [],
+      playTagIds: {},
+      templates: [],
+    });
     expect(members.status).toBe(200);
+    expect(snapshot.status).toBe(200);
   });
 });
 

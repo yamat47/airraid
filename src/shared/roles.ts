@@ -1,8 +1,8 @@
 // The roles table of docs/prd.md 3.4. The Worker decides with it (src/worker/authorize.ts) and the
 // editor hides the controls a role does not have, so both read the same table.
 
-// A viewer is a coach who reads the playbook as the editors have it, the unpublished plays too,
-// and changes nothing in it.
+// A viewer is a coach who reads what is published of the playbook, as a player does, and is in
+// it by name: the owner sees them among the coaches and can take them out again.
 export const ROLES = ["owner", "editor", "viewer"] as const;
 export type Role = (typeof ROLES)[number];
 
@@ -13,6 +13,7 @@ export type AssignableRole = (typeof ASSIGNABLE_ROLES)[number];
 
 export const ACTIONS = [
   "view-playbook",
+  "read-draft",
   "edit-plays",
   "publish",
   "manage-view-link",
@@ -29,6 +30,9 @@ export type Action = (typeof ACTIONS)[number];
 // listed here so that reading a playbook goes through the same check as changing it.
 export const ROLES_ALLOWED: Readonly<Record<Action, readonly Role[]>> = {
   "view-playbook": ["owner", "editor", "viewer"],
+  // The plays as they are saved, with the hidden and the deleted ones, the tags, and the
+  // templates. A viewer is kept to what was published.
+  "read-draft": ["owner", "editor"],
   "edit-plays": ["owner", "editor"],
   publish: ["owner", "editor"],
   "manage-view-link": ["owner"],

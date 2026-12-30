@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router";
+import { Navigate, useParams } from "react-router";
 import type { PlaybookResponse } from "../../../shared/api";
 import { isRoleAllowed } from "../../../shared/roles";
 import { AppHeader } from "../AppHeader";
 import { ApiError, getPlaybook } from "../api";
-import { DraftReader } from "../playbook/DraftReader";
 import { PlaybookUnavailable } from "../playbook/PlaybookUnavailable";
 import { PlaybookWorkspace } from "../playbook/PlaybookWorkspace";
 import { useOneTimeFlag } from "../ui/useOneTimeFlag";
@@ -43,9 +42,9 @@ export function PlaybookEditor() {
     case "error":
       return <PlaybookUnavailable reason={state.status} />;
     case "ready":
-      // A viewer reads the draft at the address an editor edits it at.
-      if (!isRoleAllowed(state.response.role, "edit-plays")) {
-        return <DraftReader key={state.response.playbook.id} response={state.response} />;
+      // A viewer has View and nothing here: the draft is not theirs to read.
+      if (!isRoleAllowed(state.response.role, "read-draft")) {
+        return <Navigate to={`/playbooks/${playbookId}`} replace />;
       }
       return (
         <PlaybookWorkspace

@@ -66,7 +66,7 @@ The screens show the things a coach works with (playbooks, plays, templates, tag
 | Make, change, and delete tags, and put them on plays | yes | yes | |
 | Make, draw, and delete templates, and start plays from them | yes | yes | |
 | Publish | yes | yes | |
-| Read the plays as they are saved, the hidden ones too | yes | yes | yes |
+| Read the plays as they are saved, the hidden ones too | yes | yes | |
 | Read the published version, print it | yes | yes | yes |
 | Players' link, password, switching it off, replacing it | yes | | |
 | Invite link, remove members, make a coach an editor or a viewer | yes | | |
@@ -77,7 +77,7 @@ The screens show the things a coach works with (playbooks, plays, templates, tag
 | See who the coaches of the playbook are | yes | yes | yes |
 | Leave the playbook | | yes | yes |
 
-- A **viewer** is a coach who reads the playbook and changes nothing in it: the plays as the editors have them, before they are published and with the hidden ones marked, and the published version. The owner makes an editor a viewer and a viewer an editor where the playbook is shared. A viewer takes no copy of the playbook: a copy would be theirs to edit
+- A **viewer** is a coach who reads what is published of the playbook and nothing else: not the plays as the editors have them, the hidden ones, or the templates. What a viewer has over a player with the link is a place among the coaches: the owner sees them by name, makes them an editor, or takes them out, and no password or link is passed around. The owner makes an editor a viewer and a viewer an editor where the playbook is shared. A viewer takes no copy of the playbook
 
 - A coach joins through an invite link: they open it, sign in, are shown which playbook it is, whose, and whether they join as an editor or a viewer, and join. The owner decides which of the two the link gives; it gives editors until the owner changes it. The link works for seven days. The owner can switch it off before that, and removing a coach switches it off too, so that they cannot come back with it
 - A playbook has one owner. The owner makes another coach the owner where the playbook is shared, and stays in the playbook as an editor. It takes effect at once and asks the new owner nothing; they can hand it back

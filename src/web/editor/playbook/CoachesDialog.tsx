@@ -76,8 +76,8 @@ function Coaches({ playbook, onLeft }: CoachesProps) {
   return (
     <section className="dialog-section">
       <p className="muted">
-        Editors draw, tag, reorder, and delete plays, and publish. Viewers read the playbook. The
-        owner shares it.
+        Editors draw, tag, reorder, and delete plays, and publish. Viewers read what is published.
+        The owner shares the playbook.
       </p>
       {state.status === "loading" && <p className="muted">Loading.</p>}
       {state.status === "error" && (

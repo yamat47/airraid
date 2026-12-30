@@ -67,7 +67,7 @@ export function copyToClipboard(text: string, onCopied: () => void) {
 
 // The owner's sharing dialog (PRD 3.4 and 3.6): who the playbook is shared with, in two groups. The
 // players read the published version through a link; the coaches join through another and edit
-// the playbook, or read it, as the owner decides. Each link is there while its switch is on.
+// the playbook, or read what is published of it, as the owner decides. Each link is there while its switch is on.
 export function ShareDialog({
   playbookId,
   title,
@@ -356,7 +356,7 @@ function CoachesSection({ playbookId, title, onTransferred }: CoachesSectionProp
     if (
       role === "viewer" &&
       !window.confirm(
-        `Make ${member.name} a viewer of "${title}"? They still read every play and can no longer change or publish anything.`,
+        `Make ${member.name} a viewer of "${title}"? They read what is published and can no longer see or change the plays in Edit, or publish.`,
       )
     ) {
       return;
@@ -403,8 +403,8 @@ function CoachesSection({ playbookId, title, onTransferred }: CoachesSectionProp
       </div>
       <p className="muted">
         Anyone who opens the invite link and signs in can join. Editors draw, tag, reorder, and
-        delete plays, and publish. Viewers read the playbook, the plays that are not published too,
-        and change nothing.
+        delete plays, and publish. Viewers read what is published, as the players do, and are listed
+        here by name.
       </p>
       {state.status === "loading" && <p className="muted">Loading.</p>}
       {state.status === "error" && (

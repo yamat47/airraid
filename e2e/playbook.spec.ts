@@ -341,8 +341,8 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
       assistantPage.getByRole("heading", { name: SHARED_PLAYBOOK_TITLE, exact: true }),
     ).toBeVisible();
 
-    // The owner makes the assistant a viewer, who from then on reads the draft where an editor
-    // edits it.
+    // The owner makes the assistant a viewer, who from then on has what is published and no
+    // Edit. Nothing of this playbook is published yet.
     await page.goto(`/playbooks?share=${playbook.id}`);
     page.removeAllListeners("dialog");
     page.once("dialog", (dialog) => void dialog.accept());
@@ -351,11 +351,9 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
       page.getByRole("dialog").getByRole("listitem").filter({ hasText: "Assistant" }),
     ).toContainText("viewer");
     await page.getByRole("button", { name: "Close" }).click();
-    await assistantPage.goto(`/playbooks/${playbook.id}`);
-    await expect(assistantPage.getByText("You can view this playbook")).toBeVisible();
-    await expect(
-      assistantPage.getByRole("navigation", { name: "Mode" }).getByRole("link", { name: "Draft" }),
-    ).toBeVisible();
+    await assistantPage.goto(`/playbooks/${playbook.id}/edit`);
+    await expect(assistantPage.getByText("Nothing is published yet.")).toBeVisible();
+    await expect(assistantPage.getByRole("navigation", { name: "Mode" })).toHaveCount(0);
 
     await page.getByRole("button", { name: "Account" }).click();
     await page.getByRole("link", { name: "Profile" }).click();

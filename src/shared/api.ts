@@ -313,6 +313,8 @@ export type PlaybookListResponse = {
   readonly deletedPlaybooks: readonly DeletedPlaybook[];
 };
 
+// The playbook as the editor works on it. A viewer is answered the playbook and their role, and
+// every list empty: the draft is not theirs to read.
 export type PlaybookResponse = {
   readonly playbook: Playbook;
   readonly role: Role;

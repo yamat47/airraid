@@ -25,6 +25,7 @@ import {
   ReorderPlaysRequest,
   type RestorePlaybookResponse,
 } from "../shared/api";
+import { isRoleAllowed } from "../shared/roles";
 import { authorize } from "./authorize";
 import { createDb } from "./db";
 import { deletePlaybook, isRestorable } from "./delete-playbook";
@@ -136,6 +137,19 @@ playbookRoutes.get("/:id", async (c) => {
 
   const playbook = await db.query.playbooks.findFirst({ where: eq(playbooks.id, playbookId) });
   if (playbook === undefined) throw apiError(404, "not_found");
+  // A viewer gets the playbook and their role, which the pages need to show the published
+  // version, and nothing of the draft.
+  if (!isRoleAllowed(role, "read-draft")) {
+    return c.json<PlaybookResponse>({
+      playbook,
+      role,
+      plays: [],
+      deletedPlays: [],
+      tags: [],
+      playTagIds: {},
+      templates: [],
+    });
+  }
   const [playRows, tagRows, playTagIds, templates, deletedPlays] = await Promise.all([
     findPlays(db, playbookId),
     findTags(db, playbookId),

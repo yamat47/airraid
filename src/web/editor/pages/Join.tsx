@@ -119,7 +119,7 @@ function Invitation({ inviteToken }: { readonly inviteToken: string }) {
               owns this playbook.{" "}
               {state.invitation.role === "editor"
                 ? "You join as an editor: you draw and change its plays and publish them."
-                : "You join as a viewer: you read its plays and change nothing."}
+                : "You join as a viewer: you read what its coaches publish and change nothing."}
             </p>
             {state.hasFailed && (
               <p className="notice notice-error" role="status">
