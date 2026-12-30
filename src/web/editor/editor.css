@@ -474,6 +474,13 @@
   height: 100dvh;
 }
 
+/* View scrolls as a document, and the header stays in view for as long as the root it is in
+   lasts, so there the root is as long as the page. */
+#root:has(> .published-page) {
+  height: auto;
+  min-height: 100dvh;
+}
+
 .page-title-row {
   display: flex;
   align-items: center;
