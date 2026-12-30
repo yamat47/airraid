@@ -40,6 +40,8 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
   const rail = page.getByRole("navigation", { name: "Plays" });
   let userHandle = "";
   let sharedPlaybookId = "";
+  // The page of the coach the shared playbook was handed to, who is its owner at the end.
+  let sharedOwnerPage: Page | null = null;
 
   await test.step("choose a user ID after the first sign-in", async () => {
     await page.goto("/playbooks");
@@ -462,11 +464,13 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await expect(
       assistantPage.getByRole("listitem").filter({ hasText: SHARED_PLAYBOOK_TITLE }),
     ).toContainText("owner");
-    await assistant.close();
     sharedPlaybookId = playbook.id;
+    sharedOwnerPage = assistantPage;
   });
 
-  await test.step("the operator switches the invite link of the playbook off and finds it in the log", async () => {
+  await test.step("the operator switches the invite link off, then suspends the playbook and its owner", async () => {
+    if (sharedOwnerPage === null) throw new Error("the shared playbook has no owner's page");
+    const ownerPage: Page = sharedOwnerPage;
     const { email, passphrase } = readOperatorVars();
     const operator = await browser.newContext();
     await signInAs(operator, "Operator", { email });
@@ -488,6 +492,32 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await expect(
       operatorPage.getByRole("row", { name: /The coach who sent it out has left/ }).first(),
     ).toContainText("Switched the invite link of playbook");
+
+    // A suspended playbook is still its coaches' to read, and says why nothing else works.
+    await operatorPage.goto(`/admin/playbooks/${sharedPlaybookId}`);
+    await operatorPage.getByRole("button", { name: "Suspend playbook" }).click();
+    await dialog.getByLabel("Reason").fill("Reported for what it shows");
+    await dialog.getByRole("button", { name: "Suspend playbook" }).click();
+    await expect(operatorPage.getByRole("button", { name: "Lift suspension" })).toBeVisible();
+    await ownerPage.reload();
+    const suspendedItem = ownerPage
+      .getByRole("listitem")
+      .filter({ hasText: SHARED_PLAYBOOK_TITLE });
+    await expect(suspendedItem).toContainText("Suspended");
+    await expect(suspendedItem.getByRole("button", { name: "Share" })).toHaveCount(0);
+    await suspendedItem.getByRole("link").click();
+    await expect(ownerPage.getByText("The operator has suspended this playbook")).toBeVisible();
+    await expect(ownerPage.getByRole("link", { name: "Edit" })).toHaveCount(0);
+
+    // A suspended account signs in to one page.
+    await operatorPage.getByRole("row", { name: /owner/ }).getByRole("link").click();
+    await operatorPage.getByRole("button", { name: "Suspend account" }).click();
+    await dialog.getByLabel("Reason").fill("Owns the playbook that was reported");
+    await dialog.getByRole("button", { name: "Suspend account" }).click();
+    await expect(operatorPage.getByRole("button", { name: "Lift suspension" })).toBeVisible();
+    await ownerPage.goto("/playbooks");
+    await expect(ownerPage.getByRole("heading", { name: "Account suspended" })).toBeVisible();
+    await ownerPage.context().close();
     await operator.close();
   });
 });

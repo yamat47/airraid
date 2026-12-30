@@ -26,8 +26,10 @@ export type SearchAdminRequest = z.input<typeof SearchAdminRequest>;
 export type AdminOverviewResponse = {
   readonly accounts: number;
   readonly accountsLast30Days: number;
+  readonly suspendedAccounts: number;
   readonly playbooks: number;
   readonly publishedPlaybooks: number;
+  readonly suspendedPlaybooks: number;
 };
 
 export type AdminAccount = {
@@ -43,6 +45,8 @@ export type AdminAccount = {
   readonly lastSeenAt: number | null;
   readonly ownedPlaybooks: number;
   readonly joinedPlaybooks: number;
+  /** When the operator suspended the account; null for one that is not. */
+  readonly suspendedAt: number | null;
 };
 
 export type AdminAccountsResponse = {
@@ -57,6 +61,8 @@ export type AdminAccountPlaybook = {
   readonly code: string | null;
   readonly role: Role;
   readonly joinedAt: number;
+  readonly deletedAt: number | null;
+  readonly suspendedAt: number | null;
 };
 
 export type AdminAccountResponse = {
@@ -85,8 +91,13 @@ export type AdminPlaybook = {
   readonly createdAt: number;
   readonly updatedAt: number;
   readonly publishedAt: number | null;
+  /** Whether a link is on in the playbook's settings. While the playbook is deleted or suspended the link does not open, whatever this says. */
   readonly viewLink: AdminViewLinkState;
   readonly hasInviteLink: boolean;
+  /** When its owner deleted the playbook, which then stays 30 days to be restored; null for one in use. */
+  readonly deletedAt: number | null;
+  /** When the operator suspended the playbook; null for one that is not. */
+  readonly suspendedAt: number | null;
 };
 
 export type AdminPlaybooksResponse = {
@@ -121,6 +132,10 @@ export const ADMIN_ACTIONS = [
   "revoke-invite-link",
   "revoke-view-link",
   "delete-playbook",
+  "suspend-account",
+  "lift-account-suspension",
+  "suspend-playbook",
+  "lift-playbook-suspension",
 ] as const;
 export type AdminActionName = (typeof ADMIN_ACTIONS)[number];
 

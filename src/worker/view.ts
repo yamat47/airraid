@@ -27,7 +27,8 @@ type ActiveViewLink = {
 
 // An unknown token and a revoked one both answer 404, so a revoked link reads as gone and a probe
 // cannot tell a token that once worked from a random one. So does the link of a deleted playbook,
-// which works again if the owner restores the playbook.
+// which works again if the owner restores the playbook, and the link of a suspended one, which
+// works again when the operator lifts the suspension.
 async function requireActiveViewLink(db: Db, token: string): Promise<ActiveViewLink> {
   const [link] = await db
     .select({
@@ -39,7 +40,12 @@ async function requireActiveViewLink(db: Db, token: string): Promise<ActiveViewL
     .from(viewLinks)
     .innerJoin(playbooks, eq(viewLinks.playbookId, playbooks.id))
     .where(
-      and(eq(viewLinks.token, token), isNull(viewLinks.revokedAt), isNull(playbooks.deletedAt)),
+      and(
+        eq(viewLinks.token, token),
+        isNull(viewLinks.revokedAt),
+        isNull(playbooks.deletedAt),
+        isNull(playbooks.suspendedAt),
+      ),
     );
   if (link === undefined) throw apiError(404, "not_found");
   return link;

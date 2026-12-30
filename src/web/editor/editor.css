@@ -282,6 +282,11 @@
   margin: var(--space-2) auto 0;
 }
 
+/* The notice of a suspended playbook above the empty state of one that was never published. */
+.page > .published-banner {
+  margin-bottom: var(--space-2);
+}
+
 .published-meta {
   max-width: 72rem;
   margin: 0 auto;

@@ -20,12 +20,20 @@ export function Overview() {
               <dd>{overview.accountsLast30Days}</dd>
             </div>
             <div>
+              <dt>Suspended accounts</dt>
+              <dd>{overview.suspendedAccounts}</dd>
+            </div>
+            <div>
               <dt>Playbooks</dt>
               <dd>{overview.playbooks}</dd>
             </div>
             <div>
               <dt>Published</dt>
               <dd>{overview.publishedPlaybooks}</dd>
+            </div>
+            <div>
+              <dt>Suspended playbooks</dt>
+              <dd>{overview.suspendedPlaybooks}</dd>
             </div>
           </dl>
         )}

@@ -121,7 +121,7 @@ The screens show the things a coach works with (playbooks, plays, templates, tag
 - They show nothing a coach wrote into a playbook: no title, and nothing of a play, a template, or a tag. A playbook has a **code** of six letters, which its coaches see in their list of playbooks. A coach names the playbook to the operator by it
 - For an inquiry the operator can sign an account out everywhere, delete the account of a coach who cannot sign in, make another coach of a playbook its owner, add a coach by user ID and remove one, switch the players' link or the invite link off, and delete a playbook, which is then gone at once and not kept for 30 days
 - Every one of these asks for the reason and is written to a record with who did it, when, and to what. The record is on the page of the account, on the page of the playbook, and in a log of everything, and cannot be changed
-- Suspending an account or a playbook is the next step (`docs/plans/todo.md`)
+- The operator can **suspend** an account or a playbook that breaks the terms, and lift the suspension. A suspended account signs in to a page that says so and gives the contact address; it opens nothing and cannot delete itself. Its playbooks stay as they are for their other coaches and the players. A suspended playbook is read by its coaches and changed by none: no editing, publishing, sharing, handing over, or duplicating, and its players' link and invite link do not open. A coach can leave it and its owner can delete it. Its coaches are told on its pages that it is suspended
 
 ## 4. Non-functional requirements
 

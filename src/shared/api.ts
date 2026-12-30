@@ -25,6 +25,8 @@ export const API_ERROR_CODES = [
   "owner_not_removable",
   "already_member",
   "unknown_handle",
+  "account_suspended",
+  "playbook_suspended",
   "owner_role_fixed",
   "invalid_version",
   "invalid_image_key",
@@ -226,6 +228,8 @@ export type Playbook = {
   readonly updatedAt: number;
   /** When the playbook was deleted; null for one that is in use, which is all a route but the list of deleted ones answers. */
   readonly deletedAt: number | null;
+  /** When the operator suspended the playbook; null for one that is not. Its coaches read a suspended playbook and change nothing. */
+  readonly suspendedAt: number | null;
   /**
    * Six letters that name the playbook to the operator, who is not shown its title. Null for at
    * most a day, on a playbook that was created while a deploy was under way.
