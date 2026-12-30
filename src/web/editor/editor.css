@@ -138,8 +138,8 @@
 }
 
 /* The one row above every signed-in page (AppHeader): the wordmark and the open playbook on the
-   left, the page's own status and actions, then the account. The same height on every page, so
-   the content under it does not move between pages. */
+   left, the page's own status and actions, then the account. From 40rem up it has the same height
+   on every page, so the content under it does not move between pages. */
 .app-header {
   /* Stays in view on the pages that scroll as a document (View). */
   position: sticky;
@@ -225,6 +225,27 @@
   gap: var(--space-1);
 }
 
+/* On a phone the row has no room for the playbook's title beside the page's actions, which would
+   lie over it. The actions take a row of their own under the wordmark, the title, and the
+   account, and wrap when even that is short (Edit). A page without actions keeps one row. */
+@media (width < 40rem) {
+  .app-header {
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    padding-block: var(--space-1);
+  }
+
+  .app-header-actions {
+    order: 1;
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+  }
+
+  .app-header-actions:empty {
+    display: none;
+  }
+}
+
 /* View | Edit, the two ways a playbook is open: one control of two joined halves, with the half
    the page is in filled. */
 .mode-switch {
@@ -271,8 +292,18 @@
   width: 100%;
 }
 
-.published-page .play {
-  min-height: calc(100dvh - 3.25rem);
+/* One play fills what the header and a banner leave of the window, so that the previous and next
+   bar is at its foot. The header's height is not a number to subtract: on a phone it has a second
+   row. So the page takes the room that is left in the root and the play grows in it. */
+.published-page:has(> .play) {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.published-page > .play {
+  flex: 1 0 auto;
+  min-height: 0;
 }
 
 /* In line with the grid under it. Under .published-page so that its margin wins over .notice's. */
@@ -534,6 +565,19 @@
   font-weight: var(--weight-heavy);
 }
 
+/* On a phone the title takes the row and what can be done with the playbook the next one. Beside
+   the actions it would be left a column one word wide. */
+@media (width < 40rem) {
+  .playbook-item {
+    flex-wrap: wrap;
+    gap: 0.25rem var(--space-2);
+  }
+
+  .playbook-link {
+    flex-basis: 100%;
+  }
+}
+
 .playbook-link:hover .playbook-title {
   text-decoration: underline;
 }
@@ -557,6 +601,12 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
+}
+
+@media (width < 40rem) {
+  .deleted-playbook {
+    flex-basis: 100%;
+  }
 }
 
 /* The editor page under the header: the rail, then the open play. The rail has a fixed width, so
@@ -1657,10 +1707,20 @@
 .link-option input[type="password"] {
   flex: 1;
   min-width: 8rem;
+  min-height: var(--control);
   padding: 0.375rem 0.5rem;
   font: inherit;
   font-size: var(--text-3);
   border: var(--rule);
+}
+
+/* Safari on a phone zooms the page in on a field whose text is under 16px and leaves it zoomed, so
+   the two fields a coach types in at the size of a control are set at 16px there. */
+@media (width < 40rem) {
+  .switcher-search,
+  .link-option input[type="password"] {
+    font-size: 1rem;
+  }
 }
 
 .link-option > .muted:first-child {

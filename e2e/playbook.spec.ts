@@ -381,6 +381,32 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await info.getByRole("button", { name: "Close" }).click();
   });
 
+  await test.step("on a phone View keeps the other playbooks in reach, and Share opens", async () => {
+    const desktop = page.viewportSize();
+    if (desktop === null) throw new Error("the coach's page has no viewport to return to");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page
+      .getByRole("navigation", { name: "Mode" })
+      .getByRole("link", { name: "View" })
+      .click();
+
+    // The actions have a row of their own there. Beside the title they would lie over it and take
+    // the click. The switcher is drawn against the window and cannot be scrolled to, so a part of
+    // it past the side is out of reach.
+    await page.getByRole("button", { name: "Switch playbook" }).click();
+    await expect(page.getByRole("searchbox", { name: "Search playbooks" })).toBeInViewport({
+      ratio: 1,
+    });
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Share", exact: true }).click();
+    await page
+      .getByRole("dialog", { name: `Share "${PLAYBOOK_TITLE}"` })
+      .getByRole("button", { name: "Close" })
+      .click();
+
+    await page.setViewportSize(desktop);
+  });
+
   await test.step("the operator finds the coach and the playbook, which has a code and no title", async () => {
     // To a coach, the operator's pages are an address with nothing behind it.
     const coachPage = await page.context().newPage();

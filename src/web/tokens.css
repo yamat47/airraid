@@ -66,6 +66,13 @@
   --shadow-float: 0 6px 16px rgb(11 11 11 / 0.16);
 }
 
+/* On a phone every button is one a finger has to hit, the ones in a row of controls too. */
+@media (width < 40rem) {
+  :root {
+    --control: var(--control-touch);
+  }
+}
+
 *,
 *::before,
 *::after {
