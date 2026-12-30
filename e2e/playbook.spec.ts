@@ -6,9 +6,6 @@ import { signInAs } from "./support/session";
 // the print layout is there for the PDF. Everything below this (the API, authorization, the
 // unlock route) is covered by the Worker tests; this flow checks that the screens join up.
 
-// Local D1 keeps the users of earlier runs, and a user ID is taken once.
-const USER_HANDLE = `coach-${Date.now().toString(36)}`;
-const ASSISTANT_HANDLE = `assistant-${Date.now().toString(36)}`;
 const SHARED_PLAYBOOK_TITLE = "Two-minute drill";
 // What the second coach calls their copy of the shared playbook.
 const COPIED_PLAYBOOK_TITLE = "Four-minute offense";
@@ -38,10 +35,14 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     throw new Error(`unexpected ${dialog.type()}: ${dialog.message()}`);
   });
   const rail = page.getByRole("navigation", { name: "Plays" });
+  let userHandle = "";
 
   await test.step("choose a user ID after the first sign-in", async () => {
     await page.goto("/playbooks");
-    await page.getByLabel("User ID").fill(USER_HANDLE);
+    // The user IDs on offer differ from run to run, so the one taken is read from the screen.
+    const choice = page.getByRole("radio").first();
+    await choice.check();
+    userHandle = await choice.inputValue();
     await page.getByLabel("Name").fill("Coach Riverside");
     await page.getByRole("button", { name: "Continue" }).click();
     await expect(page.getByRole("heading", { name: "Playbooks" })).toBeVisible();
@@ -283,7 +284,7 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await signInAs(assistant, "Assistant");
     const assistantPage = await assistant.newPage();
     await assistantPage.goto(`/join/${inviteLink.token}`);
-    await assistantPage.getByLabel("User ID").fill(ASSISTANT_HANDLE);
+    await assistantPage.getByRole("radio").first().check();
     await assistantPage.getByRole("button", { name: "Continue" }).click();
     await expect(assistantPage.getByRole("heading", { name: SHARED_PLAYBOOK_TITLE })).toBeVisible();
 
@@ -326,7 +327,7 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await page.goto("/profile/delete");
     await expect(page.getByRole("listitem")).toHaveText([new RegExp(PLAYBOOK_TITLE)]);
     await expect(page.getByRole("button", { name: "Delete account" })).toBeDisabled();
-    await page.getByLabel("User ID").fill(USER_HANDLE);
+    await page.getByLabel("User ID").fill(userHandle);
     await page.getByRole("button", { name: "Delete account" }).click();
     await expect(page.getByRole("heading", { name: "Account deleted" })).toBeVisible();
     await page.getByRole("button", { name: "Leave" }).click();

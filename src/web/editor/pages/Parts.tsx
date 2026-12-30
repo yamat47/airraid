@@ -4,6 +4,7 @@ import { TagChip, TagSquare } from "../../tags/TagChip";
 import { ModeSwitch } from "../playbook/ModeSwitch";
 import { SaveStatus } from "../playbook/SaveStatus";
 import { TagColors } from "../playbook/TagPicker";
+import { HandleChoices } from "../profile/HandleChoices";
 import { EyeIcon, EyeOffIcon, GripIcon, PlusIcon, TagIcon, TrashIcon } from "../ui/icons";
 import "./parts.css";
 
@@ -27,6 +28,8 @@ const SIZES = [
   ["--text-6", "The heading of a page"],
 ] as const;
 
+const PARTS_HANDLES = ["seattle-mesh-12", "denver-waggle-80", "chicago-power-7"] as const;
+
 const SAVE_STATUSES = ["pending", "saving", "saved", "conflict", "error"] as const;
 
 function Part({ title, children }: { readonly title: string; readonly children: ReactNode }) {
@@ -41,10 +44,12 @@ function Part({ title, children }: { readonly title: string; readonly children: 
 // The parts that can be shown without opening anything, side by side and in the states a screen
 // seldom happens to be in, on one page, in development only (main.tsx). The stylesheets are
 // worked on here before a part is looked at on the screens that use it. Where a part is a
-// component it is rendered, not copied: the mode switch, the save status, the colors of a tag.
+// component it is rendered, not copied: the mode switch, the save status, the colors of a tag,
+// the user IDs to choose from.
 // What opens over a page (a menu, the tag picker, the Share dialog) is looked at where it opens.
 export function Parts() {
   const [tagColor, setTagColor] = useState<TagColor>("yellow");
+  const [handle, setHandle] = useState<string | null>("denver-waggle-80");
 
   return (
     <>
@@ -155,18 +160,45 @@ export function Parts() {
 
         <Part title="Fields">
           <div className="field parts-field">
-            <label htmlFor="parts-id">User ID</label>
-            <input id="parts-id" defaultValue="coach-tanaka" />
-            <p className="field-hint">Lowercase letters, digits, hyphens and underscores.</p>
+            <label htmlFor="parts-password">Password</label>
+            <input id="parts-password" defaultValue="fourth-down" />
+            <p className="field-hint">Players type it once on each device.</p>
           </div>
           <div className="field parts-field">
-            <label htmlFor="parts-taken">User ID</label>
-            <input id="parts-taken" defaultValue="coach" />
-            <p className="field-error">That user ID is taken.</p>
+            <label htmlFor="parts-confirm">User ID</label>
+            <input id="parts-confirm" defaultValue="seattle" />
+            <p className="field-error">That is not your user ID.</p>
           </div>
           <div className="field parts-field">
             <label htmlFor="parts-notes">Notes</label>
             <textarea id="parts-notes" rows={3} defaultValue="Z: corner. Slot: hitch at 6." />
+          </div>
+        </Part>
+
+        <Part title="Choices">
+          <div className="parts-field">
+            <HandleChoices
+              suggestions={{ status: "ready", handles: PARTS_HANDLES }}
+              chosen={handle}
+              onChoose={setHandle}
+              onShuffle={() => setHandle(null)}
+            />
+          </div>
+          <div className="parts-field">
+            <HandleChoices
+              suggestions={{ status: "loading" }}
+              chosen={null}
+              onChoose={setHandle}
+              onShuffle={() => setHandle(null)}
+            />
+          </div>
+          <div className="parts-field">
+            <HandleChoices
+              suggestions={{ status: "failed" }}
+              chosen={null}
+              onChoose={setHandle}
+              onShuffle={() => setHandle(null)}
+            />
           </div>
         </Part>
 

@@ -15,7 +15,7 @@ export function Profile() {
       <AppHeader />
       <main className="page page-narrow">
         <h1>Profile</h1>
-        <ProfileForm profile={profile} submitLabel="Save" onSaved={setProfile} />
+        <ProfileForm profile={profile} onSaved={setProfile} />
         <section className="page-section">
           <h2>Sign-in</h2>
           <ul className="plain-list">

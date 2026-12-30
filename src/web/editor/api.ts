@@ -12,6 +12,7 @@ import type {
   CreateViewLinkRequest,
   DeleteAccountRequest,
   DuplicatePlaybookResponse,
+  HandleSuggestionsResponse,
   InviteLinkResponse,
   JoinResponse,
   MembersResponse,
@@ -123,6 +124,10 @@ export function getProfile(signal?: AbortSignal): Promise<ProfileResponse> {
 
 export function updateProfile(body: UpdateProfileRequest): Promise<ProfileResponse> {
   return requestJson("/me", { method: "PUT", body });
+}
+
+export function getHandleSuggestions(signal?: AbortSignal): Promise<HandleSuggestionsResponse> {
+  return requestJson("/me/handle-suggestions", { signal });
 }
 
 /** The playbooks the caller owns, with their editors. */
