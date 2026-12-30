@@ -1,12 +1,19 @@
-import { PLAY_PRESETS } from "@yamat47/playmaker";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import type { PlaybookListItem } from "../../../shared/api";
 import { isRoleAllowed } from "../../../shared/roles";
 import { AppHeader } from "../AppHeader";
-import { createPlay, createPlaybook, createTemplate, deletePlaybook, getPlaybooks } from "../api";
+import {
+  createPlay,
+  createPlaybook,
+  createTemplate,
+  deletePlaybook,
+  getPlaybooks,
+  setPlayHidden,
+} from "../api";
 import { PlaybookSharing } from "../playbook/PlaybookSharing";
-import { STARTER_TEMPLATES } from "../playbook/starterTemplates";
+import { SAMPLE_PLAYS } from "../starter/plays";
+import { STARTER_TEMPLATES } from "../starter/templates";
 import { PlusIcon } from "../ui/icons";
 
 type ListState =
@@ -16,9 +23,6 @@ type ListState =
 
 // What a playbook is called until the coach names it, which the editor asks for first.
 const NEW_PLAYBOOK_TITLE = "Untitled playbook";
-
-// The plays of the sample playbook: the offensive plays the library ships, drawn down to the lines.
-const SAMPLE_PLAYS = PLAY_PRESETS.filter((preset) => preset.side === "offense");
 
 // The templates a new playbook starts with, one after the other: they are listed in the order
 // they were made. A playbook without them is still a playbook, so a failure here stops nothing.
@@ -81,12 +85,10 @@ export function Playbooks() {
       const { playbook } = await createPlaybook({ title: "Sample playbook" });
       playbookId = playbook.id;
       await addStarterTemplates(playbook.id);
-      for (const preset of SAMPLE_PLAYS) {
-        await createPlay(playbook.id, {
-          title: preset.name,
-          notes: preset.summary,
-          data: preset.data,
-        });
+      for (const { title, notes, data, hidden } of SAMPLE_PLAYS) {
+        const { play } = await createPlay(playbook.id, { title, notes, data });
+        // A play is created shown, and hiding it is a request of its own.
+        if (hidden) await setPlayHidden(play.id, { hidden: true });
       }
       await navigate(`/playbooks/${playbook.id}/edit`);
     } catch {
