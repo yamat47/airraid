@@ -77,6 +77,16 @@ export function Welcome({ profile, onSaved }: WelcomeProps) {
       });
   };
 
+  // What Continue waits for, said beside it: a button that cannot be pressed gives no reason.
+  const missing =
+    chosen === null
+      ? suggestions.status === "ready"
+        ? "Choose a user ID to continue."
+        : null
+      : name.trim() === ""
+        ? "Enter your name to continue."
+        : null;
+
   return (
     <main className="welcome">
       <div className="welcome-card">
@@ -92,7 +102,12 @@ export function Welcome({ profile, onSaved }: WelcomeProps) {
                 setChosen(handle);
                 setState({ status: "idle" });
               }}
-              onShuffle={shuffle}
+              onShuffle={() => {
+                // What the last try said goes with the choice it was about, as it does when
+                // another ID is chosen, and the line beside Continue is free for what it waits for.
+                setState({ status: "idle" });
+                shuffle();
+              }}
             />
             {state.status === "taken" && (
               <p className="field-error" role="alert">
@@ -113,13 +128,15 @@ export function Welcome({ profile, onSaved }: WelcomeProps) {
             <button
               type="submit"
               className="button button-small button-primary"
-              disabled={chosen === null || state.status === "saving"}
+              disabled={chosen === null || name.trim() === "" || state.status === "saving"}
             >
               Continue
             </button>
             <span className="form-status" role="status">
-              {state.status === "failed" && (
+              {state.status === "failed" ? (
                 <span className="field-error">The profile could not be saved. Try again.</span>
+              ) : (
+                missing !== null && <span className="muted">{missing}</span>
               )}
             </span>
           </div>

@@ -55,7 +55,9 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
   await test.step("choose a user ID after the first sign-in", async () => {
     await page.goto("/playbooks");
     // The user IDs on offer differ from run to run, so the one taken is read from the screen.
+    // Until one is chosen, Continue cannot be pressed and says what it waits for.
     const choice = page.getByRole("radio").first();
+    await expect(page.getByText("Choose a user ID to continue.")).toBeVisible();
     await choice.check();
     userHandle = await choice.inputValue();
     await page.getByLabel("Name").fill("Coach Riverside");
