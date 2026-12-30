@@ -67,6 +67,26 @@ describe("GET /api/playbooks", () => {
     ]);
   });
 
+  it("lists each playbook with its owner and the number of plays that are in it", async () => {
+    const coach = await signInUser("Coach");
+    const head = await signInUser("Head");
+    const playbookId = await seedPlaybook({ ownerId: head.id, editorIds: [coach.id] });
+    await seedPlay({ playbookId, position: 0 });
+    await seedPlay({ playbookId, position: 1, hidden: true });
+    await seedPlay({ playbookId, position: 2, deletedAt: Date.now() });
+
+    const response = await callApi("/playbooks", { as: coach });
+
+    const { playbooks } = await response.json<PlaybookListResponse>();
+    expect(playbooks).toEqual([
+      expect.objectContaining({
+        id: playbookId,
+        owner: { name: "Head", handle: head.handle },
+        playCount: 2,
+      }),
+    ]);
+  });
+
   it("lists the playbook whose play was saved last before one renamed earlier", async () => {
     const coach = await signInUser("Coach");
     const drawnIn = await seedPlaybook({ ownerId: coach.id, title: "Drawn in today" });

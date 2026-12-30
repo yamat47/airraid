@@ -279,8 +279,14 @@ export type PlayTagsResponse = {
   readonly tagIds: readonly string[];
 };
 
+// A playbook as the list shows it: enough to tell one from another and whose it is. What else there
+// is to know of a playbook is read inside it.
 export type PlaybookListItem = Playbook & {
   readonly role: Role;
+  /** The owner as the other coaches see them: the name and the user ID, never the email. */
+  readonly owner: { readonly name: string; readonly handle: string | null };
+  /** The plays that are in the playbook, the hidden ones too. Deleted plays are not counted. */
+  readonly playCount: number;
 };
 
 export type PlaybookListResponse = {

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import type { Playbook, PlaybookListItem } from "../../../shared/api";
 import { isRoleAllowed } from "../../../shared/roles";
+import { describePlayCount } from "../../published/format";
 import { AppHeader } from "../AppHeader";
 import {
   createPlay,
@@ -213,10 +214,15 @@ export function Playbooks() {
               <li key={playbook.id} className="playbook-item">
                 <Link to={`/playbooks/${playbook.id}`} className="playbook-link">
                   <span className="playbook-title">{playbook.title}</span>
+                  {/* Whose it is only where it is somebody else's: a coach's own playbooks need
+                      no name on them. */}
                   <span className="muted">
-                    Updated {dateFormat.format(playbook.updatedAt)} · {playbook.role}
+                    {describePlayCount(playbook.playCount)} · Updated{" "}
+                    {dateFormat.format(playbook.updatedAt)}
+                    {playbook.role !== "owner" && ` · Owned by ${playbook.owner.name}`}
                   </span>
                 </Link>
+                <span className="member-role">{playbook.role}</span>
                 {isRoleAllowed(playbook.role, "manage-members") && (
                   <button
                     type="button"

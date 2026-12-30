@@ -52,7 +52,7 @@ The Worker tests run inside that runtime too, through `@cloudflare/vitest-plugin
 |---|---|---|
 | `/` | editor | Landing page: what Airraid does, the sign-in button, links to the legal pages. A signed-in user is redirected to `/playbooks` |
 | `/privacy`, `/terms` | editor | The privacy policy and the terms of use, static text dated at the top. The operator's name, the contact address, and the court of venue are constants in `src/web/editor/legal/operator.ts` |
-| `/playbooks` | editor | The user's playbooks (owned and joined), "Add", and the sample playbook while the list is empty. Requires sign-in |
+| `/playbooks` | editor | The user's playbooks (owned and joined), "Add", and the sample playbook while the list is empty. A row says what tells one playbook from another and whose it is: the title, the number of plays, when it was last changed, the user's role, and the owner's name where that is somebody else. Requires sign-in |
 | `/playbooks/<id>` | editor | View: the published version of the playbook, as the players see it, with Share and PDF. A playbook that was never published redirects to Edit |
 | `/playbooks/<id>/edit` | editor | Edit: the draft |
 | `/playbooks/<id>/print` | editor | The print layout of the published version, behind the session |
@@ -81,7 +81,7 @@ The view entry is separate so that a phone downloads neither React Router's edit
 | `PUT /api/me` | | Takes `{ name }`, and with it `handle` from a user who has no user ID, and answers the profile. 400 `invalid_body` for a user ID that is not one the suggestions could hold, 409 `handle_taken` for one another user took in the meantime, 409 `handle_not_changeable` from a user who has one and asks for another |
 | `DELETE /api/me` | | 204. Takes `{ playbooks: [{ id, editorIds }] }`, every playbook the caller owns with the editors the caller was shown, deletes each as `DELETE /api/playbooks/<id>` does, then the account. 409 `playbooks_changed`, before anything is deleted, when the caller owns a playbook that is not in the list or one has an editor who is not in its `editorIds`. Needs a session and nothing more |
 | `GET /api/me/owned-playbooks` | | The id and title of every playbook the caller owns, with its editors (id, name, and user ID), in the order they joined |
-| `GET /api/playbooks` | | The caller's playbooks with their role, most recently updated first |
+| `GET /api/playbooks` | | The caller's playbooks, most recently updated first, each with the caller's role, the owner's name and user ID, and the number of plays that are in it |
 | `POST /api/playbooks` | | 201 with the playbook; the caller becomes its owner |
 | `GET /api/playbooks/<id>` | `view-playbook` | The playbook, the caller's role, the plays that are in it in position order, the plays deleted in the last 30 days (id, title, and when), the playbook's tags, the tag ids of each play, and the playbook's templates in the order they were made |
 | `PATCH /api/playbooks/<id>` | `rename-playbook` | Takes `{ title }` and answers the playbook with the new title |

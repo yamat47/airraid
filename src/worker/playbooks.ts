@@ -1,6 +1,14 @@
 import { and, desc, eq, getTableColumns, gte, isNull, sql } from "drizzle-orm";
 import { Hono } from "hono";
-import { memberships, playbooks, plays, playTags, playTemplates, tags } from "../../drizzle/schema";
+import {
+  memberships,
+  playbooks,
+  plays,
+  playTags,
+  playTemplates,
+  tags,
+  user,
+} from "../../drizzle/schema";
 import {
   CreatePlaybookRequest,
   CreatePlayRequest,
@@ -45,13 +53,25 @@ playbookRoutes.get("/", async (c) => {
   const db = createDb(c.env.DB);
 
   const rows = await db
-    .select({ ...getTableColumns(playbooks), role: memberships.role })
+    .select({
+      ...getTableColumns(playbooks),
+      role: memberships.role,
+      ownerName: user.name,
+      ownerHandle: user.handle,
+      playCount: sql<number>`(select count(*) from ${plays} where ${plays.playbookId} = ${playbooks.id} and ${plays.deletedAt} is null)`,
+    })
     .from(memberships)
     .innerJoin(playbooks, eq(memberships.playbookId, playbooks.id))
+    .innerJoin(user, eq(playbooks.ownerId, user.id))
     .where(eq(memberships.userId, c.var.user.id))
     .orderBy(desc(playbooks.updatedAt));
 
-  return c.json<PlaybookListResponse>({ playbooks: rows });
+  return c.json<PlaybookListResponse>({
+    playbooks: rows.map(({ ownerName, ownerHandle, ...playbook }) => ({
+      ...playbook,
+      owner: { name: ownerName, handle: ownerHandle },
+    })),
+  });
 });
 
 playbookRoutes.post("/", async (c) => {
