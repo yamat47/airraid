@@ -9,40 +9,15 @@ import type {
 } from "../shared/admin";
 import type { ApiErrorResponse } from "../shared/api";
 import { callApi } from "./test-support/api";
+import {
+  drawCode,
+  signInOperator,
+  signInUnlockedOperator,
+  typePassphrase,
+} from "./test-support/operator";
 import { seedInviteLink, seedPlay, seedPlaybook, seedSnapshot } from "./test-support/playbooks";
-import { signInAgain, signInUser, type TestUser } from "./test-support/users";
+import { signInAgain, signInUser } from "./test-support/users";
 import { createViewLink, unlockCookieOf } from "./test-support/view-links";
-
-// The passphrase and the operator list are bindings of vitest.config.ts.
-const PASSPHRASE = "a-passphrase-for-the-tests";
-
-// An address is one user's, so the operator is signed in once and every test goes on as them.
-let signedInOperator: Promise<TestUser> | undefined;
-function signInOperator(): Promise<TestUser> {
-  signedInOperator ??= signInUser("Operator", { email: "operator@example.com" });
-  return signedInOperator;
-}
-
-function typePassphrase(as: TestUser, password = PASSPHRASE): Promise<Response> {
-  return callApi("/admin/unlock", { as, method: "POST", body: { password } });
-}
-
-/** The operator with the passphrase typed: their session and the unlock cookie. */
-async function unlock(operator: TestUser): Promise<TestUser> {
-  const response = await typePassphrase(operator);
-  return { ...operator, cookie: `${operator.cookie}; ${unlockCookieOf(response)}` };
-}
-
-async function signInUnlockedOperator(): Promise<TestUser> {
-  return unlock(await signInOperator());
-}
-
-// Six letters no other test of the file uses: the tests share one database.
-function drawCode(): string {
-  return Array.from(crypto.getRandomValues(new Uint8Array(6)), (byte) =>
-    "BCDFGHJKMNPQRSTVWXYZ".charAt(byte % 20),
-  ).join("");
-}
 
 afterEach(() => {
   vi.useRealTimers();

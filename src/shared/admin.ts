@@ -64,6 +64,8 @@ export type AdminAccountResponse = {
   readonly providers: readonly string[];
   /** The playbooks the account is in, in the order it came into them. */
   readonly playbooks: readonly AdminAccountPlaybook[];
+  /** What the operator did to the account, the latest first, ADMIN_PAGE_SIZE at most. */
+  readonly actions: readonly AdminAction[];
 };
 
 // Whether the players' link is on, and whether it asks for a password. The link itself is not
@@ -105,4 +107,72 @@ export type AdminPlaybookResponse = {
   readonly playbook: AdminPlaybook;
   /** The owner first, then the editors in the order they joined. */
   readonly members: readonly AdminPlaybookMember[];
+  /** What the operator did to the playbook, the latest first, ADMIN_PAGE_SIZE at most. */
+  readonly actions: readonly AdminAction[];
+};
+
+// What the operator can do for an inquiry. Each one is recorded with its reason (AdminAction).
+export const ADMIN_ACTIONS = [
+  "sign-out-account",
+  "delete-account",
+  "transfer-playbook",
+  "add-member",
+  "remove-member",
+  "revoke-invite-link",
+  "revoke-view-link",
+  "delete-playbook",
+] as const;
+export type AdminActionName = (typeof ADMIN_ACTIONS)[number];
+
+export const ADMIN_REASON_MAX_LENGTH = 500;
+// Why the operator does it, in their own words: the inquiry it answers, or the term it enforces.
+// The terms promise the reason of a deletion on request, and the record is where it is kept.
+const Reason = z.string().trim().min(1).max(ADMIN_REASON_MAX_LENGTH);
+
+export const AdminActionRequest = z.object({ reason: Reason });
+export type AdminActionRequest = z.infer<typeof AdminActionRequest>;
+
+// `playbookIds` are the playbooks the operator was shown as going with the account. One the
+// account came to own since is not deleted unseen (409 `playbooks_changed`).
+export const DeleteAdminAccountRequest = z.object({
+  reason: Reason,
+  playbookIds: z.array(z.string()),
+});
+export type DeleteAdminAccountRequest = z.infer<typeof DeleteAdminAccountRequest>;
+
+/** `userId` is a coach of the playbook, who becomes its owner. */
+export const TransferAdminPlaybookRequest = z.object({ reason: Reason, userId: z.string() });
+export type TransferAdminPlaybookRequest = z.infer<typeof TransferAdminPlaybookRequest>;
+
+/** `handle` is the user ID of the account that becomes an editor, with or without its "@". */
+export const AddAdminMemberRequest = z.object({
+  reason: Reason,
+  handle: z.string().trim().min(1).max(100),
+});
+export type AddAdminMemberRequest = z.infer<typeof AddAdminMemberRequest>;
+
+// One line of the record. The account and the playbook are the ones the action was about: the
+// coach who was added, removed, or made the owner, and the playbook that happened in. After a
+// deletion the line keeps the id alone of an account, and the id and the code of a playbook, so
+// the record holds no name or address of someone who is gone.
+export type AdminAction = {
+  readonly id: string;
+  readonly at: number;
+  readonly action: AdminActionName;
+  /** `name` is null for an operator whose account is gone. */
+  readonly operator: { readonly id: string; readonly name: string | null };
+  /** `name` and `handle` are null for an account that is gone. */
+  readonly account: {
+    readonly id: string;
+    readonly name: string | null;
+    readonly handle: string | null;
+  } | null;
+  readonly playbook: { readonly id: string; readonly code: string | null } | null;
+  readonly reason: string;
+};
+
+export type AdminActionsResponse = {
+  /** One page of ADMIN_PAGE_SIZE, the latest first. */
+  readonly actions: readonly AdminAction[];
+  readonly total: number;
 };

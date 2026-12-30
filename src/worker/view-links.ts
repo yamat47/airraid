@@ -32,7 +32,7 @@ function toResponse(link: { token: string; passwordHash: string | null }): ViewL
   return { viewLink: { token: link.token, hasPassword: link.passwordHash !== null } };
 }
 
-function revokeActiveViewLink(db: Db, playbookId: string) {
+export function revokeActiveViewLink(db: Db, playbookId: string) {
   return db
     .update(viewLinks)
     .set({ revokedAt: Date.now() })

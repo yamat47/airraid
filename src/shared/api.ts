@@ -22,6 +22,8 @@ export const API_ERROR_CODES = [
   "play_ids_mismatch",
   "playbooks_changed",
   "owner_not_removable",
+  "already_member",
+  "unknown_handle",
   "invalid_version",
   "invalid_image_key",
   "unknown_image_key",

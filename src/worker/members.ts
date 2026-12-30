@@ -96,7 +96,7 @@ async function findActiveInviteLink(db: Db, playbookId: string) {
 }
 
 // Revoking keeps the row with revoked_at set, so the token cannot be reissued by accident.
-function revokeInviteLink(db: Db, playbookId: string) {
+export function revokeInviteLink(db: Db, playbookId: string) {
   return db
     .update(inviteLinks)
     .set({ revokedAt: Date.now() })

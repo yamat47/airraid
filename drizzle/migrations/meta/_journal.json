@@ -57,6 +57,13 @@
       "when": 1798595686698,
       "tag": "0007_playbook-code",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1798598190629,
+      "tag": "0008_operator-actions",
+      "breakpoints": true
     }
   ]
 }
