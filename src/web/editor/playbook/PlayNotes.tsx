@@ -58,13 +58,13 @@ export function PlayNotes({ play, people, onChange }: PlayNotesProps) {
           Notes
         </label>
         <fieldset className="play-notes-place">
-          <legend className="visually-hidden">Where the notes are</legend>
+          <legend className="visually-hidden">Notes position</legend>
           <button
             type="button"
             className="icon-button play-notes-place-button"
-            aria-label="Notes under the diagram"
+            aria-label="Notes below the diagram"
             aria-pressed={place === "below"}
-            title="Notes under the diagram"
+            title="Notes below the diagram"
             onClick={() => choose("below")}
           >
             <NotesBelowIcon />
@@ -85,7 +85,7 @@ export function PlayNotes({ play, people, onChange }: PlayNotesProps) {
         id={notesId}
         value={play.notes}
         maxLength={PLAY_NOTES_MAX_LENGTH}
-        placeholder="Assignments, reads, reminders for the players"
+        placeholder="Assignments, reads, and reminders for your players"
         onChange={(event) => onChange(play.id, { notes: event.target.value })}
       />
       <p className="play-saved-by muted">

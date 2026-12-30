@@ -31,8 +31,8 @@ export function DeletedPlaybooks({
     <details className="deleted-playbooks">
       <summary className="deleted-playbooks-summary">Deleted ({deletedPlaybooks.length})</summary>
       <p className="muted">
-        Removed for good after 30 days. Until then nobody else sees a deleted playbook, and its
-        links do not work.
+        Deleted playbooks are kept for 30 days, then deleted permanently. Until then, only you can
+        see them, and their links don't work.
       </p>
       <ul className="playbook-list">
         {deletedPlaybooks.map((playbook) => (
@@ -52,10 +52,10 @@ export function DeletedPlaybooks({
             <button
               type="button"
               className="button button-small button-quiet"
-              aria-label={`Delete ${playbook.title} forever`}
+              aria-label={`Delete ${playbook.title} permanently`}
               onClick={() => onDeleteForever(playbook)}
             >
-              Delete forever
+              Delete permanently
             </button>
           </li>
         ))}

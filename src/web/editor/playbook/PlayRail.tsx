@@ -150,7 +150,7 @@ export function PlayRail({
       )}
       {plays.length === 0 && <p className="muted play-rail-empty">No plays yet.</p>}
       {isFiltering && shownCount === 0 && (
-        <p className="muted play-rail-empty">No play carries every tag of the filter.</p>
+        <p className="muted play-rail-empty">No plays have all of these tags.</p>
       )}
       <ol ref={reorder.listRef} className="play-list">
         {reorder.order.map((playId) => {

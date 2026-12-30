@@ -52,7 +52,7 @@ function PlaybookPage({ id }: { readonly id: string }) {
 
   return (
     <main className="page admin-page">
-      <Answer answer={answer} missing="There is no playbook with this id.">
+      <Answer answer={answer} missing="There's no playbook with this ID.">
         {({ playbook, members, actions }) => (
           <>
             <h1>Playbook {formatCode(playbook.code)}</h1>
@@ -90,17 +90,17 @@ function PlaybookPage({ id }: { readonly id: string }) {
                 </dd>
               </div>
               <div>
-                <dt>Players' link</dt>
+                <dt>Player link</dt>
                 <dd className="admin-state-with-action">
                   <ViewLinkMark viewLink={playbook.viewLink} />
                   {playbook.viewLink !== "off" && (
                     <button
                       type="button"
                       className="link-button"
-                      aria-label="Switch the players' link off"
+                      aria-label="Turn off the player link"
                       onClick={() => setDialog({ kind: "revoke-view-link" })}
                     >
-                      Switch off
+                      Turn off
                     </button>
                   )}
                 </dd>
@@ -113,10 +113,10 @@ function PlaybookPage({ id }: { readonly id: string }) {
                     <button
                       type="button"
                       className="link-button"
-                      aria-label="Switch the invite link off"
+                      aria-label="Turn off the invite link"
                       onClick={() => setDialog({ kind: "revoke-invite-link" })}
                     >
-                      Switch off
+                      Turn off
                     </button>
                   )}
                 </dd>
@@ -196,11 +196,8 @@ function PlaybookPage({ id }: { readonly id: string }) {
               </table>
             </section>
             <section className="page-section">
-              <h2>History</h2>
-              <ActionHistory
-                actions={actions}
-                empty="The operator has done nothing to this playbook."
-              />
+              <h2>Log</h2>
+              <ActionHistory actions={actions} empty="No operator actions on this playbook yet." />
             </section>
             {dialog !== null && (
               <PlaybookDialog
@@ -245,26 +242,26 @@ function PlaybookDialog({
     case "revoke-view-link":
       return (
         <ActionDialog
-          title="Switch the players' link off"
+          title="Turn off the player link"
           act={(reason) => revokeAdminViewLink(playbookId, { reason })}
           {...callbacks}
         >
           <p>
-            The address the players have stops opening playbook {code}. Its owner can switch a link
-            on again, which has a new address.
+            The link the players have will stop opening playbook {code}. Its owner can turn the link
+            back on, but it gets a new address.
           </p>
         </ActionDialog>
       );
     case "revoke-invite-link":
       return (
         <ActionDialog
-          title="Switch the invite link off"
+          title="Turn off the invite link"
           act={(reason) => revokeAdminInviteLink(playbookId, { reason })}
           {...callbacks}
         >
           <p>
-            Nobody joins playbook {code} through the address that was sent out any more. The coaches
-            in it stay, and its owner can switch a link on again, which has a new address.
+            Nobody will be able to join playbook {code} with the link that was sent out. The coaches
+            in it stay, and its owner can turn the link back on, but it gets a new address.
           </p>
         </ActionDialog>
       );
@@ -277,7 +274,9 @@ function PlaybookDialog({
           }
           {...callbacks}
         >
-          <p>The account becomes an editor of playbook {code}, without the invite link.</p>
+          <p>
+            The account will become an editor of playbook {code}, without using the invite link.
+          </p>
           <div className="field">
             <label htmlFor={handleId}>User ID of the account</label>
             <input id={handleId} name="handle" autoComplete="off" required />
@@ -294,8 +293,8 @@ function PlaybookDialog({
           {...callbacks}
         >
           <p>
-            {dialog.member.name} becomes the owner of playbook {code}, and {ownerName} an editor of
-            it.
+            {dialog.member.name} will become the owner of playbook {code}, and {ownerName} will
+            become an editor.
           </p>
         </ActionDialog>
       );
@@ -307,8 +306,8 @@ function PlaybookDialog({
           {...callbacks}
         >
           <p>
-            {dialog.member.name} leaves playbook {code}. The invite link is switched off with it, as
-            when the owner removes a coach.
+            {dialog.member.name} will be removed from playbook {code}. The invite link will be
+            turned off too, as when the owner removes a coach.
           </p>
         </ActionDialog>
       );
@@ -320,9 +319,10 @@ function PlaybookDialog({
           {...callbacks}
         >
           <p>
-            The players' link and the invite link of playbook {code} stop opening, and its coaches
-            read it without changing, publishing, sharing, or copying it. They are told on its pages
-            that it is suspended. Its owner can still delete it, and a coach can leave it.
+            The player link and the invite link of playbook {code} will stop working. Its coaches
+            will still be able to read it, but not to change, publish, share, or copy it, and its
+            pages will tell them it's suspended. Its owner can still delete it, and a coach can
+            leave it.
           </p>
         </ActionDialog>
       );
@@ -334,8 +334,8 @@ function PlaybookDialog({
           {...callbacks}
         >
           <p>
-            Playbook {code} is used again as before. The links that were on open again at the
-            addresses they had.
+            Playbook {code} can be used again, as before. The links that were on will work again at
+            the same addresses.
           </p>
         </ActionDialog>
       );
@@ -348,9 +348,9 @@ function PlaybookDialog({
           {...callbacks}
         >
           <p>
-            Playbook {code} is deleted for every coach in it, with its plays, its links, and what it
-            published. It is not kept for 30 days as when its owner deletes it: this cannot be taken
-            back.
+            Playbook {code} will be deleted for every coach in it, along with its plays, its links,
+            and its published version. It won't be kept for 30 days, as it is when its owner deletes
+            it. This can't be undone.
           </p>
         </ActionDialog>
       );

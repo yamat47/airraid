@@ -33,7 +33,7 @@ export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
       <div className="field">
         <span className="field-label">User ID</span>
         <span>@{profile.handle}</span>
-        <p className="field-hint">Other coaches see it next to your name. It cannot be changed.</p>
+        <p className="field-hint">Other coaches see this next to your name. You can't change it.</p>
       </div>
       <NameField
         value={name}
@@ -49,7 +49,7 @@ export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
         <span className="form-status" role="status">
           {state === "saved" && "Saved"}
           {state === "failed" && (
-            <span className="field-error">The profile could not be saved. Try again.</span>
+            <span className="field-error">Couldn't save your profile. Try again.</span>
           )}
         </span>
       </div>

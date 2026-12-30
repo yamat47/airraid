@@ -14,7 +14,7 @@ function describeStatus(
     case "pending":
       return { text: "Unsaved changes", className: "" };
     case "saving":
-      return { text: "Saving", className: "" };
+      return { text: "Saving…", className: "" };
     case "saved":
       return { text: "Saved", className: "save-status-ok" };
     case "conflict":
@@ -38,7 +38,7 @@ export function SaveStatus({ status, onRetry }: SaveStatusProps) {
       {shown?.text}
       {status === "error" && (
         <button type="button" className="button button-small button-quiet" onClick={onRetry}>
-          Retry
+          Try again
         </button>
       )}
     </span>

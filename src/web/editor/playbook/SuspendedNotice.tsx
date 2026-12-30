@@ -6,9 +6,8 @@ export function SuspendedNotice() {
   return (
     <p className="published-banner notice notice-warn" role="status">
       <span>
-        The operator has suspended this playbook under the terms of use. Its links do not open and
-        it cannot be changed. To ask why, write to{" "}
-        <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+        This playbook has been suspended under the terms of use. Its links don't work and it can't
+        be changed. To ask why, email <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
       </span>
     </p>
   );

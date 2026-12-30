@@ -9,12 +9,12 @@ type PassphraseFormProps = {
 
 function messageOf(error: unknown): string {
   if (error instanceof ApiError && error.code === "wrong_password") {
-    return "That is not the passphrase.";
+    return "That isn't the passphrase.";
   }
   if (error instanceof ApiError && error.code === "too_many_attempts") {
-    return "Too many wrong passphrases. Try again in ten minutes.";
+    return "Too many wrong attempts. Try again in 10 minutes.";
   }
-  return "The passphrase could not be checked. Try again.";
+  return "Couldn't check the passphrase. Try again.";
 }
 
 // The second thing the operator's pages ask for, after the sign-in: the passphrase, once an hour.
@@ -24,7 +24,7 @@ export function PassphraseForm({ onUnlocked }: PassphraseFormProps) {
   const [failure, submit, isPending] = useActionState(
     async (_previous: string | null, formData: FormData) => {
       const password = formData.get("passphrase");
-      if (typeof password !== "string" || password === "") return "Type the passphrase.";
+      if (typeof password !== "string" || password === "") return "Enter the passphrase.";
       try {
         await unlockAdmin({ password });
       } catch (error) {
@@ -41,7 +41,7 @@ export function PassphraseForm({ onUnlocked }: PassphraseFormProps) {
       <div className="welcome-card">
         <p className="wordmark">Airraid</p>
         <h1>Operator</h1>
-        <p className="muted">These pages open for an hour at a time.</p>
+        <p className="muted">These pages unlock for an hour at a time.</p>
         <form className="form" action={submit}>
           <div className="field">
             <label htmlFor={passphraseId}>Passphrase</label>

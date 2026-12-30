@@ -49,7 +49,7 @@ export function PlayHeader({
         placeholder="Untitled play"
         onChange={(title) => onChange(play.id, { title })}
       />
-      <ul className="tag-list play-tags" aria-label="Tags of the play">
+      <ul className="tag-list play-tags" aria-label="Play tags">
         {carried.map((tag) => (
           <li key={tag.id}>
             <TagChip tag={tag} />
@@ -69,11 +69,7 @@ export function PlayHeader({
           className="icon-button"
           aria-label="Hidden"
           aria-pressed={play.hidden}
-          title={
-            play.hidden
-              ? "Hidden: left out of what is published and printed"
-              : "Hide from what is published and printed"
-          }
+          title={play.hidden ? "Show to players" : "Hide from players"}
           onClick={() => onHiddenChange(play.id, !play.hidden)}
         >
           {play.hidden ? <EyeOffIcon /> : <EyeIcon />}

@@ -16,12 +16,11 @@ export function Suspended() {
       <div>
         <h1>Account suspended</h1>
         <p role="status">
-          The operator has suspended this account under the terms of use, so it cannot open or
-          change anything. The playbooks you share stay available to their other coaches and
-          players.
+          Your account has been suspended under the terms of use, so you can't open or change
+          anything. Playbooks you shared are still available to their other coaches and players.
         </p>
         <p>
-          To ask why, or to have the account deleted, write to{" "}
+          To ask why, or to have your account deleted, email{" "}
           <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
         </p>
         <button type="button" className="button button-primary" onClick={signOut}>

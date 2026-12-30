@@ -63,7 +63,7 @@ export function usePlaybookTags({
       .catch(() => {
         if (!isLatest()) return;
         carry(playId, previous);
-        onFailure("The tags of the play could not be saved. Try again.");
+        onFailure("Couldn't save the play's tags. Try again.");
       });
   };
 
@@ -76,7 +76,7 @@ export function usePlaybookTags({
       onFailure(
         isNameTaken(error)
           ? `A tag named "${name}" already exists.`
-          : `The tag "${name}" could not be created. Try again.`,
+          : `Couldn't create the tag "${name}". Try again.`,
       );
       return null;
     }
@@ -95,7 +95,7 @@ export function usePlaybookTags({
         onFailure(
           isNameTaken(error)
             ? `A tag named "${changes.name ?? previous.name}" already exists.`
-            : `The tag "${previous.name}" could not be changed. Try again.`,
+            : `Couldn't change the tag "${previous.name}". Try again.`,
         );
       });
   };
@@ -103,7 +103,7 @@ export function usePlaybookTags({
   const remove = async (tag: Tag) => {
     const isConfirmed = await confirm({
       title: `Delete the tag "${tag.name}"?`,
-      consequence: "It is taken off every play that carries it.",
+      consequence: "It will be removed from every play that has it.",
       action: "Delete tag",
       isDestructive: true,
     });
@@ -120,7 +120,7 @@ export function usePlaybookTags({
           ),
         );
       })
-      .catch(() => onFailure(`The tag "${tag.name}" could not be deleted. Try again.`));
+      .catch(() => onFailure(`Couldn't delete the tag "${tag.name}". Try again.`));
   };
 
   return {

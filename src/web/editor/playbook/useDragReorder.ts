@@ -154,7 +154,7 @@ export function useDragReorder({ ids, onReorder }: UseDragReorderOptions): DragR
         const target = index + (event.key === "ArrowUp" ? -1 : 1);
         if (index === -1 || target < 0 || target >= ids.length) return;
         refocusIdRef.current = id;
-        setAnnouncement(`${label} moved to place ${target + 1} of ${ids.length}`);
+        setAnnouncement(`${label} moved to position ${target + 1} of ${ids.length}`);
         onReorder(move(ids, id, target));
       },
     }),

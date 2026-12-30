@@ -8,7 +8,7 @@ import { formatCode, formatTime } from "./format";
 
 function accountOf({ account }: AdminAction): ReactNode {
   if (account === null) return "an account";
-  if (account.name === null) return "an account that is gone";
+  if (account.name === null) return "a deleted account";
   return <Link to={`/admin/accounts/${account.id}`}>{account.name}</Link>;
 }
 
@@ -47,9 +47,9 @@ function describe(line: AdminAction): ReactNode {
         </>
       );
     case "revoke-invite-link":
-      return <>Switched the invite link of {playbook} off</>;
+      return <>Turned off the invite link of {playbook}</>;
     case "revoke-view-link":
-      return <>Switched the players' link of {playbook} off</>;
+      return <>Turned off the player link of {playbook}</>;
     case "delete-playbook":
       return (
         <>
@@ -102,7 +102,7 @@ export function ActionHistory({ actions, empty }: ActionHistoryProps) {
             <td className="admin-nowrap">{formatTime(line.at)}</td>
             <td>{describe(line)}</td>
             <td className="admin-reason">{line.reason}</td>
-            <td>{line.operator.name ?? "An operator who is gone"}</td>
+            <td>{line.operator.name ?? "A former operator"}</td>
           </tr>
         ))}
       </tbody>

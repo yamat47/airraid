@@ -19,12 +19,12 @@ type ActionDialogProps = {
 function messageOf(error: unknown): string {
   const code = error instanceof ApiError ? error.code : "unknown";
   if (code === "unknown_handle") return "No account has this user ID.";
-  if (code === "already_member") return "This account is in the playbook already.";
+  if (code === "already_member") return "This account is already in the playbook.";
   if (code === "playbooks_changed") {
-    return "The account owns another playbook by now. Close this and look at the account again.";
+    return "The account now owns another playbook. Close this and check the account again.";
   }
-  if (code === "not_found") return "It is not there any more. Close this and reload the page.";
-  return "This could not be done. Try again.";
+  if (code === "not_found") return "It's no longer there. Close this and reload the page.";
+  return "Couldn't do this. Try again.";
 }
 
 // Every change the operator makes goes through this dialog: what it does, the reason, which the
@@ -54,7 +54,7 @@ export function ActionDialog({
   const [failure, submit, isPending] = useActionState(
     async (_previous: string | null, form: FormData) => {
       const reason = form.get("reason");
-      if (typeof reason !== "string" || reason.trim() === "") return "Say why.";
+      if (typeof reason !== "string" || reason.trim() === "") return "Enter a reason.";
       if (confirmation !== undefined && form.get("confirmation") !== confirmation.word) {
         return `Type ${confirmation.word} to confirm.`;
       }
@@ -92,7 +92,9 @@ export function ActionDialog({
             maxLength={ADMIN_REASON_MAX_LENGTH}
             required
           />
-          <p className="field-hint">Kept in the record: the inquiry this answers, or the term.</p>
+          <p className="field-hint">
+            Kept in the log. Name the inquiry this answers, or the term that applies.
+          </p>
         </div>
         {confirmation !== undefined && (
           <div className="field">

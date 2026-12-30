@@ -167,7 +167,7 @@ export function Parts() {
           <div className="field parts-field">
             <label htmlFor="parts-confirm">User ID</label>
             <input id="parts-confirm" defaultValue="seattle" />
-            <p className="field-error">That is not your user ID.</p>
+            <p className="field-error">That isn't your user ID.</p>
           </div>
           <div className="field parts-field">
             <label htmlFor="parts-notes">Notes</label>
@@ -279,13 +279,15 @@ export function Parts() {
           <div className="parts-stack">
             <p className="notice">Something a coach is told.</p>
             <div className="notice notice-warn">
-              <span>Edit holds changes that are not published.</span>
+              <span>There are unpublished changes in Edit.</span>
               <button type="button" className="button button-small button-primary">
                 Publish
               </button>
             </div>
             <div className="notice notice-warn">
-              <span>Another coach saved "Mesh" first. Your version is kept as "Mesh (copy)".</span>
+              <span>
+                Another coach saved "Mesh" before you. Your version was saved as "Mesh (copy)".
+              </span>
               <button type="button" className="button button-small button-quiet">
                 Dismiss
               </button>
@@ -301,11 +303,9 @@ export function Parts() {
                 </button>
               </span>
             </div>
-            <p className="notice notice-error">
-              The playbook could not be loaded. Reload the page.
-            </p>
+            <p className="notice notice-error">Couldn't load the playbook. Reload the page.</p>
             <FailureNotice
-              message={'"Week 3 install" could not be deleted. Try again.'}
+              message={'Couldn\'t delete "Week 3 install". Try again.'}
               onDismiss={() => {}}
             />
             <div className="empty">

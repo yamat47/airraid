@@ -54,7 +54,7 @@ export function Overview({
       {header}
       {tags.length > 0 && (
         <fieldset className="overview-filter">
-          <legend className="visually-hidden">Show the plays tagged</legend>
+          <legend className="visually-hidden">Filter plays by tag</legend>
           {tags.map((tag) => (
             <button
               key={tag.name}
@@ -80,7 +80,7 @@ export function Overview({
       )}
       {playCount === 0 && <p className="overview-empty">This playbook has no plays yet.</p>}
       {playCount > 0 && items.length === 0 && (
-        <p className="overview-empty">No play carries every one of these tags.</p>
+        <p className="overview-empty">No plays have all of these tags.</p>
       )}
       {items.length > 0 && (
         <ol className="play-grid">

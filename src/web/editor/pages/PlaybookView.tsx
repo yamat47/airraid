@@ -178,7 +178,8 @@ function NothingPublished({ loaded }: NothingPublishedProps) {
           <p>Nothing is published yet.</p>
           {playbook.suspendedAt === null && (
             <p className="empty-note">
-              You can view this playbook. Its plays show here once its coaches publish them.
+              You're a viewer of this playbook. Its plays will appear here once its coaches publish
+              them.
             </p>
           )}
         </div>
@@ -251,7 +252,7 @@ function PublishedView({ loaded, snapshot, publishedBy, onRefresh }: PublishedVi
     setRenameError(null);
     renamePlaybook(playbook.id, { title: next }).catch(() => {
       setTitle(previous);
-      setRenameError(`The playbook could not be renamed to "${next}". Try again.`);
+      setRenameError(`Couldn't rename the playbook to "${next}". Try again.`);
     });
   };
 
@@ -313,7 +314,7 @@ function PublishedView({ loaded, snapshot, publishedBy, onRefresh }: PublishedVi
           <div className="published-banner notice notice-warn" role="status">
             <span>
               {publisher.message ??
-                "Edit holds changes that are not published. Players still see this version."}
+                "There are unpublished changes in Edit. Players still see this version."}
             </span>
             <button
               type="button"
@@ -329,7 +330,9 @@ function PublishedView({ loaded, snapshot, publishedBy, onRefresh }: PublishedVi
             <div className="published-banner notice" role="status">
               {viewLink == null ? (
                 <>
-                  <span>Published.{canShare && " Players need the link to see it."}</span>
+                  <span>
+                    Published.{canShare && " Turn on the player link so players can see it."}
+                  </span>
                   {canShare && (
                     <button
                       type="button"
@@ -342,7 +345,7 @@ function PublishedView({ loaded, snapshot, publishedBy, onRefresh }: PublishedVi
                 </>
               ) : (
                 <>
-                  <span>Published. Players see this version at the link you shared.</span>
+                  <span>Published. Players with the link now see this version.</span>
                   <button
                     type="button"
                     className="button button-small"

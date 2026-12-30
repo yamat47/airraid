@@ -72,7 +72,7 @@ export function TemplateChoices({ templates, onChoose, onDraw }: TemplateChoices
           )}
         </div>
         {titled.every(({ isShown }) => !isShown) && (
-          <p className="muted template-choices-empty">No template has that name.</p>
+          <p className="muted template-choices-empty">No templates match.</p>
         )}
         {/* A template the filter leaves out stays in the list, hidden, so its picture is not
             drawn again when the filter lets it back in. */}
@@ -94,7 +94,7 @@ export function TemplateChoices({ templates, onChoose, onDraw }: TemplateChoices
         <div className="template-choices-footer">
           <span className="muted">or</span>
           <button type="button" className="link-button template-choices-draw" onClick={onDraw}>
-            draw on the empty field
+            start with a blank field
           </button>
         </div>
       </div>

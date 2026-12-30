@@ -18,7 +18,7 @@ export function SiteFooter() {
         </ul>
       </nav>
       <p className="site-footer-note">
-        The diagrams are drawn with Playmaker, an open-source play diagram editor.
+        Diagrams are drawn with Playmaker, an open-source play diagram editor.
       </p>
     </footer>
   );

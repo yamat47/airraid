@@ -133,9 +133,11 @@ function Info({ playbook, role, draft }: InfoProps) {
           </>
         )}
       </dl>
-      {state.status === "loading" && <p className="muted">Loading.</p>}
+      {state.status === "loading" && <p className="muted">Loading…</p>}
       {state.status === "error" && (
-        <p className="notice notice-error">The rest could not be loaded.</p>
+        <p className="notice notice-error">
+          Couldn't load the owner, coaches, and publish date. Close this and open it again.
+        </p>
       )}
       {isRoleAllowed(role, "read-record") && <PlaybookRecord playbookId={playbook.id} />}
     </>
@@ -186,13 +188,13 @@ function PlaybookRecord({ playbookId }: PlaybookRecordProps) {
 
   return (
     <section className="dialog-section">
-      <h3>Record</h3>
+      <h3>Activity</h3>
       <p className="muted">
-        What was done to the playbook in the last year, apart from drawing and writing. Only you,
-        the owner, see it.
+        Who did what in this playbook over the last year. Edits to a play's diagram, title, and
+        notes aren't listed. Only you, as the owner, can see this.
       </p>
       {record.status === "idle" && record.events.length === 0 && (
-        <p className="muted">Nothing yet.</p>
+        <p className="muted">No activity yet.</p>
       )}
       <ol className="record-list">
         {record.events.map((event) => (
@@ -204,13 +206,15 @@ function PlaybookRecord({ playbookId }: PlaybookRecordProps) {
           </li>
         ))}
       </ol>
-      {record.status === "loading" && <p className="muted">Loading.</p>}
+      {record.status === "loading" && <p className="muted">Loading…</p>}
       {record.status === "error" && (
-        <p className="notice notice-error">The record could not be loaded.</p>
+        <p className="notice notice-error">
+          Couldn't load the activity. Close this and open it again.
+        </p>
       )}
       {record.earlier !== null && record.status !== "loading" && (
         <button type="button" className="button button-small" onClick={showEarlier}>
-          Show earlier
+          Show older
         </button>
       )}
     </section>

@@ -22,7 +22,9 @@ export function RequireSession() {
   if (session === null && error !== null) {
     return (
       <main className="page">
-        <p className="notice notice-error">Your session could not be checked. Reload the page.</p>
+        <p className="notice notice-error">
+          Couldn't check whether you're signed in. Reload the page.
+        </p>
       </main>
     );
   }

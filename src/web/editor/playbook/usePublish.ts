@@ -26,8 +26,8 @@ type Publisher = {
 
 function describeError(error: unknown): string {
   return error instanceof ApiError
-    ? `Publishing failed (${error.code}). Try again.`
-    : "Publishing failed. Try again.";
+    ? `Couldn't publish (${error.code}). Try again.`
+    : "Couldn't publish. Try again.";
 }
 
 function describe(state: PublishState): string | null {
@@ -35,11 +35,11 @@ function describe(state: PublishState): string | null {
     case "idle":
       return null;
     case "planning":
-      return "Publishing";
+      return "Publishing…";
     case "rendering":
-      return `Rendering ${state.done + 1} of ${state.total}`;
+      return `Preparing play ${state.done + 1} of ${state.total}…`;
     case "saving":
-      return "Saving the published version";
+      return "Saving the published version…";
     case "error":
       return state.message;
     default: {

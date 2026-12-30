@@ -82,7 +82,7 @@ function Coaches({ playbook, beforeLeave, onLeft }: CoachesProps) {
     const isConfirmed = await confirm({
       title: `Leave "${playbook.title}"?`,
       consequence:
-        "It goes from your playbooks, and you need an invite link from its owner to come back.",
+        "It will be removed from your playbooks. To rejoin, you'll need an invite link from its owner.",
       action: "Leave",
       isDestructive: true,
     });
@@ -96,19 +96,21 @@ function Coaches({ playbook, beforeLeave, onLeft }: CoachesProps) {
       .then(onLeft)
       .catch(() => {
         setIsLeaving(false);
-        setFailure("You could not leave the playbook. Try again.");
+        setFailure("Couldn't leave the playbook. Try again.");
       });
   };
 
   return (
     <section className="dialog-section">
       <p className="muted">
-        Editors draw, tag, reorder, and delete plays, and publish. Viewers read what is published.
-        The owner shares the playbook.
+        Editors can draw, tag, reorder, delete, and publish plays. Viewers can only read the
+        published version. The owner manages sharing.
       </p>
-      {state.status === "loading" && <p className="muted">Loading.</p>}
+      {state.status === "loading" && <p className="muted">Loading…</p>}
       {state.status === "error" && (
-        <p className="notice notice-error">The coaches could not be loaded.</p>
+        <p className="notice notice-error">
+          Couldn't load the coach list. Close this and open it again.
+        </p>
       )}
       <FailureNotice message={failure} onDismiss={() => setFailure(null)} />
       {state.status === "ready" && (

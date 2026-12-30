@@ -30,7 +30,7 @@ function ContactAddress() {
 
   return (
     <button type="button" className="menu-item" onClick={copy}>
-      {isCopied ? "Copied" : "Copy the contact address"}
+      {isCopied ? "Copied" : "Copy contact email"}
       <span className="menu-item-note">{CONTACT_EMAIL}</span>
     </button>
   );

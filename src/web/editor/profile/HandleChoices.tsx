@@ -31,14 +31,14 @@ export function HandleChoices({ suggestions, chosen, onChoose, onShuffle }: Hand
           disabled={suggestions.status === "loading"}
           onClick={onShuffle}
         >
-          {suggestions.status === "failed" ? "Try again" : "Show other IDs"}
+          {suggestions.status === "failed" ? "Try again" : "Show different IDs"}
         </button>
       </div>
       <div className="handle-choices-list" role="radiogroup" aria-labelledby={labelId}>
-        {suggestions.status === "loading" && <p className="muted">Finding free IDs.</p>}
+        {suggestions.status === "loading" && <p className="muted">Finding available IDs…</p>}
         {suggestions.status === "failed" && (
           <p className="field-error" role="alert">
-            The IDs could not be loaded.
+            Couldn't load user IDs.
           </p>
         )}
         {suggestions.status === "ready" &&

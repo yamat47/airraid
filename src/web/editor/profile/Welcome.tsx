@@ -92,7 +92,7 @@ export function Welcome({ profile, onSaved }: WelcomeProps) {
       <div className="welcome-card">
         <p className="wordmark">Airraid</p>
         <h1>Welcome</h1>
-        <p className="muted">Choose how other coaches see you.</p>
+        <p className="muted">Choose how other coaches will see you.</p>
         <form className="form" onSubmit={submit}>
           <div className="field">
             <HandleChoices
@@ -111,10 +111,10 @@ export function Welcome({ profile, onSaved }: WelcomeProps) {
             />
             {state.status === "taken" && (
               <p className="field-error" role="alert">
-                @{state.handle} was taken just now. Choose another one.
+                @{state.handle} was just taken. Choose another.
               </p>
             )}
-            <p className="field-hint">Your user ID cannot be changed later.</p>
+            <p className="field-hint">You can't change your user ID later.</p>
           </div>
           <NameField
             value={name}
@@ -134,7 +134,7 @@ export function Welcome({ profile, onSaved }: WelcomeProps) {
             </button>
             <span className="form-status" role="status">
               {state.status === "failed" ? (
-                <span className="field-error">The profile could not be saved. Try again.</span>
+                <span className="field-error">Couldn't save your profile. Try again.</span>
               ) : (
                 missing !== null && <span className="muted">{missing}</span>
               )}
@@ -148,7 +148,7 @@ export function Welcome({ profile, onSaved }: WelcomeProps) {
           </button>{" "}
           or{" "}
           <Link to="/profile/delete" className="link-button">
-            delete the account
+            delete your account
           </Link>
         </p>
       </div>

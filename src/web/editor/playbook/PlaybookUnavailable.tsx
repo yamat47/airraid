@@ -9,7 +9,7 @@ type PlaybookUnavailableProps = {
 
 // What View and Edit show in place of a playbook they could not load.
 export function PlaybookUnavailable({ reason }: PlaybookUnavailableProps) {
-  useDocumentTitle("Playbook not available");
+  useDocumentTitle(reason === "not-found" ? "Playbook not found" : "Playbook not available");
   return (
     <>
       <AppHeader />
@@ -18,12 +18,12 @@ export function PlaybookUnavailable({ reason }: PlaybookUnavailableProps) {
           <>
             <h1>Playbook not found</h1>
             <p>
-              It may have been deleted, or you are not a member of it.{" "}
+              It may have been deleted, or you may not have access to it.{" "}
               <Link to="/playbooks">Back to your playbooks</Link>.
             </p>
           </>
         ) : (
-          <p className="notice notice-error">The playbook could not be loaded. Reload the page.</p>
+          <p className="notice notice-error">Couldn't load the playbook. Reload the page.</p>
         )}
       </main>
     </>

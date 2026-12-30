@@ -70,7 +70,7 @@ export function copyToClipboard(text: string, onCopied: () => void, onRefused: (
   navigator.clipboard.writeText(text).then(onCopied).catch(onRefused);
 }
 
-const COPY_REFUSED = "The link could not be copied. Select it and copy it by hand.";
+const COPY_REFUSED = "Couldn't copy the link. Select it and copy it yourself.";
 
 // The owner's sharing dialog (PRD 3.4 and 3.6): who the playbook is shared with, in two groups. The
 // players read the published version through a link; the coaches join through another and edit
@@ -90,7 +90,7 @@ export function ShareDialog({
     <Dialog title={`Share "${title}"`} isOpen={isOpen} onClose={onClose}>
       <p className="dialog-status muted">
         {snapshot === null
-          ? "Nothing is published yet. Players see the playbook once it is published."
+          ? "Nothing is published yet. Players will see the playbook once you publish it."
           : `Published ${formatDay(snapshot.publishedAt)}, ${describePlayCount(snapshot.items.length)}. Players see this version.`}
       </p>
       {/* Both are mounted while open only. Every opening then reads the members and the invite
@@ -212,15 +212,14 @@ function PlayersSection({ playbookId, viewLink, initialFailure, onChange }: Play
       setPending("switch");
       createViewLink(playbookId, {})
         .then(({ viewLink: created }) => change(created))
-        .catch(() => setFailure("The link could not be switched on. Try again."))
+        .catch(() => setFailure("Couldn't turn on the player link. Try again."))
         .finally(() => setPending(null));
       return;
     }
     const isConfirmed = await confirm({
-      title: "Switch the players' link off?",
-      consequence:
-        "The link you sent out stops working, and switching it on again makes a new one.",
-      action: "Switch off",
+      title: "Turn off the player link?",
+      consequence: "The link you shared will stop working. Turning it back on creates a new link.",
+      action: "Turn off",
     });
     if (!isConfirmed) return;
     setPending("switch");
@@ -229,7 +228,7 @@ function PlayersSection({ playbookId, viewLink, initialFailure, onChange }: Play
         change(null);
         setPassword("");
       })
-      .catch(() => setFailure("The link could not be switched off. Try again."))
+      .catch(() => setFailure("Couldn't turn off the player link. Try again."))
       .finally(() => setPending(null));
   };
 
@@ -244,8 +243,8 @@ function PlayersSection({ playbookId, viewLink, initialFailure, onChange }: Play
       .catch(() =>
         setFailure(
           next === null
-            ? "The password could not be removed. Try again."
-            : "The password could not be set. Try again.",
+            ? "Couldn't remove the password. Try again."
+            : "Couldn't set the password. Try again.",
         ),
       )
       .finally(() => setPending(null));
@@ -259,14 +258,14 @@ function PlayersSection({ playbookId, viewLink, initialFailure, onChange }: Play
   const regenerate = async () => {
     setFailure(null);
     const isConfirmed = await confirm({
-      title: "Replace the players' link?",
-      consequence: "The link you sent out stops working; the password stays.",
+      title: "Replace the player link?",
+      consequence: "The link you shared will stop working. The password stays the same.",
       action: "Replace link",
     });
     if (!isConfirmed) return;
     regenerateViewLink(playbookId)
       .then(({ viewLink: regenerated }) => change(regenerated))
-      .catch(() => setFailure("The link could not be replaced. Try again."));
+      .catch(() => setFailure("Couldn't replace the link. Try again."));
   };
 
   return (
@@ -282,7 +281,7 @@ function PlayersSection({ playbookId, viewLink, initialFailure, onChange }: Play
         />
       </div>
       <p className="muted">
-        Anyone with the link reads the published version, on a phone or on paper. No account is
+        Anyone with the link can read the published version on a phone, or print it. No account
         needed.
       </p>
       <FailureNotice message={failure} onDismiss={() => setFailure(null)} />
@@ -293,7 +292,7 @@ function PlayersSection({ playbookId, viewLink, initialFailure, onChange }: Play
               className="link-url"
               readOnly
               value={viewUrl(viewLink)}
-              aria-label="Players' link"
+              aria-label="Player link"
               onFocus={(event) => event.target.select()}
             />
             <button
@@ -321,7 +320,7 @@ function PlayersSection({ playbookId, viewLink, initialFailure, onChange }: Play
               value={password}
               minLength={VIEW_PASSWORD_MIN_LENGTH}
               maxLength={VIEW_PASSWORD_MAX_LENGTH}
-              placeholder={hasPassword ? "New password" : "None"}
+              placeholder={hasPassword ? "New password" : "No password"}
               autoComplete="new-password"
               required
               onChange={(event) => setPassword(event.target.value)}
@@ -344,7 +343,7 @@ function PlayersSection({ playbookId, viewLink, initialFailure, onChange }: Play
             )}
           </form>
           <div className="link-option">
-            <span className="muted">A link that got out can be replaced.</span>
+            <span className="muted">If the link gets out, you can replace it.</span>
             <button
               type="button"
               className="button button-small button-quiet"
@@ -404,20 +403,20 @@ function CoachesSection({ playbookId, title, onTransferred }: CoachesSectionProp
       setIsSwitching(true);
       createInviteLink(playbookId)
         .then(({ inviteLink }) => setInviteLink(inviteLink))
-        .catch(() => setFailure("The invite link could not be switched on. Try again."))
+        .catch(() => setFailure("Couldn't turn on the invite link. Try again."))
         .finally(() => setIsSwitching(false));
       return;
     }
     const isConfirmed = await confirm({
-      title: "Switch the invite link off?",
-      consequence: "Coaches who already joined stay; the link stops working.",
-      action: "Switch off",
+      title: "Turn off the invite link?",
+      consequence: "The link will stop working. Coaches who already joined stay in the playbook.",
+      action: "Turn off",
     });
     if (!isConfirmed) return;
     setIsSwitching(true);
     revokeInviteLink(playbookId)
       .then(() => setInviteLink(null))
-      .catch(() => setFailure("The invite link could not be switched off. Try again."))
+      .catch(() => setFailure("Couldn't turn off the invite link. Try again."))
       .finally(() => setIsSwitching(false));
   };
 
@@ -427,7 +426,7 @@ function CoachesSection({ playbookId, title, onTransferred }: CoachesSectionProp
     setIsSwitching(true);
     setInviteLinkRole(playbookId, { role })
       .then(({ inviteLink }) => setInviteLink(inviteLink))
-      .catch(() => setFailure("The invite link could not be changed. Try again."))
+      .catch(() => setFailure("Couldn't change the invite link. Try again."))
       .finally(() => setIsSwitching(false));
   };
 
@@ -437,7 +436,7 @@ function CoachesSection({ playbookId, title, onTransferred }: CoachesSectionProp
     const isConfirmed = await confirm({
       title: `Remove ${member.name} from "${title}"?`,
       ...(isInviting && {
-        consequence: "The invite link is switched off too, so that they cannot join again with it.",
+        consequence: "The invite link will be turned off too, so they can't use it to rejoin.",
       }),
       action: "Remove",
       isDestructive: true,
@@ -455,7 +454,7 @@ function CoachesSection({ playbookId, title, onTransferred }: CoachesSectionProp
             : current,
         );
       })
-      .catch(() => setFailure(`${member.name} could not be removed. Try again.`));
+      .catch(() => setFailure(`Couldn't remove ${member.name}. Try again.`));
   };
 
   // Taking the editing away asks first: of the two changes it is the one the coach will notice in
@@ -466,7 +465,7 @@ function CoachesSection({ playbookId, title, onTransferred }: CoachesSectionProp
       const isConfirmed = await confirm({
         title: `Make ${member.name} a viewer of "${title}"?`,
         consequence:
-          "They read what is published and can no longer see or change the plays in Edit, or publish.",
+          "They'll still see the published version, but won't be able to open Edit or publish.",
         action: "Make viewer",
       });
       if (!isConfirmed) return;
@@ -485,7 +484,7 @@ function CoachesSection({ playbookId, title, onTransferred }: CoachesSectionProp
             : current,
         );
       })
-      .catch(() => setFailure(`The role of ${member.name} could not be changed. Try again.`))
+      .catch(() => setFailure(`Couldn't change ${member.name}'s role. Try again.`))
       .finally(() => setRoleOnItsWay(null));
   };
 
@@ -493,13 +492,13 @@ function CoachesSection({ playbookId, title, onTransferred }: CoachesSectionProp
     setFailure(null);
     const isConfirmed = await confirm({
       title: `Make ${member.name} the owner of "${title}"?`,
-      consequence: `You stay in it as an editor. From then on only ${member.name} can share, rename, or delete it.`,
+      consequence: `You'll stay in the playbook as an editor. After this, only ${member.name} can share, rename, or delete it.`,
       action: "Make owner",
     });
     if (!isConfirmed) return;
     transferPlaybook(playbookId, { userId: member.userId })
       .then(onTransferred)
-      .catch(() => setFailure(`${member.name} could not be made the owner. Try again.`));
+      .catch(() => setFailure(`Couldn't make ${member.name} the owner. Try again.`));
   };
 
   const inviteLink = state.status === "ready" ? state.inviteLink : null;
@@ -517,13 +516,15 @@ function CoachesSection({ playbookId, title, onTransferred }: CoachesSectionProp
         />
       </div>
       <p className="muted">
-        Anyone who opens the invite link and signs in can join. Editors draw, tag, reorder, and
-        delete plays, and publish. Viewers read what is published, as the players do, and are listed
-        here by name.
+        Anyone who opens the invite link and signs in can join. Editors can draw, tag, reorder,
+        delete, and publish plays. Viewers can only read the published version, like players, but
+        are listed here by name.
       </p>
-      {state.status === "loading" && <p className="muted">Loading.</p>}
+      {state.status === "loading" && <p className="muted">Loading…</p>}
       {state.status === "error" && (
-        <p className="notice notice-error">The coaches could not be loaded.</p>
+        <p className="notice notice-error">
+          Couldn't load the coach list. Close this and open it again.
+        </p>
       )}
       <FailureNotice message={failure} onDismiss={() => setFailure(null)} />
       {inviteLink !== null && (
@@ -555,16 +556,14 @@ function CoachesSection({ playbookId, title, onTransferred }: CoachesSectionProp
       )}
       {inviteLink !== null && (
         <div className="link-option">
-          <label htmlFor={joinRoleId}>Coaches join as</label>
+          <label htmlFor={joinRoleId}>New coaches join as</label>
           <RoleSelect
             id={joinRoleId}
             role={inviteLink.role}
             isDisabled={isSwitching}
             onChange={setJoinRole}
           />
-          <span className="muted link-option-end">
-            Works until {formatDay(inviteLink.expiresAt)}
-          </span>
+          <span className="muted link-option-end">Expires {formatDay(inviteLink.expiresAt)}</span>
         </div>
       )}
       {state.status === "ready" && (
