@@ -106,6 +106,11 @@ export const playbooks = sqliteTable("playbooks", {
   title: text("title").notNull(),
   createdAt: integer("created_at").notNull(),
   updatedAt: integer("updated_at").notNull(),
+  // Six letters a coach can read out, and the name the operator knows the playbook by, who is
+  // never shown its title ("The operator's pages" in docs/design.md). Nullable, because SQLite
+  // adds no NOT NULL column to a table that has rows: a row written without one gets its code
+  // from the scheduled handler.
+  code: text("code").unique(),
 });
 
 export const plays = sqliteTable(

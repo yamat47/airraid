@@ -176,6 +176,7 @@ export function Playbooks() {
                   <span className="playbook-title">{playbook.title}</span>
                   <span className="muted">
                     Updated {dateFormat.format(playbook.updatedAt)} · {playbook.role}
+                    {playbook.code !== null && ` · ${playbook.code}`}
                   </span>
                 </Link>
                 {isRoleAllowed(playbook.role, "manage-members") && (
