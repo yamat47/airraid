@@ -1533,8 +1533,8 @@
   border-top: var(--rule);
 }
 
-/* A group the playbook is shared with: its name, what it may do, and the switch that says
-   whether it can. */
+/* A group the playbook is shared with: its name, and the switch of its link with the state of the
+   switch in words. */
 .dialog-section-header {
   display: flex;
   align-items: center;
@@ -1579,6 +1579,40 @@
 .switch:disabled {
   cursor: default;
   opacity: 0.6;
+}
+
+.switch-state {
+  font-size: var(--text-3);
+  color: var(--color-muted);
+}
+
+/* A choice among a few named values, as the browser draws its list: the frame of a small button
+   with the arrow that says there is more than one. The arrow is an image, which cannot read a
+   custom property, so its color repeats --color-ink. */
+.select {
+  min-height: var(--control);
+  padding: 0 1.75rem 0 0.625rem;
+  border: var(--rule);
+  border-radius: 0;
+  background:
+    var(--color-paper)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%230b0b0b' stroke-width='1.5'/%3E%3C/svg%3E")
+    no-repeat right 0.625rem center / 0.625rem;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: var(--text-3);
+  font-weight: var(--weight-strong);
+  appearance: none;
+  cursor: pointer;
+}
+
+.select:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.select:hover:not(:disabled) {
+  background-color: var(--color-wash);
 }
 
 .dialog-section h3 {
@@ -1681,6 +1715,28 @@
   white-space: nowrap;
 }
 
+/* The role and what the reader can do to the coach go under the name together where they do not
+   fit beside it, so that no button is left on a line of its own. */
+.member-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  white-space: nowrap;
+}
+
+/* On a phone the owner's three controls fit one line only with less air between and around them:
+   as they are here they do down to a window 360px wide, and wrap in a narrower one. */
+@media (width < 40rem) {
+  .member-controls {
+    gap: 0.25rem;
+  }
+
+  .member-controls .button {
+    padding: 0 0.25rem;
+  }
+}
+
 .member-role {
   font-size: var(--text-1);
   font-weight: var(--weight-strong);
@@ -1724,17 +1780,29 @@
   border: var(--rule);
 }
 
-/* Safari on a phone zooms the page in on a field whose text is under 16px and leaves it zoomed, so
-   the two fields a coach types in at the size of a control are set at 16px there. */
+/* Safari on a phone zooms the page in on a field or a select whose text is under 16px and leaves
+   it zoomed, so the ones that are the size of a control are set at 16px there. */
 @media (width < 40rem) {
   .switcher-search,
-  .link-option input[type="password"] {
+  .link-option input[type="password"],
+  .select {
     font-size: 1rem;
   }
 }
 
 .link-option > .muted:first-child {
   flex: 1;
+}
+
+.link-option-end {
+  margin-left: auto;
+}
+
+@media (width < 40rem) {
+  .link-option-end {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
 }
 
 .link-option-note {

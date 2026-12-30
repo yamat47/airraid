@@ -513,11 +513,9 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     // Edit. Nothing of this playbook is published yet.
     await page.goto(`/playbooks?share=${playbook.id}`);
     const sharing = page.getByRole("dialog", { name: `Share "${SHARED_PLAYBOOK_TITLE}"` });
-    await sharing.getByRole("button", { name: "Make Assistant a viewer" }).click();
+    await sharing.getByLabel("Role of Assistant").selectOption("Viewer");
     await confirm(page, `Make Assistant a viewer of "${SHARED_PLAYBOOK_TITLE}"?`, "Make viewer");
-    await expect(sharing.getByRole("listitem").filter({ hasText: "Assistant" })).toContainText(
-      "viewer",
-    );
+    await expect(sharing.getByLabel("Role of Assistant")).toHaveValue("viewer");
     await page.getByRole("button", { name: "Close" }).click();
     await assistantPage.goto(`/playbooks/${playbook.id}/edit`);
     await expect(assistantPage.getByText("Nothing is published yet.")).toBeVisible();
