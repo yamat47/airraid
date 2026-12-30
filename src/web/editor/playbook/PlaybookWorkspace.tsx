@@ -30,6 +30,7 @@ import {
   restorePlay,
   setPlayHidden,
 } from "../api";
+import { useConfirm } from "../ui/Confirm";
 import { PlusIcon } from "../ui/icons";
 import { InfoDialog } from "./InfoDialog";
 import { LeaveGuard } from "./LeaveGuard";
@@ -125,6 +126,7 @@ export function PlaybookWorkspace({
   isNew,
 }: PlaybookWorkspaceProps) {
   const navigate = useNavigate();
+  const confirm = useConfirm();
   const [title, setTitle] = useState(playbook.title);
   const [plays, setPlays] = useState<readonly Play[]>(initialPlays);
   const [deletedPlays, setDeletedPlays] = useState<readonly DeletedPlay[]>(initialDeletedPlays);
@@ -495,22 +497,34 @@ export function PlaybookWorkspace({
       .finally(() => setIsAddingTemplate(false));
   };
 
-  // A deleted template is gone for good, so this asks first, unlike deleting a play. The plays
-  // that started from it are copies and stay.
-  const removeTemplate = (templateId: string) => {
-    const template = templates.find((other) => other.id === templateId);
-    if (template === undefined) return;
-    if (!window.confirm(`Delete the template "${template.title}"? This cannot be undone.`)) return;
-    setTemplates((current) => current.filter((other) => other.id !== templateId));
-    if (isShown(loaded, "template", templateId)) setLoaded(toLoaded(plays[0]));
-    saver.discard(templateId);
-    deleteTemplate(templateId).catch((error: unknown) => {
+  // What deleting a template does once the coach has said yes. It runs after a wait, so it is an
+  // effect event: the play it opens in the template's place is the first of the latest render,
+  // with a save that answered while the question was up in it.
+  const dropTemplate = useEffectEvent((template: PlayTemplate) => {
+    setTemplates((current) => current.filter((other) => other.id !== template.id));
+    if (isShown(loaded, "template", template.id)) setLoaded(toLoaded(plays[0]));
+    saver.discard(template.id);
+    deleteTemplate(template.id).catch((error: unknown) => {
       // Another coach deleted it first, which is what was asked for.
       if (error instanceof ApiError && error.status === 404) return;
       setNotice(
         `The template "${template.title}" could not be deleted. Reload the page to see what is there.`,
       );
     });
+  });
+
+  // A deleted template is gone for good, so this asks first, unlike deleting a play. The plays
+  // that started from it are copies and stay.
+  const removeTemplate = async (templateId: string) => {
+    const template = templates.find((other) => other.id === templateId);
+    if (template === undefined) return;
+    const isConfirmed = await confirm({
+      title: `Delete the template "${template.title}"?`,
+      consequence: "This cannot be undone.",
+      action: "Delete template",
+      isDestructive: true,
+    });
+    if (isConfirmed) dropTemplate(template);
   };
 
   const reorder = (playIds: readonly string[]) => {
@@ -573,8 +587,14 @@ export function PlaybookWorkspace({
       .catch(() => setNotice(`"${deleted.title}" could not be restored. Try again.`));
   };
 
-  const removeForever = (deleted: DeletedPlay) => {
-    if (!window.confirm(`Delete "${deleted.title}" forever? This cannot be undone.`)) return;
+  const removeForever = async (deleted: DeletedPlay) => {
+    const isConfirmed = await confirm({
+      title: `Delete "${deleted.title}" forever?`,
+      consequence: "This cannot be undone.",
+      action: "Delete forever",
+      isDestructive: true,
+    });
+    if (!isConfirmed) return;
     deletePlayForever(deleted.id)
       .then(() => forgetDeleted(deleted.id))
       .catch(() => setNotice(`"${deleted.title}" could not be deleted. Try again.`));
@@ -683,7 +703,7 @@ export function PlaybookWorkspace({
             onNewPlayFrom={addPlayFrom}
             deletedPlays={deletedPlays}
             onRestore={restore}
-            onDeleteForever={removeForever}
+            onDeleteForever={(deleted) => void removeForever(deleted)}
           />
           {loaded !== null && (selectedPlay !== null || selectedTemplate !== null) ? (
             // One column for a play and for a template, with the diagram in the same place in
@@ -715,7 +735,7 @@ export function PlaybookWorkspace({
                   onChange={updateTemplate}
                   isAddingPlay={isAddingPlay}
                   onNewPlay={addPlayFrom}
-                  onDelete={removeTemplate}
+                  onDelete={(templateId) => void removeTemplate(templateId)}
                 />
               )}
               <PlayDiagram

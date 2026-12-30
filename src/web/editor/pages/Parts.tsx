@@ -5,6 +5,7 @@ import { ModeSwitch } from "../playbook/ModeSwitch";
 import { SaveStatus } from "../playbook/SaveStatus";
 import { TagColors } from "../playbook/TagPicker";
 import { HandleChoices } from "../profile/HandleChoices";
+import { FailureNotice } from "../ui/FailureNotice";
 import { EyeIcon, EyeOffIcon, GripIcon, PlusIcon, TagIcon, TrashIcon } from "../ui/icons";
 import "./parts.css";
 
@@ -281,6 +282,10 @@ export function Parts() {
             <p className="notice notice-error">
               The playbook could not be loaded. Reload the page.
             </p>
+            <FailureNotice
+              message={'"Week 3 install" could not be deleted. Try again.'}
+              onDismiss={() => {}}
+            />
             <div className="empty">
               <p>No playbooks yet.</p>
             </div>

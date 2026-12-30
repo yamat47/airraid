@@ -213,6 +213,8 @@ function PublishedView({ loaded, snapshot, publishedBy, onRefresh }: PublishedVi
   const [title, setTitle] = useState(playbook.title);
   const [renameError, setRenameError] = useState<string | null>(null);
   const [isShareOpen, setIsShareOpen] = useState(false);
+  // Share was opened by a "Copy link" the browser refused, and says so (see the banner).
+  const [wasCopyRefused, setWasCopyRefused] = useState(false);
   const [isCoachesOpen, setIsCoachesOpen] = useState(false);
   const [isInfoOpen, setIsInfoOpen] = useState(false);
   // The players' link, for the owner: null while there is none, undefined until it is known.
@@ -341,7 +343,18 @@ function PublishedView({ loaded, snapshot, publishedBy, onRefresh }: PublishedVi
                   <button
                     type="button"
                     className="button button-small"
-                    onClick={() => copyToClipboard(viewUrl(viewLink), () => setIsLinkCopied(true))}
+                    // Where the browser refuses the clipboard, Share opens on the link in a
+                    // field to select and copy by hand, and says why it opened.
+                    onClick={() =>
+                      copyToClipboard(
+                        viewUrl(viewLink),
+                        () => setIsLinkCopied(true),
+                        () => {
+                          setWasCopyRefused(true);
+                          setIsShareOpen(true);
+                        },
+                      )
+                    }
                   >
                     {isLinkCopied ? "Copied" : "Copy link"}
                   </button>
@@ -406,7 +419,11 @@ function PublishedView({ loaded, snapshot, publishedBy, onRefresh }: PublishedVi
             void onRefresh();
           }}
           isOpen={isShareOpen}
-          onClose={() => setIsShareOpen(false)}
+          wasCopyRefused={wasCopyRefused}
+          onClose={() => {
+            setIsShareOpen(false);
+            setWasCopyRefused(false);
+          }}
         />
       )}
     </>

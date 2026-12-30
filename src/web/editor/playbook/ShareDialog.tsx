@@ -22,7 +22,9 @@ import {
   transferPlaybook,
   updateViewLink,
 } from "../api";
+import { useConfirm } from "../ui/Confirm";
 import { Dialog } from "../ui/Dialog";
+import { FailureNotice } from "../ui/FailureNotice";
 import { MemberList } from "./MemberList";
 
 type ShareDialogProps = {
@@ -36,6 +38,11 @@ type ShareDialogProps = {
   /** The playbook has another owner now, so this dialog is no longer the user's. */
   readonly onTransferred: () => void;
   readonly isOpen: boolean;
+  /**
+   * The dialog was opened because the browser refused to copy the players' link somewhere else:
+   * it opens saying so, over the field to copy from by hand.
+   */
+  readonly wasCopyRefused?: boolean;
   readonly onClose: () => void;
 };
 
@@ -58,12 +65,12 @@ function inviteUrl(inviteLink: InviteLink): string {
   return new URL(`/join/${inviteLink.token}`, window.location.origin).toString();
 }
 
-export function copyToClipboard(text: string, onCopied: () => void) {
-  navigator.clipboard
-    .writeText(text)
-    .then(onCopied)
-    .catch(() => window.alert("The link could not be copied. Select it and copy it by hand."));
+/** The browser can refuse the clipboard; `onRefused` is then left to offer another way. */
+export function copyToClipboard(text: string, onCopied: () => void, onRefused: () => void) {
+  navigator.clipboard.writeText(text).then(onCopied).catch(onRefused);
 }
+
+const COPY_REFUSED = "The link could not be copied. Select it and copy it by hand.";
 
 // The owner's sharing dialog (PRD 3.4 and 3.6): who the playbook is shared with, in two groups. The
 // players read the published version through a link; the coaches join through another and edit
@@ -76,6 +83,7 @@ export function ShareDialog({
   onViewLinkChange,
   onTransferred,
   isOpen,
+  wasCopyRefused = false,
   onClose,
 }: ShareDialogProps) {
   return (
@@ -85,10 +93,18 @@ export function ShareDialog({
           ? "Nothing is published yet. Players see the playbook once it is published."
           : `Published ${formatPublishedAt(snapshot.publishedAt)}, ${describePlayCount(snapshot.items.length)}. Players see this version.`}
       </p>
-      <PlayersSection playbookId={playbookId} viewLink={viewLink} onChange={onViewLinkChange} />
-      {/* Mounted while open only, so every opening reads the members and the invite link again. */}
+      {/* Both are mounted while open only. Every opening then reads the members and the invite
+          link again, and finds no password typed, "Copied", or failure left from the last one. */}
       {isOpen && (
-        <CoachesSection playbookId={playbookId} title={title} onTransferred={onTransferred} />
+        <>
+          <PlayersSection
+            playbookId={playbookId}
+            viewLink={viewLink}
+            initialFailure={wasCopyRefused ? COPY_REFUSED : null}
+            onChange={onViewLinkChange}
+          />
+          <CoachesSection playbookId={playbookId} title={title} onTransferred={onTransferred} />
+        </>
       )}
     </Dialog>
   );
@@ -118,19 +134,23 @@ function Switch({ label, isOn, isDisabled, onChange }: SwitchProps) {
 type PlayersSectionProps = {
   readonly playbookId: string;
   readonly viewLink: ViewLink | null;
+  /** What the group says could not be done as it opens, if anything. */
+  readonly initialFailure: string | null;
   /** The link after a change the Worker confirmed; null once it is switched off. */
   readonly onChange: (viewLink: ViewLink | null) => void;
 };
 
 // The players' side (PRD 3.6): the link they open, the password on it, and replacing it. The
 // link exists while the switch is on; switching it off revokes it.
-function PlayersSection({ playbookId, viewLink, onChange }: PlayersSectionProps) {
+function PlayersSection({ playbookId, viewLink, initialFailure, onChange }: PlayersSectionProps) {
   const passwordId = useId();
   const [password, setPassword] = useState("");
   const [isCopied, setIsCopied] = useState(false);
   // The request that is out, if any. Its control waits for the answer: a second click on the
   // switch would ask for a second link.
   const [pending, setPending] = useState<"switch" | "password" | null>(null);
+  const [failure, setFailure] = useState<string | null>(initialFailure);
+  const confirm = useConfirm();
   const hasPassword = viewLink?.hasPassword ?? false;
 
   const change = (next: ViewLink | null) => {
@@ -138,30 +158,35 @@ function PlayersSection({ playbookId, viewLink, onChange }: PlayersSectionProps)
     onChange(next);
   };
 
-  const switchTo = (isOn: boolean) => {
+  const switchTo = async (isOn: boolean) => {
+    setFailure(null);
     if (isOn) {
       setPending("switch");
       createViewLink(playbookId, {})
         .then(({ viewLink: created }) => change(created))
-        .catch(() => window.alert("The link could not be switched on. Try again."))
+        .catch(() => setFailure("The link could not be switched on. Try again."))
         .finally(() => setPending(null));
       return;
     }
-    const confirmed = window.confirm(
-      "Switch the players' link off? The link you sent out stops working, and switching it on again makes a new one.",
-    );
-    if (!confirmed) return;
+    const isConfirmed = await confirm({
+      title: "Switch the players' link off?",
+      consequence:
+        "The link you sent out stops working, and switching it on again makes a new one.",
+      action: "Switch off",
+    });
+    if (!isConfirmed) return;
     setPending("switch");
     revokeViewLink(playbookId)
       .then(() => {
         change(null);
         setPassword("");
       })
-      .catch(() => window.alert("The link could not be switched off. Try again."))
+      .catch(() => setFailure("The link could not be switched off. Try again."))
       .finally(() => setPending(null));
   };
 
   const savePassword = (next: string | null) => {
+    setFailure(null);
     setPending("password");
     updateViewLink(playbookId, { password: next })
       .then(({ viewLink: updated }) => {
@@ -169,7 +194,7 @@ function PlayersSection({ playbookId, viewLink, onChange }: PlayersSectionProps)
         setPassword("");
       })
       .catch(() =>
-        window.alert(
+        setFailure(
           next === null
             ? "The password could not be removed. Try again."
             : "The password could not be set. Try again.",
@@ -183,14 +208,17 @@ function PlayersSection({ playbookId, viewLink, onChange }: PlayersSectionProps)
     savePassword(password);
   };
 
-  const regenerate = () => {
-    const confirmed = window.confirm(
-      "Replace the players' link? The link you sent out stops working; the password stays.",
-    );
-    if (!confirmed) return;
+  const regenerate = async () => {
+    setFailure(null);
+    const isConfirmed = await confirm({
+      title: "Replace the players' link?",
+      consequence: "The link you sent out stops working; the password stays.",
+      action: "Replace link",
+    });
+    if (!isConfirmed) return;
     regenerateViewLink(playbookId)
       .then(({ viewLink: regenerated }) => change(regenerated))
-      .catch(() => window.alert("The link could not be replaced. Try again."));
+      .catch(() => setFailure("The link could not be replaced. Try again."));
   };
 
   return (
@@ -202,13 +230,14 @@ function PlayersSection({ playbookId, viewLink, onChange }: PlayersSectionProps)
           label="Players can view"
           isOn={viewLink !== null}
           isDisabled={pending === "switch"}
-          onChange={switchTo}
+          onChange={(isOn) => void switchTo(isOn)}
         />
       </div>
       <p className="muted">
         Anyone with the link reads the published version, on a phone or on paper. No account is
         needed.
       </p>
+      <FailureNotice message={failure} onDismiss={() => setFailure(null)} />
       {viewLink !== null && (
         <>
           <div className="link-row">
@@ -222,7 +251,16 @@ function PlayersSection({ playbookId, viewLink, onChange }: PlayersSectionProps)
             <button
               type="button"
               className="button button-small"
-              onClick={() => copyToClipboard(viewUrl(viewLink), () => setIsCopied(true))}
+              onClick={() =>
+                copyToClipboard(
+                  viewUrl(viewLink),
+                  () => {
+                    setIsCopied(true);
+                    setFailure(null);
+                  },
+                  () => setFailure(COPY_REFUSED),
+                )
+              }
             >
               {isCopied ? "Copied" : "Copy"}
             </button>
@@ -259,7 +297,11 @@ function PlayersSection({ playbookId, viewLink, onChange }: PlayersSectionProps)
           </form>
           <div className="link-option">
             <span className="muted">A link that got out can be replaced.</span>
-            <button type="button" className="button button-small button-quiet" onClick={regenerate}>
+            <button
+              type="button"
+              className="button button-small button-quiet"
+              onClick={() => void regenerate()}
+            >
               Replace
             </button>
           </div>
@@ -280,6 +322,8 @@ function CoachesSection({ playbookId, title, onTransferred }: CoachesSectionProp
   const [state, setState] = useState<CoachesState>({ status: "loading" });
   const [isCopied, setIsCopied] = useState(false);
   const [isSwitching, setIsSwitching] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+  const confirm = useConfirm();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -299,41 +343,51 @@ function CoachesSection({ playbookId, title, onTransferred }: CoachesSectionProp
     setState((current) => (current.status === "ready" ? { ...current, inviteLink } : current));
   };
 
-  const switchTo = (isOn: boolean) => {
+  const switchTo = async (isOn: boolean) => {
+    setFailure(null);
     if (isOn) {
       setIsSwitching(true);
       createInviteLink(playbookId)
         .then(({ inviteLink }) => setInviteLink(inviteLink))
-        .catch(() => window.alert("The invite link could not be switched on. Try again."))
+        .catch(() => setFailure("The invite link could not be switched on. Try again."))
         .finally(() => setIsSwitching(false));
       return;
     }
-    const confirmed = window.confirm(
-      "Switch the invite link off? Coaches who already joined stay; the link stops working.",
-    );
-    if (!confirmed) return;
+    const isConfirmed = await confirm({
+      title: "Switch the invite link off?",
+      consequence: "Coaches who already joined stay; the link stops working.",
+      action: "Switch off",
+    });
+    if (!isConfirmed) return;
     setIsSwitching(true);
     revokeInviteLink(playbookId)
       .then(() => setInviteLink(null))
-      .catch(() => window.alert("The invite link could not be switched off. Try again."))
+      .catch(() => setFailure("The invite link could not be switched off. Try again."))
       .finally(() => setIsSwitching(false));
   };
 
   // The coaches who joined keep their role; the link decides for the ones who join from now on.
   const setJoinRole = (role: InviteLink["role"]) => {
+    setFailure(null);
     setIsSwitching(true);
     setInviteLinkRole(playbookId, { role })
       .then(({ inviteLink }) => setInviteLink(inviteLink))
-      .catch(() => window.alert("The invite link could not be changed. Try again."))
+      .catch(() => setFailure("The invite link could not be changed. Try again."))
       .finally(() => setIsSwitching(false));
   };
 
-  const dropMember = (member: Member) => {
+  const dropMember = async (member: Member) => {
+    setFailure(null);
     const isInviting = state.status === "ready" && state.inviteLink !== null;
-    const confirmed = window.confirm(
-      `Remove ${member.name} from "${title}"?${isInviting ? " The invite link is switched off too, so that they cannot join again with it." : ""}`,
-    );
-    if (!confirmed) return;
+    const isConfirmed = await confirm({
+      title: `Remove ${member.name} from "${title}"?`,
+      ...(isInviting && {
+        consequence: "The invite link is switched off too, so that they cannot join again with it.",
+      }),
+      action: "Remove",
+      isDestructive: true,
+    });
+    if (!isConfirmed) return;
     removeMember(playbookId, member.userId)
       .then(() => {
         setState((current) =>
@@ -346,20 +400,22 @@ function CoachesSection({ playbookId, title, onTransferred }: CoachesSectionProp
             : current,
         );
       })
-      .catch(() => window.alert(`${member.name} could not be removed. Try again.`));
+      .catch(() => setFailure(`${member.name} could not be removed. Try again.`));
   };
 
   // An editor becomes a viewer and a viewer an editor. Taking the editing away asks first: it is
   // the one of the two the coach will notice in the middle of their work.
-  const changeRole = (member: Member) => {
+  const changeRole = async (member: Member) => {
+    setFailure(null);
     const role = member.role === "editor" ? "viewer" : "editor";
-    if (
-      role === "viewer" &&
-      !window.confirm(
-        `Make ${member.name} a viewer of "${title}"? They read what is published and can no longer see or change the plays in Edit, or publish.`,
-      )
-    ) {
-      return;
+    if (role === "viewer") {
+      const isConfirmed = await confirm({
+        title: `Make ${member.name} a viewer of "${title}"?`,
+        consequence:
+          "They read what is published and can no longer see or change the plays in Edit, or publish.",
+        action: "Make viewer",
+      });
+      if (!isConfirmed) return;
     }
     setMemberRole(playbookId, member.userId, { role })
       .then(({ member: changed }) => {
@@ -374,17 +430,20 @@ function CoachesSection({ playbookId, title, onTransferred }: CoachesSectionProp
             : current,
         );
       })
-      .catch(() => window.alert(`The role of ${member.name} could not be changed. Try again.`));
+      .catch(() => setFailure(`The role of ${member.name} could not be changed. Try again.`));
   };
 
-  const handOverTo = (member: Member) => {
-    const confirmed = window.confirm(
-      `Make ${member.name} the owner of "${title}"? You stay in it as an editor. From then on only ${member.name} can share, rename, or delete it.`,
-    );
-    if (!confirmed) return;
+  const handOverTo = async (member: Member) => {
+    setFailure(null);
+    const isConfirmed = await confirm({
+      title: `Make ${member.name} the owner of "${title}"?`,
+      consequence: `You stay in it as an editor. From then on only ${member.name} can share, rename, or delete it.`,
+      action: "Make owner",
+    });
+    if (!isConfirmed) return;
     transferPlaybook(playbookId, { userId: member.userId })
       .then(onTransferred)
-      .catch(() => window.alert(`${member.name} could not be made the owner. Try again.`));
+      .catch(() => setFailure(`${member.name} could not be made the owner. Try again.`));
   };
 
   const inviteLink = state.status === "ready" ? state.inviteLink : null;
@@ -398,7 +457,7 @@ function CoachesSection({ playbookId, title, onTransferred }: CoachesSectionProp
           label="Coaches can join"
           isOn={inviteLink !== null}
           isDisabled={state.status !== "ready" || isSwitching}
-          onChange={switchTo}
+          onChange={(isOn) => void switchTo(isOn)}
         />
       </div>
       <p className="muted">
@@ -410,6 +469,7 @@ function CoachesSection({ playbookId, title, onTransferred }: CoachesSectionProp
       {state.status === "error" && (
         <p className="notice notice-error">The coaches could not be loaded.</p>
       )}
+      <FailureNotice message={failure} onDismiss={() => setFailure(null)} />
       {inviteLink !== null && (
         <div className="link-row">
           <input
@@ -422,7 +482,16 @@ function CoachesSection({ playbookId, title, onTransferred }: CoachesSectionProp
           <button
             type="button"
             className="button button-small"
-            onClick={() => copyToClipboard(inviteUrl(inviteLink), () => setIsCopied(true))}
+            onClick={() =>
+              copyToClipboard(
+                inviteUrl(inviteLink),
+                () => {
+                  setIsCopied(true);
+                  setFailure(null);
+                },
+                () => setFailure(COPY_REFUSED),
+              )
+            }
           >
             {isCopied ? "Copied" : "Copy"}
           </button>
@@ -454,21 +523,21 @@ function CoachesSection({ playbookId, title, onTransferred }: CoachesSectionProp
                   type="button"
                   className="button button-small button-quiet"
                   aria-label={`Make ${member.name} ${member.role === "editor" ? "a viewer" : "an editor"}`}
-                  onClick={() => changeRole(member)}
+                  onClick={() => void changeRole(member)}
                 >
                   {member.role === "editor" ? "Make viewer" : "Make editor"}
                 </button>
                 <button
                   type="button"
                   className="button button-small button-quiet"
-                  onClick={() => handOverTo(member)}
+                  onClick={() => void handOverTo(member)}
                 >
                   Make owner
                 </button>
                 <button
                   type="button"
                   className="button button-small button-quiet"
-                  onClick={() => dropMember(member)}
+                  onClick={() => void dropMember(member)}
                 >
                   Remove
                 </button>

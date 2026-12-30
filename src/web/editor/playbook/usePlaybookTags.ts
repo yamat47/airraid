@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import type { Tag } from "../../../shared/api";
 import type { TagColor } from "../../../shared/tags";
 import { ApiError, createTag, deleteTag, setPlayTags, updateTag } from "../api";
+import { useConfirm } from "../ui/Confirm";
 import type { TagActions } from "./TagPicker";
 
 type PlayTagIds = Readonly<Record<string, readonly string[]>>;
@@ -38,6 +39,7 @@ export function usePlaybookTags({
   initialPlayTagIds,
   onFailure,
 }: UsePlaybookTagsOptions): PlaybookTags {
+  const confirm = useConfirm();
   const [tags, setTags] = useState<readonly Tag[]>(initialTags);
   const [playTagIds, setPlayTagIds] = useState<PlayTagIds>(initialPlayTagIds);
   // The last request sent per play. Two changes in a row are two requests, and only the answer
@@ -98,11 +100,14 @@ export function usePlaybookTags({
       });
   };
 
-  const remove = (tag: Tag) => {
-    const confirmed = window.confirm(
-      `Delete the tag "${tag.name}"? It is taken off every play that carries it.`,
-    );
-    if (!confirmed) return;
+  const remove = async (tag: Tag) => {
+    const isConfirmed = await confirm({
+      title: `Delete the tag "${tag.name}"?`,
+      consequence: "It is taken off every play that carries it.",
+      action: "Delete tag",
+      isDestructive: true,
+    });
+    if (!isConfirmed) return;
     deleteTag(tag.id)
       .then(() => {
         setTags((current) => current.filter((other) => other.id !== tag.id));
@@ -123,7 +128,7 @@ export function usePlaybookTags({
     playTagIds,
     setTagsOfPlay,
     carry,
-    tagActions: { onCreate: create, onUpdate: update, onDelete: remove },
+    tagActions: { onCreate: create, onUpdate: update, onDelete: (tag) => void remove(tag) },
     replace: (nextTags, nextPlayTagIds) => {
       setTags(nextTags);
       setPlayTagIds(nextPlayTagIds);
