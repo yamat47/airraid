@@ -1,6 +1,7 @@
 /* The published playbook as a reader sees it: the overview, one play, and the print layout. Shared
    by the view entry, where players read it on a phone, and by the editor's View, where a coach
-   sees the same thing. The screen is one column, and each diagram sits in a frame of ink. */
+   sees the same thing. The screen is one column but for a play on a wide screen, and each diagram
+   sits in a frame of ink. */
 
 .view-button {
   min-height: var(--control-touch);
@@ -51,15 +52,21 @@
   color: var(--color-muted);
 }
 
+/* Outlined and not filled: on this page the plays are what a player came for, and the PDF is the
+   other way to have them. */
 .overview-pdf {
   display: inline-flex;
   align-items: center;
   min-height: var(--control-touch);
   padding: 0 1.25rem;
-  background: var(--color-ink);
-  color: var(--color-paper);
+  border: var(--rule);
+  color: var(--color-ink);
   font-weight: var(--weight-strong);
   text-decoration: none;
+}
+
+.overview-pdf:hover {
+  background: var(--color-wash);
 }
 
 /* The tags to narrow the grid by: a chip that is pressed is in the filter. A chip is as tall as a
@@ -220,6 +227,8 @@
    can zoom into a diagram. */
 .play-body {
   flex: 1;
+  display: flex;
+  flex-direction: column;
   touch-action: pan-y pinch-zoom;
 }
 
@@ -238,13 +247,125 @@
 .play-stage img {
   display: block;
   width: 100%;
-  max-width: 72rem;
   height: auto;
   aspect-ratio: auto 53 / 30;
+}
+
+/* The diagram is a button over the whole of itself: a tap anywhere on it enlarges it. The mark in
+   its corner says so, since nothing else about a picture does. */
+.play-stage-enlarge {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: 72rem;
   margin: 0 auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: zoom-in;
+}
+
+.play-stage-enlarge:focus-visible {
+  outline-offset: -4px;
+}
+
+.play-stage-enlarge-mark {
+  position: absolute;
+  right: var(--space-1);
+  bottom: var(--space-1);
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: var(--rule);
+  background: var(--color-paper);
+}
+
+/* The enlarged diagram: the window and nothing else. The page under it keeps still, or a finger
+   moving on the diagram would scroll the note away behind it. */
+html:has(.enlarged-diagram[open]) {
+  overflow: hidden;
+}
+
+.enlarged-diagram {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: var(--color-paper);
+}
+
+.enlarged-diagram-sheet {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100dvw;
+  height: 100dvh;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: zoom-out;
+  transform: translate(-50%, -50%);
+}
+
+/* The sheet is as large as the window, so a ring around it would be outside. */
+.enlarged-diagram-sheet:focus-visible {
+  outline-offset: -4px;
+}
+
+/* An upright phone: the sheet is the window turned on its side, so the field's width runs along
+   the long edge and "Close" reads upright once the phone is turned. A phone and not any upright
+   window, because a screen on a desk cannot be turned. */
+@media (orientation: portrait) and (hover: none) and (pointer: coarse) {
+  .enlarged-diagram-sheet {
+    width: 100dvh;
+    height: 100dvw;
+    transform: translate(-50%, -50%) rotate(90deg);
+  }
+}
+
+.enlarged-diagram-sheet img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.enlarged-diagram-close {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+  display: grid;
+  place-items: center;
+  min-width: var(--control-touch);
+  min-height: var(--control-touch);
+  padding: 0 var(--space-2);
+  border: var(--rule);
+  background: var(--color-paper);
+  font-weight: var(--weight-strong);
+}
+
+/* What is read beside the diagram: the title, the tags, and the note, over previous and next. It
+   takes what the diagram leaves of the screen, so on an upright phone the buttons are at the
+   window's foot. */
+.play-side {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
 }
 
 .play-text {
+  flex: 1;
+  width: 100%;
   max-width: 40rem;
   margin: 0 auto;
   padding: var(--space-2) var(--space-2) var(--space-3);
@@ -297,6 +418,40 @@
   }
 }
 
+/* On a screen wide enough for both, the note stands beside the diagram. Under it, a diagram as
+   wide as the screen took the whole height and left the note below the fold, and a note is read
+   against the diagram. The diagram stays in view while a long note scrolls, and it is no taller
+   than the window less the bar above it (4rem with a little air), whatever its ratio: a red-zone
+   diagram is deeper than one at midfield. */
+@media (min-width: 76rem) {
+  .play-body {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+
+  .play-stage {
+    position: sticky;
+    top: var(--play-top, 0px);
+    flex: 1;
+    min-width: 0;
+  }
+
+  .play-stage img {
+    max-height: calc(100dvh - var(--play-top, 0px) - 4rem);
+    object-fit: contain;
+  }
+
+  .play-side {
+    flex: 0 0 26rem;
+  }
+
+  .play-text,
+  .play-nav {
+    max-width: none;
+    margin: 0;
+  }
+}
+
 /* The note of a play: paragraphs, the label a line starts with set heavy (Notes.tsx). */
 
 .notes {
@@ -309,6 +464,11 @@
 
 .notes p + p {
   margin-top: 0.9em;
+}
+
+/* A line the coach ended is a line here. */
+.notes-line {
+  display: block;
 }
 
 .notes strong {
@@ -507,8 +667,11 @@
   line-height: 1.75;
 }
 
-/* A paragraph stays in one column where the note has several: one is a position's assignment. */
-.sheet-play-notes p:not(:only-child) {
+/* A paragraph stays in one column where the note has several: one is a position's assignment. A
+   note written as one paragraph is divided between its lines, never inside one: the columns are
+   balanced, and a short note would otherwise change column in the middle of a sentence. */
+.sheet-play-notes p:not(:only-child),
+.sheet-play-notes .notes-line {
   break-inside: avoid;
 }
 

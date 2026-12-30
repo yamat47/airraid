@@ -1,5 +1,6 @@
-import { type PointerEvent, useEffect, useRef, useSyncExternalStore } from "react";
+import { type PointerEvent, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { TagChip } from "../tags/TagChip";
+import { EnlargedDiagram } from "./EnlargedDiagram";
 import { Notes } from "./Notes";
 import type { NumberedItem, PlayNavigation, PublishedLinks } from "./types";
 
@@ -34,8 +35,9 @@ function readIsZoomedIn(): boolean {
   return (window.visualViewport?.scale ?? 1) > 1.01;
 }
 
-// One play, full width, with the note under it. The previous and next play are a swipe, the arrow
-// keys, or the buttons away; the page's navigation decides what back does.
+// One play: the diagram with the note under it, or beside it on a wide screen. The previous and
+// next play are a swipe, the arrow keys, or the buttons away; the page's navigation decides what
+// back does.
 export function PlayScreen({
   items,
   index,
@@ -54,12 +56,18 @@ export function PlayScreen({
   // Pinched in, the player is looking at a part of the diagram: the browser pans in every
   // direction (published.css) and a sideways move is not a swipe.
   const isZoomedIn = useSyncExternalStore(subscribeToZoom, readIsZoomedIn);
+  // The play whose diagram is enlarged over the window. Kept as the play and not as a flag, so
+  // another play never opens enlarged.
+  const [enlargedPlayId, setEnlargedPlayId] = useState<string | null>(null);
+  const isEnlarged = item !== undefined && enlargedPlayId === item.playId;
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       // With a modifier the key is the browser's or the selection's: Shift with an arrow extends
       // a selection in the note.
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      // Over the enlarged diagram Escape puts the diagram away, and the play stays.
+      if (isEnlarged) return;
       // A key pressed elsewhere on the page belongs there: the coach's View has a header with
       // fields, menus and a dialog above this screen, and an arrow in a title being renamed or the
       // Escape that closes a menu must not move or close the play.
@@ -71,11 +79,13 @@ export function PlayScreen({
       if (isElsewhere) return;
       if (event.key === "ArrowLeft" && previous !== undefined) moveToPlay(previous.playId);
       if (event.key === "ArrowRight" && next !== undefined) moveToPlay(next.playId);
-      if (event.key === "Escape") closePlay();
+      // A key held down repeats: the Escape that put the enlarged diagram away must not go on to
+      // close the play.
+      if (event.key === "Escape" && !event.repeat) closePlay();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [previous, next, moveToPlay, closePlay]);
+  }, [previous, next, moveToPlay, closePlay, isEnlarged]);
 
   // The plays one swipe away are fetched while this one is read, so the swipe shows a diagram and
   // not an empty frame. The Worker answers images as immutable, so each is downloaded once.
@@ -137,52 +147,90 @@ export function PlayScreen({
         }}
       >
         <div className="play-stage">
-          {/* Keyed by the play: an image given a new src keeps showing the old picture until the
-              new one has arrived, which would put the previous diagram under this title. */}
-          <img
-            key={item.playId}
-            src={links.imageUrl(item)}
-            alt={`Diagram of ${item.title}`}
-            onError={onImageError}
-          />
+          <button
+            type="button"
+            className="play-stage-enlarge"
+            onClick={() => setEnlargedPlayId(item.playId)}
+          >
+            {/* Keyed by the play: an image given a new src keeps showing the old picture until
+                the new one has arrived, which would put the previous diagram under this title. */}
+            <img
+              key={item.playId}
+              src={links.imageUrl(item)}
+              alt={`Diagram of ${item.title}`}
+              onError={onImageError}
+            />
+            <span className="play-stage-enlarge-mark">
+              <EnlargeIcon />
+              <span className="visually-hidden">Enlarge</span>
+            </span>
+          </button>
         </div>
-        <div className="play-text">
-          <Title className="play-text-title">
-            <span className="play-number">{shown.number}</span>
-            {item.title}
-          </Title>
-          {item.tags.length > 0 && (
-            <p className="play-text-tags">
-              {item.tags.map((tag) => (
-                <TagChip key={tag.name} tag={tag} />
-              ))}
-            </p>
-          )}
-          {item.notes.trim() === "" ? (
-            <p className="play-text-notes play-text-notes-empty">No notes for this play.</p>
-          ) : (
-            <Notes className="play-text-notes" text={item.notes} />
-          )}
+        <div className="play-side">
+          <div className="play-text">
+            <Title className="play-text-title">
+              <span className="play-number">{shown.number}</span>
+              {item.title}
+            </Title>
+            {item.tags.length > 0 && (
+              <p className="play-text-tags">
+                {item.tags.map((tag) => (
+                  <TagChip key={tag.name} tag={tag} />
+                ))}
+              </p>
+            )}
+            {item.notes.trim() === "" ? (
+              <p className="play-text-notes play-text-notes-empty">No notes for this play.</p>
+            ) : (
+              <Notes className="play-text-notes" text={item.notes} />
+            )}
+          </div>
+          <nav className="play-nav" aria-label="Previous and next play">
+            <button
+              type="button"
+              className="view-button"
+              disabled={previous === undefined}
+              onClick={() => previous !== undefined && moveToPlay(previous.playId)}
+            >
+              Previous
+            </button>
+            <button
+              type="button"
+              className="view-button"
+              disabled={next === undefined}
+              onClick={() => next !== undefined && moveToPlay(next.playId)}
+            >
+              Next
+            </button>
+          </nav>
         </div>
       </article>
-      <nav className="play-nav" aria-label="Previous and next play">
-        <button
-          type="button"
-          className="view-button"
-          disabled={previous === undefined}
-          onClick={() => previous !== undefined && moveToPlay(previous.playId)}
-        >
-          Previous
-        </button>
-        <button
-          type="button"
-          className="view-button"
-          disabled={next === undefined}
-          onClick={() => next !== undefined && moveToPlay(next.playId)}
-        >
-          Next
-        </button>
-      </nav>
+      {isEnlarged && (
+        <EnlargedDiagram
+          src={links.imageUrl(item)}
+          title={item.title}
+          onClose={() => setEnlargedPlayId(null)}
+        />
+      )}
     </main>
+  );
+}
+
+// Four corners pulled apart: the diagram can be had larger. Decoration, named by the text beside it.
+function EnlargeIcon() {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      width="16"
+      height="16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M6 2.5H2.5V6M10 2.5h3.5V6M6 13.5H2.5V10M10 13.5h3.5V10" />
+    </svg>
   );
 }

@@ -212,6 +212,16 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await expect(playerPage).toHaveURL(/#.+/);
     await expect(playerPage.getByRole("button", { name: "Next" })).toBeDisabled();
 
+    // A tap on the diagram lays it over the window, and a tap there puts it away with the play
+    // still open.
+    await playerPage.getByRole("button", { name: /Enlarge$/ }).tap();
+    const enlarged = playerPage.getByRole("dialog", {
+      name: `Diagram of ${SECOND_PLAY_TITLE}, enlarged`,
+    });
+    await enlarged.getByRole("button", { name: "Close" }).tap();
+    await expect(enlarged).toHaveCount(0);
+    await expect(playerPage.getByRole("heading", { level: 1 })).toContainText(SECOND_PLAY_TITLE);
+
     await playerPage.getByRole("button", { name: "Previous" }).click();
     await expect(playerPage.getByRole("heading", { level: 1 })).toContainText(FIRST_PLAY_TITLE);
 
