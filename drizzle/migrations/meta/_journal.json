@@ -54,22 +54,15 @@
     {
       "idx": 7,
       "version": "6",
-      "when": 1798597814816,
-      "tag": "0007_invite-link-role-and-expiry",
+      "when": 1798595686698,
+      "tag": "0007_playbook-code",
       "breakpoints": true
     },
     {
       "idx": 8,
       "version": "6",
-      "when": 1798598091926,
-      "tag": "0008_deleted-playbooks",
-      "breakpoints": true
-    },
-    {
-      "idx": 9,
-      "version": "6",
-      "when": 1798598601451,
-      "tag": "0009_playbook-record",
+      "when": 1798599242680,
+      "tag": "0008_playbook-management",
       "breakpoints": true
     }
   ]

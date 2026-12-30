@@ -49,6 +49,11 @@ export default defineConfig(({ mode }) => ({
       BETTER_AUTH_SECRET: bindings.secret(),
       GOOGLE_CLIENT_ID: bindings.secret(),
       GOOGLE_CLIENT_SECRET: bindings.secret(),
+      // Who the operator is and the passphrase that opens the operator's pages (src/worker/admin.ts):
+      // the email addresses of the operator's Google accounts, separated by commas, and at least
+      // twelve characters. Secrets, because the repository is public and both are personal.
+      ADMIN_EMAILS: bindings.secret(),
+      ADMIN_PASSWORD: bindings.secret(),
     },
   },
 }));

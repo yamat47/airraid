@@ -111,6 +111,11 @@ export const playbooks = sqliteTable("playbooks", {
   // restored, and reads as gone to everybody but its owner meanwhile ("Deleted playbooks" in
   // docs/design.md).
   deletedAt: integer("deleted_at"),
+  // Six letters a coach can read out, and the name the operator knows the playbook by, who is
+  // never shown its title ("The operator's pages" in docs/design.md). Nullable, because SQLite
+  // adds no NOT NULL column to a table that has rows: a row written without one gets its code
+  // from the scheduled handler.
+  code: text("code").unique(),
 });
 
 export const plays = sqliteTable(
@@ -294,7 +299,8 @@ export const playbookEvents = sqliteTable(
 
 // Failed password attempts per view link token ("The view page" in docs/design.md). One row per token:
 // the count inside the current window and when the window started. Rows of revoked tokens stay;
-// they are a few bytes and nothing reads them again.
+// they are a few bytes and nothing reads them again. The operator's passphrase is counted here
+// too, under "operator:<user id>", which no token can be: a token has no colon.
 export const unlockAttempts = sqliteTable("unlock_attempts", {
   token: text("token").primaryKey(),
   count: integer("count").notNull(),

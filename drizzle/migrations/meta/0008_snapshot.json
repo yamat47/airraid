@@ -1,8 +1,8 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "47936237-1c62-4c6e-bcd0-f869c58807a7",
-  "prevId": "86fdb9db-85df-42b3-8a03-507786a89aea",
+  "id": "728ce810-e9e5-43c2-b1e0-89befc7d4be4",
+  "prevId": "5ff7b31d-e769-4706-bbf2-244a45a64703",
   "tables": {
     "account": {
       "name": "account",
@@ -440,6 +440,94 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
+    "playbook_events": {
+      "name": "playbook_events",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "playbook_id": {
+          "name": "playbook_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "actor_id": {
+          "name": "actor_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "action": {
+          "name": "action",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "subject": {
+          "name": "subject",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "playbook_events_playbook_id_created_at_idx": {
+          "name": "playbook_events_playbook_id_created_at_idx",
+          "columns": [
+            "playbook_id",
+            "created_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "playbook_events_playbook_id_playbooks_id_fk": {
+          "name": "playbook_events_playbook_id_playbooks_id_fk",
+          "tableFrom": "playbook_events",
+          "tableTo": "playbooks",
+          "columnsFrom": [
+            "playbook_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "playbook_events_actor_id_user_id_fk": {
+          "name": "playbook_events_actor_id_user_id_fk",
+          "tableFrom": "playbook_events",
+          "tableTo": "user",
+          "columnsFrom": [
+            "actor_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
     "playbooks": {
       "name": "playbooks",
       "columns": {
@@ -484,9 +572,24 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
+        },
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
         }
       },
-      "indexes": {},
+      "indexes": {
+        "playbooks_code_unique": {
+          "name": "playbooks_code_unique",
+          "columns": [
+            "code"
+          ],
+          "isUnique": true
+        }
+      },
       "foreignKeys": {
         "playbooks_owner_id_user_id_fk": {
           "name": "playbooks_owner_id_user_id_fk",
@@ -565,6 +668,13 @@
           "notNull": true,
           "autoincrement": false
         },
+        "updated_by": {
+          "name": "updated_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "hidden": {
           "name": "hidden",
           "type": "integer",
@@ -602,6 +712,19 @@
             "id"
           ],
           "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "plays_updated_by_user_id_fk": {
+          "name": "plays_updated_by_user_id_fk",
+          "tableFrom": "plays",
+          "tableTo": "user",
+          "columnsFrom": [
+            "updated_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
@@ -729,6 +852,13 @@
           "notNull": true,
           "autoincrement": false
         },
+        "published_by": {
+          "name": "published_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "items": {
           "name": "items",
           "type": "text",
@@ -758,6 +888,19 @@
             "id"
           ],
           "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "snapshots_published_by_user_id_fk": {
+          "name": "snapshots_published_by_user_id_fk",
+          "tableFrom": "snapshots",
+          "tableTo": "user",
+          "columnsFrom": [
+            "published_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },

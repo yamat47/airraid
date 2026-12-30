@@ -729,7 +729,12 @@ export function PlaybookWorkspace({
                   onDelete={removeTemplate}
                 />
               )}
-              <PlayDiagram loaded={loaded} onChange={handleDiagramChange} />
+              <PlayDiagram
+                loaded={loaded}
+                current={(selectedPlay ?? selectedTemplate)?.data ?? loaded.data}
+                onChange={handleDiagramChange}
+                templates={templates}
+              />
               {selectedPlay !== null && (
                 <PlayNotes play={selectedPlay} people={people} onChange={updatePlay} />
               )}

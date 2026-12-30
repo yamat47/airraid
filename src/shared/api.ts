@@ -224,6 +224,11 @@ export type Playbook = {
   readonly updatedAt: number;
   /** When the playbook was deleted; null for one that is in use, which is all a route but the list of deleted ones answers. */
   readonly deletedAt: number | null;
+  /**
+   * Six letters that name the playbook to the operator, who is not shown its title. Null for at
+   * most a day, on a playbook that was created while a deploy was under way.
+   */
+  readonly code: string | null;
 };
 
 export type Play = {

@@ -1,4 +1,3 @@
-import { PLAY_PRESETS } from "@yamat47/playmaker";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import type {
@@ -13,15 +12,19 @@ import { AppHeader } from "../AppHeader";
 import {
   createPlay,
   createPlaybook,
+  createTemplate,
   deletePlaybook,
   duplicatePlaybook,
   getPlaybooks,
   removeDeletedPlaybook,
   restorePlaybook,
+  setPlayHidden,
 } from "../api";
 import { CoachesDialog } from "../playbook/CoachesDialog";
 import { DeletedPlaybooks } from "../playbook/DeletedPlaybooks";
 import { PlaybookSharing } from "../playbook/PlaybookSharing";
+import { SAMPLE_PLAYS } from "../starter/plays";
+import { STARTER_TEMPLATES } from "../starter/templates";
 import { PlusIcon } from "../ui/icons";
 
 type ListState =
@@ -32,8 +35,15 @@ type ListState =
 // What a playbook is called until the coach names it, which the editor asks for first.
 const NEW_PLAYBOOK_TITLE = "Untitled playbook";
 
-// The plays of the sample playbook: the offensive plays the library ships, drawn down to the lines.
-const SAMPLE_PLAYS = PLAY_PRESETS.filter((preset) => preset.side === "offense");
+// The templates a new playbook starts with, one after the other: they are listed in the order
+// they were made. A playbook without them is still a playbook, so a failure here stops nothing.
+async function addStarterTemplates(playbookId: string): Promise<void> {
+  try {
+    for (const template of STARTER_TEMPLATES) await createTemplate(playbookId, template);
+  } catch {
+    // The coach finds an empty list of templates and makes their own.
+  }
+}
 
 const dateFormat = new Intl.DateTimeFormat("en", { dateStyle: "medium" });
 
@@ -91,7 +101,10 @@ export function Playbooks() {
   // the first thing the editor offers to type.
   const addPlaybook = () => {
     openNew(
-      createPlaybook({ title: NEW_PLAYBOOK_TITLE }),
+      createPlaybook({ title: NEW_PLAYBOOK_TITLE }).then(async (created) => {
+        await addStarterTemplates(created.playbook.id);
+        return created;
+      }),
       "The playbook could not be created. Try again.",
     );
   };
@@ -104,12 +117,11 @@ export function Playbooks() {
     try {
       const { playbook } = await createPlaybook({ title: "Sample playbook" });
       playbookId = playbook.id;
-      for (const preset of SAMPLE_PLAYS) {
-        await createPlay(playbook.id, {
-          title: preset.name,
-          notes: preset.summary,
-          data: preset.data,
-        });
+      await addStarterTemplates(playbook.id);
+      for (const { title, notes, data, hidden } of SAMPLE_PLAYS) {
+        const { play } = await createPlay(playbook.id, { title, notes, data });
+        // A play is created shown, and hiding it is a request of its own.
+        if (hidden) await setPlayHidden(play.id, { hidden: true });
       }
       await navigate(`/playbooks/${playbook.id}/edit`);
     } catch {
@@ -253,6 +265,7 @@ export function Playbooks() {
                     {describePlayCount(playbook.playCount)} · Updated{" "}
                     {dateFormat.format(playbook.updatedAt)}
                     {playbook.role !== "owner" && ` · Owned by ${playbook.owner.name}`}
+                    {playbook.code !== null && ` · ${playbook.code}`}
                   </span>
                 </Link>
                 <span className="member-role">{playbook.role}</span>

@@ -25,6 +25,10 @@ Coaches create and edit on a PC. One coach owns a playbook; others join it as ed
 
 Players open a link on a phone. They have no account. They need to find a play quickly, see it large, read the note under it, and move to the next one.
 
+### 2.3 The operator
+
+The person who runs Airraid answers what coaches write to the contact address: a coach who can no longer sign in, a playbook whose owner has left, a link that someone reports. The operator has to find the account or the playbook an inquiry is about, and never has to read a playbook for it.
+
 ## 3. Scope
 
 ### 3.1 Accounts
@@ -32,7 +36,7 @@ Players open a link on a phone. They have no account. They need to find a play q
 - Sign in with Google only. There is no password and no email sending
 - Authors and editors need an account. Viewers do not
 - A coach has a **user ID**, unique across Airraid, and a **name**. They choose both right after the first sign-in, before anything else. The user ID is not typed: the coach picks one of three that Airraid offers, each a region of an NFL team, the name of a play, and a jersey number (`seattle-mesh-12`), and can ask for three others. It stays for good, so that it tells one coach from another whatever they are called. The name Google gave is only the suggestion the name starts from, and the coach changes the name on their profile page
-- The other coaches of a playbook see a coach by the name and the user ID. The email address belongs to the sign-in and is shown to its owner alone. Sign-in will not stay Google only, and the user ID and the name do not depend on how a coach signs in
+- The other coaches of a playbook see a coach by the name and the user ID. The email address belongs to the sign-in and is shown to its owner and, on the operator's pages (3.8), to the operator. Sign-in will not stay Google only, and the user ID and the name do not depend on how a coach signs in
 - A coach **deletes their account** themselves, on the profile page or on the screen that asks for the user ID. It happens at once and cannot be undone. A page of its own shows the playbooks they own, which go with the account, and which of them other coaches are in. It links each one to its sharing, where the coach can make another coach the owner first. They type the user ID to confirm, or the email while there is no user ID. The other coaches are not told, since there is no email. The plays the coach drew in other coaches' playbooks stay
 
 ### 3.2 Screens are built around objects
@@ -41,7 +45,7 @@ The screens show the things a coach works with (playbooks, plays, templates, tag
 
 - A thing is created as it is and then edited. Adding a playbook, a play, or a template asks nothing: it appears, untitled, with its title ready to type
 - An action sits on the object it acts on and is named without repeating the object: "Add" in the list of plays, not "Add play". Where a picture says it, there is no word
-- Nothing explains the gestures in text on the screen. An empty list of playbooks offers a sample playbook, made of the plays the library ships, to try the editor on
+- Nothing explains the gestures in text on the screen. An empty list of playbooks offers a sample playbook to try the editor on: ten plays as a coach would install them, each with its notes, two of them hidden
 
 ### 3.3 Playbooks and plays
 
@@ -58,6 +62,7 @@ The screens show the things a coach works with (playbooks, plays, templates, tag
 - A play says which coach **saved it last** and when, and the published version says who published it. An **Info** button on the playbook, in both modes, gives what the list of playbooks leaves out: the owner, when the playbook was created, how many plays and templates it holds, its coaches by role, and when it was published and by whom
 - A playbook keeps a **record** of what was done to it, for a year: it was published, renamed, copied, deleted, or restored; a play or a template was added or deleted, a play hidden or restored; a coach joined, left, was removed, was given another role, or was made the owner; a link was switched on or off, replaced, or its password changed. Every entry has who did it and when. Drawing and writing are not in it, since they are saved every moment; the play says who saved it last instead. Only the owner reads the record, in Info
 - A playbook has **templates**: a diagram under a title, drawn in the same editor as a play, that a new play starts from. A coach puts on it what many plays share, such as a formation against a front. A play started from a template is a copy: changing or deleting the template afterwards changes no play. A play is also **saved as a template**: the template takes the play's title and a copy of its diagram, and nothing ties the two afterwards. A template is not a play of the playbook. It has no number, no notes, and no tags, and it is never published. Deleting one is for good and asks first
+- A new playbook starts with two templates, a formation against a front each, which are the playbook's own to change or delete. A play with nothing on its field puts the playbook's templates in front of the field, and the field is not drawn on until the coach takes one of them or the empty field. This holds whenever the field is empty, so a play emptied later is offered the templates again
 - A play carries **tags**. A tag is a name and one of eight colors, and belongs to the playbook, so its coaches share one set. Tags mark what the coach wants to group by: a formation, a situation, a motion. The list of plays can be narrowed to the plays that carry every chosen tag
 
 ### 3.4 Roles
@@ -106,6 +111,14 @@ The screens show the things a coach works with (playbooks, plays, templates, tag
 - The published snapshot has a print layout: a cover with the playbook title and the table of contents, then one play per page in landscape with the diagram, the title, the tags, and the note
 - A coach of the playbook prints it from View, without a link. A player prints it from the view page
 - PDF is produced by the browser's print dialog. Airraid does not generate PDF files itself
+
+### 3.8 The operator's pages
+
+- The operator signs in with Google like a coach. The pages open for the accounts on the operator's list, after a passphrase that is asked for again every hour. To everyone else they are an address with no page
+- They list the accounts and the playbooks and find one: an account by email address, user ID, or name, a playbook by its code or by the address of one of its pages or links
+- Of an account they show the name, the user ID, the email address, how it signs in, when it was created and last used, and the playbooks it is in. Of a playbook they show its coaches, when it was created, changed, and published, and whether its links are on
+- They show nothing a coach wrote into a playbook: no title, and nothing of a play, a template, or a tag. A playbook has a **code** of six letters, which its coaches see in their list of playbooks. A coach names the playbook to the operator by it
+- The pages read. What the operator does to an account or a playbook is the next step (`docs/plans/todo.md`)
 
 ## 4. Non-functional requirements
 

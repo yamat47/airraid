@@ -88,7 +88,7 @@ After the first deploy:
 - [ ] `playmaker` README and `playmaker-demo` footer: mention Airraid as the product built on the library
 - [ ] `cf deploy` creates the R2 bucket the configuration names when the account has none of that name and the deployed Worker has no such binding yet (`--provision`, on by default, as in wrangler before it). That would put a bucket outside infra-yamat47. `--no-provision` in the `deploy` script makes such a deploy fail instead; it was left off so that the first deploys through `cf` run on its defaults
 - [ ] Seen while drawing a playbook from nothing on the dev server, as a coach would (2026-12-19):
-  - A new play starts on an empty field, and the players go on one at a time, without labels. The library ships formations and whole plays (`FORMATION_PRESETS`, `PLAY_PRESETS`, `loadFormation`, `replacePlayData`) and leaves the picker to the host. Airraid uses the plays for the sample playbook and has no picker of them (PRD 5). A playbook's own templates (PRD 3.3) are how a play now starts with players on the field; the labels are still typed one at a time when a template is drawn
+  - A new play starts on an empty field, and the players go on one at a time, without labels. The library ships formations and whole plays (`FORMATION_PRESETS`, `PLAY_PRESETS`, `loadFormation`, `replacePlayData`) and leaves the picker to the host. Airraid has no picker of them (PRD 5). A playbook's own templates (PRD 3.3) are how a play now starts with players on the field: a new playbook has two, and an empty field offers them. The labels are still typed one at a time when a template is drawn
   - A motion is drawn dashed. Coaches draw it as a wave; the library's design defers that and the arrowheads per kind of route until it has been tried here (`playmaker`, `docs/design.md`, "What the library does not have")
 - [ ] Found by the code audit of 2026-12-19 and left alone, because each needs a decision the PRD does not make, a device this was not run on, or a change that is not a repair:
   - Two publishes at the same moment: when a play was saved between their plans, the snapshot that lands last can point at an image the other one has just deleted, and players see an empty frame for that play until the next publish. Closing it means `POST .../snapshots` answering 409 when the snapshot changed under it (compare-and-swap on the previous snapshot), which changes the publish contract
@@ -104,4 +104,19 @@ After the first deploy:
 - [ ] The owner's account was created before user IDs: the welcome screen asks for one at the next visit. Nothing has to be migrated by hand. An Edit tab left open across the deploy is answered 403 `profile_required` on every save and reads "Not saved" until it is reloaded, so deploy with no such tab open
 - [ ] The scheduled handler has run only in the tests. After the deploy, read the Worker's log for its first run at 18:00 UTC
 - [ ] To try on real devices and browsers, since the screens were looked at in Chromium only: dragging a play by its handle in Safari and Firefox, the popovers (the account menu, the switcher, the tag picker) in both, `field-sizing` on the play's title (the `size` attribute stands in where it is missing), and the tag filter on a phone
+- [ ] `playmaker`: export the colors of the toolbar's swatches. The diagrams Airraid ships (`src/web/editor/starter/diagram.ts`) repeat the three values, and a release that changes one would leave them with a color the coach cannot pick again
 - [ ] Left for use to decide: sorting the plays by tag, tags on the view page beyond the filter (a table of contents by tag on paper), and whether an editor should see the players' link
+
+## The operator's pages
+
+`docs/design.md`, "The operator's pages". The pages that read are built. The owner's decisions of 2026-12-30: the pages live in the application, the operator sees nothing a coach wrote into a playbook, and a suspended account keeps its playbooks running for the other coaches and the players.
+
+- [ ] The owner, before the pull request that adds the pages is merged, since a deploy refuses to upload while a declared secret is not set:
+  ```sh
+  pnpm exec cf workers secrets update ADMIN_EMAILS     # the operator's Google address; more than one separated by commas
+  pnpm exec cf workers secrets update ADMIN_PASSWORD   # at least twelve characters
+  ```
+  A `.dev.vars` on the owner's machine gets the same two names (`.dev.vars.example`); without them `make up` has no operator
+- [ ] What the operator does for an inquiry, each recorded with who, when, on what, and why: deleting the account of a coach who cannot sign in, making another coach the owner of a playbook, adding and removing a coach, switching the players' link or the invite link off, deleting a playbook, signing an account out everywhere
+- [ ] Suspension (the terms, "Suspension"): of an account, which then signs in to a page that says so and cannot delete itself, and of a playbook, whose links stop and which its coaches can open and not change. The terms and the privacy policy say what a suspension does
+

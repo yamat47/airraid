@@ -75,7 +75,10 @@ type SendOptions = {
 // A path under /api with every parameter encoded. The parameters come from the URL the user opened
 // (the invite token of /join/<token>, the playbook id), and the browser resolves a raw "..\" or "../"
 // inside one, so without the encoding a crafted link aims the request at another route.
-function apiPath(parts: TemplateStringsArray, ...params: readonly (string | number)[]): string {
+export function apiPath(
+  parts: TemplateStringsArray,
+  ...params: readonly (string | number)[]
+): string {
   return String.raw({ raw: parts }, ...params.map((param) => encodeURIComponent(param)));
 }
 
@@ -113,13 +116,13 @@ async function toApiError(response: Response): Promise<ApiError> {
   return new ApiError(response.status, code);
 }
 
-async function requestJson<T>(path: string, options?: SendOptions): Promise<T> {
+export async function requestJson<T>(path: string, options?: SendOptions): Promise<T> {
   const response = await send(path, options);
   if (!response.ok) throw await toApiError(response);
   return (await response.json()) as T;
 }
 
-async function requestNoContent(path: string, options?: SendOptions): Promise<void> {
+export async function requestNoContent(path: string, options?: SendOptions): Promise<void> {
   const response = await send(path, options);
   if (!response.ok) throw await toApiError(response);
 }

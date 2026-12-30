@@ -211,6 +211,42 @@ describe("POST /api/playbooks", () => {
     expect(response.status).toBe(400);
     expect(await response.json<ApiErrorResponse>()).toEqual({ error: "invalid_body" });
   });
+
+  it("gives the playbook a code of six consonants, which the list answers too", async () => {
+    const coach = await signInUser("Coach");
+
+    const response = await callApi("/playbooks", {
+      as: coach,
+      method: "POST",
+      body: { title: "Week 1" },
+    });
+
+    const { playbook } = await response.json<PlaybookResponse>();
+    expect(playbook.code).toMatch(/^[BCDFGHJKMNPQRSTVWXYZ]{6}$/);
+    const list = await callApi("/playbooks", { as: coach });
+    const { playbooks } = await list.json<PlaybookListResponse>();
+    expect(playbooks.map(({ code }) => code)).toEqual([playbook.code]);
+  });
+});
+
+describe("the daily naming of playbooks that have no code", () => {
+  it("gives a code to a playbook without one and leaves the code another has", async () => {
+    const owner = await signInUser("Owner");
+    const withoutCode = await seedPlaybook({ ownerId: owner.id });
+    const withCode = await seedPlaybook({ ownerId: owner.id, code: `Q${withoutCode.slice(0, 8)}` });
+
+    await worker.scheduled(
+      createScheduledController({ scheduledTime: Date.now() }),
+      env,
+      createExecutionContext(),
+    );
+
+    const list = await callApi("/playbooks", { as: owner });
+    const { playbooks } = await list.json<PlaybookListResponse>();
+    const codeOf = (id: string) => playbooks.find((playbook) => playbook.id === id)?.code;
+    expect(codeOf(withoutCode)).toMatch(/^[BCDFGHJKMNPQRSTVWXYZ]{6}$/);
+    expect(codeOf(withCode)).toBe(`Q${withoutCode.slice(0, 8)}`);
+  });
 });
 
 describe("a request body that is not JSON", () => {

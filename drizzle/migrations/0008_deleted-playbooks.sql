@@ -1,1 +1,0 @@
-ALTER TABLE `playbooks` ADD `deleted_at` integer;

@@ -9,9 +9,10 @@
    layout styles.
 
    The look is a call sheet, the printed sheet a coach calls plays from: black ink on white paper,
-   ruled like a form, square corners. Color belongs to the tags alone, as highlighter over print
-   (tags/tags.css), and to the one yellow that marks what a coach should read. A screen and the
-   page it prints are then the same thing. */
+   ruled like a form, square corners. Color belongs to the tags, as highlighter over print
+   (tags/tags.css), to the states the operator's lists mark in the same highlighter, and to the one
+   yellow that marks what a coach should read. A screen and the page it prints are then the same
+   thing. */
 :root {
   /* Text, the rules that give a page its structure, the edge of a control, and the control that is
      filled: the main action, the open play, the mode that is on. */

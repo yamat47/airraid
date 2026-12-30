@@ -31,6 +31,7 @@ import { createDb } from "./db";
 import { deletePlaybook, isRestorable } from "./delete-playbook";
 import { eventRoutes, recordEvent } from "./events";
 import { membershipRoutes } from "./members";
+import { withNewPlaybookCode } from "./playbook-code";
 import { findPlays } from "./plays";
 import { publishingRoutes } from "./publishing";
 import { apiError, parseJsonBody } from "./request";
@@ -95,7 +96,7 @@ playbookRoutes.post("/", async (c) => {
   const body = await parseJsonBody(c, CreatePlaybookRequest);
   const db = createDb(c.env.DB);
   const now = Date.now();
-  const playbook = {
+  const draft = {
     id: crypto.randomUUID(),
     ownerId: c.var.user.id,
     title: body.title,
@@ -104,22 +105,25 @@ playbookRoutes.post("/", async (c) => {
     deletedAt: null,
   };
 
-  await db.batch([
-    db.insert(playbooks).values(playbook),
-    db.insert(memberships).values({
-      playbookId: playbook.id,
-      userId: c.var.user.id,
-      role: "owner",
-      createdAt: now,
-    }),
-    recordEvent(db, {
-      playbookId: playbook.id,
-      actorId: c.var.user.id,
-      action: "playbook.created",
-      subject: { title: playbook.title },
-      at: now,
-    }),
-  ]);
+  const playbook = await withNewPlaybookCode(db, async (code) => {
+    await db.batch([
+      db.insert(playbooks).values({ ...draft, code }),
+      db.insert(memberships).values({
+        playbookId: draft.id,
+        userId: c.var.user.id,
+        role: "owner",
+        createdAt: now,
+      }),
+      recordEvent(db, {
+        playbookId: draft.id,
+        actorId: c.var.user.id,
+        action: "playbook.created",
+        subject: { title: draft.title },
+        at: now,
+      }),
+    ]);
+    return { ...draft, code };
+  });
 
   return c.json<PlaybookResponse>(
     {
@@ -324,7 +328,7 @@ playbookRoutes.post("/:id/duplicate", async (c) => {
   if (source === undefined) throw apiError(404, "not_found");
 
   const now = Date.now();
-  const playbook = {
+  const draft = {
     id: crypto.randomUUID(),
     ownerId: c.var.user.id,
     title: copyTitleOf(source.title, PLAYBOOK_TITLE_MAX_LENGTH),
@@ -341,90 +345,95 @@ playbookRoutes.post("/:id/duplicate", async (c) => {
   const playIds = sql`json_each(${newIds(playRows)}) as play`;
   const tagIds = sql`json_each(${newIds(tagRows)}) as tag`;
   const templateIds = sql`json_each(${newIds(templateRows)}) as template`;
-  const playbookId = sql<string>`${playbook.id}`.as("playbook_id");
+  const playbookId = sql<string>`${draft.id}`.as("playbook_id");
   const firstVersion = sql<number>`1`.as("version");
   const updatedAt = sql<number>`${now}`.as("updated_at");
 
-  await db.batch([
-    db.insert(playbooks).values(playbook),
-    db.insert(memberships).values({
-      playbookId: playbook.id,
-      userId: c.var.user.id,
-      role: "owner",
-      createdAt: now,
-    }),
-    db.insert(plays).select(
-      db
-        .select({
-          id: sql<string>`play.value`.as("id"),
-          playbookId,
-          position: plays.position,
-          title: plays.title,
-          notes: plays.notes,
-          data: plays.data,
-          version: firstVersion,
-          updatedAt,
-          // The copies are the caller's doing, whoever drew the originals.
-          updatedBy: sql<string>`${c.var.user.id}`.as("updated_by"),
-          hidden: plays.hidden,
-          deletedAt: sql<null>`null`.as("deleted_at"),
-        })
-        .from(plays)
-        .innerJoin(playIds, sql`play.key = ${plays.id}`),
-    ),
-    // The tags and the templates keep the time they were made at, which is the order they are
-    // listed in.
-    db.insert(tags).select(
-      db
-        .select({
-          id: sql<string>`tag.value`.as("id"),
-          playbookId,
-          name: tags.name,
-          color: tags.color,
-          createdAt: tags.createdAt,
-        })
-        .from(tags)
-        .innerJoin(tagIds, sql`tag.key = ${tags.id}`),
-    ),
-    db.insert(playTags).select(
-      db
-        .select({
-          playId: sql<string>`play.value`.as("play_id"),
-          tagId: sql<string>`tag.value`.as("tag_id"),
-        })
-        .from(playTags)
-        .innerJoin(playIds, sql`play.key = ${playTags.playId}`)
-        .innerJoin(tagIds, sql`tag.key = ${playTags.tagId}`),
-    ),
-    db.insert(playTemplates).select(
-      db
-        .select({
-          id: sql<string>`template.value`.as("id"),
-          playbookId,
-          title: playTemplates.title,
-          data: playTemplates.data,
-          version: firstVersion,
-          createdAt: playTemplates.createdAt,
-          updatedAt,
-        })
-        .from(playTemplates)
-        .innerJoin(templateIds, sql`template.key = ${playTemplates.id}`),
-    ),
-    // In the record of both: the owner of the original learns that a copy was taken.
-    recordEvent(db, {
-      playbookId: sourceId,
-      actorId: c.var.user.id,
-      action: "playbook.duplicated",
-      at: now,
-    }),
-    recordEvent(db, {
-      playbookId: playbook.id,
-      actorId: c.var.user.id,
-      action: "playbook.created",
-      subject: { title: playbook.title },
-      at: now,
-    }),
-  ]);
+  // The statements are one batch, so a code that turned out to be taken left nothing behind, and
+  // the same copy is written again under the next one.
+  const playbook = await withNewPlaybookCode(db, async (code) => {
+    await db.batch([
+      db.insert(playbooks).values({ ...draft, code }),
+      db.insert(memberships).values({
+        playbookId: draft.id,
+        userId: c.var.user.id,
+        role: "owner",
+        createdAt: now,
+      }),
+      db.insert(plays).select(
+        db
+          .select({
+            id: sql<string>`play.value`.as("id"),
+            playbookId,
+            position: plays.position,
+            title: plays.title,
+            notes: plays.notes,
+            data: plays.data,
+            version: firstVersion,
+            updatedAt,
+            // The copies are the caller's doing, whoever drew the originals.
+            updatedBy: sql<string>`${c.var.user.id}`.as("updated_by"),
+            hidden: plays.hidden,
+            deletedAt: sql<null>`null`.as("deleted_at"),
+          })
+          .from(plays)
+          .innerJoin(playIds, sql`play.key = ${plays.id}`),
+      ),
+      // The tags and the templates keep the time they were made at, which is the order they are
+      // listed in.
+      db.insert(tags).select(
+        db
+          .select({
+            id: sql<string>`tag.value`.as("id"),
+            playbookId,
+            name: tags.name,
+            color: tags.color,
+            createdAt: tags.createdAt,
+          })
+          .from(tags)
+          .innerJoin(tagIds, sql`tag.key = ${tags.id}`),
+      ),
+      db.insert(playTags).select(
+        db
+          .select({
+            playId: sql<string>`play.value`.as("play_id"),
+            tagId: sql<string>`tag.value`.as("tag_id"),
+          })
+          .from(playTags)
+          .innerJoin(playIds, sql`play.key = ${playTags.playId}`)
+          .innerJoin(tagIds, sql`tag.key = ${playTags.tagId}`),
+      ),
+      db.insert(playTemplates).select(
+        db
+          .select({
+            id: sql<string>`template.value`.as("id"),
+            playbookId,
+            title: playTemplates.title,
+            data: playTemplates.data,
+            version: firstVersion,
+            createdAt: playTemplates.createdAt,
+            updatedAt,
+          })
+          .from(playTemplates)
+          .innerJoin(templateIds, sql`template.key = ${playTemplates.id}`),
+      ),
+      // In the record of both: the owner of the original learns that a copy was taken.
+      recordEvent(db, {
+        playbookId: sourceId,
+        actorId: c.var.user.id,
+        action: "playbook.duplicated",
+        at: now,
+      }),
+      recordEvent(db, {
+        playbookId: draft.id,
+        actorId: c.var.user.id,
+        action: "playbook.created",
+        subject: { title: draft.title },
+        at: now,
+      }),
+    ]);
+    return { ...draft, code };
+  });
 
   return c.json<DuplicatePlaybookResponse>({ playbook }, 201);
 });

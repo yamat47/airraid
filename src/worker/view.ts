@@ -1,13 +1,14 @@
-import { and, eq, gt, isNull, sql } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { type Context, Hono } from "hono";
 import { getCookie, setCookie } from "hono/cookie";
-import { playbooks, unlockAttempts, viewLinks } from "../../drizzle/schema";
+import { playbooks, viewLinks } from "../../drizzle/schema";
 import { type ApiErrorResponse, UnlockViewRequest, type ViewSnapshotResponse } from "../shared/api";
-import { toBase64Url } from "./base64url";
 import { createDb, type Db } from "./db";
+import { isSameText, signHmac } from "./hmac";
 import { verifyPassword } from "./password";
 import { findCurrentSnapshot, serveSnapshotImage, toPublished } from "./publishing";
 import { apiError, parseJsonBody } from "./request";
+import { claimUnlockAttempt, releaseUnlockAttempt } from "./unlock-attempts";
 
 // /v/<token>/...: what the view page fetches, without a session ("The view page" in docs/design.md).
 // The token is the authorization, and the unlock cookie stands in for the password after the first
@@ -16,9 +17,6 @@ export const viewRoutes = new Hono<{ Bindings: Env }>();
 
 const UNLOCK_COOKIE = "view_unlock";
 const UNLOCK_COOKIE_MAX_AGE_S = 365 * 24 * 60 * 60;
-// Ten failed attempts per ten minutes per token, counted in a fixed window.
-const UNLOCK_WINDOW_MS = 10 * 60 * 1000;
-const UNLOCK_MAX_ATTEMPTS = 10;
 
 type ActiveViewLink = {
   readonly id: string;
@@ -50,17 +48,8 @@ async function requireActiveViewLink(db: Db, token: string): Promise<ActiveViewL
 // The cookie value is an HMAC over the link row and its password hash, so it cannot be made up,
 // it stops working when the link is regenerated (new row) or the password changes, and the Worker
 // keeps no unlock state. The path keeps it to this token.
-async function unlockCookieValue(link: ActiveViewLink, secret: string): Promise<string> {
-  const key = await crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(secret),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"],
-  );
-  const message = [link.token, link.id, link.passwordHash ?? ""].join("\n");
-  const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(message));
-  return toBase64Url(new Uint8Array(signature));
+function unlockCookieValue(link: ActiveViewLink, secret: string): Promise<string> {
+  return signHmac(secret, [link.token, link.id, link.passwordHash ?? ""].join("\n"));
 }
 
 // 401 when the link has a password and the request carries no cookie for it. The page needs to
@@ -68,46 +57,10 @@ async function unlockCookieValue(link: ActiveViewLink, secret: string): Promise<
 // worth nothing without the password.
 async function requireUnlocked(c: Context<{ Bindings: Env }>, link: ActiveViewLink) {
   if (link.passwordHash === null) return;
-  const encoder = new TextEncoder();
-  const expected = encoder.encode(await unlockCookieValue(link, c.env.BETTER_AUTH_SECRET));
-  const actual = encoder.encode(getCookie(c, UNLOCK_COOKIE) ?? "");
-  // The lengths are compared as bytes, not characters: timingSafeEqual throws when they differ,
-  // and a made-up value with multibyte characters has more bytes than characters.
-  if (
-    actual.byteLength !== expected.byteLength ||
-    !crypto.subtle.timingSafeEqual(actual, expected)
-  ) {
+  const expected = await unlockCookieValue(link, c.env.BETTER_AUTH_SECRET);
+  if (!isSameText(getCookie(c, UNLOCK_COOKIE) ?? "", expected)) {
     throw apiError(401, "unauthorized");
   }
-}
-
-// Takes one of the window's attempts for this request, or answers false when none is left. It is
-// one statement because requests that arrive together would all read the same count if the count
-// were read and then written back: a burst of wrong passwords would cost a single attempt.
-async function claimUnlockAttempt(db: Db, token: string): Promise<boolean> {
-  const now = Date.now();
-  const isWindowOver = sql`${now} - ${unlockAttempts.windowStartedAt} >= ${UNLOCK_WINDOW_MS}`;
-  const claimed = await db
-    .insert(unlockAttempts)
-    .values({ token, count: 1, windowStartedAt: now })
-    .onConflictDoUpdate({
-      target: unlockAttempts.token,
-      set: {
-        count: sql`case when ${isWindowOver} then 1 else ${unlockAttempts.count} + 1 end`,
-        windowStartedAt: sql`case when ${isWindowOver} then ${now} else ${unlockAttempts.windowStartedAt} end`,
-      },
-      setWhere: sql`${isWindowOver} or ${unlockAttempts.count} < ${UNLOCK_MAX_ATTEMPTS}`,
-    })
-    .returning({ count: unlockAttempts.count });
-  return claimed.length > 0;
-}
-
-// A right password is not an attempt at guessing, so it gives its place back.
-async function releaseUnlockAttempt(db: Db, token: string): Promise<void> {
-  await db
-    .update(unlockAttempts)
-    .set({ count: sql`${unlockAttempts.count} - 1` })
-    .where(and(eq(unlockAttempts.token, token), gt(unlockAttempts.count, 0)));
 }
 
 viewRoutes.post("/:token/unlock", async (c) => {

@@ -170,15 +170,16 @@ membershipRoutes.delete("/:id/membership", async (c) => {
 });
 
 // A link works while it is neither revoked nor past its time. An expired link reads as none
-// everywhere; its row stays unrevoked until the next link is made, which revokes it.
-function isActive(now: number) {
+// everywhere, on the operator's pages too; its row stays unrevoked until the next link is made,
+// which revokes it.
+export function isActiveInviteLink(now: number) {
   return and(isNull(inviteLinks.revokedAt), gt(inviteLinks.expiresAt, now));
 }
 
 const inviteLinkColumns = {
   token: inviteLinks.token,
   role: inviteLinks.role,
-  // Never null on a link that is active (isActive).
+  // Never null on a link that is active (isActiveInviteLink).
   expiresAt: sql<number>`${inviteLinks.expiresAt}`,
 };
 
@@ -186,7 +187,7 @@ async function findActiveInviteLink(db: Db, playbookId: string) {
   const [link] = await db
     .select(inviteLinkColumns)
     .from(inviteLinks)
-    .where(and(eq(inviteLinks.playbookId, playbookId), isActive(Date.now())));
+    .where(and(eq(inviteLinks.playbookId, playbookId), isActiveInviteLink(Date.now())));
   return link;
 }
 
@@ -271,7 +272,7 @@ membershipRoutes.put("/:id/invite-link", async (c) => {
   const [inviteLink] = await db
     .update(inviteLinks)
     .set({ role: body.role })
-    .where(and(eq(inviteLinks.playbookId, playbookId), isActive(Date.now())))
+    .where(and(eq(inviteLinks.playbookId, playbookId), isActiveInviteLink(Date.now())))
     .returning(inviteLinkColumns);
   if (inviteLink === undefined) throw apiError(404, "not_found");
   await recordEvent(db, {
@@ -312,7 +313,13 @@ async function requireInvitation(db: Db, token: string) {
     .select({ playbookId: inviteLinks.playbookId, role: inviteLinks.role })
     .from(inviteLinks)
     .innerJoin(playbooks, eq(inviteLinks.playbookId, playbooks.id))
-    .where(and(eq(inviteLinks.token, token), isActive(Date.now()), isNull(playbooks.deletedAt)));
+    .where(
+      and(
+        eq(inviteLinks.token, token),
+        isActiveInviteLink(Date.now()),
+        isNull(playbooks.deletedAt),
+      ),
+    );
   if (link === undefined) throw apiError(404, "not_found");
   return link;
 }

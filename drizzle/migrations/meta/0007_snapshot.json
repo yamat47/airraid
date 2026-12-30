@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "86fdb9db-85df-42b3-8a03-507786a89aea",
+  "id": "5ff7b31d-e769-4706-bbf2-244a45a64703",
   "prevId": "ec6ced68-7e84-4fc3-a36a-2e5045887157",
   "tables": {
     "account": {
@@ -150,21 +150,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true,
-          "autoincrement": false
-        },
-        "role": {
-          "name": "role",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'editor'"
-        },
-        "expires_at": {
-          "name": "expires_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
           "autoincrement": false
         },
         "revoked_at": {
@@ -477,9 +462,24 @@
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
+        },
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
         }
       },
-      "indexes": {},
+      "indexes": {
+        "playbooks_code_unique": {
+          "name": "playbooks_code_unique",
+          "columns": [
+            "code"
+          ],
+          "isUnique": true
+        }
+      },
       "foreignKeys": {
         "playbooks_owner_id_user_id_fk": {
           "name": "playbooks_owner_id_user_id_fk",
