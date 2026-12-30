@@ -316,6 +316,16 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await assistantPage.getByLabel("Playbook title").press("Enter");
     await expect(assistantPage.getByRole("heading", { name: COPIED_PLAYBOOK_TITLE })).toBeVisible();
 
+    // The copy is deleted, which can be taken back for 30 days, and restored.
+    await assistantPage.goto("/playbooks");
+    const copy = assistantPage.getByRole("listitem").filter({ hasText: COPIED_PLAYBOOK_TITLE });
+    assistantPage.once("dialog", (dialog) => void dialog.accept());
+    await copy.getByRole("button", { name: "Delete", exact: true }).click();
+    await assistantPage.getByText("Deleted (1)").click();
+    await expect(copy).toContainText("30 days left");
+    await assistantPage.getByRole("button", { name: `Restore ${COPIED_PLAYBOOK_TITLE}` }).click();
+    await expect(copy.getByRole("link", { name: new RegExp(COPIED_PLAYBOOK_TITLE) })).toBeVisible();
+
     // They see who is in the shared playbook and leave it. The invite link is still on, so it
     // takes them back.
     await assistantPage.goto("/playbooks");

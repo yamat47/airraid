@@ -533,6 +533,27 @@
   text-decoration: underline;
 }
 
+/* The deleted playbooks under the list. The rows are the list's own, without a link. */
+.deleted-playbooks {
+  margin-top: var(--space-3);
+}
+
+.deleted-playbooks-summary {
+  color: var(--color-muted);
+  cursor: pointer;
+}
+
+.deleted-playbooks-summary:hover {
+  color: var(--color-ink);
+}
+
+.deleted-playbook {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
 /* The editor page under the header: the rail, then the open play. The rail has a fixed width, so
    the play takes what is left and the library sizes the field to it. */
 .editor {

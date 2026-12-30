@@ -85,8 +85,10 @@ profileRoutes.put("/", async (c) => {
   return c.json<ProfileResponse>({ profile: await readProfile(db, userId) });
 });
 
+// The playbooks the user owns and has in use. The ones they deleted and can still restore are
+// theirs too, and are not listed: to the user they are deleted already.
 async function findOwnedPlaybooks(db: Db, userId: string): Promise<OwnedPlaybook[]> {
-  const isOwned = eq(playbooks.ownerId, userId);
+  const isOwned = and(eq(playbooks.ownerId, userId), isNull(playbooks.deletedAt));
   const [owned, coaches] = await db.batch([
     db
       .select({ id: playbooks.id, title: playbooks.title })
@@ -144,7 +146,13 @@ profileRoutes.delete("/", async (c) => {
   const owned = await findOwnedPlaybooks(db, userId);
   if (!isUpToDate(body, owned)) throw apiError(409, "playbooks_changed");
 
-  for (const { id } of owned) await deletePlaybook(db, c.env.SNAPSHOTS, id);
+  // The playbooks the user deleted earlier and could still restore go with the rest: the row of a
+  // user who owns a playbook cannot be deleted, and nobody would be left to restore them.
+  const all = await db
+    .select({ id: playbooks.id })
+    .from(playbooks)
+    .where(eq(playbooks.ownerId, userId));
+  for (const { id } of all) await deletePlaybook(db, c.env.SNAPSHOTS, id);
   await db.delete(user).where(eq(user.id, userId));
 
   return c.body(null, 204);

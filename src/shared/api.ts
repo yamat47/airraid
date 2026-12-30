@@ -221,6 +221,8 @@ export type Playbook = {
   readonly title: string;
   readonly createdAt: number;
   readonly updatedAt: number;
+  /** When the playbook was deleted; null for one that is in use, which is all a route but the list of deleted ones answers. */
+  readonly deletedAt: number | null;
 };
 
 export type Play = {
@@ -294,8 +296,21 @@ export type PlaybookListItem = Playbook & {
   readonly playCount: number;
 };
 
+// How long a deleted playbook can still be restored. After it the playbook is removed for good.
+export const DELETED_PLAYBOOK_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
+
+// A deleted playbook as its owner's list shows it: enough to recognize it and to tell how long it
+// can still be restored.
+export type DeletedPlaybook = {
+  readonly id: string;
+  readonly title: string;
+  readonly deletedAt: number;
+};
+
 export type PlaybookListResponse = {
   readonly playbooks: readonly PlaybookListItem[];
+  /** The playbooks the caller owns and deleted within DELETED_PLAYBOOK_RETENTION_MS, the last deleted first. */
+  readonly deletedPlaybooks: readonly DeletedPlaybook[];
 };
 
 export type PlaybookResponse = {
@@ -314,6 +329,10 @@ export type PlaybookResponse = {
 };
 
 export type RenamePlaybookResponse = {
+  readonly playbook: Playbook;
+};
+
+export type RestorePlaybookResponse = {
   readonly playbook: Playbook;
 };
 

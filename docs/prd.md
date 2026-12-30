@@ -50,6 +50,7 @@ The screens show the things a coach works with (playbooks, plays, templates, tag
 - Plays are added, edited, renamed, reordered, and deleted inside the playbook. Edits are saved as they happen. The order is changed by dragging a play in the list
 - A play is **duplicated** into the place after it. The copy has the title with "(copy)" after it, the note, the diagram, and the tags, and is hidden when the play is. Nothing ties the two afterwards
 - A playbook is **duplicated** by any of its coaches into a playbook of their own: the plays that are in it, the hidden ones too, the tags, and the templates, under the title with "(copy)" after it. The copy is shared with nobody: it has no other coach, no link, and nothing published. Deleted plays are not copied
+- A **deleted** playbook is kept for 30 days. Until then it is out of use: its coaches no longer see it, and the players' link and the invite link do not work. Its owner restores it as it was, with its coaches, its links, and what is published, or removes it for good before that. After 30 days it is removed
 - The editor shows whether the latest edit is saved, in flight, or in conflict with another editor's save
 - A coach moves from one playbook to another without passing through the list, by searching their playbooks from the header
 - A **deleted** play is kept for 30 days and can be restored to the place it had, or removed for good before that. After 30 days it is removed
@@ -108,7 +109,7 @@ The screens show the things a coach works with (playbooks, plays, templates, tag
 - **Editor**: PC browsers, the latest 2 versions of Chrome / Firefox / Safari / Edge, mouse input. This follows the library, which is desktop only
 - **View page**: the same desktop browsers plus Safari on iOS and Chrome on Android. The view page does not load the library, so the library's desktop restriction does not apply
 - **Language**: the UI is English only
-- **Data**: a playbook disappears only when its owner deletes it or their own account. The one thing removed without anyone asking is a deleted play, 30 days after it was deleted
+- **Data**: a playbook disappears only when its owner deletes it or their own account. The things removed without anyone asking are a deleted play and a deleted playbook, 30 days after they were deleted
 - **Hosting**: everything runs on Cloudflare (Workers, D1, R2) except Google sign-in
 
 ## 5. Out of scope

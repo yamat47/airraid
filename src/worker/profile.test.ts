@@ -14,6 +14,7 @@ import {
   seedPlay,
   seedPlaybook,
   seedTag,
+  setDeletedAt,
 } from "./test-support/playbooks";
 import { signInUser, type TestUser } from "./test-support/users";
 import { createViewLink } from "./test-support/view-links";
@@ -294,6 +295,19 @@ describe("DELETE /api/me", () => {
     expect((await callView(`/${token}/snapshot.json`)).status).toBe(404);
     expect(await countPlaybooks([sharedId, ownId])).toBe(0);
     for (const key of imageKeys) expect(await env.SNAPSHOTS.head(key)).toBeNull();
+  });
+
+  it("removes a playbook the user deleted earlier with the account, without it being named", async () => {
+    const coach = await signInUser("Coach");
+    const deletedId = await seedPlaybook({ ownerId: coach.id });
+    await setDeletedAt(deletedId, Date.now());
+
+    const owned = await callApi("/me/owned-playbooks", { as: coach });
+    const response = await callApi("/me", { as: coach, method: "DELETE", body: { playbooks: [] } });
+
+    expect(await owned.json<OwnedPlaybooksResponse>()).toEqual({ playbooks: [] });
+    expect(response.status).toBe(204);
+    expect(await countPlaybooks([deletedId, deletedId])).toBe(0);
   });
 
   it("answers 409 and deletes nothing when a playbook the user owns is not named", async () => {

@@ -33,6 +33,7 @@ import type {
   RenamePlaybookRequest,
   RenamePlaybookResponse,
   ReorderPlaysRequest,
+  RestorePlaybookResponse,
   SetInviteLinkRoleRequest,
   SetMemberRoleRequest,
   SetPlayHiddenRequest,
@@ -158,8 +159,18 @@ export function renamePlaybook(
   return requestJson(apiPath`/playbooks/${playbookId}`, { method: "PATCH", body });
 }
 
+/** Takes the playbook out of use. Its owner can restore it for 30 days. */
 export function deletePlaybook(playbookId: string): Promise<void> {
   return requestNoContent(apiPath`/playbooks/${playbookId}`, { method: "DELETE" });
+}
+
+export function restorePlaybook(playbookId: string): Promise<RestorePlaybookResponse> {
+  return requestJson(apiPath`/deleted-playbooks/${playbookId}/restore`, { method: "POST" });
+}
+
+/** Removes a deleted playbook for good. */
+export function removeDeletedPlaybook(playbookId: string): Promise<void> {
+  return requestNoContent(apiPath`/deleted-playbooks/${playbookId}`, { method: "DELETE" });
 }
 
 /** Answers the copy, which is the caller's own. */

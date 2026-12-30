@@ -94,6 +94,13 @@ export async function setUpdatedAt(playbookId: string, updatedAt: number): Promi
     .run();
 }
 
+/** Deletes the playbook as its owner would have at that time. */
+export async function setDeletedAt(playbookId: string, deletedAt: number): Promise<void> {
+  await env.DB.prepare("update playbooks set deleted_at = ? where id = ?")
+    .bind(deletedAt, playbookId)
+    .run();
+}
+
 export async function readUpdatedAt(playbookId: string): Promise<number | undefined> {
   const row = await env.DB.prepare("select updated_at from playbooks where id = ?")
     .bind(playbookId)

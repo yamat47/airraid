@@ -1,7 +1,12 @@
 import { PLAY_PRESETS } from "@yamat47/playmaker";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import type { Playbook, PlaybookListItem } from "../../../shared/api";
+import type {
+  DeletedPlaybook,
+  Playbook,
+  PlaybookListItem,
+  PlaybookListResponse,
+} from "../../../shared/api";
 import { isRoleAllowed } from "../../../shared/roles";
 import { describePlayCount } from "../../published/format";
 import { AppHeader } from "../AppHeader";
@@ -11,15 +16,18 @@ import {
   deletePlaybook,
   duplicatePlaybook,
   getPlaybooks,
+  removeDeletedPlaybook,
+  restorePlaybook,
 } from "../api";
 import { CoachesDialog } from "../playbook/CoachesDialog";
+import { DeletedPlaybooks } from "../playbook/DeletedPlaybooks";
 import { PlaybookSharing } from "../playbook/PlaybookSharing";
 import { PlusIcon } from "../ui/icons";
 
 type ListState =
   | { readonly status: "loading" }
   | { readonly status: "error" }
-  | { readonly status: "ready"; readonly playbooks: readonly PlaybookListItem[] };
+  | ({ readonly status: "ready" } & PlaybookListResponse);
 
 // What a playbook is called until the coach names it, which the editor asks for first.
 const NEW_PLAYBOOK_TITLE = "Untitled playbook";
@@ -53,12 +61,18 @@ export function Playbooks() {
   useEffect(() => {
     const controller = new AbortController();
     getPlaybooks(controller.signal)
-      .then(({ playbooks }) => setState({ status: "ready", playbooks }))
+      .then((list) => setState({ status: "ready", ...list }))
       .catch(() => {
         if (!controller.signal.aborted) setState({ status: "error" });
       });
     return () => controller.abort();
   }, []);
+
+  // The list as the Worker has it now: after a change that moves a playbook in or out of it.
+  const reload = () =>
+    getPlaybooks()
+      .then((list) => setState({ status: "ready", ...list }))
+      .catch(() => setState({ status: "error" }));
 
   // Opens a playbook that was created a moment ago in Edit, with its title as a field.
   const openNew = (created: Promise<{ readonly playbook: Playbook }>, failureMessage: string) => {
@@ -99,12 +113,15 @@ export function Playbooks() {
       }
       await navigate(`/playbooks/${playbook.id}/edit`);
     } catch {
-      // A playbook with some of the plays is not the sample: it is taken away again, and the
-      // list is read again in case that failed too.
-      if (playbookId !== undefined) await deletePlaybook(playbookId).catch(() => {});
-      await getPlaybooks()
-        .then(({ playbooks }) => setState({ status: "ready", playbooks }))
-        .catch(() => {});
+      // A playbook with some of the plays is not the sample: it is taken away again, for good and
+      // not into the deleted playbooks, and the list is read again in case that failed too.
+      if (playbookId !== undefined) {
+        const id = playbookId;
+        await deletePlaybook(id)
+          .then(() => removeDeletedPlaybook(id))
+          .catch(() => {});
+      }
+      await reload();
       setIsCreating(false);
       window.alert("The sample playbook could not be created. Try again.");
     }
@@ -131,19 +148,35 @@ export function Playbooks() {
   // The list is read again for the role the user has in the playbook now.
   const handleTransferred = () => {
     closeSharing();
-    getPlaybooks()
-      .then(({ playbooks }) => setState({ status: "ready", playbooks }))
-      .catch(() => setState({ status: "error" }));
+    void reload();
   };
 
+  // Deleting can be taken back for 30 days, and still asks: the other coaches lose the playbook
+  // and the players' link stops at once.
   const removePlaybook = (playbook: PlaybookListItem) => {
     const confirmed = window.confirm(
-      `Delete "${playbook.title}" with all of its plays? This cannot be undone.`,
+      `Delete "${playbook.title}"? Its coaches no longer see it and its links stop working. You can restore it for 30 days.`,
     );
     if (!confirmed) return;
     deletePlaybook(playbook.id)
-      .then(() => forget(playbook.id))
+      .then(reload)
       .catch(() => window.alert("The playbook could not be deleted. Try again."));
+  };
+
+  const restore = (playbook: DeletedPlaybook) => {
+    restorePlaybook(playbook.id)
+      .then(reload)
+      .catch(() => window.alert(`"${playbook.title}" could not be restored. Try again.`));
+  };
+
+  const removeForever = (playbook: DeletedPlaybook) => {
+    const confirmed = window.confirm(
+      `Delete "${playbook.title}" with all of its plays for good? This cannot be undone.`,
+    );
+    if (!confirmed) return;
+    removeDeletedPlaybook(playbook.id)
+      .then(reload)
+      .catch(() => window.alert(`"${playbook.title}" could not be deleted. Try again.`));
   };
 
   const addButton = (
@@ -263,6 +296,13 @@ export function Playbooks() {
               </li>
             ))}
           </ul>
+        )}
+        {state.status === "ready" && (
+          <DeletedPlaybooks
+            deletedPlaybooks={state.deletedPlaybooks}
+            onRestore={restore}
+            onDeleteForever={removeForever}
+          />
         )}
       </main>
     </>

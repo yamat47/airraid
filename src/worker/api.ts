@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import type { HealthResponse } from "../shared/api";
 import { getAuth } from "./auth";
 import { joinRoutes } from "./members";
-import { playbookRoutes } from "./playbooks";
+import { deletedPlaybookRoutes, playbookRoutes } from "./playbooks";
 import { deletedPlayRoutes, playRoutes } from "./plays";
 import { profileRoutes } from "./profile";
 import { withVisitorAddress } from "./public-address";
@@ -20,6 +20,7 @@ api.on(["GET", "POST"], "/auth/*", (c) => getAuth(c.env).handler(withVisitorAddr
 
 api.route("/me", profileRoutes);
 api.route("/playbooks", playbookRoutes);
+api.route("/deleted-playbooks", deletedPlaybookRoutes);
 api.route("/plays", playRoutes);
 api.route("/deleted-plays", deletedPlayRoutes);
 api.route("/tags", tagRoutes);

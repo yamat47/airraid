@@ -106,6 +106,10 @@ export const playbooks = sqliteTable("playbooks", {
   title: text("title").notNull(),
   createdAt: integer("created_at").notNull(),
   updatedAt: integer("updated_at").notNull(),
+  // When the owner deleted the playbook. It stays for DELETED_PLAYBOOK_RETENTION_MS, to be
+  // restored, and reads as gone to everybody but its owner meanwhile ("Deleted playbooks" in
+  // docs/design.md).
+  deletedAt: integer("deleted_at"),
 });
 
 export const plays = sqliteTable(

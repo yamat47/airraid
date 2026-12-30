@@ -23,10 +23,11 @@ import {
   RenamePlaybookRequest,
   type RenamePlaybookResponse,
   ReorderPlaysRequest,
+  type RestorePlaybookResponse,
 } from "../shared/api";
 import { authorize } from "./authorize";
 import { createDb } from "./db";
-import { deletePlaybook } from "./delete-playbook";
+import { deletePlaybook, isRestorable } from "./delete-playbook";
 import { membershipRoutes } from "./members";
 import { findPlays } from "./plays";
 import { publishingRoutes } from "./publishing";
@@ -49,28 +50,41 @@ playbookRoutes.route("/", playbookTagRoutes);
 playbookRoutes.route("/", playbookTemplateRoutes);
 
 // The owner is a membership row like an editor, so one query on memberships lists both kinds.
+// The playbooks the caller deleted and can still restore come with them, for the foot of the list.
 playbookRoutes.get("/", async (c) => {
   const db = createDb(c.env.DB);
 
-  const rows = await db
-    .select({
-      ...getTableColumns(playbooks),
-      role: memberships.role,
-      ownerName: user.name,
-      ownerHandle: user.handle,
-      playCount: sql<number>`(select count(*) from ${plays} where ${plays.playbookId} = ${playbooks.id} and ${plays.deletedAt} is null)`,
-    })
-    .from(memberships)
-    .innerJoin(playbooks, eq(memberships.playbookId, playbooks.id))
-    .innerJoin(user, eq(playbooks.ownerId, user.id))
-    .where(eq(memberships.userId, c.var.user.id))
-    .orderBy(desc(playbooks.updatedAt));
+  const [rows, deletedPlaybooks] = await db.batch([
+    db
+      .select({
+        ...getTableColumns(playbooks),
+        role: memberships.role,
+        ownerName: user.name,
+        ownerHandle: user.handle,
+        playCount: sql<number>`(select count(*) from ${plays} where ${plays.playbookId} = ${playbooks.id} and ${plays.deletedAt} is null)`,
+      })
+      .from(memberships)
+      .innerJoin(playbooks, eq(memberships.playbookId, playbooks.id))
+      .innerJoin(user, eq(playbooks.ownerId, user.id))
+      .where(and(eq(memberships.userId, c.var.user.id), isNull(playbooks.deletedAt)))
+      .orderBy(desc(playbooks.updatedAt)),
+    db
+      .select({
+        id: playbooks.id,
+        title: playbooks.title,
+        deletedAt: sql<number>`${playbooks.deletedAt}`,
+      })
+      .from(playbooks)
+      .where(and(eq(playbooks.ownerId, c.var.user.id), isRestorable(Date.now())))
+      .orderBy(desc(playbooks.deletedAt)),
+  ]);
 
   return c.json<PlaybookListResponse>({
     playbooks: rows.map(({ ownerName, ownerHandle, ...playbook }) => ({
       ...playbook,
       owner: { name: ownerName, handle: ownerHandle },
     })),
+    deletedPlaybooks,
   });
 });
 
@@ -84,6 +98,7 @@ playbookRoutes.post("/", async (c) => {
     title: body.title,
     createdAt: now,
     updatedAt: now,
+    deletedAt: null,
   };
 
   await db.batch([
@@ -169,11 +184,58 @@ playbookRoutes.patch("/:id", async (c) => {
   return c.json<RenamePlaybookResponse>({ playbook });
 });
 
+// Deleting takes the playbook out of use and keeps everything of it, so the owner can restore it
+// for DELETED_PLAYBOOK_RETENTION_MS. Until then it answers 404 to its coaches (authorize), and its
+// links read as gone.
 playbookRoutes.delete("/:id", async (c) => {
   const db = createDb(c.env.DB);
   const playbookId = c.req.param("id");
   await authorize(db, { userId: c.var.user.id, playbookId, action: "delete-playbook" });
 
+  await db
+    .update(playbooks)
+    .set({ deletedAt: Date.now() })
+    .where(and(eq(playbooks.id, playbookId), isNull(playbooks.deletedAt)));
+
+  return c.body(null, 204);
+});
+
+// /api/deleted-playbooks: one playbook that its owner deleted and can still restore. `authorize`
+// answers 404 for a deleted playbook, so these routes decide by the row: the caller owns it, and
+// it is deleted and within its retention.
+export const deletedPlaybookRoutes = new Hono<SignedInEnv>();
+
+deletedPlaybookRoutes.use(requireSession, requireProfile);
+
+function isDeletedPlaybookOf(playbookId: string, userId: string) {
+  return and(eq(playbooks.id, playbookId), eq(playbooks.ownerId, userId), isRestorable(Date.now()));
+}
+
+// Back in use as it was: the coaches are in it again and the links work again.
+deletedPlaybookRoutes.post("/:id/restore", async (c) => {
+  const db = createDb(c.env.DB);
+
+  const [playbook] = await db
+    .update(playbooks)
+    .set({ deletedAt: null })
+    .where(isDeletedPlaybookOf(c.req.param("id"), c.var.user.id))
+    .returning();
+  if (playbook === undefined) throw apiError(404, "not_found");
+
+  return c.json<RestorePlaybookResponse>({ playbook });
+});
+
+// For good. Only a deleted playbook can be removed this way, so a request that names a playbook
+// in use by mistake removes nothing.
+deletedPlaybookRoutes.delete("/:id", async (c) => {
+  const db = createDb(c.env.DB);
+  const playbookId = c.req.param("id");
+
+  const [playbook] = await db
+    .select({ id: playbooks.id })
+    .from(playbooks)
+    .where(isDeletedPlaybookOf(playbookId, c.var.user.id));
+  if (playbook === undefined) throw apiError(404, "not_found");
   await deletePlaybook(db, c.env.SNAPSHOTS, playbookId);
 
   return c.body(null, 204);
@@ -212,6 +274,7 @@ playbookRoutes.post("/:id/duplicate", async (c) => {
     title: copyTitleOf(source.title, PLAYBOOK_TITLE_MAX_LENGTH),
     createdAt: now,
     updatedAt: now,
+    deletedAt: null,
   };
   // The rows are copied inside D1 and never read into the Worker, whose CPU time for a request
   // would otherwise go into parsing and writing every diagram, up to PLAY_DATA_MAX_LENGTH of JSON

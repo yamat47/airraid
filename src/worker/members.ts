@@ -266,11 +266,13 @@ export const joinRoutes = new Hono<SignedInEnv>();
 
 joinRoutes.use(requireSession, requireProfile);
 
+// The link of a deleted playbook reads as gone, and works again if the owner restores the playbook.
 async function requireInvitation(db: Db, token: string) {
-  const link = await db.query.inviteLinks.findFirst({
-    columns: { playbookId: true, role: true },
-    where: and(eq(inviteLinks.token, token), isActive(Date.now())),
-  });
+  const [link] = await db
+    .select({ playbookId: inviteLinks.playbookId, role: inviteLinks.role })
+    .from(inviteLinks)
+    .innerJoin(playbooks, eq(inviteLinks.playbookId, playbooks.id))
+    .where(and(eq(inviteLinks.token, token), isActive(Date.now()), isNull(playbooks.deletedAt)));
   if (link === undefined) throw apiError(404, "not_found");
   return link;
 }
