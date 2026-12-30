@@ -1576,7 +1576,7 @@
 
 /* Something that was not done, said where it was asked for (FailureNotice). */
 .failure-notice {
-  margin: var(--space-1) 0;
+  margin: var(--space-1) 0 var(--space-2);
 }
 
 .dialog-status {
@@ -1742,6 +1742,13 @@
   list-style: none;
   margin: 0;
   padding: 0;
+}
+
+/* In Share the list comes after the settings of the invite link, which are controls like the
+   ones in its rows: a rule and some air say where the people start. */
+.dialog-section > .member-list {
+  margin-top: var(--space-2);
+  border-top: var(--rule-fine);
 }
 
 /* What does not fit beside the name goes under it: on a phone the buttons left it no room, and an
