@@ -1782,11 +1782,12 @@
   overflow-y: auto;
 }
 
+/* The time is a line of its own over what was done: beside it, a short entry would be one line and
+   a long one two, and the list would not read down one edge. */
 .record-item {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--space-1);
-  padding: 0.25rem 0;
+  flex-direction: column;
+  padding: 0.375rem 0;
   border-bottom: var(--rule-fine);
   font-size: var(--text-3);
 }
