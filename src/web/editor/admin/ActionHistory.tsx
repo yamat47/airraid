@@ -56,6 +56,22 @@ function describe(line: AdminAction): ReactNode {
           Deleted {playbook}, owned by {account}
         </>
       );
+    case "suspend-account":
+      return <>Suspended the account of {account}</>;
+    case "lift-account-suspension":
+      return <>Lifted the suspension of the account of {account}</>;
+    case "suspend-playbook":
+      return (
+        <>
+          Suspended {playbook}, owned by {account}
+        </>
+      );
+    case "lift-playbook-suspension":
+      return (
+        <>
+          Lifted the suspension of {playbook}, owned by {account}
+        </>
+      );
     default:
       return line.action satisfies never;
   }

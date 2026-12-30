@@ -4,7 +4,7 @@ import { Answer } from "./Answer";
 import { searchAdminPlaybooks } from "./api";
 import { formatCode, formatDay } from "./format";
 import { Pager, SearchForm, useSearch } from "./SearchList";
-import { InviteLinkMark, PublishedMark, ViewLinkMark } from "./StateMark";
+import { InviteLinkMark, PublishedMark, StandingMark, ViewLinkMark } from "./StateMark";
 
 // The playbooks by their codes. A title is what a coach wrote, and the operator is not shown it.
 export function Playbooks() {
@@ -44,7 +44,11 @@ export function Playbooks() {
                     <th scope="row">
                       <Link to={`/admin/playbooks/${playbook.id}`}>
                         {formatCode(playbook.code)}
-                      </Link>
+                      </Link>{" "}
+                      <StandingMark
+                        suspendedAt={playbook.suspendedAt}
+                        deletedAt={playbook.deletedAt}
+                      />
                     </th>
                     <td>
                       <Link to={`/admin/accounts/${playbook.owner.id}`}>{playbook.owner.name}</Link>

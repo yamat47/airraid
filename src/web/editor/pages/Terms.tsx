@@ -3,7 +3,7 @@ import { CONTACT_EMAIL, COURT_OF_VENUE, GOVERNING_LAW, OPERATOR_NAME } from "../
 
 export function Terms() {
   return (
-    <LegalPage title="Terms of use" updatedOn="2026-12-26">
+    <LegalPage title="Terms of use" updatedOn="2026-12-30">
       <p>
         Airraid is a service run by {OPERATOR_NAME} (the operator) for American football coaches to
         draw plays, keep them in playbooks, and share them with their teams. By signing in or
@@ -46,6 +46,16 @@ export function Terms() {
       <p>
         The operator may suspend or delete an account or a playbook that breaks these terms or harms
         the service or the people who use it, and says why when asked.
+      </p>
+      <p>
+        A suspended account can still sign in, and then reads that it is suspended. It cannot open
+        or change anything and cannot delete itself; to have it deleted, write to the operator. The
+        playbooks it owns stay available to their other coaches and to the players.
+      </p>
+      <p>
+        A suspended playbook can be read by its coaches and not changed, published, shared, handed
+        over, or copied, and its players' link and invite link stop opening. A coach can leave it
+        and its owner can delete it. A suspension lasts until the operator lifts it.
       </p>
 
       <h2>Changes</h2>

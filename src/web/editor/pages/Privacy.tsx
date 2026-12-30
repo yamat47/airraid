@@ -69,10 +69,11 @@ export function Privacy() {
       <p>
         From those pages the operator can do what you ask for and cannot do yourself: sign an
         account out everywhere, delete an account, make another coach of a playbook its owner, add
-        or remove a coach, switch a link off, and delete a playbook. Each time, the operator writes
-        down the reason, and Airraid keeps a record of what was done, when, and why. The record
-        refers to an account by an internal identifier, not by its name, user ID, or email address,
-        and to a playbook by its code. It stays after the account or the playbook is deleted.
+        or remove a coach, switch a link off, and delete a playbook. The operator can also suspend
+        an account or a playbook as the terms of use describe. Each time, the operator writes down
+        the reason, and Airraid keeps a record of what was done, when, and why. The record refers to
+        an account by an internal identifier, not by its name, user ID, or email address, and to a
+        playbook by its code. It stays after the account or the playbook is deleted.
       </p>
 
       <h2>Cookies</h2>
@@ -124,7 +125,8 @@ export function Privacy() {
         you deleted in the last 30 days included, for the coaches you shared them with too. A
         playbook you made another coach the owner of before that stays. Plays you drew in the
         playbooks of other coaches stay there, and so does the record of those playbooks; neither
-        names you any longer. If you cannot sign in, write to the operator at the address below.
+        names you any longer. If you cannot sign in, or your account is suspended, write to the
+        operator at the address below.
       </p>
       <p>
         So that the database can be restored after a fault, Cloudflare keeps a history of it, and a

@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import type { InvitationResponse } from "../../../shared/api";
 import { ApiError, getInvitation, joinPlaybook } from "../api";
-import { authClient } from "../auth-client";
+import { authClient, isSuspended } from "../auth-client";
 import { ProfileGate } from "../profile/ProfileGate";
+import { Suspended } from "./Suspended";
 
 type JoinState =
   | { readonly status: "loading" }
@@ -47,6 +48,8 @@ export function Join() {
       </main>
     );
   }
+
+  if (isSuspended(session.user)) return <Suspended />;
 
   return (
     <ProfileGate>
