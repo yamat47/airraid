@@ -9,3 +9,8 @@ BETTER_AUTH_SECRET=
 # http://localhost:5175/api/auth/callback/google among its redirect URIs
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
+# The operator's pages at /admin: the email addresses of the Google accounts that may open them,
+# separated by commas, and the passphrase they ask for, at least twelve characters. Left empty,
+# nobody is an operator and /admin is a page that does not exist.
+ADMIN_EMAILS=
+ADMIN_PASSWORD=

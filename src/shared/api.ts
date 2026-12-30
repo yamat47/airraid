@@ -206,6 +206,11 @@ export type Playbook = {
   readonly title: string;
   readonly createdAt: number;
   readonly updatedAt: number;
+  /**
+   * Six letters that name the playbook to the operator, who is not shown its title. Null for at
+   * most a day, on a playbook that was created while a deploy was under way.
+   */
+  readonly code: string | null;
 };
 
 export type Play = {

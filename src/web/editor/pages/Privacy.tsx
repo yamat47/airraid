@@ -25,8 +25,8 @@ export function Privacy() {
       <p>
         After the first sign-in you pick a user ID from a few that Airraid offers, and give a name.
         The user ID stays as it is, and the name you can change on your profile page. They are what
-        the other coaches of a playbook you share see you by. Your email address is shown to you
-        alone.
+        the other coaches of a playbook you share see you by. No other coach is shown your email
+        address.
       </p>
 
       <h2>Playbooks and plays</h2>
@@ -45,6 +45,18 @@ export function Privacy() {
         Players need no account, and Airraid keeps no record of who opened a link. Wrong passwords
         are counted per link for ten minutes to slow down guessing; the count says nothing about who
         tried.
+      </p>
+
+      <h2>What the operator sees</h2>
+      <p>
+        To answer what you write to the address below, and to act on the terms of use, the operator
+        has pages that find an account or a playbook. Of an account they show the name, the user ID,
+        the email address, how it signs in, when it was created and last used, and which playbooks
+        it is in. Of a playbook they show who is in it, when it was created, changed, and published,
+        and whether its links are switched on. They show nothing you wrote into a playbook: not its
+        title, and nothing of its plays, templates, or tags. They do not show the address of a link
+        either. A playbook is known there by its code, the six letters next to it in your list of
+        playbooks, so name a playbook by that code when you write.
       </p>
 
       <h2>Cookies</h2>

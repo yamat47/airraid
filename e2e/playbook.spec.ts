@@ -1,5 +1,5 @@
 import { devices, expect, type Page, test } from "@playwright/test";
-import { signInAs } from "./support/session";
+import { readOperatorVars, signInAs } from "./support/session";
 
 // The whole product once, as PRD 6 describes it: a coach builds and publishes a playbook and
 // sends the link; a player opens it on another browser without an account, reads a play, and
@@ -250,6 +250,34 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
       .getByRole("link", { name: "View" })
       .click();
     await expect(page.getByText("Edit holds changes that are not published.")).toBeVisible();
+  });
+
+  await test.step("the operator finds the coach and the playbook, which has a code and no title", async () => {
+    // To a coach, the operator's pages are an address with nothing behind it.
+    const coachPage = await page.context().newPage();
+    await coachPage.goto("/admin");
+    await expect(coachPage.getByText("There is no page at this address.")).toBeVisible();
+    await coachPage.close();
+
+    const { email, passphrase } = readOperatorVars();
+    const operator = await browser.newContext();
+    await signInAs(operator, "Operator", { email });
+    const operatorPage = await operator.newPage();
+    await operatorPage.goto("/admin");
+    await operatorPage.getByLabel("Passphrase").fill(passphrase);
+    await operatorPage.getByRole("button", { name: "Unlock" }).click();
+    await expect(operatorPage.getByRole("heading", { name: "Overview" })).toBeVisible();
+
+    await operatorPage.getByRole("link", { name: "Accounts" }).click();
+    await operatorPage.getByLabel("Email address, user ID, or name").fill(userHandle);
+    await operatorPage.getByRole("button", { name: "Search" }).click();
+    await operatorPage.getByRole("row", { name: userHandle }).getByRole("link").click();
+    await expect(operatorPage.getByRole("heading", { name: "Coach Riverside" })).toBeVisible();
+    await operatorPage.getByRole("row", { name: /owner/ }).getByRole("link").click();
+    await expect(operatorPage.getByRole("heading", { name: /^Playbook [B-Z]{6}$/ })).toBeVisible();
+    await expect(operatorPage.getByText("On, with a password")).toBeVisible();
+    await expect(operatorPage.getByText(PLAYBOOK_TITLE)).toHaveCount(0);
+    await operator.close();
   });
 
   await test.step("the coach hands a shared playbook over and deletes the account", async () => {

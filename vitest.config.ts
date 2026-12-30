@@ -20,6 +20,11 @@ export default defineConfig(async () => {
             BETTER_AUTH_SECRET: "a-secret-for-the-tests-only",
             GOOGLE_CLIENT_ID: "test",
             GOOGLE_CLIENT_SECRET: "test",
+            // The operators of src/worker/admin.test.ts, one for each state an operator's
+            // account is tested in.
+            ADMIN_EMAILS:
+              "operator@example.com, Unverified-Operator@example.com,guessing-operator@example.com",
+            ADMIN_PASSWORD: "a-passphrase-for-the-tests",
           },
         },
       }),
