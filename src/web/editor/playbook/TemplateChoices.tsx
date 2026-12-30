@@ -1,6 +1,7 @@
 import { migratePlayData, renderPlayToPng } from "@yamat47/playmaker";
 import { useEffect, useState } from "react";
 import type { PlayTemplate } from "../../../shared/api";
+import { titleOfTemplate } from "./Templates";
 
 type TemplateChoicesProps = {
   readonly templates: readonly PlayTemplate[];
@@ -27,6 +28,7 @@ function TemplateThumbnail({ template }: { readonly template: PlayTemplate }) {
         objectUrl = URL.createObjectURL(blob);
         setUrl(objectUrl);
       })
+      // A picture that cannot be drawn leaves the card with its title alone.
       .catch(() => {});
     return () => {
       isCurrent = false;
@@ -41,19 +43,16 @@ function TemplateThumbnail({ template }: { readonly template: PlayTemplate }) {
   );
 }
 
-function titleOf(template: PlayTemplate): string {
-  return template.title.trim() === "" ? "Untitled template" : template.title;
-}
-
 // What a play with nothing on its field starts with: the playbook's templates, each as its
 // picture and its title, or the empty field. It lies over the whole diagram, which is not drawn
 // on until the coach has chosen one of the two.
 export function TemplateChoices({ templates, onChoose, onDraw }: TemplateChoicesProps) {
   const [query, setQuery] = useState("");
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  const shown = templates.filter((template) => {
-    const title = titleOf(template).toLowerCase();
-    return words.every((word) => title.includes(word));
+  const titled = templates.map((template) => {
+    const title = titleOfTemplate(template);
+    const lowered = title.toLowerCase();
+    return { template, title, isShown: words.every((word) => lowered.includes(word)) };
   });
 
   return (
@@ -72,25 +71,26 @@ export function TemplateChoices({ templates, onChoose, onDraw }: TemplateChoices
             />
           )}
         </div>
-        {shown.length === 0 ? (
+        {titled.every(({ isShown }) => !isShown) && (
           <p className="muted template-choices-empty">No template has that name.</p>
-        ) : (
-          <ul className="template-choice-list">
-            {shown.map((template) => (
-              <li key={template.id}>
-                <button
-                  type="button"
-                  className="template-choice"
-                  title={titleOf(template)}
-                  onClick={() => onChoose(template)}
-                >
-                  <TemplateThumbnail template={template} />
-                  <span className="template-choice-title">{titleOf(template)}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
         )}
+        {/* A template the filter leaves out stays in the list, hidden, so its picture is not
+            drawn again when the filter lets it back in. */}
+        <ul className="template-choice-list">
+          {titled.map(({ template, title, isShown }) => (
+            <li key={template.id} hidden={!isShown}>
+              <button
+                type="button"
+                className="template-choice"
+                title={title}
+                onClick={() => onChoose(template)}
+              >
+                <TemplateThumbnail template={template} />
+                <span className="template-choice-title">{title}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
         <div className="template-choices-footer">
           <span className="muted">or</span>
           <button type="button" className="link-button template-choices-draw" onClick={onDraw}>

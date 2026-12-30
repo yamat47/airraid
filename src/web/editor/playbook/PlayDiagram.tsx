@@ -17,6 +17,8 @@ export type LoadedDiagram = {
 
 type PlayDiagramProps = {
   readonly loaded: LoadedDiagram;
+  /** The diagram as the last edit left it, which `loaded` holds only as it was when it was loaded. */
+  readonly current: StoredPlayData;
   /** An edit of the diagram, with the play or the template it was made in. */
   readonly onChange: (kind: SavedKind, id: string, data: PlayData) => void;
   /** The templates an empty play can start from. */
@@ -31,28 +33,39 @@ function isEmptyDiagram(data: StoredPlayData): boolean {
 // One Playmaker for the page ("Switching plays" in docs/design.md): created once on the container,
 // held in a ref, disposed on unmount. Another play, or a template, is a load into the same
 // instance, not a new one.
-export function PlayDiagram({ loaded, onChange, templates }: PlayDiagramProps) {
+export function PlayDiagram({ loaded, current, onChange, templates }: PlayDiagramProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const playmakerRef = useRef<Playmaker | null>(null);
   // What the instance holds the diagram of. It follows the load below, not the render: between
   // the render that names another play and the effect that loads it, an edit still belongs to the
   // diagram on the screen, and reported under the new id it would overwrite that play.
   const shownRef = useRef({ kind: loaded.kind, id: loaded.id });
-  // The diagram as the last edit left it, with the load it was made on: an edit of another play
-  // says nothing about this one.
-  const [edited, setEdited] = useState<{ loaded: LoadedDiagram; data: PlayData } | null>(null);
   const handleChange = useEffectEvent((data: PlayData) => {
-    setEdited({ loaded, data });
     if (!isEmptyDiagram(data)) setDrawnOn(null);
     onChange(shownRef.current.kind, shownRef.current.id, data);
   });
-  const current = edited?.loaded === loaded ? edited.data : loaded.data;
   // The load on which the coach chose the empty field over the templates. It holds until something
   // is on the field: a play emptied again, by deleting or by Undo, is offered the templates again,
   // and so is the play when it is opened another time.
   const [drawnOn, setDrawnOn] = useState<LoadedDiagram | null>(null);
-  const isEmptyPlay = loaded.kind === "play" && templates.length > 0 && isEmptyDiagram(current);
+  // A template nobody has drawn on yet would be a card that changes nothing.
+  const drawnTemplates = templates.filter((template) => !isEmptyDiagram(template.data));
+  const isEmptyPlay =
+    loaded.kind === "play" && drawnTemplates.length > 0 && isEmptyDiagram(current);
   const offersTemplates = isEmptyPlay && drawnOn !== loaded;
+
+  // The offer held the focus, and the button that was pressed is gone with it. The focus goes to
+  // the canvas, where the library listens for its keys, so that Undo right after taking a
+  // template takes it off. Opening another play is not the end of an offer and moves no focus.
+  const offeredOnRef = useRef<LoadedDiagram | null>(null);
+  useEffect(() => {
+    if (offersTemplates) {
+      offeredOnRef.current = loaded;
+    } else if (offeredOnRef.current === loaded) {
+      offeredOnRef.current = null;
+      containerRef.current?.querySelector<HTMLElement>("canvas.playmaker-canvas")?.focus();
+    }
+  }, [offersTemplates, loaded]);
 
   // An edit, unlike opening another play: Undo takes the template off again, and the change is
   // saved like a stroke.
@@ -88,7 +101,7 @@ export function PlayDiagram({ loaded, onChange, templates }: PlayDiagramProps) {
       <div ref={containerRef} className="play-diagram" inert={offersTemplates} />
       {offersTemplates && (
         <TemplateChoices
-          templates={templates}
+          templates={drawnTemplates}
           onChoose={applyTemplate}
           onDraw={() => setDrawnOn(loaded)}
         />
