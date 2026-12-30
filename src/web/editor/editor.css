@@ -227,7 +227,7 @@
 
 /* On a phone the row has no room for the playbook's title beside the page's actions, which would
    lie over it. The actions take a row of their own under the wordmark, the title, and the
-   account, and wrap when even that is short (Edit). A page without actions keeps one row. */
+   account, and wrap when even that is short. A page without actions keeps one row. */
 @media (width < 40rem) {
   .app-header {
     flex-wrap: wrap;
@@ -243,6 +243,22 @@
 
   .app-header-actions:empty {
     display: none;
+  }
+}
+
+/* Edit has the most actions of any page, and they leave the title no room in a window well wider
+   than a phone, so there they take their own row sooner. */
+@media (width < 60rem) {
+  .app-header-crowded {
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    padding-block: var(--space-1);
+  }
+
+  .app-header-crowded .app-header-actions {
+    order: 1;
+    flex: 1 0 100%;
+    flex-wrap: wrap;
   }
 }
 

@@ -150,6 +150,15 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await page.getByRole("button", { name: "Hidden" }).click();
     await expect(rail.getByRole("button", { name: `${HIDDEN_PLAY_TITLE} (hidden)` })).toBeVisible();
 
+    // Until the first publish the header says that there is none, and Share is in Edit as it is in
+    // View, which a playbook without a published version does not open: coaches are invited
+    // before the players have anything.
+    await expect(page.getByText("Not published yet")).toBeVisible();
+    await page.getByRole("button", { name: "Share", exact: true }).click();
+    const sharingInEdit = page.getByRole("dialog", { name: `Share "${PLAYBOOK_TITLE}"` });
+    await expect(sharingInEdit).toContainText("Nothing is published yet.");
+    await sharingInEdit.getByRole("button", { name: "Close" }).click();
+
     // Publishing leaves Edit for View, which shows the coach what the players now see.
     await page.getByRole("button", { name: "Publish" }).click();
     await expect(page.getByRole("status").filter({ hasText: /^Published\./ })).toBeVisible();
@@ -492,16 +501,19 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await assistantPage.getByRole("button", { name: `Restore ${COPIED_PLAYBOOK_TITLE}` }).click();
     await expect(copy.getByRole("link", { name: new RegExp(COPIED_PLAYBOOK_TITLE) })).toBeVisible();
 
-    // They see who is in the shared playbook and leave it. The invite link is still on, so it
-    // takes them back.
+    // They see who is in the shared playbook, from its row in the list, and leave it from Edit,
+    // which goes to the list. The invite link is still on, so it takes them back.
     await assistantPage.goto("/playbooks");
     await shared.getByRole("button", { name: "Coaches" }).click();
     const coaches = assistantPage.getByRole("dialog", {
       name: `Coaches of "${SHARED_PLAYBOOK_TITLE}"`,
     });
     await expect(coaches.getByRole("listitem")).toHaveText([/Coach Riverside.*owner/, /editor/]);
+    await assistantPage.goto(`/playbooks/${playbook.id}/edit`);
+    await assistantPage.getByRole("button", { name: "Coaches" }).click();
     await coaches.getByRole("button", { name: "Leave" }).click();
     await confirm(assistantPage, `Leave "${SHARED_PLAYBOOK_TITLE}"?`, "Leave");
+    await expect(assistantPage.getByRole("heading", { name: "Playbooks" })).toBeVisible();
     await expect(shared).toHaveCount(0);
     await assistantPage.goto(`/join/${inviteLink.token}`);
     await assistantPage.getByRole("button", { name: "Join" }).click();
@@ -531,13 +543,17 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await page.getByRole("link", { name: "Profile" }).click();
     await page.getByRole("link", { name: "Delete account" }).click();
     await expect(page.getByRole("listitem")).toHaveCount(2);
-    // The page links to where a playbook is shared, which is where it gets another owner.
+    // The page links to where a playbook is shared, which is where it gets another owner. The
+    // same dialog is in Edit, and the coach who hands the playbook over there goes on in it as
+    // an editor: with "Coaches" where Share was.
     await page.getByRole("link", { name: `Share ${SHARED_PLAYBOOK_TITLE}` }).click();
+    await expect(sharing.getByRole("button", { name: "Make owner" })).toBeVisible();
+    await page.goto(`/playbooks/${playbook.id}/edit`);
+    await page.getByRole("button", { name: "Share", exact: true }).click();
     await sharing.getByRole("button", { name: "Make owner" }).click();
     await confirm(page, `Make Assistant the owner of "${SHARED_PLAYBOOK_TITLE}"?`, "Make owner");
-    await expect(
-      page.getByRole("listitem").filter({ hasText: SHARED_PLAYBOOK_TITLE }),
-    ).toContainText("editor");
+    await expect(page.getByRole("button", { name: "Coaches" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Share", exact: true })).toHaveCount(0);
     await page.goto("/profile/delete");
     await expect(page.getByRole("listitem")).toHaveText([new RegExp(PLAYBOOK_TITLE)]);
     await expect(page.getByRole("button", { name: "Delete account" })).toBeDisabled();

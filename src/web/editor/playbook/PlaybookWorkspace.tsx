@@ -32,9 +32,11 @@ import {
 } from "../api";
 import { useConfirm } from "../ui/Confirm";
 import { PlusIcon } from "../ui/icons";
+import { CoachesDialog } from "./CoachesDialog";
 import { InfoDialog } from "./InfoDialog";
 import { LeaveGuard } from "./LeaveGuard";
 import { ModeSwitch } from "./ModeSwitch";
+import { PlaybookSharing } from "./PlaybookSharing";
 import { PlaybookSwitcher } from "./PlaybookSwitcher";
 import { PlaybookTitle } from "./PlaybookTitle";
 import { type LoadedDiagram, PlayDiagram } from "./PlayDiagram";
@@ -66,6 +68,8 @@ type PlaybookWorkspaceProps = {
   readonly people: Readonly<Record<string, Person>>;
   /** The playbook was created a moment ago, so its title opens as a field to type the name into. */
   readonly isNew: boolean;
+  /** The owner handed the playbook to another coach and stays in it as an editor. */
+  readonly onTransferred: () => void;
 };
 
 // What a play and a template are called until the coach names them.
@@ -124,6 +128,7 @@ export function PlaybookWorkspace({
   initialTemplates,
   people,
   isNew,
+  onTransferred,
 }: PlaybookWorkspaceProps) {
   const navigate = useNavigate();
   const confirm = useConfirm();
@@ -136,6 +141,8 @@ export function PlaybookWorkspace({
   const [isAddingPlay, setIsAddingPlay] = useState(false);
   const [isAddingTemplate, setIsAddingTemplate] = useState(false);
   const [isInfoOpen, setIsInfoOpen] = useState(false);
+  const [isShareOpen, setIsShareOpen] = useState(false);
+  const [isCoachesOpen, setIsCoachesOpen] = useState(false);
   // The tags the rail is narrowed to. Held here because a play added from outside the rail, from
   // the open template, has to clear it too.
   const [filterTagIds, setFilterTagIds] = useState<readonly string[]>([]);
@@ -550,6 +557,21 @@ export function PlaybookWorkspace({
     await navigate(`/playbooks/${playbook.id}`, { state: { justPublished: true } });
   };
 
+  // Leaving the playbook ends what the coach may save in it, so what is unsaved goes first. A
+  // save that fails, or that met another coach's version, keeps them in the playbook with the
+  // dialog closed, where the notice says what happened to their edit.
+  const saveBeforeLeaving = async () => {
+    const settled = await saver.whenSettled();
+    if (settled === "saved") return true;
+    setIsCoachesOpen(false);
+    if (settled === "failed") {
+      setNotice(
+        "The last changes could not be saved, so you are still in the playbook. Try again.",
+      );
+    }
+    return false;
+  };
+
   const forgetDeleted = (playId: string) => {
     setDeletedPlays((current) => current.filter((other) => other.id !== playId));
   };
@@ -619,6 +641,7 @@ export function PlaybookWorkspace({
   return (
     <>
       <AppHeader
+        isCrowded
         breadcrumb={
           <>
             <PlaybookTitle
@@ -638,11 +661,33 @@ export function PlaybookWorkspace({
           ) : (
             publisher.message
           )}
+          {/* A playbook that was never published has no changes to speak of: the badge says what
+              it is, which is also why View cannot be opened. */}
           {hasChanges && !publisher.isBusy && (
-            <span className="publish-badge">Unpublished changes</span>
+            <span className="publish-badge">
+              {snapshot === null ? "Not published yet" : "Unpublished changes"}
+            </span>
           )}
         </span>
         <ModeSwitch playbookId={playbook.id} mode="edit" canView={snapshot != null} />
+        {isRoleAllowed(role, "manage-view-link") && (
+          <button
+            type="button"
+            className="button button-small"
+            onClick={() => setIsShareOpen(true)}
+          >
+            Share
+          </button>
+        )}
+        {isRoleAllowed(role, "leave-playbook") && (
+          <button
+            type="button"
+            className="button button-small"
+            onClick={() => setIsCoachesOpen(true)}
+          >
+            Coaches
+          </button>
+        )}
         <button type="button" className="button button-small" onClick={() => setIsInfoOpen(true)}>
           Info
         </button>
@@ -657,6 +702,23 @@ export function PlaybookWorkspace({
           Publish
         </button>
       </AppHeader>
+      {isShareOpen && (
+        <PlaybookSharing
+          playbookId={playbook.id}
+          title={title}
+          onTransferred={() => {
+            setIsShareOpen(false);
+            onTransferred();
+          }}
+          onClose={() => setIsShareOpen(false)}
+        />
+      )}
+      <CoachesDialog
+        playbook={isCoachesOpen ? { id: playbook.id, title } : null}
+        beforeLeave={saveBeforeLeaving}
+        onLeft={() => void navigate("/playbooks", { replace: true })}
+        onClose={() => setIsCoachesOpen(false)}
+      />
       <InfoDialog
         playbook={playbook}
         title={title}

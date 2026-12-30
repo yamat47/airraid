@@ -9,6 +9,8 @@ type AppHeaderProps = {
   readonly breadcrumb?: ReactNode;
   /** The page's own status and actions, before the account menu. */
   readonly children?: ReactNode;
+  /** The actions are many, so they go under the title in a window that is not wide (Edit). */
+  readonly isCrowded?: boolean;
 };
 
 // The first character of the name, which can be a kanji or an emoji as well as a letter.
@@ -19,7 +21,7 @@ function initialOf(name: string): string {
 // The one row above every signed-in page: where the user is, what the page offers, and their
 // account. A page renders it itself, so the row carries that page's own controls and no second
 // toolbar is needed under it.
-export function AppHeader({ breadcrumb, children }: AppHeaderProps) {
+export function AppHeader({ breadcrumb, children, isCrowded = false }: AppHeaderProps) {
   const { profile } = useProfile();
   const menu = usePopover({ align: "end" });
 
@@ -29,7 +31,7 @@ export function AppHeader({ breadcrumb, children }: AppHeaderProps) {
   };
 
   return (
-    <header className="app-header">
+    <header className={isCrowded ? "app-header app-header-crowded" : "app-header"}>
       <nav className="app-header-path" aria-label="Breadcrumb">
         <Link to="/playbooks" className="app-header-brand">
           Airraid

@@ -23,7 +23,7 @@ export function ModeSwitch({ playbookId, mode, canView }: ModeSwitchProps) {
       ) : (
         <span
           className="mode-switch-option mode-switch-option-off"
-          title="Nothing is published yet"
+          title="View shows the published version, and nothing is published yet"
         >
           View
         </span>

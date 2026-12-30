@@ -15,6 +15,12 @@ type OpenPlaybook = {
 type CoachesDialogProps = {
   /** The playbook whose coaches are shown; null while the dialog is closed. */
   readonly playbook: OpenPlaybook | null;
+  /**
+   * What the page has to finish while the user is still in the playbook, asked once they have
+   * said they leave. It answers whether they can: Edit saves what is unsaved first, since the
+   * Worker takes nothing from a coach who has left.
+   */
+  readonly beforeLeave?: () => Promise<boolean>;
   /** The user is no longer in the playbook, so the page that showed it has to let go of it. */
   readonly onLeft: () => void;
   readonly onClose: () => void;
@@ -28,7 +34,7 @@ type CoachesState =
 // What an editor and a viewer have where the owner has Share: who is in the playbook, and the way
 // out of it. Sharing is the owner's, so nothing here invites or removes anyone but the coach
 // themselves.
-export function CoachesDialog({ playbook, onLeft, onClose }: CoachesDialogProps) {
+export function CoachesDialog({ playbook, beforeLeave, onLeft, onClose }: CoachesDialogProps) {
   return (
     <Dialog
       title={playbook === null ? "" : `Coaches of "${playbook.title}"`}
@@ -36,17 +42,25 @@ export function CoachesDialog({ playbook, onLeft, onClose }: CoachesDialogProps)
       onClose={onClose}
     >
       {/* Mounted while open only, so every opening reads the members again. */}
-      {playbook !== null && <Coaches key={playbook.id} playbook={playbook} onLeft={onLeft} />}
+      {playbook !== null && (
+        <Coaches
+          key={playbook.id}
+          playbook={playbook}
+          {...(beforeLeave !== undefined && { beforeLeave })}
+          onLeft={onLeft}
+        />
+      )}
     </Dialog>
   );
 }
 
 type CoachesProps = {
   readonly playbook: OpenPlaybook;
+  readonly beforeLeave?: () => Promise<boolean>;
   readonly onLeft: () => void;
 };
 
-function Coaches({ playbook, onLeft }: CoachesProps) {
+function Coaches({ playbook, beforeLeave, onLeft }: CoachesProps) {
   const { profile } = useProfile();
   const [state, setState] = useState<CoachesState>({ status: "loading" });
   const [isLeaving, setIsLeaving] = useState(false);
@@ -74,6 +88,10 @@ function Coaches({ playbook, onLeft }: CoachesProps) {
     });
     if (!isConfirmed) return;
     setIsLeaving(true);
+    if (beforeLeave !== undefined && !(await beforeLeave())) {
+      setIsLeaving(false);
+      return;
+    }
     leavePlaybook(playbook.id)
       .then(onLeft)
       .catch(() => {

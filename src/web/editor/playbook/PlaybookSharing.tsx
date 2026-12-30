@@ -21,9 +21,9 @@ type Published = {
   readonly viewLink: ViewLink | null;
 };
 
-// The Share dialog over the playbook list, where nothing of the playbook but its title is loaded:
-// it opens once what the players have is known, so that it never says "Nothing is published" of a
-// playbook that is.
+// The Share dialog on the pages that do not hold what it shows, the playbook list and Edit: it
+// reads what the players have and opens once that is known, so that it never says "Nothing is
+// published" of a playbook that is.
 export function PlaybookSharing({
   playbookId,
   title,
