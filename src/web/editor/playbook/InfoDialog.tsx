@@ -7,7 +7,7 @@ import type {
   PublishedSnapshot,
 } from "../../../shared/api";
 import { isRoleAllowed, type Role } from "../../../shared/roles";
-import { describePlayCount, formatPublishedAt } from "../../published/format";
+import { describePlayCount, formatDay, formatDayAndTime } from "../../published/format";
 import { getEvents, getMembers, getSnapshot } from "../api";
 import { Dialog } from "../ui/Dialog";
 import { describeEvent } from "./describeEvent";
@@ -44,8 +44,6 @@ type DetailsState =
   | { readonly status: "error" }
   | ({ readonly status: "ready" } & Details);
 
-const eventTimeFormat = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" });
-
 // What the list of playbooks leaves out, so that it stays a list: who owns the playbook, when it
 // was created and published and by whom, what it holds, and, for its owner, what was done to it.
 export function InfoDialog({ playbook, title, role, draft, isOpen, onClose }: InfoDialogProps) {
@@ -77,7 +75,7 @@ function describeCoaches(members: readonly Member[]): string {
 function describePublished({ snapshot, publishedBy }: Published): string {
   if (snapshot === null) return "Not published yet";
   const by = publishedBy === null ? "" : ` by ${publishedBy.name}`;
-  return `${formatPublishedAt(snapshot.publishedAt)}${by}, ${describePlayCount(snapshot.items.length)}`;
+  return `${formatDay(snapshot.publishedAt)}${by}, ${describePlayCount(snapshot.items.length)}`;
 }
 
 function Info({ playbook, role, draft }: InfoProps) {
@@ -103,9 +101,11 @@ function Info({ playbook, role, draft }: InfoProps) {
     <>
       <dl className="info-list">
         <dt>Your role</dt>
-        <dd>{role}</dd>
+        <dd>
+          <span className="member-role">{role}</span>
+        </dd>
         <dt>Created</dt>
-        <dd>{formatPublishedAt(playbook.createdAt)}</dd>
+        <dd>{formatDay(playbook.createdAt)}</dd>
         {draft !== null && (
           <>
             <dt>Plays</dt>
@@ -197,7 +197,7 @@ function PlaybookRecord({ playbookId }: PlaybookRecordProps) {
         {record.events.map((event) => (
           <li key={event.id} className="record-item">
             <time className="muted" dateTime={new Date(event.at).toISOString()}>
-              {eventTimeFormat.format(event.at)}
+              {formatDayAndTime(event.at)}
             </time>
             <span>{describeEvent(event)}</span>
           </li>

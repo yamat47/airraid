@@ -1218,17 +1218,6 @@
   gap: var(--space-1);
 }
 
-/* The caption of a field, which is its label, or a group's legend or a plain text where the field
-   is not one control. Only the field's own children are styled, so that a group of controls inside
-   one keeps its own look. */
-.field > label,
-.field-label {
-  font-size: var(--text-1);
-  font-weight: var(--weight-heavy);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
 .field > input,
 .field > textarea {
   font: inherit;
@@ -1640,10 +1629,6 @@
   gap: var(--space-2);
   margin-top: var(--space-2);
   font-size: var(--text-3);
-}
-
-.link-option label {
-  font-weight: var(--weight-strong);
 }
 
 .link-option input[type="password"] {

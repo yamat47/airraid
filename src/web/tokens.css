@@ -140,6 +140,17 @@ button:where(:not(:disabled)):hover {
   text-decoration-thickness: 2px;
 }
 
+/* The caption of a field, which is its label, or a group's legend or a plain text where the field
+   is not one control. Only the field's own children are styled, so that a group of controls inside
+   one keeps its own look. It stands here because the players' password screen has a field too. */
+.field > label,
+.field-label {
+  font-size: var(--text-1);
+  font-weight: var(--weight-heavy);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
 b,
 strong {
   font-weight: var(--weight-strong);

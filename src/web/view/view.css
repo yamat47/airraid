@@ -50,10 +50,6 @@
   color: var(--color-muted);
 }
 
-.view-gate-form label {
-  font-weight: var(--weight-strong);
-}
-
 .view-gate-form input {
   min-height: var(--control-touch);
   padding: var(--space-2) var(--space-3);

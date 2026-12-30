@@ -65,7 +65,9 @@ export function PasswordGate({ token, onUnlocked }: PasswordGateProps) {
       <form className="view-gate-form" onSubmit={submit}>
         <h1>This playbook has a password</h1>
         <p>Your coach gave it out with the link. You enter it once in this browser.</p>
-        <label htmlFor={passwordId}>Password</label>
+        <label htmlFor={passwordId} className="field-label">
+          Password
+        </label>
         <input
           ref={inputRef}
           id={passwordId}

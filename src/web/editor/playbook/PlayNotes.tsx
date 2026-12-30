@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import { type Person, PLAY_NOTES_MAX_LENGTH, type Play } from "../../../shared/api";
-import { formatPublishedAt } from "../../published/format";
+import { formatDay } from "../../published/format";
 import { useProfile } from "../profile/ProfileContext";
 import { NotesBelowIcon, NotesBesideIcon } from "../ui/icons";
 import type { PlayChanges } from "./useSaver";
@@ -89,7 +89,7 @@ export function PlayNotes({ play, people, onChange }: PlayNotesProps) {
         onChange={(event) => onChange(play.id, { notes: event.target.value })}
       />
       <p className="play-saved-by muted">
-        Last saved{savedBy !== undefined && ` by ${savedBy}`} on {formatPublishedAt(play.updatedAt)}
+        Last saved{savedBy !== undefined && ` by ${savedBy}`} on {formatDay(play.updatedAt)}
       </p>
     </div>
   );

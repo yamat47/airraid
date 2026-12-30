@@ -7,7 +7,7 @@ import type {
   PlaybookListResponse,
 } from "../../../shared/api";
 import { isAllowedIn } from "../../../shared/roles";
-import { describePlayCount } from "../../published/format";
+import { describePlayCount, formatDay } from "../../published/format";
 import { AppHeader } from "../AppHeader";
 import {
   createPlay,
@@ -44,8 +44,6 @@ async function addStarterTemplates(playbookId: string): Promise<void> {
     // The coach finds an empty list of templates and makes their own.
   }
 }
-
-const dateFormat = new Intl.DateTimeFormat("en", { dateStyle: "medium" });
 
 export function Playbooks() {
   const navigate = useNavigate();
@@ -264,7 +262,7 @@ export function Playbooks() {
                       no name on them. */}
                   <span className="muted">
                     {describePlayCount(playbook.playCount)} · Updated{" "}
-                    {dateFormat.format(playbook.updatedAt)}
+                    {formatDay(playbook.updatedAt)}
                     {playbook.role !== "owner" && ` · Owned by ${playbook.owner.name}`}
                     {playbook.code !== null && ` · ${playbook.code}`}
                   </span>

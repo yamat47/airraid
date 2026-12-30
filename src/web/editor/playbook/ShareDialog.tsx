@@ -7,7 +7,7 @@ import {
   VIEW_PASSWORD_MIN_LENGTH,
   type ViewLink,
 } from "../../../shared/api";
-import { describePlayCount, formatPublishedAt } from "../../published/format";
+import { describePlayCount, formatDay } from "../../published/format";
 import {
   createInviteLink,
   createViewLink,
@@ -48,8 +48,6 @@ type CoachesState =
       readonly members: readonly Member[];
     };
 
-const expiryFormat = new Intl.DateTimeFormat("en", { dateStyle: "medium" });
-
 export function viewUrl(viewLink: ViewLink): string {
   return new URL(`/v/${viewLink.token}`, window.location.origin).toString();
 }
@@ -83,7 +81,7 @@ export function ShareDialog({
       <p className="dialog-status muted">
         {snapshot === null
           ? "Nothing is published yet. Players see the playbook once it is published."
-          : `Published ${formatPublishedAt(snapshot.publishedAt)}, ${describePlayCount(snapshot.items.length)}. Players see this version.`}
+          : `Published ${formatDay(snapshot.publishedAt)}, ${describePlayCount(snapshot.items.length)}. Players see this version.`}
       </p>
       <PlayersSection playbookId={playbookId} viewLink={viewLink} onChange={onViewLinkChange} />
       {/* Mounted while open only, so every opening reads the members and the invite link again. */}
@@ -228,7 +226,9 @@ function PlayersSection({ playbookId, viewLink, onChange }: PlayersSectionProps)
             </button>
           </div>
           <form className="link-option" onSubmit={submitPassword}>
-            <label htmlFor={passwordId}>Password</label>
+            <label htmlFor={passwordId} className="field-label">
+              Password
+            </label>
             <input
               id={passwordId}
               type="password"
@@ -432,7 +432,7 @@ function CoachesSection({ playbookId, title, onTransferred }: CoachesSectionProp
         <div className="link-option">
           <span className="muted">
             Whoever joins with it becomes {inviteLink.role === "editor" ? "an editor" : "a viewer"}.
-            It works until {expiryFormat.format(inviteLink.expiresAt)}.
+            It works until {formatDay(inviteLink.expiresAt)}.
           </span>
           <button
             type="button"
