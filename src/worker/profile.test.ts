@@ -1,6 +1,11 @@
 import { env, SELF } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
-import type { ApiErrorResponse, OwnedPlaybooksResponse, ProfileResponse } from "../shared/api";
+import type {
+  ApiErrorResponse,
+  HandleSuggestionsResponse,
+  OwnedPlaybooksResponse,
+  ProfileResponse,
+} from "../shared/api";
 import { callApi, callView } from "./test-support/api";
 import {
   imageKeyOf,
@@ -10,7 +15,7 @@ import {
   seedPlaybook,
   seedTag,
 } from "./test-support/playbooks";
-import { signInUser } from "./test-support/users";
+import { signInUser, type TestUser } from "./test-support/users";
 import { createViewLink } from "./test-support/view-links";
 
 async function readUser(userId: string) {
@@ -72,10 +77,31 @@ describe("GET /api/me", () => {
   });
 });
 
+describe("GET /api/me/handle-suggestions", () => {
+  it("answers three different user IDs, each a region, a play, and a number", async () => {
+    const newcomer = await signInUser("Newcomer", { hasProfile: false });
+
+    const response = await callApi("/me/handle-suggestions", { as: newcomer });
+
+    expect(response.status).toBe(200);
+    const { handles } = await response.json<HandleSuggestionsResponse>();
+    expect(new Set(handles).size).toBe(3);
+    for (const handle of handles) expect(handle).toMatch(/^[a-z]+-[a-z]+-[1-9][0-9]?$/);
+  });
+});
+
+async function suggestHandle(user: TestUser): Promise<string> {
+  const response = await callApi("/me/handle-suggestions", { as: user });
+  const { handles } = await response.json<HandleSuggestionsResponse>();
+  const [handle] = handles;
+  if (handle === undefined) throw new Error("no user ID was suggested");
+  return handle;
+}
+
 describe("PUT /api/me", () => {
-  it("gives a new user the user ID and the name they chose", async () => {
+  it("gives a new user the suggested user ID they picked and the name they typed", async () => {
     const newcomer = await signInUser("Name from Google", { hasProfile: false });
-    const handle = `coach-${newcomer.id.slice(0, 8)}`;
+    const handle = await suggestHandle(newcomer);
 
     const response = await callApi("/me", {
       as: newcomer,
@@ -89,22 +115,37 @@ describe("PUT /api/me", () => {
     expect(await readUser(newcomer.id)).toEqual({ handle, name: "Coach Yamaguchi" });
   });
 
-  it("answers 409 for a user ID another user holds and leaves the caller as they were", async () => {
-    const holder = await signInUser("Holder");
-    const caller = await signInUser("Caller");
+  it("answers 409 for a user ID another user took since it was suggested", async () => {
+    const first = await signInUser("First", { hasProfile: false });
+    const second = await signInUser("Second", { hasProfile: false });
+    const handle = await suggestHandle(first);
+    await callApi("/me", { as: first, method: "PUT", body: { handle, name: "First" } });
 
     const response = await callApi("/me", {
-      as: caller,
+      as: second,
       method: "PUT",
-      body: { handle: holder.handle, name: "Caller renamed" },
+      body: { handle, name: "Second renamed" },
     });
 
     expect(response.status).toBe(409);
     expect(await response.json<ApiErrorResponse>()).toEqual({ error: "handle_taken" });
-    expect(await readUser(caller.id)).toEqual({ handle: caller.handle, name: "Caller" });
+    expect(await readUser(second.id)).toEqual({ handle: null, name: "Second" });
   });
 
-  it("lets a user change the name and keep the user ID they already hold", async () => {
+  it("changes the name of a user and leaves their user ID", async () => {
+    const coach = await signInUser("Coach");
+
+    const response = await callApi("/me", {
+      as: coach,
+      method: "PUT",
+      body: { name: "Head coach" },
+    });
+
+    expect(response.status).toBe(200);
+    expect(await readUser(coach.id)).toEqual({ handle: coach.handle, name: "Head coach" });
+  });
+
+  it("takes the user ID the user already holds as no change", async () => {
     const coach = await signInUser("Coach");
 
     const response = await callApi("/me", {
@@ -117,14 +158,31 @@ describe("PUT /api/me", () => {
     expect(await readUser(coach.id)).toEqual({ handle: coach.handle, name: "Head coach" });
   });
 
+  it("answers 409 to a user who has a user ID and asks for another one", async () => {
+    const coach = await signInUser("Coach");
+    const handle = await suggestHandle(coach);
+
+    const response = await callApi("/me", {
+      as: coach,
+      method: "PUT",
+      body: { handle, name: "Head coach" },
+    });
+
+    expect(response.status).toBe(409);
+    expect(await response.json<ApiErrorResponse>()).toEqual({ error: "handle_not_changeable" });
+    expect(await readUser(coach.id)).toEqual({ handle: coach.handle, name: "Coach" });
+  });
+
   it.each([
-    ["an uppercase letter", "Coach"],
-    ["two characters", "ab"],
-    ["thirty-one characters", "a".repeat(31)],
-    ["a leading hyphen", "-coach"],
-    ["a space", "head coach"],
-    ["a character outside ASCII", "コーチ"],
-  ])("answers 400 for a user ID with %s", async (_description, handle) => {
+    ["the user typed", "coach-yamaguchi"],
+    ["without a number", "seattle-mesh"],
+    ["with a play that is not offered", "seattle-jet-12"],
+    ["with a region of two words", "green-bay-mesh-12"],
+    ["with an uppercase letter", "Seattle-mesh-12"],
+    ["that ends in the number 0", "seattle-mesh-0"],
+    ["that ends in a number of three digits", "seattle-mesh-100"],
+    ["that ends in a number with a leading zero", "seattle-mesh-07"],
+  ])("answers 400 for a user ID %s", async (_description, handle) => {
     const newcomer = await signInUser("Newcomer", { hasProfile: false });
 
     const response = await callApi("/me", {
@@ -144,7 +202,7 @@ describe("PUT /api/me", () => {
     const response = await callApi("/me", {
       as: coach,
       method: "PUT",
-      body: { handle: coach.handle, name: "   " },
+      body: { name: "   " },
     });
 
     expect(response.status).toBe(400);

@@ -17,6 +17,7 @@ import { authorize } from "./authorize";
 import { createDb } from "./db";
 import { deletePlaybook } from "./delete-playbook";
 import { membershipRoutes } from "./members";
+import { withNewPlaybookCode } from "./playbook-code";
 import { findPlays } from "./plays";
 import { publishingRoutes } from "./publishing";
 import { apiError, parseJsonBody } from "./request";
@@ -55,7 +56,7 @@ playbookRoutes.post("/", async (c) => {
   const body = await parseJsonBody(c, CreatePlaybookRequest);
   const db = createDb(c.env.DB);
   const now = Date.now();
-  const playbook = {
+  const draft = {
     id: crypto.randomUUID(),
     ownerId: c.var.user.id,
     title: body.title,
@@ -63,15 +64,18 @@ playbookRoutes.post("/", async (c) => {
     updatedAt: now,
   };
 
-  await db.batch([
-    db.insert(playbooks).values(playbook),
-    db.insert(memberships).values({
-      playbookId: playbook.id,
-      userId: c.var.user.id,
-      role: "owner",
-      createdAt: now,
-    }),
-  ]);
+  const playbook = await withNewPlaybookCode(db, async (code) => {
+    await db.batch([
+      db.insert(playbooks).values({ ...draft, code }),
+      db.insert(memberships).values({
+        playbookId: draft.id,
+        userId: c.var.user.id,
+        role: "owner",
+        createdAt: now,
+      }),
+    ]);
+    return { ...draft, code };
+  });
 
   return c.json<PlaybookResponse>(
     {

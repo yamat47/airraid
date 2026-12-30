@@ -1,8 +1,9 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNull, or } from "drizzle-orm";
 import { Hono } from "hono";
 import { account, memberships, playbooks, user } from "../../drizzle/schema";
 import {
   DeleteAccountRequest,
+  type HandleSuggestionsResponse,
   type OwnedPlaybook,
   type OwnedPlaybooksResponse,
   type ProfileResponse,
@@ -12,6 +13,7 @@ import { createDb, type Db } from "./db";
 import { deletePlaybook } from "./delete-playbook";
 import { apiError, parseJsonBody } from "./request";
 import { requireSession, type SignedInEnv } from "./session";
+import { isOfferedHandle, suggestHandles } from "./user-handles";
 
 // /api/me: the signed-in user's own profile, the user ID and the name the other coaches see them
 // under. The one group of routes a user without a user ID can call, since this is where they get it.
@@ -36,31 +38,51 @@ profileRoutes.get("/", async (c) => {
   return c.json<ProfileResponse>({ profile: await readProfile(db, c.var.user.id) });
 });
 
-// Both values together: the screen that asks for the user ID asks for the name next to it, and the
-// profile page saves the two as one form.
+profileRoutes.get("/handle-suggestions", async (c) => {
+  const handles = await suggestHandles(createDb(c.env.DB));
+  return c.json<HandleSuggestionsResponse>({ handles });
+});
+
+// The name, and with it the user ID from a user who has none: the screen that asks for the user ID
+// asks for the name next to it. The user ID is chosen once and stays, so that it tells one coach
+// from another for good. Sending the one the user holds changes nothing and is no error, which is
+// what a second click on the welcome screen sends.
 profileRoutes.put("/", async (c) => {
-  const body = await parseJsonBody(c, UpdateProfileRequest);
+  const { handle, name } = await parseJsonBody(c, UpdateProfileRequest);
   const db = createDb(c.env.DB);
+  const userId = c.var.user.id;
+
+  // The ID a user holds is not checked: one from before the IDs were offered was typed.
+  if (handle !== undefined && handle !== c.var.user.handle && !isOfferedHandle(handle)) {
+    throw apiError(400, "invalid_body");
+  }
 
   // The unique index decides between two users asking for one ID at the same moment, which a
   // lookup before the update could not. D1 reports the failed statement as a plain error, so the
   // lookup comes after it and tells a taken ID from any other failure.
+  const isStillToChoose =
+    handle === undefined ? undefined : or(isNull(user.handle), eq(user.handle, handle));
   const [updated] = await db
     .update(user)
-    .set({ handle: body.handle, name: body.name })
-    .where(eq(user.id, c.var.user.id))
+    .set(handle === undefined ? { name } : { handle, name })
+    .where(and(eq(user.id, userId), isStillToChoose))
     .returning({ id: user.id })
     .catch(async (error: unknown) => {
+      if (handle === undefined) throw error;
       const holder = await db.query.user.findFirst({
         columns: { id: true },
-        where: eq(user.handle, body.handle),
+        where: eq(user.handle, handle),
       });
-      if (holder !== undefined && holder.id !== c.var.user.id) throw apiError(409, "handle_taken");
+      if (holder !== undefined && holder.id !== userId) throw apiError(409, "handle_taken");
       throw error;
     });
-  if (updated === undefined) throw apiError(404, "not_found");
+  if (updated === undefined) {
+    throw handle === undefined
+      ? apiError(404, "not_found")
+      : apiError(409, "handle_not_changeable");
+  }
 
-  return c.json<ProfileResponse>({ profile: await readProfile(db, c.var.user.id) });
+  return c.json<ProfileResponse>({ profile: await readProfile(db, userId) });
 });
 
 async function findOwnedPlaybooks(db: Db, userId: string): Promise<OwnedPlaybook[]> {

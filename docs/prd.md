@@ -25,14 +25,18 @@ Coaches create and edit on a PC. One coach owns a playbook; others join it as ed
 
 Players open a link on a phone. They have no account. They need to find a play quickly, see it large, read the note under it, and move to the next one.
 
+### 2.3 The operator
+
+The person who runs Airraid answers what coaches write to the contact address: a coach who can no longer sign in, a playbook whose owner has left, a link that someone reports. The operator has to find the account or the playbook an inquiry is about, and never has to read a playbook for it.
+
 ## 3. Scope
 
 ### 3.1 Accounts
 
 - Sign in with Google only. There is no password and no email sending
 - Authors and editors need an account. Viewers do not
-- A coach has a **user ID**, unique across Airraid, and a **name**. They choose both right after the first sign-in, before anything else, and change them on their profile page. The name Google gave is only the suggestion the name starts from
-- The other coaches of a playbook see a coach by the name and the user ID. The email address belongs to the sign-in and is shown to its owner alone. Sign-in will not stay Google only, and the user ID and the name do not depend on how a coach signs in
+- A coach has a **user ID**, unique across Airraid, and a **name**. They choose both right after the first sign-in, before anything else. The user ID is not typed: the coach picks one of three that Airraid offers, each a region of an NFL team, the name of a play, and a jersey number (`seattle-mesh-12`), and can ask for three others. It stays for good, so that it tells one coach from another whatever they are called. The name Google gave is only the suggestion the name starts from, and the coach changes the name on their profile page
+- The other coaches of a playbook see a coach by the name and the user ID. The email address belongs to the sign-in and is shown to its owner and, on the operator's pages (3.8), to the operator. Sign-in will not stay Google only, and the user ID and the name do not depend on how a coach signs in
 - A coach **deletes their account** themselves, on the profile page or on the screen that asks for the user ID. It happens at once and cannot be undone. A page of its own shows the playbooks they own, which go with the account, and which of them other coaches are in. It links each one to its sharing, where the coach can make another coach the owner first. They type the user ID to confirm, or the email while there is no user ID. The other coaches are not told, since there is no email. The plays the coach drew in other coaches' playbooks stay
 
 ### 3.2 Screens are built around objects
@@ -94,6 +98,14 @@ The screens show the things a coach works with (playbooks, plays, templates, tag
 - The published snapshot has a print layout: a cover with the playbook title and the table of contents, then one play per page in landscape with the diagram, the title, the tags, and the note
 - A coach of the playbook prints it from View, without a link. A player prints it from the view page
 - PDF is produced by the browser's print dialog. Airraid does not generate PDF files itself
+
+### 3.8 The operator's pages
+
+- The operator signs in with Google like a coach. The pages open for the accounts on the operator's list, after a passphrase that is asked for again every hour. To everyone else they are an address with no page
+- They list the accounts and the playbooks and find one: an account by email address, user ID, or name, a playbook by its code or by the address of one of its pages or links
+- Of an account they show the name, the user ID, the email address, how it signs in, when it was created and last used, and the playbooks it is in. Of a playbook they show its coaches, when it was created, changed, and published, and whether its links are on
+- They show nothing a coach wrote into a playbook: no title, and nothing of a play, a template, or a tag. A playbook has a **code** of six letters, which its coaches see in their list of playbooks. A coach names the playbook to the operator by it
+- The pages read. What the operator does to an account or a playbook is the next step (`docs/plans/todo.md`)
 
 ## 4. Non-functional requirements
 

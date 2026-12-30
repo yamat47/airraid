@@ -1,14 +1,11 @@
 import { devices, expect, type Page, test } from "@playwright/test";
-import { signInAs } from "./support/session";
+import { readOperatorVars, signInAs } from "./support/session";
 
 // The whole product once, as PRD 6 describes it: a coach builds and publishes a playbook and
 // sends the link; a player opens it on another browser without an account, reads a play, and
 // the print layout is there for the PDF. Everything below this (the API, authorization, the
 // unlock route) is covered by the Worker tests; this flow checks that the screens join up.
 
-// Local D1 keeps the users of earlier runs, and a user ID is taken once.
-const USER_HANDLE = `coach-${Date.now().toString(36)}`;
-const ASSISTANT_HANDLE = `assistant-${Date.now().toString(36)}`;
 const SHARED_PLAYBOOK_TITLE = "Two-minute drill";
 const PLAYBOOK_TITLE = "Week 1 at Riverside";
 // The first play keeps the title it is created with.
@@ -38,10 +35,14 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     throw new Error(`unexpected ${dialog.type()}: ${dialog.message()}`);
   });
   const rail = page.getByRole("navigation", { name: "Plays" });
+  let userHandle = "";
 
   await test.step("choose a user ID after the first sign-in", async () => {
     await page.goto("/playbooks");
-    await page.getByLabel("User ID").fill(USER_HANDLE);
+    // The user IDs on offer differ from run to run, so the one taken is read from the screen.
+    const choice = page.getByRole("radio").first();
+    await choice.check();
+    userHandle = await choice.inputValue();
     await page.getByLabel("Name").fill("Coach Riverside");
     await page.getByRole("button", { name: "Continue" }).click();
     await expect(page.getByRole("heading", { name: "Playbooks" })).toBeVisible();
@@ -270,6 +271,34 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await expect(page.getByText("Edit holds changes that are not published.")).toBeVisible();
   });
 
+  await test.step("the operator finds the coach and the playbook, which has a code and no title", async () => {
+    // To a coach, the operator's pages are an address with nothing behind it.
+    const coachPage = await page.context().newPage();
+    await coachPage.goto("/admin");
+    await expect(coachPage.getByText("There is no page at this address.")).toBeVisible();
+    await coachPage.close();
+
+    const { email, passphrase } = readOperatorVars();
+    const operator = await browser.newContext();
+    await signInAs(operator, "Operator", { email });
+    const operatorPage = await operator.newPage();
+    await operatorPage.goto("/admin");
+    await operatorPage.getByLabel("Passphrase").fill(passphrase);
+    await operatorPage.getByRole("button", { name: "Unlock" }).click();
+    await expect(operatorPage.getByRole("heading", { name: "Overview" })).toBeVisible();
+
+    await operatorPage.getByRole("link", { name: "Accounts" }).click();
+    await operatorPage.getByLabel("Email address, user ID, or name").fill(userHandle);
+    await operatorPage.getByRole("button", { name: "Search" }).click();
+    await operatorPage.getByRole("row", { name: userHandle }).getByRole("link").click();
+    await expect(operatorPage.getByRole("heading", { name: "Coach Riverside" })).toBeVisible();
+    await operatorPage.getByRole("row", { name: /owner/ }).getByRole("link").click();
+    await expect(operatorPage.getByRole("heading", { name: /^Playbook [B-Z]{6}$/ })).toBeVisible();
+    await expect(operatorPage.getByText("On, with a password")).toBeVisible();
+    await expect(operatorPage.getByText(PLAYBOOK_TITLE)).toHaveCount(0);
+    await operator.close();
+  });
+
   await test.step("the coach hands a shared playbook over and deletes the account", async () => {
     // A second coach joins a second playbook through its invite link, which only the API gives
     // here, to keep the setup short.
@@ -283,7 +312,7 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await signInAs(assistant, "Assistant");
     const assistantPage = await assistant.newPage();
     await assistantPage.goto(`/join/${inviteLink.token}`);
-    await assistantPage.getByLabel("User ID").fill(ASSISTANT_HANDLE);
+    await assistantPage.getByRole("radio").first().check();
     await assistantPage.getByRole("button", { name: "Continue" }).click();
     await expect(assistantPage.getByRole("heading", { name: SHARED_PLAYBOOK_TITLE })).toBeVisible();
 
@@ -302,7 +331,7 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await page.goto("/profile/delete");
     await expect(page.getByRole("listitem")).toHaveText([new RegExp(PLAYBOOK_TITLE)]);
     await expect(page.getByRole("button", { name: "Delete account" })).toBeDisabled();
-    await page.getByLabel("User ID").fill(USER_HANDLE);
+    await page.getByLabel("User ID").fill(userHandle);
     await page.getByRole("button", { name: "Delete account" }).click();
     await expect(page.getByRole("heading", { name: "Account deleted" })).toBeVisible();
     await page.getByRole("button", { name: "Leave" }).click();

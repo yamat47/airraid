@@ -10,6 +10,8 @@ type SeedPlaybookOptions = {
   readonly title?: string;
   /** Users who joined as editors. */
   readonly editorIds?: readonly string[];
+  /** Omitted, the playbook has no code, like one written before the column. */
+  readonly code?: string;
 };
 
 type SeedInviteLinkOptions = {
@@ -32,6 +34,7 @@ export async function seedPlaybook({
   ownerId,
   title = "Untitled",
   editorIds = [],
+  code,
 }: SeedPlaybookOptions): Promise<string> {
   const id = crypto.randomUUID();
   const now = Date.now();
@@ -42,8 +45,8 @@ export async function seedPlaybook({
 
   await env.DB.batch([
     env.DB.prepare(
-      "insert into playbooks (id, owner_id, title, created_at, updated_at) values (?, ?, ?, ?, ?)",
-    ).bind(id, ownerId, title, now, now),
+      "insert into playbooks (id, owner_id, title, created_at, updated_at, code) values (?, ?, ?, ?, ?, ?)",
+    ).bind(id, ownerId, title, now, now, code ?? null),
     membership(ownerId, "owner"),
     ...editorIds.map((editorId) => membership(editorId, "editor")),
   ]);
