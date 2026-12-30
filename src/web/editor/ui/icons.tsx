@@ -135,3 +135,25 @@ export function GripIcon(props: IconProps) {
     </Icon>
   );
 }
+
+// A window with its lower part filled: the notes under the diagram.
+export function NotesBelowIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="2.5" y="2.5" width="11" height="11" />
+      <path d="M2.5 9.5h11" />
+      <rect x="2.5" y="9.5" width="11" height="4" fill="currentColor" stroke="none" />
+    </Icon>
+  );
+}
+
+// A window with its right part filled: the notes beside the diagram.
+export function NotesBesideIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="2.5" y="2.5" width="11" height="11" />
+      <path d="M9.5 2.5v11" />
+      <rect x="9.5" y="2.5" width="4" height="11" fill="currentColor" stroke="none" />
+    </Icon>
+  );
+}
