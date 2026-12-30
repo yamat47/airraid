@@ -1355,6 +1355,7 @@
   height: 1rem;
   margin: 0;
   border: 1px solid currentcolor;
+  /* Round on a page of square corners: a square mark is a box to tick, of which several can be. */
   border-radius: 50%;
 }
 
@@ -1369,7 +1370,7 @@
 
 .form {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-5);
 }
 
 .form-actions {
@@ -1422,14 +1423,14 @@
   margin: 0 0 var(--space-4);
 }
 
-/* Two groups, each with a note under it, so they stand further apart than the fields of a form. */
-.welcome-card .form {
-  gap: var(--space-5);
-}
-
 .welcome-card > .welcome-account {
   margin: var(--space-4) 0 0;
   font-size: var(--text-3);
+}
+
+/* The two ways out stay on one line: broken after "delete", the link reads as two. */
+.welcome-account-actions {
+  white-space: nowrap;
 }
 
 .dialog {

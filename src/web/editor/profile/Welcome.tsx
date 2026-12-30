@@ -97,7 +97,6 @@ export function Welcome({ profile, onSaved }: WelcomeProps) {
                 @{state.handle} was taken just now. Choose another one.
               </p>
             )}
-            <p className="field-hint">Your user ID cannot be changed later.</p>
           </div>
           <NameField
             value={name}
@@ -110,7 +109,7 @@ export function Welcome({ profile, onSaved }: WelcomeProps) {
           <div className="form-actions">
             <button
               type="submit"
-              className="button button-small button-primary"
+              className="button button-primary"
               disabled={chosen === null || state.status === "saving"}
             >
               Continue
@@ -124,13 +123,12 @@ export function Welcome({ profile, onSaved }: WelcomeProps) {
         </form>
         <p className="welcome-account muted">
           Signed in as {profile.email}.{" "}
-          <button type="button" className="link-button" onClick={() => void authClient.signOut()}>
-            Sign out
-          </button>{" "}
-          or{" "}
-          <Link to="/profile/delete" className="link-button">
-            delete the account
-          </Link>
+          <span className="welcome-account-actions">
+            <button type="button" className="link-button" onClick={() => void authClient.signOut()}>
+              Sign out
+            </button>{" "}
+            or <Link to="/profile/delete">delete the account</Link>
+          </span>
         </p>
       </div>
     </main>

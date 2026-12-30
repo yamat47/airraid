@@ -230,12 +230,12 @@ function DeleteAccountForm({
         <div className="form-actions">
           <button
             type="submit"
-            className="button button-small button-danger"
+            className="button button-danger"
             disabled={!isConfirmed || isDeleting}
           >
             Delete account
           </button>
-          <Link to="/profile" className="button button-small button-quiet">
+          <Link to="/profile" className="button button-quiet">
             Cancel
           </Link>
         </div>

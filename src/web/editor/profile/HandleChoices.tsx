@@ -18,6 +18,7 @@ type HandleChoicesProps = {
 export function HandleChoices({ suggestions, chosen, onChoose, onShuffle }: HandleChoicesProps) {
   const name = useId();
   const labelId = useId();
+  const hintId = useId();
 
   return (
     <div className="handle-choices">
@@ -34,7 +35,17 @@ export function HandleChoices({ suggestions, chosen, onChoose, onShuffle }: Hand
           {suggestions.status === "failed" ? "Try again" : "Show other IDs"}
         </button>
       </div>
-      <div className="handle-choices-list" role="radiogroup" aria-labelledby={labelId}>
+      {/* Over the IDs and not under them, where a coach would read it after choosing. It is read
+          out with the group. */}
+      <p id={hintId} className="field-hint">
+        Your user ID cannot be changed later.
+      </p>
+      <div
+        className="handle-choices-list"
+        role="radiogroup"
+        aria-labelledby={labelId}
+        aria-describedby={hintId}
+      >
         {suggestions.status === "loading" && <p className="muted">Finding free IDs.</p>}
         {suggestions.status === "failed" && (
           <p className="field-error" role="alert">
