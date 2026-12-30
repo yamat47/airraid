@@ -108,7 +108,8 @@ The screens show the things a coach works with (playbooks, plays, templates, tag
 
 ### 3.7 Printing
 
-- The published snapshot has a print layout: a cover with the playbook title and the table of contents, then one play per page in landscape with the diagram, the title, the tags, and the note
+- The published snapshot has a print layout: a cover with the playbook title and every play as a small diagram under its number, then one play per upright page with the title, the tags, the diagram, and the note under it. The note is set as paragraphs, an empty line between two, with the label a line starts with ("QB:") in the heavy weight
+- From the second page on, a page carries the playbook title and its number over the number of pages
 - A coach of the playbook prints it from View, without a link. A player prints it from the view page
 - PDF is produced by the browser's print dialog. Airraid does not generate PDF files itself
 
