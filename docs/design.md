@@ -491,6 +491,8 @@ The coach's pages but Edit fit a phone (PRD 4): the list, View, Share and the ot
 
 `/parts` shows the parts that need nothing opened, side by side and in the states a screen seldom happens to be in: a button that is unavailable, a pressed control, a quiet button on the highlight, the open play when it is hidden. Where a part is a component the page renders it (`ModeSwitch`, `SaveStatus`, `TagColors`). It is registered in development only (`src/web/editor/main.tsx`), so a build carries neither the page nor its stylesheet. What opens over a page, a menu, the tag picker, the Share dialog, is looked at where it opens.
 
+"Sign in with Google" is the one control that is not drawn in this language (`GoogleSignInButton`, on the landing page and the invite page). Google's branding guidelines ask for the "G" in its own colors on one of three backgrounds, Google's typeface, and fixed spacing, and the review of the consent screen holds a sign-in button to them. So the face of the button is the picture from the bundle the guidelines hand out, the dark one, which sits nearest to a filled button of ink, scaled as a whole. Its corners are rounded where every other corner here is square; a button redrawn to match would not be Google's. The small "Sign in" in the landing page's top bar names no provider and stays a button of the page.
+
 ## Outside the page
 
 What a tab, a bookmark, a link pasted into a chat, and a home screen show of Airraid.

@@ -6,6 +6,7 @@ import { SaveStatus } from "../playbook/SaveStatus";
 import { TagColors } from "../playbook/TagPicker";
 import { HandleChoices } from "../profile/HandleChoices";
 import { FailureNotice } from "../ui/FailureNotice";
+import { GoogleSignInButton } from "../ui/GoogleSignInButton";
 import { EyeIcon, EyeOffIcon, GripIcon, PlusIcon, TagIcon, TrashIcon } from "../ui/icons";
 import "./parts.css";
 
@@ -93,9 +94,7 @@ export function Parts() {
         </Part>
 
         <Part title="Buttons">
-          <button type="button" className="button button-primary button-large">
-            The action a page is for
-          </button>
+          <GoogleSignInButton size="large" onClick={() => {}} />
           <button type="button" className="button button-primary">
             Main action
           </button>

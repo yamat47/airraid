@@ -1,0 +1,32 @@
+import signInWithGoogle from "./google-sign-in-dark.png";
+
+type GoogleSignInButtonProps = {
+  /** "large" where the button is the one thing the page asks for. */
+  readonly size?: "regular" | "large";
+  readonly isDisabled?: boolean;
+  readonly onClick: () => void;
+};
+
+// "Sign in with Google" as Google draws it. Their branding guidelines
+// (https://developers.google.com/identity/branding-guidelines) ask for the "G" in its own colors
+// on one of three backgrounds, their typeface, and their spacing, and review a consent screen
+// against them. A button built from the page's own parts would have to copy each of those, so
+// the face of this one is the picture from the bundle the guidelines hand out (the dark theme,
+// square, at four times its size), scaled as a whole, which the guidelines allow. The picture's
+// text is the button's name.
+export function GoogleSignInButton({
+  size = "regular",
+  isDisabled = false,
+  onClick,
+}: GoogleSignInButtonProps) {
+  return (
+    <button
+      type="button"
+      className={size === "large" ? "google-sign-in google-sign-in-large" : "google-sign-in"}
+      disabled={isDisabled}
+      onClick={onClick}
+    >
+      <img src={signInWithGoogle} alt="Sign in with Google" width={180} height={40} />
+    </button>
+  );
+}

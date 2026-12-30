@@ -6,6 +6,7 @@ import { useDocumentTitle } from "../../useDocumentTitle";
 import { ApiError, getInvitation, joinPlaybook } from "../api";
 import { authClient, isSuspended } from "../auth-client";
 import { ProfileGate } from "../profile/ProfileGate";
+import { GoogleSignInButton } from "../ui/GoogleSignInButton";
 import { Suspended } from "./Suspended";
 
 type JoinState =
@@ -59,9 +60,7 @@ function SignInToJoin({ inviteToken }: { readonly inviteToken: string }) {
       <div>
         <h1>Airraid</h1>
         <p>You have been invited to a playbook. Sign in to see which.</p>
-        <button type="button" className="button button-primary" onClick={signIn}>
-          Sign in with Google
-        </button>
+        <GoogleSignInButton onClick={signIn} />
       </div>
     </main>
   );
