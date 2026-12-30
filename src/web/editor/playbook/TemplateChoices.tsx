@@ -5,9 +5,14 @@ import type { PlayTemplate } from "../../../shared/api";
 type TemplateChoicesProps = {
   readonly templates: readonly PlayTemplate[];
   readonly onChoose: (template: PlayTemplate) => void;
+  /** The coach chose the empty field. */
+  readonly onDraw: () => void;
 };
 
 const THUMBNAIL_WIDTH = 480;
+// From here on the list does not fit the panel without scrolling, and a name is faster typed
+// than looked for.
+const FILTER_FROM = 9;
 
 // A picture of the template's diagram, drawn by the library as it draws the published plays.
 function TemplateThumbnail({ template }: { readonly template: PlayTemplate }) {
@@ -36,26 +41,63 @@ function TemplateThumbnail({ template }: { readonly template: PlayTemplate }) {
   );
 }
 
-// What an empty field offers: the playbook's templates, each as its picture and its title. It
-// lies over the field without taking it: the field around it is drawn on as ever, and the first
-// player placed takes the offer away.
-export function TemplateChoices({ templates, onChoose }: TemplateChoicesProps) {
+function titleOf(template: PlayTemplate): string {
+  return template.title.trim() === "" ? "Untitled template" : template.title;
+}
+
+// What a play with nothing on its field starts with: the playbook's templates, each as its
+// picture and its title, or the empty field. It lies over the whole diagram, which is not drawn
+// on until the coach has chosen one of the two.
+export function TemplateChoices({ templates, onChoose, onDraw }: TemplateChoicesProps) {
+  const [query, setQuery] = useState("");
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const shown = templates.filter((template) => {
+    const title = titleOf(template).toLowerCase();
+    return words.every((word) => title.includes(word));
+  });
+
   return (
     <section className="template-choices" aria-label="Start from a template">
-      <h3>Start from a template</h3>
-      <ul className="template-choice-list">
-        {templates.map((template) => (
-          <li key={template.id}>
-            <button type="button" className="template-choice" onClick={() => onChoose(template)}>
-              <TemplateThumbnail template={template} />
-              <span className="template-choice-title">
-                {template.title.trim() === "" ? "Untitled template" : template.title}
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      <p className="muted">or draw on the empty field</p>
+      <div className="template-choices-panel">
+        <div className="template-choices-header">
+          <h3>Start from a template</h3>
+          {templates.length >= FILTER_FROM && (
+            <input
+              type="search"
+              className="template-choices-filter"
+              aria-label="Find a template"
+              placeholder="Find a template"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          )}
+        </div>
+        {shown.length === 0 ? (
+          <p className="muted template-choices-empty">No template has that name.</p>
+        ) : (
+          <ul className="template-choice-list">
+            {shown.map((template) => (
+              <li key={template.id}>
+                <button
+                  type="button"
+                  className="template-choice"
+                  title={titleOf(template)}
+                  onClick={() => onChoose(template)}
+                >
+                  <TemplateThumbnail template={template} />
+                  <span className="template-choice-title">{titleOf(template)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="template-choices-footer">
+          <span className="muted">or</span>
+          <button type="button" className="button button-small" onClick={onDraw}>
+            Draw on the empty field
+          </button>
+        </div>
+      </div>
     </section>
   );
 }

@@ -43,12 +43,16 @@ export function PlayDiagram({ loaded, onChange, templates }: PlayDiagramProps) {
   const [edited, setEdited] = useState<{ loaded: LoadedDiagram; data: PlayData } | null>(null);
   const handleChange = useEffectEvent((data: PlayData) => {
     setEdited({ loaded, data });
+    if (!isEmptyDiagram(data)) setDrawnOn(null);
     onChange(shownRef.current.kind, shownRef.current.id, data);
   });
   const current = edited?.loaded === loaded ? edited.data : loaded.data;
-  // Whenever a play has nothing on its field, not only when it is new: a play emptied again, by
-  // deleting or by Undo, is offered the templates again.
-  const offersTemplates = loaded.kind === "play" && templates.length > 0 && isEmptyDiagram(current);
+  // The load on which the coach chose the empty field over the templates. It holds until something
+  // is on the field: a play emptied again, by deleting or by Undo, is offered the templates again,
+  // and so is the play when it is opened another time.
+  const [drawnOn, setDrawnOn] = useState<LoadedDiagram | null>(null);
+  const isEmptyPlay = loaded.kind === "play" && templates.length > 0 && isEmptyDiagram(current);
+  const offersTemplates = isEmptyPlay && drawnOn !== loaded;
 
   // An edit, unlike opening another play: Undo takes the template off again, and the change is
   // saved like a stroke.
@@ -80,8 +84,24 @@ export function PlayDiagram({ loaded, onChange, templates }: PlayDiagramProps) {
 
   return (
     <div className="play-diagram-frame">
-      <div ref={containerRef} className="play-diagram" />
-      {offersTemplates && <TemplateChoices templates={templates} onChoose={applyTemplate} />}
+      {/* Under the offer the diagram takes no pointer and no key, the toolbar included. */}
+      <div ref={containerRef} className="play-diagram" inert={offersTemplates} />
+      {offersTemplates && (
+        <TemplateChoices
+          templates={templates}
+          onChoose={applyTemplate}
+          onDraw={() => setDrawnOn(loaded)}
+        />
+      )}
+      {isEmptyPlay && !offersTemplates && (
+        <button
+          type="button"
+          className="button button-small template-choices-reopen"
+          onClick={() => setDrawnOn(null)}
+        >
+          Start from a template
+        </button>
+      )}
     </div>
   );
 }
