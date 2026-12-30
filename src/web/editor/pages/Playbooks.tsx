@@ -8,6 +8,7 @@ import type {
 } from "../../../shared/api";
 import { isAllowedIn } from "../../../shared/roles";
 import { describePlayCount } from "../../published/format";
+import { useDocumentTitle } from "../../useDocumentTitle";
 import { AppHeader } from "../AppHeader";
 import {
   createPlay,
@@ -50,6 +51,7 @@ async function addStarterTemplates(playbookId: string): Promise<void> {
 const dateFormat = new Intl.DateTimeFormat("en", { dateStyle: "medium" });
 
 export function Playbooks() {
+  useDocumentTitle("Playbooks");
   const navigate = useNavigate();
   const [state, setState] = useState<ListState>({ status: "loading" });
   // A request that creates a playbook is out: a second click would create a second one.

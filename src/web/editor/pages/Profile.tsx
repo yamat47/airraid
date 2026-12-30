@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { useDocumentTitle } from "../../useDocumentTitle";
 import { AppHeader } from "../AppHeader";
 import { useProfile } from "../profile/ProfileContext";
 import { ProfileForm } from "../profile/ProfileForm";
@@ -8,6 +9,7 @@ const PROVIDER_NAMES: Readonly<Record<string, string>> = { google: "Google" };
 // /profile: the signed-in user's own user ID and name, and how they sign in. The email belongs to
 // the sign-in and is shown here only; other coaches see the name and the user ID.
 export function Profile() {
+  useDocumentTitle("Profile");
   const { profile, setProfile } = useProfile();
 
   return (

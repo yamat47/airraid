@@ -1,4 +1,5 @@
 import { Navigate, useLocation } from "react-router";
+import { useDocumentTitle } from "../../useDocumentTitle";
 import { authClient } from "../auth-client";
 import { SiteFooter } from "../SiteFooter";
 import { LandingDiagram } from "./LandingDiagram";
@@ -23,6 +24,7 @@ function readAskedFor(state: unknown): string | null {
 }
 
 export function Landing() {
+  useDocumentTitle("Playbooks for American football coaches");
   const { data: session, isPending } = authClient.useSession();
   const location = useLocation();
 

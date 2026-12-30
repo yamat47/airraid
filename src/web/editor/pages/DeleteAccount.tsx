@@ -1,6 +1,7 @@
 import { type FormEvent, useEffect, useId, useState } from "react";
 import { Link } from "react-router";
 import type { DeleteAccountRequest, OwnedPlaybook, Profile } from "../../../shared/api";
+import { useDocumentTitle } from "../../useDocumentTitle";
 import { ApiError, deleteAccount, getOwnedPlaybooks, getProfile } from "../api";
 import { authClient } from "../auth-client";
 import { sharePath } from "../playbook/PlaybookSharing";
@@ -65,6 +66,7 @@ function leave() {
 // stands outside ProfileGate, for a user who never chose a user ID,
 // and so without the header's account menu.
 export function DeleteAccount() {
+  useDocumentTitle("Delete account");
   const [state, setState] = useState<PageState>({ status: "loading" });
 
   useEffect(() => {

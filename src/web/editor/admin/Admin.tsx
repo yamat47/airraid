@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { Link, NavLink, Route, Routes } from "react-router";
+import { Link, NavLink, Outlet, Route, Routes } from "react-router";
 import { ApiError } from "../api";
 import { NotFound } from "../pages/NotFound";
 import { AccountDetail } from "./AccountDetail";
 import { Accounts } from "./Accounts";
 import { AdminLockContext } from "./AdminLock";
 import "./admin.css";
+import { useDocumentTitle } from "../../useDocumentTitle";
 import { getAdminSession } from "./api";
 import { Log } from "./Log";
 import { Overview } from "./Overview";
@@ -72,14 +73,24 @@ export function Admin() {
         </nav>
       </header>
       <Routes>
-        <Route index element={<Overview />} />
-        <Route path="accounts" element={<Accounts />} />
-        <Route path="accounts/:id" element={<AccountDetail />} />
-        <Route path="playbooks" element={<Playbooks />} />
-        <Route path="playbooks/:id" element={<PlaybookDetail />} />
-        <Route path="log" element={<Log />} />
+        <Route element={<OperatorPage />}>
+          <Route index element={<Overview />} />
+          <Route path="accounts" element={<Accounts />} />
+          <Route path="accounts/:id" element={<AccountDetail />} />
+          <Route path="playbooks" element={<Playbooks />} />
+          <Route path="playbooks/:id" element={<PlaybookDetail />} />
+          <Route path="log" element={<Log />} />
+        </Route>
         <Route path="*" element={<NotFound />} />
       </Routes>
     </AdminLockContext>
   );
+}
+
+// The operator's pages go by one name in the tab: nothing a coach wrote is shown on them, and a
+// title would be the first place for it. Only they carry it: the page a visitor who is not an
+// operator gets is the one of an unknown address, by its own name.
+function OperatorPage() {
+  useDocumentTitle("Operator");
+  return <Outlet />;
 }

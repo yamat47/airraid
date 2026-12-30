@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import type { InvitationResponse } from "../../../shared/api";
 import { PageLoading } from "../../PageLoading";
+import { useDocumentTitle } from "../../useDocumentTitle";
 import { ApiError, getInvitation, joinPlaybook } from "../api";
 import { authClient, isSuspended } from "../auth-client";
 import { ProfileGate } from "../profile/ProfileGate";
@@ -19,6 +20,9 @@ type JoinState =
       readonly hasFailed: boolean;
     };
 
+// What the tab calls the page, before the sign-in and after it.
+const INVITATION = "Invitation";
+
 // /join/<token>: a signed-in user reads which playbook the link invites them to, and joins it or
 // does not. Someone who is not signed in sees the sign-in button, and Google brings them back here
 // through callbackURL. A coach who signs in for the first time chooses their user ID before
@@ -28,27 +32,8 @@ export function Join() {
   const inviteToken = token ?? "";
   const { data: session, isPending } = authClient.useSession();
 
-  const signIn = () => {
-    void authClient.signIn.social({
-      provider: "google",
-      callbackURL: `/join/${encodeURIComponent(inviteToken)}`,
-    });
-  };
-
   if (isPending) return <PageLoading />;
-  if (session === null) {
-    return (
-      <main className="field-screen">
-        <div>
-          <h1>Airraid</h1>
-          <p>You have been invited to a playbook. Sign in to see which.</p>
-          <button type="button" className="button button-primary" onClick={signIn}>
-            Sign in with Google
-          </button>
-        </div>
-      </main>
-    );
-  }
+  if (session === null) return <SignInToJoin inviteToken={inviteToken} />;
 
   if (isSuspended(session.user)) return <Suspended />;
 
@@ -59,9 +44,33 @@ export function Join() {
   );
 }
 
+function SignInToJoin({ inviteToken }: { readonly inviteToken: string }) {
+  useDocumentTitle(INVITATION);
+
+  const signIn = () => {
+    void authClient.signIn.social({
+      provider: "google",
+      callbackURL: `/join/${encodeURIComponent(inviteToken)}`,
+    });
+  };
+
+  return (
+    <main className="field-screen">
+      <div>
+        <h1>Airraid</h1>
+        <p>You have been invited to a playbook. Sign in to see which.</p>
+        <button type="button" className="button button-primary" onClick={signIn}>
+          Sign in with Google
+        </button>
+      </div>
+    </main>
+  );
+}
+
 // Opening a link joins nothing by itself: a link can be passed on, and a coach should know which
 // playbook they are about to be in, and whose, before they are in it.
 function Invitation({ inviteToken }: { readonly inviteToken: string }) {
+  useDocumentTitle(INVITATION);
   const navigate = useNavigate();
   const [state, setState] = useState<JoinState>({ status: "loading" });
 

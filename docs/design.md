@@ -491,6 +491,12 @@ The coach's pages but Edit fit a phone (PRD 4): the list, View, Share and the ot
 
 `/parts` shows the parts that need nothing opened, side by side and in the states a screen seldom happens to be in: a button that is unavailable, a pressed control, a quiet button on the highlight, the open play when it is hidden. Where a part is a component the page renders it (`ModeSwitch`, `SaveStatus`, `TagColors`). It is registered in development only (`src/web/editor/main.tsx`), so a build carries neither the page nor its stylesheet. What opens over a page, a menu, the tag picker, the Share dialog, is looked at where it opens.
 
+## Outside the page
+
+What a tab, a bookmark, a link pasted into a chat, and a home screen show of Airraid.
+
+- **The title.** Every page names itself with `useDocumentTitle` (`src/web/`): what the page is, then "Airraid" ("Playbooks - Airraid", "Week 1 - Airraid"). Edit puts "Edit:" first, so that a tab cut short still tells it from View of the same playbook. The operator's pages are all "Operator", since nothing a coach wrote is shown on them, and the invite page is "Invitation" without the playbook's title. A page that is loading is "Airraid" (`PageLoading`). The component that is the screen calls the hook, not one that decides which screen to render (`Admin`, `Join`): the title is what the last effect wrote, and a parent's effect does not run again when the screen under it changes. The print layout carries the playbook's title because the browser names the file of a print to PDF after it. The hook sets `document.title` in an effect rather than rendering React's `<title>`: both entries carry a `<title>` in their HTML for the moment before the script runs, a second one rendered by React lands after it in the head, and the browser reads the first
+
 ## Library changes
 
 One addition to the public API: `renderPlayToPng(data, options)`, which draws a `PlayData` to a PNG without a mounted instance. The existing `exportToPng` already draws on a fresh canvas; the only thing it borrows from the instance is the element it reads theme variables from, which becomes an option.

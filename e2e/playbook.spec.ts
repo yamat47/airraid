@@ -61,6 +61,8 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await page.getByLabel("Name").fill("Coach Riverside");
     await page.getByRole("button", { name: "Continue" }).click();
     await expect(page.getByRole("heading", { name: "Playbooks" })).toBeVisible();
+    // The tab names the page that is on the screen, not the one that was there before it.
+    await expect(page).toHaveTitle("Playbooks - Airraid");
   });
 
   await test.step("create a playbook with two plays and publish it", async () => {
@@ -154,6 +156,7 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     // View, which a playbook without a published version does not open: coaches are invited
     // before the players have anything.
     await expect(page.getByText("Not published yet")).toBeVisible();
+    await expect(page).toHaveTitle(`Edit: ${PLAYBOOK_TITLE} - Airraid`);
     await page.getByRole("button", { name: "Share", exact: true }).click();
     const sharingInEdit = page.getByRole("dialog", { name: `Share "${PLAYBOOK_TITLE}"` });
     await expect(sharingInEdit).toContainText("Nothing is published yet.");
@@ -164,6 +167,7 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await expect(page.getByRole("status").filter({ hasText: /^Published\./ })).toBeVisible();
     await expect(page).toHaveURL(/\/playbooks\/[0-9a-f-]+$/);
     await expect(page.getByRole("link", { name: `2 ${SECOND_PLAY_TITLE}` })).toBeVisible();
+    await expect(page).toHaveTitle(`${PLAYBOOK_TITLE} - Airraid`);
     await expect(page.getByRole("link", { name: HIDDEN_PLAY_TITLE })).toHaveCount(0);
     await expect(page.getByRole("link", { name: TEMPLATE_TITLE })).toHaveCount(0);
   });

@@ -1,4 +1,5 @@
 import { useActionState, useId } from "react";
+import { useDocumentTitle } from "../../useDocumentTitle";
 import { ApiError } from "../api";
 import { unlockAdmin } from "./api";
 
@@ -18,6 +19,7 @@ function messageOf(error: unknown): string {
 
 // The second thing the operator's pages ask for, after the sign-in: the passphrase, once an hour.
 export function PassphraseForm({ onUnlocked }: PassphraseFormProps) {
+  useDocumentTitle("Operator");
   const passphraseId = useId();
   const [failure, submit, isPending] = useActionState(
     async (_previous: string | null, formData: FormData) => {
