@@ -2,7 +2,8 @@ import { Link, useParams } from "react-router";
 import { useAdminAnswer } from "./AdminLock";
 import { Answer } from "./Answer";
 import { getAdminPlaybook } from "./api";
-import { formatCode, formatHandle, formatTime, VIEW_LINK_LABELS } from "./format";
+import { formatCode, formatHandle, formatTime } from "./format";
+import { InviteLinkMark, PublishedMark, ViewLinkMark } from "./StateMark";
 
 export function PlaybookDetail() {
   const { id = "" } = useParams();
@@ -25,15 +26,21 @@ export function PlaybookDetail() {
               </div>
               <div>
                 <dt>Published</dt>
-                <dd>{formatTime(playbook.publishedAt)}</dd>
+                <dd>
+                  <PublishedMark at={playbook.publishedAt} format={formatTime} />
+                </dd>
               </div>
               <div>
                 <dt>Players' link</dt>
-                <dd>{VIEW_LINK_LABELS[playbook.viewLink]}</dd>
+                <dd>
+                  <ViewLinkMark viewLink={playbook.viewLink} />
+                </dd>
               </div>
               <div>
                 <dt>Invite link</dt>
-                <dd>{playbook.hasInviteLink ? "On" : "Off"}</dd>
+                <dd>
+                  <InviteLinkMark isOn={playbook.hasInviteLink} />
+                </dd>
               </div>
             </dl>
             <section className="page-section">

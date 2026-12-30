@@ -111,3 +111,11 @@
 .admin-facts dd {
   margin: 0.25rem 0 0;
 }
+
+/* "Published" and the day it was, on one line: the mark is read first and the day after it. */
+.admin-state-with-time {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  white-space: nowrap;
+}

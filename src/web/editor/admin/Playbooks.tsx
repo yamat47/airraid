@@ -2,8 +2,9 @@ import { Link } from "react-router";
 import { useAdminAnswer } from "./AdminLock";
 import { Answer } from "./Answer";
 import { searchAdminPlaybooks } from "./api";
-import { formatCode, formatDay, VIEW_LINK_LABELS } from "./format";
+import { formatCode, formatDay } from "./format";
 import { Pager, SearchForm, useSearch } from "./SearchList";
+import { InviteLinkMark, PublishedMark, ViewLinkMark } from "./StateMark";
 
 // The playbooks by their codes. A title is what a coach wrote, and the operator is not shown it.
 export function Playbooks() {
@@ -50,9 +51,15 @@ export function Playbooks() {
                     </td>
                     <td className="admin-number">{playbook.members}</td>
                     <td>{formatDay(playbook.updatedAt)}</td>
-                    <td>{formatDay(playbook.publishedAt)}</td>
-                    <td>{VIEW_LINK_LABELS[playbook.viewLink]}</td>
-                    <td>{playbook.hasInviteLink ? "On" : "Off"}</td>
+                    <td>
+                      <PublishedMark at={playbook.publishedAt} format={formatDay} />
+                    </td>
+                    <td>
+                      <ViewLinkMark viewLink={playbook.viewLink} />
+                    </td>
+                    <td>
+                      <InviteLinkMark isOn={playbook.hasInviteLink} />
+                    </td>
                   </tr>
                 ))}
               </tbody>
