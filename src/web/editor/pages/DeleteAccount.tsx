@@ -34,14 +34,14 @@ async function readAfterFailure(error: unknown, previous: Loaded): Promise<PageS
   if (code === "unauthorized") {
     return {
       status: "ready",
-      notice: "You are signed out. Sign in again to see whether the account is still there.",
+      notice: "You were signed out. Sign in again to check whether your account was deleted.",
       ...previous,
     };
   }
   const notice =
     code === "playbooks_changed"
-      ? "Your playbooks or their coaches changed in the meantime. Check them again."
-      : "The account could not be deleted completely. Try again.";
+      ? "Your playbooks or their coaches changed while this page was open. Check them again."
+      : "Couldn't finish deleting your account. Try again.";
   try {
     return { status: "ready", notice, ...(await load()) };
   } catch (loadError) {
@@ -92,9 +92,9 @@ export function DeleteAccount() {
       <main className="field-screen">
         <div>
           <h1>Account deleted</h1>
-          <p role="status">Your account is gone. Thank you for using Airraid.</p>
+          <p role="status">Your account has been deleted. Thanks for using Airraid.</p>
           <button type="button" className="button button-primary" onClick={leave}>
-            Leave
+            Done
           </button>
         </div>
       </main>
@@ -118,11 +118,9 @@ export function DeleteAccount() {
       </header>
       <main className="page page-narrow">
         <h1>Delete account</h1>
-        {state.status === "loading" && <p className="muted">Loading your playbooks.</p>}
+        {state.status === "loading" && <p className="muted">Loading your playbooks…</p>}
         {state.status === "load-failed" && (
-          <p className="notice notice-error">
-            Your playbooks could not be loaded. Reload the page.
-          </p>
+          <p className="notice notice-error">Couldn't load your playbooks. Reload the page.</p>
         )}
         {(state.status === "ready" || state.status === "deleting") && (
           <DeleteAccountForm
@@ -173,18 +171,18 @@ function DeleteAccountForm({
   return (
     <form onSubmit={submit}>
       <p>
-        Your profile and your sign-in are deleted at once, on every device. This cannot be undone.
+        Your profile and sign-in will be deleted right away, on every device. This can't be undone.
       </p>
       <p className="muted">
-        Playbooks you joined stay with their owners, and so do the plays you drew in them.
+        Playbooks you joined stay with their owners, along with the plays you drew in them.
       </p>
 
       {playbooks.length > 0 && (
         <section className="page-section">
-          <h2>Playbooks deleted with the account</h2>
+          <h2>Playbooks that will be deleted</h2>
           <p className="muted">
-            Their plays go too, and the players' links stop working. To leave a playbook with your
-            staff, open Share and make one of its coaches the owner first.
+            Their plays will be deleted too, and their player links will stop working. To leave a
+            playbook with your staff, open Share and make another coach the owner first.
           </p>
           <ul className="member-list">
             {playbooks.map((playbook) => (
@@ -203,7 +201,7 @@ function DeleteAccountForm({
           </ul>
           {isShared && (
             <p className="notice notice-warn">
-              The coaches in your shared playbooks lose them too, and Airraid does not tell them.
+              Coaches in your shared playbooks will lose access too, and Airraid won't notify them.
             </p>
           )}
         </section>
@@ -228,7 +226,7 @@ function DeleteAccountForm({
           </p>
         </div>
         <div role="status">
-          {isDeleting && <p className="muted">Deleting.</p>}
+          {isDeleting && <p className="muted">Deleting…</p>}
           {notice !== null && <p className="notice notice-error">{notice}</p>}
         </div>
         <div className="form-actions">

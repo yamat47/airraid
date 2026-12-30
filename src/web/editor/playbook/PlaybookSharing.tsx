@@ -49,7 +49,7 @@ export function PlaybookSharing({
   if (hasFailed) {
     return (
       <FailureNotice
-        message={`The sharing of "${title}" could not be loaded.`}
+        message={`Couldn't load the sharing settings for "${title}". Try again.`}
         onDismiss={onClose}
       />
     );

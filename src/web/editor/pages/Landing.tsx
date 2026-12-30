@@ -63,13 +63,13 @@ export function Landing() {
                 Hand them to the whole team.
               </h1>
               <p className="home-lede">
-                Airraid is a playbook for American football coaches. Draw plays in the browser, keep
-                them in a playbook with the other coaches, and give the players a link or a PDF.
+                Airraid is a playbook app for American football coaches. Draw your plays, build the
+                playbook with your staff, and send it to your players as a link or a PDF.
               </p>
               <div className="home-cta">
                 <GoogleSignInButton size="large" isDisabled={isPending} onClick={signIn} />
                 <p className="home-cta-note">
-                  Coaches sign in with Google. Players open a link and need no account.
+                  Coaches sign in with Google. Players just open the link. No account needed.
                 </p>
               </div>
             </div>
@@ -80,34 +80,34 @@ export function Landing() {
 
       <main className="home-points">
         <section>
-          <h2>Draw plays in the browser</h2>
+          <h2>Draw plays in your browser</h2>
           <p>
-            Formations, routes, blocks, and motion on a field drawn to scale, with the line of
-            scrimmage where you want it. Each play carries a title and a note for the assignments,
-            and edits are saved as you make them.
+            Draw formations, routes, blocks, and motion on a true-to-scale field, with the line of
+            scrimmage where you want it. Give each play a title and notes for the assignments. Your
+            work saves as you go.
           </p>
         </section>
         <section>
-          <h2>Keep them in a playbook with your staff</h2>
+          <h2>Build the playbook with your staff</h2>
           <p>
-            A playbook is yours, and the coaches you invite by link edit it with you: the
-            coordinator drafts the week, a position coach fixes the plays of their group. When two
-            coaches save the same play, both versions are kept.
+            Invite your coaches with a link and work in the same playbook. The coordinator drafts
+            the week's plays, and each position coach cleans up the ones for their group. If two
+            coaches change the same play at once, Airraid keeps both versions.
           </p>
         </section>
         <section>
-          <h2>Hand it to the team as a link or a PDF</h2>
+          <h2>Send it as a link or a PDF</h2>
           <p>
-            Players open the link on a phone, tap through the plays, and read the note under each
-            one. The same link prints as one play per page for the binder. Put a password on the
-            link, and revoke it when the season is over.
+            Players open the link on their phones and flip through the plays, each with its notes.
+            For the binder, the same link prints one play per page. You can put a password on the
+            link and turn it off when the season is over.
           </p>
         </section>
         <section>
-          <h2>Drafts never reach the players</h2>
+          <h2>Players only see what you publish</h2>
           <p>
-            Publish when the plays are ready. Until then the link shows the version you published
-            before, so you can work on the playbook all week without a player seeing it half done.
+            Work on the playbook all week. Players keep seeing the last version you published until
+            you publish again, so nobody sees a play half drawn.
           </p>
         </section>
       </main>

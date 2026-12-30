@@ -107,12 +107,14 @@ function SwitcherList({ currentId, onPick }: SwitcherListProps) {
         onChange={(event) => setQuery(event.target.value)}
         onKeyDown={handleSearchKey}
       />
-      {state.status === "loading" && <p className="switcher-note muted">Loading.</p>}
+      {state.status === "loading" && <p className="switcher-note muted">Loading…</p>}
       {state.status === "error" && (
-        <p className="switcher-note muted">The playbooks could not be loaded.</p>
+        <p className="switcher-note muted">
+          Couldn't load your playbooks. Close this and try again.
+        </p>
       )}
       {state.status === "ready" && matches.length === 0 && (
-        <p className="switcher-note muted">No playbook matches.</p>
+        <p className="switcher-note muted">No playbooks match.</p>
       )}
       <ul ref={listRef} className="switcher-list">
         {matches.map((playbook, index) => (

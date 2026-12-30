@@ -138,7 +138,7 @@ function TagPickerList({ tags, tagIds, onChange, onCreate, onUpdate, onDelete }:
       </ul>
       {tags.length === 0 && wanted === "" && (
         <p className="tag-picker-note muted">
-          No tags yet. Type a name, such as a formation or a situation, and press Enter.
+          No tags yet. Type a name, like a formation or a situation, and press Enter.
         </p>
       )}
       {canCreate && (

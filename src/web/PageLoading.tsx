@@ -33,7 +33,7 @@ export function PageLoading() {
 
   return (
     <p ref={lineRef} className="page-loading" role="status">
-      Loading.
+      Loading…
     </p>
   );
 }

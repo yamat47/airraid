@@ -24,7 +24,7 @@ export function DeletedPlays({ deletedPlays, onRestore, onDeleteForever }: Delet
   return (
     <details className="deleted-plays">
       <summary>Deleted ({deletedPlays.length})</summary>
-      <p className="deleted-plays-note muted">Removed for good after 30 days.</p>
+      <p className="deleted-plays-note muted">Kept for 30 days, then deleted permanently.</p>
       <ul className="deleted-play-list">
         {deletedPlays.map((play) => (
           <li key={play.id} className="deleted-play">
@@ -41,8 +41,8 @@ export function DeletedPlays({ deletedPlays, onRestore, onDeleteForever }: Delet
             <button
               type="button"
               className="icon-button icon-button-danger"
-              aria-label={`Delete ${play.title} forever`}
-              title="Delete forever"
+              aria-label={`Delete ${play.title} permanently`}
+              title="Delete permanently"
               onClick={() => onDeleteForever(play)}
             >
               <TrashIcon />

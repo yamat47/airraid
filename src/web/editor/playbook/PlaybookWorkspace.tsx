@@ -354,17 +354,17 @@ export function PlaybookWorkspace({
       copy = (await createPlay(playbook.id, copyRequest)).play;
     } catch {
       setNotice(
-        `Another coach saved "${server.title}" first, and your version could not be kept as a copy.`,
+        `Another coach saved "${server.title}" before you, and your version couldn't be saved as a copy.`,
       );
       return;
     }
     setNotice(
-      `Another coach saved "${server.title}" first. Your version is kept as "${copyTitle}".`,
+      `Another coach saved "${server.title}" before you. Your version was saved as "${copyTitle}".`,
     );
     await placeAfter(
       copy,
       server.id,
-      `Another coach saved "${server.title}" first. Your version is kept as "${copyTitle}" at the end of the list; its place could not be saved.`,
+      `Another coach saved "${server.title}" before you. Your version was saved as "${copyTitle}" at the end of the list.`,
     );
   };
 
@@ -374,7 +374,7 @@ export function PlaybookWorkspace({
     setTitle(next);
     renamePlaybook(playbook.id, { title: next }).catch(() => {
       setTitle(previous);
-      setNotice(`The playbook could not be renamed to "${next}". Try again.`);
+      setNotice(`Couldn't rename the playbook to "${next}". Try again.`);
     });
   };
 
@@ -392,11 +392,13 @@ export function PlaybookWorkspace({
       const { play: copy } = await createPlay(playbook.id, copyRequest);
       setPlays((current) => [...current, copy]);
       setLoaded((current) => current ?? toLoaded(copy));
-      setNotice(`Another coach deleted "${local.title}". Your version is kept as "${copyTitle}".`);
+      setNotice(
+        `Another coach deleted "${local.title}". Your version was saved as "${copyTitle}".`,
+      );
     } catch {
       setLoaded((current) => current ?? toLoaded(plays.find((play) => play.id !== local.id)));
       setNotice(
-        `"${local.title}" is no longer in this playbook, and your version could not be kept as a copy.`,
+        `"${local.title}" is no longer in this playbook, and your version couldn't be saved as a copy.`,
       );
     }
   };
@@ -415,11 +417,11 @@ export function PlaybookWorkspace({
       const { template: copy } = await createTemplate(playbook.id, copyRequest);
       setTemplates((current) => [...current, copy]);
       setNotice(
-        `Another coach saved the template "${server.title}" first. Your version is kept as "${copyTitle}".`,
+        `Another coach saved the template "${server.title}" before you. Your version was saved as "${copyTitle}".`,
       );
     } catch {
       setNotice(
-        `Another coach saved the template "${server.title}" first, and your version could not be kept as a copy.`,
+        `Another coach saved the template "${server.title}" before you, and your version couldn't be saved as a copy.`,
       );
     }
   };
@@ -436,12 +438,12 @@ export function PlaybookWorkspace({
       setTemplates((current) => [...current, copy]);
       setLoaded((current) => current ?? templateToLoaded(copy));
       setNotice(
-        `Another coach deleted the template "${local.title}". Your version is kept as "${copyTitle}".`,
+        `Another coach deleted the template "${local.title}". Your version was saved as "${copyTitle}".`,
       );
     } catch {
       setLoaded((current) => current ?? toLoaded(plays[0]));
       setNotice(
-        `The template "${local.title}" is no longer in this playbook, and your version could not be kept as a copy.`,
+        `The template "${local.title}" is no longer in this playbook, and your version couldn't be saved as a copy.`,
       );
     }
   };
@@ -473,7 +475,7 @@ export function PlaybookWorkspace({
         setPlays((current) => [...current, play]);
         open(toLoaded(play));
       })
-      .catch(() => setNotice("The play could not be added. Try again."))
+      .catch(() => setNotice("Couldn't add the play. Try again."))
       .finally(() => setIsAddingPlay(false));
   };
 
@@ -512,10 +514,10 @@ export function PlaybookWorkspace({
         void placeAfter(
           copy,
           playId,
-          `"${copyTitle}" is at the end of the list; its place could not be saved.`,
+          `Couldn't place "${copyTitle}" after the original, so it's at the end of the list.`,
         );
       })
-      .catch(() => setNotice(`"${play.title}" could not be duplicated. Try again.`))
+      .catch(() => setNotice(`Couldn't duplicate "${play.title}". Try again.`))
       .finally(() => setIsAddingPlay(false));
   };
 
@@ -526,7 +528,7 @@ export function PlaybookWorkspace({
         setTemplates((current) => [...current, template]);
         open(templateToLoaded(template));
       })
-      .catch(() => setNotice("The template could not be added. Try again."))
+      .catch(() => setNotice("Couldn't add the template. Try again."))
       .finally(() => setIsAddingTemplate(false));
   };
 
@@ -545,7 +547,7 @@ export function PlaybookWorkspace({
         setTemplates((current) => [...current, template]);
         open(templateToLoaded(template));
       })
-      .catch(() => setNotice(`"${play.title}" could not be saved as a template. Try again.`))
+      .catch(() => setNotice(`Couldn't save "${play.title}" as a template. Try again.`))
       .finally(() => setIsAddingTemplate(false));
   };
 
@@ -560,7 +562,7 @@ export function PlaybookWorkspace({
       // Another coach deleted it first, which is what was asked for.
       if (error instanceof ApiError && error.status === 404) return;
       setNotice(
-        `The template "${template.title}" could not be deleted. Reload the page to see what is there.`,
+        `Couldn't delete the template "${template.title}". Reload the page to see the current list.`,
       );
     });
   });
@@ -572,7 +574,7 @@ export function PlaybookWorkspace({
     if (template === undefined) return;
     const isConfirmed = await confirm({
       title: `Delete the template "${template.title}"?`,
-      consequence: "This cannot be undone.",
+      consequence: "This can't be undone.",
       action: "Delete template",
       isDestructive: true,
     });
@@ -581,7 +583,7 @@ export function PlaybookWorkspace({
 
   const reorder = (playIds: readonly string[]) => {
     setPlays((current) => orderedBy(current, playIds));
-    void saveOrder(playIds, "The new order could not be saved. Try again.");
+    void saveOrder(playIds, "Couldn't save the new order. Try again.");
   };
 
   // Publishing takes what is saved, so what is still waiting is sent first. A save that fails
@@ -593,7 +595,7 @@ export function PlaybookWorkspace({
   const publish = async () => {
     const settled = await saver.whenSettled();
     if (settled === "failed") {
-      setNotice("The last changes could not be saved, so nothing was published. Try again.");
+      setNotice("Couldn't save your latest changes, so nothing was published. Try again.");
       return;
     }
     if (settled === "displaced") return;
@@ -610,9 +612,7 @@ export function PlaybookWorkspace({
     if (settled === "saved") return true;
     setIsCoachesOpen(false);
     if (settled === "failed") {
-      setNotice(
-        "The last changes could not be saved, so you are still in the playbook. Try again.",
-      );
+      setNotice("Couldn't save your latest changes, so you're still in the playbook. Try again.");
     }
     return false;
   };
@@ -649,9 +649,7 @@ export function PlaybookWorkspace({
           // Another coach deleted it first: it is among the deleted plays, which is what was asked for.
           if (error instanceof ApiError && error.status === 404) return true;
           forgetDeleted(playId);
-          setNotice(
-            `"${deleted.title}" could not be deleted. Reload the page to see what is there.`,
-          );
+          setNotice(`Couldn't delete "${deleted.title}". Reload the page to see the current list.`);
           return false;
         },
       )
@@ -676,7 +674,7 @@ export function PlaybookWorkspace({
       open(toLoaded(serverPlays.find((play) => play.id === deleted.id)));
       rowToFocusRef.current = deleted.id;
     } catch {
-      setNotice(`"${deleted.title}" could not be restored. Try again.`);
+      setNotice(`Couldn't restore "${deleted.title}". Try again.`);
     } finally {
       restoringRef.current.delete(deleted.id);
       setRestoringIds([...restoringRef.current]);
@@ -690,15 +688,15 @@ export function PlaybookWorkspace({
 
   const removeForever = async (deleted: DeletedPlay) => {
     const isConfirmed = await confirm({
-      title: `Delete "${deleted.title}" forever?`,
-      consequence: "This cannot be undone.",
-      action: "Delete forever",
+      title: `Permanently delete "${deleted.title}"?`,
+      consequence: "This can't be undone.",
+      action: "Delete permanently",
       isDestructive: true,
     });
     if (!isConfirmed) return;
     deletePlayForever(deleted.id)
       .then(() => forgetDeleted(deleted.id))
-      .catch(() => setNotice(`"${deleted.title}" could not be deleted. Try again.`));
+      .catch(() => setNotice(`Couldn't delete "${deleted.title}". Try again.`));
   };
 
   // Shown at once and taken back if the Worker does not take it. Hiding is not a save of the play
@@ -710,9 +708,7 @@ export function PlaybookWorkspace({
     setPlayHidden(playId, { hidden }).catch(() => {
       setPlays(withHidden(!hidden));
       setNotice(
-        hidden
-          ? "The play could not be hidden. Try again."
-          : "The play could not be shown. Try again.",
+        hidden ? "Couldn't hide the play. Try again." : "Couldn't show the play. Try again.",
       );
     });
   };
@@ -775,7 +771,7 @@ export function PlaybookWorkspace({
           className="button button-small button-primary"
           // With everything published there is nothing for a publish to change.
           disabled={publisher.isBusy || (snapshot !== undefined && !hasChanges)}
-          title={snapshot !== undefined && !hasChanges ? "Everything is published" : undefined}
+          title={snapshot !== undefined && !hasChanges ? "No changes to publish" : undefined}
           onClick={() => void publish()}
         >
           Publish

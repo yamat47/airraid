@@ -57,8 +57,8 @@ export function PlaybookPrint() {
       <main className="page">
         <p className="notice">
           {state.status === "error"
-            ? "The playbook could not be loaded. Reload the page."
-            : "Nothing is published yet, so there is nothing to print."}{" "}
+            ? "Couldn't load the playbook. Reload the page."
+            : "Nothing is published yet, so there's nothing to print."}{" "}
           <Link to={`/playbooks/${playbookId}`}>Back to the playbook</Link>
         </p>
       </main>

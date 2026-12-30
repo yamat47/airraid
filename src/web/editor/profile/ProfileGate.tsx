@@ -34,7 +34,7 @@ export function ProfileGate({ children }: { readonly children: ReactNode }) {
   if (state.status === "error") {
     return (
       <main className="page">
-        <p className="notice notice-error">Your profile could not be loaded. Reload the page.</p>
+        <p className="notice notice-error">Couldn't load your profile. Reload the page.</p>
       </main>
     );
   }

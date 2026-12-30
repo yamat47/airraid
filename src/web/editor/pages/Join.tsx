@@ -59,7 +59,7 @@ function SignInToJoin({ inviteToken }: { readonly inviteToken: string }) {
     <main className="field-screen">
       <div>
         <h1>Airraid</h1>
-        <p>You have been invited to a playbook. Sign in to see which.</p>
+        <p>You've been invited to a playbook. Sign in to see the invitation.</p>
         <GoogleSignInButton onClick={signIn} />
       </div>
     </main>
@@ -110,17 +110,17 @@ function Invitation({ inviteToken }: { readonly inviteToken: string }) {
     <main className="field-screen">
       <div>
         <h1>Airraid</h1>
-        {state.status === "loading" && <p>Reading the invitation.</p>}
+        {state.status === "loading" && <p>Loading the invitation…</p>}
         {state.status === "invalid" && (
           <>
-            <p>This invite link is no longer valid. Ask the owner for a new one.</p>
+            <p>This invite link no longer works. Ask the playbook's owner for a new one.</p>
             <Link to="/playbooks" className="button button-primary">
               Your playbooks
             </Link>
           </>
         )}
         {state.status === "error" && (
-          <p>The invitation could not be read. Reload the page to try again.</p>
+          <p>Couldn't load the invitation. Reload the page to try again.</p>
         )}
         {state.status === "invited" && (
           <>
@@ -130,12 +130,12 @@ function Invitation({ inviteToken }: { readonly inviteToken: string }) {
               {state.invitation.owner.handle !== null && ` (@${state.invitation.owner.handle})`}{" "}
               owns this playbook.{" "}
               {state.invitation.role === "editor"
-                ? "You join as an editor: you draw and change its plays and publish them."
-                : "You join as a viewer: you read what its coaches publish and change nothing."}
+                ? "You'll join as an editor, so you can draw, edit, and publish its plays."
+                : "You'll join as a viewer, so you can read what its coaches publish but can't change anything."}
             </p>
             {state.hasFailed && (
               <p className="notice notice-error" role="status">
-                The playbook could not be joined. Try again.
+                Couldn't join the playbook. Try again.
               </p>
             )}
             <div className="field-screen-actions">

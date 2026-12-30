@@ -14,13 +14,13 @@ type GateState =
 function describeRejection(reason: Exclude<UnlockResult, "unlocked">): string {
   switch (reason) {
     case "wrong-password":
-      return "That password is not right. Try again.";
+      return "That password isn't right. Try again.";
     case "too-many-attempts":
-      return "Too many tries for now. Wait ten minutes, then try again.";
+      return "Too many attempts. Wait 10 minutes, then try again.";
     case "gone":
-      return "This link is not available any more. Ask your coach for the current link.";
+      return "This link doesn't work. Ask your coach for a new link.";
     case "failed":
-      return "The password could not be checked. Check your connection and try again.";
+      return "Couldn't check the password. Check your connection and try again.";
     default: {
       const exhaustive: never = reason;
       return exhaustive;
@@ -64,7 +64,9 @@ export function PasswordGate({ token, onUnlocked }: PasswordGateProps) {
     <main className="view-gate">
       <form className="view-gate-form" onSubmit={submit}>
         <h1>This playbook has a password</h1>
-        <p>Your coach gave it out with the link. You enter it once in this browser.</p>
+        <p>
+          Your coach shared it along with the link. You only need to enter it once in this browser.
+        </p>
         <label htmlFor={passwordId}>Password</label>
         <input
           ref={inputRef}

@@ -35,7 +35,7 @@ function describeAction(event: PlaybookEvent): string {
     case "playbook.restored":
       return "restored the playbook";
     case "playbook.duplicated":
-      return "made a copy of the playbook";
+      return "duplicated the playbook";
     case "playbook.transferred":
       return `made ${member} the owner`;
     case "playbook.published":
@@ -49,7 +49,7 @@ function describeAction(event: PlaybookEvent): string {
     case "play.restored":
       return `restored ${named("play", event.title)}`;
     case "play.removed":
-      return `deleted ${named("play", event.title)} for good`;
+      return `permanently deleted ${named("play", event.title)}`;
     case "play.hidden":
       return `hid ${named("play", event.title)} from players`;
     case "play.shown":
@@ -67,19 +67,19 @@ function describeAction(event: PlaybookEvent): string {
     case "member.role_changed":
       return `made ${member} ${withArticle(event.role)}`;
     case "invite_link.created":
-      return `switched the invite link on, for ${plural(event.role)}`;
+      return `turned on the invite link for ${plural(event.role)}`;
     case "invite_link.role_changed":
-      return `set the invite link to join as ${plural(event.role)}`;
+      return `set the invite link to add new coaches as ${plural(event.role)}`;
     case "invite_link.revoked":
-      return "switched the invite link off";
+      return "turned off the invite link";
     case "view_link.created":
-      return "switched the players' link on";
+      return "turned on the player link";
     case "view_link.password_changed":
-      return "changed the password of the players' link";
+      return "changed the player link's password";
     case "view_link.regenerated":
-      return "replaced the players' link with a new one";
+      return "replaced the player link";
     case "view_link.revoked":
-      return "switched the players' link off";
+      return "turned off the player link";
     default: {
       const exhaustive: never = event.action;
       return exhaustive;

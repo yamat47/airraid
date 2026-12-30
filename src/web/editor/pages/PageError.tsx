@@ -8,7 +8,7 @@ export function PageError() {
     <main className="field-screen">
       <div>
         <h1>Airraid</h1>
-        <p>This page ran into a problem. Reload it to try again.</p>
+        <p>This page ran into a problem. Reload to try again.</p>
         <button
           type="button"
           className="button button-primary"

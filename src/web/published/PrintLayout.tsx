@@ -45,8 +45,8 @@ export function PrintLayout({ title, snapshot, links, onImageError }: PrintLayou
           onClick={() => window.print()}
         >
           {pendingCount > 0
-            ? `Loading ${settledCount} of ${snapshot.items.length} diagrams`
-            : "Print / Save as PDF"}
+            ? `Loading diagrams (${settledCount} of ${snapshot.items.length})…`
+            : "Print or save as PDF"}
         </button>
       </div>
       <section className="sheet sheet-cover" aria-label="Cover">

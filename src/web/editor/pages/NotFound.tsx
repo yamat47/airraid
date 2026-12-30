@@ -9,9 +9,9 @@ export function NotFound() {
     <main className="field-screen">
       <div>
         <h1>Airraid</h1>
-        <p>There is no page at this address.</p>
+        <p>There's no page at this address.</p>
         <Link to="/" className="button button-primary">
-          Go to Airraid
+          Back to Airraid
         </Link>
       </div>
     </main>

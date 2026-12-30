@@ -29,19 +29,17 @@ export function ViewPage({ token, layout }: ViewPageProps) {
     case "locked":
       return <PasswordGate token={token} onUnlocked={reload} />;
     case "gone":
-      return (
-        <Notice heading="This link is not available">Ask your coach for the current link.</Notice>
-      );
+      return <Notice heading="This link doesn't work">Ask your coach for a new link.</Notice>;
     case "failed":
       return (
-        <Notice heading="The playbook could not be loaded">
+        <Notice heading="Couldn't load the playbook">
           Check your connection and reload the page.
         </Notice>
       );
     case "ready":
       return state.playbook.snapshot === null ? (
         <Notice heading={state.playbook.title}>
-          Nothing is published yet. The plays appear here once your coach publishes the playbook.
+          Nothing is published yet. Plays will appear here once your coach publishes the playbook.
         </Notice>
       ) : (
         <SharedPlaybook

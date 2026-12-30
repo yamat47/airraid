@@ -112,7 +112,7 @@ export function Playbooks() {
         await addStarterTemplates(created.playbook.id);
         return created;
       }),
-      "The playbook could not be created. Try again.",
+      "Couldn't create the playbook. Try again.",
     );
   };
 
@@ -143,16 +143,13 @@ export function Playbooks() {
       }
       await reload();
       setIsCreating(false);
-      setFailure("The sample playbook could not be created. Try again.");
+      setFailure("Couldn't create the sample playbook. Try again.");
     }
   };
 
   // The copy is the coach's own and opens like a new playbook, its title ready to be changed.
   const duplicate = (playbook: PlaybookListItem) => {
-    openNew(
-      duplicatePlaybook(playbook.id),
-      `"${playbook.title}" could not be duplicated. Try again.`,
-    );
+    openNew(duplicatePlaybook(playbook.id), `Couldn't duplicate "${playbook.title}". Try again.`);
   };
 
   const forget = (playbookId: string) => {
@@ -178,35 +175,35 @@ export function Playbooks() {
     const isConfirmed = await confirm({
       title: `Delete "${playbook.title}"?`,
       consequence:
-        "Its coaches no longer see it and its links stop working. You can restore it for 30 days.",
+        "Its coaches will lose access and its links will stop working. You can restore it within 30 days.",
       action: "Delete",
       isDestructive: true,
     });
     if (!isConfirmed) return;
     deletePlaybook(playbook.id)
       .then(reload)
-      .catch(() => setFailure(`"${playbook.title}" could not be deleted. Try again.`));
+      .catch(() => setFailure(`Couldn't delete "${playbook.title}". Try again.`));
   };
 
   const restore = (playbook: DeletedPlaybook) => {
     setFailure(null);
     restorePlaybook(playbook.id)
       .then(reload)
-      .catch(() => setFailure(`"${playbook.title}" could not be restored. Try again.`));
+      .catch(() => setFailure(`Couldn't restore "${playbook.title}". Try again.`));
   };
 
   const removeForever = async (playbook: DeletedPlaybook) => {
     setFailure(null);
     const isConfirmed = await confirm({
-      title: `Delete "${playbook.title}" with all of its plays for good?`,
-      consequence: "This cannot be undone.",
-      action: "Delete for good",
+      title: `Permanently delete "${playbook.title}" and all its plays?`,
+      consequence: "This can't be undone.",
+      action: "Delete permanently",
       isDestructive: true,
     });
     if (!isConfirmed) return;
     removeDeletedPlaybook(playbook.id)
       .then(reload)
-      .catch(() => setFailure(`"${playbook.title}" could not be deleted. Try again.`));
+      .catch(() => setFailure(`Couldn't delete "${playbook.title}". Try again.`));
   };
 
   const addButton = (
@@ -248,27 +245,28 @@ export function Playbooks() {
           }}
           onClose={() => setCoachesOfId(null)}
         />
-        {state.status === "loading" && <p className="muted">Loading your playbooks.</p>}
+        {state.status === "loading" && <p className="muted">Loading your playbooks…</p>}
         {state.status === "error" && (
-          <p className="notice notice-error">The playbooks could not be loaded. Reload the page.</p>
+          <p className="notice notice-error">Couldn't load your playbooks. Reload the page.</p>
         )}
         {state.status === "ready" && state.playbooks.length === 0 && (
           <div className="empty">
             <p>No playbooks yet.</p>
             <div className="empty-actions">
               {addButton}
-              <span>or try the</span>
+              <span>or</span>
               <button
                 type="button"
                 className="button button-small"
                 disabled={isCreating}
                 onClick={() => void addSamplePlaybook()}
               >
-                Sample playbook
+                Try the sample playbook
               </button>
             </div>
             <p className="empty-note">
-              {SAMPLE_PLAYS.length} plays that are yours to change, to see how the editor works.
+              The sample has {SAMPLE_PLAYS.length} plays. Change anything you like to see how the
+              editor works.
             </p>
           </div>
         )}

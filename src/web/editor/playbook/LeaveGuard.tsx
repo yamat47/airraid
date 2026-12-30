@@ -83,14 +83,14 @@ export function LeaveGuard({ saver }: LeaveGuardProps) {
 
   return (
     <Dialog
-      title={hasFailed ? "Your last changes are not saved" : "Still saving your last changes"}
+      title={hasFailed ? "Your latest changes aren't saved" : "Still saving your latest changes"}
       isOpen={isHeld && asking !== "nothing"}
       onClose={stay}
     >
       <p>
         {hasFailed
-          ? "Airraid could not save them. If you leave now, they are lost."
-          : "This is taking longer than usual. If you leave now, they may be lost."}
+          ? "Airraid couldn't save them. If you leave now, you'll lose them."
+          : "This is taking longer than usual. If you leave now, you might lose them."}
       </p>
       <div className="form-actions">
         {hasFailed && (
