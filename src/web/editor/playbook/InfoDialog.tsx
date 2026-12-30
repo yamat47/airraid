@@ -7,10 +7,11 @@ import type {
   PublishedSnapshot,
 } from "../../../shared/api";
 import { isRoleAllowed, type Role } from "../../../shared/roles";
-import { describePlayCount, formatPublishedAt } from "../../published/format";
+import { describePlayCount, formatDay } from "../../published/format";
 import { getEvents, getMembers, getSnapshot } from "../api";
 import { Dialog } from "../ui/Dialog";
 import { describeEvent } from "./describeEvent";
+import { ROLE_NAMES } from "./roleNames";
 
 /** What the draft holds, for the coaches who read it. */
 export type DraftCounts = {
@@ -77,7 +78,7 @@ function describeCoaches(members: readonly Member[]): string {
 function describePublished({ snapshot, publishedBy }: Published): string {
   if (snapshot === null) return "Not published yet";
   const by = publishedBy === null ? "" : ` by ${publishedBy.name}`;
-  return `${formatPublishedAt(snapshot.publishedAt)}${by}, ${describePlayCount(snapshot.items.length)}`;
+  return `${formatDay(snapshot.publishedAt)}${by}, ${describePlayCount(snapshot.items.length)}`;
 }
 
 function Info({ playbook, role, draft }: InfoProps) {
@@ -103,9 +104,9 @@ function Info({ playbook, role, draft }: InfoProps) {
     <>
       <dl className="info-list">
         <dt>Your role</dt>
-        <dd>{role}</dd>
+        <dd>{ROLE_NAMES[role]}</dd>
         <dt>Created</dt>
-        <dd>{formatPublishedAt(playbook.createdAt)}</dd>
+        <dd>{formatDay(playbook.createdAt)}</dd>
         {draft !== null && (
           <>
             <dt>Plays</dt>

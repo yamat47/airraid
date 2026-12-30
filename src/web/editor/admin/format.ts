@@ -1,8 +1,9 @@
-const dateFormat = new Intl.DateTimeFormat("en", { dateStyle: "medium" });
+import { formatDay as formatKnownDay } from "../../published/format";
+
 const timeFormat = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" });
 
 export function formatDay(at: number | null): string {
-  return at === null ? "Never" : dateFormat.format(at);
+  return at === null ? "Never" : formatKnownDay(at);
 }
 
 export function formatTime(at: number | null): string {

@@ -8,7 +8,7 @@ import {
   type ViewLink,
 } from "../../../shared/api";
 import { ASSIGNABLE_ROLES, type AssignableRole } from "../../../shared/roles";
-import { describePlayCount, formatPublishedAt } from "../../published/format";
+import { describePlayCount, formatDay } from "../../published/format";
 import {
   createInviteLink,
   createViewLink,
@@ -27,6 +27,7 @@ import { useConfirm } from "../ui/Confirm";
 import { Dialog } from "../ui/Dialog";
 import { FailureNotice } from "../ui/FailureNotice";
 import { MemberList } from "./MemberList";
+import { ROLE_NAMES } from "./roleNames";
 
 type ShareDialogProps = {
   readonly playbookId: string;
@@ -55,8 +56,6 @@ type CoachesState =
       readonly inviteLink: InviteLink | null;
       readonly members: readonly Member[];
     };
-
-const expiryFormat = new Intl.DateTimeFormat("en", { dateStyle: "medium" });
 
 export function viewUrl(viewLink: ViewLink): string {
   return new URL(`/v/${viewLink.token}`, window.location.origin).toString();
@@ -92,7 +91,7 @@ export function ShareDialog({
       <p className="dialog-status muted">
         {snapshot === null
           ? "Nothing is published yet. Players see the playbook once it is published."
-          : `Published ${formatPublishedAt(snapshot.publishedAt)}, ${describePlayCount(snapshot.items.length)}. Players see this version.`}
+          : `Published ${formatDay(snapshot.publishedAt)}, ${describePlayCount(snapshot.items.length)}. Players see this version.`}
       </p>
       {/* Both are mounted while open only. Every opening then reads the members and the invite
           link again, and finds no password typed, "Copied", or failure left from the last one. */}
@@ -145,8 +144,6 @@ function Switch({ label, subject, isOn, isDisabled, onChange }: SwitchProps) {
     </>
   );
 }
-
-const ROLE_NAMES: Readonly<Record<AssignableRole, string>> = { editor: "Editor", viewer: "Viewer" };
 
 type RoleSelectProps = {
   /** The name of the select where no label on the screen names it. */
@@ -566,7 +563,7 @@ function CoachesSection({ playbookId, title, onTransferred }: CoachesSectionProp
             onChange={setJoinRole}
           />
           <span className="muted link-option-end">
-            Works until {expiryFormat.format(inviteLink.expiresAt)}
+            Works until {formatDay(inviteLink.expiresAt)}
           </span>
         </div>
       )}

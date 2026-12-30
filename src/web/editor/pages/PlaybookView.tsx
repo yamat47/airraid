@@ -4,7 +4,7 @@ import type { Person, PlaybookResponse, PublishedSnapshot, ViewLink } from "../.
 import { hasUnpublishedChanges, publishablePlays } from "../../../shared/publishing";
 import { isAllowedIn } from "../../../shared/roles";
 import { PageLoading } from "../../PageLoading";
-import { describePlayCount, formatPublishedAt } from "../../published/format";
+import { describePlayCount, formatDay } from "../../published/format";
 import { PublishedPlaybook } from "../../published/PublishedPlaybook";
 import type { PublishedLinks } from "../../published/types";
 import { useDocumentTitle } from "../../useDocumentTitle";
@@ -375,7 +375,7 @@ function PublishedView({ loaded, snapshot, publishedBy, onRefresh }: PublishedVi
           overviewHeader={
             <p className="published-meta">
               {describePlayCount(snapshot.items.length)}, published{" "}
-              {formatPublishedAt(snapshot.publishedAt)}
+              {formatDay(snapshot.publishedAt)}
               {publishedBy !== null && ` by ${publishedBy.name}`}
             </p>
           }

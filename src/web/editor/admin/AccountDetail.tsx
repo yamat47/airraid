@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import type { AdminAccountResponse } from "../../../shared/admin";
+import { ROLE_NAMES } from "../playbook/roleNames";
 import { ActionDialog } from "./ActionDialog";
 import { ActionHistory } from "./ActionHistory";
 import { useAdminAnswer } from "./AdminLock";
@@ -126,7 +127,7 @@ function AccountPage({ id }: { readonly id: string }) {
                             deletedAt={playbook.deletedAt}
                           />
                         </th>
-                        <td>{playbook.role}</td>
+                        <td>{ROLE_NAMES[playbook.role]}</td>
                         <td>{formatTime(playbook.joinedAt)}</td>
                       </tr>
                     ))}
