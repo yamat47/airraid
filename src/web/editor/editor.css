@@ -54,9 +54,11 @@
   opacity: 0.45;
 }
 
+/* One frame for every page under the header, as wide as a published playbook's (published.css),
+   so that the heading of the list, of a form, and of a playbook start at one left edge. */
 .page {
   width: 100%;
-  max-width: 60rem;
+  max-width: 72rem;
   margin: 0 auto;
   padding: var(--space-3) var(--space-2);
   overflow: auto;
@@ -71,9 +73,10 @@
   font-size: var(--text-4);
 }
 
-/* A page that is a form: narrow enough that the fields are not stretched across the screen. */
-.page-narrow {
-  max-width: 32rem;
+/* A page that is a form: in the same frame, with what it holds narrow enough that the fields are
+   not stretched across the screen. */
+.page-narrow > * {
+  max-width: 30rem;
 }
 
 .page-section {

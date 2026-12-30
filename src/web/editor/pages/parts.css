@@ -1,9 +1,5 @@
 /* The layout of the parts page (Parts.tsx), which exists in development only. Nothing here styles a
    part: the parts take their look from the stylesheets every screen uses. */
-.parts {
-  max-width: 72rem;
-}
-
 .parts-section {
   padding: var(--space-2) 0 var(--space-3);
   border-top: var(--rule);
