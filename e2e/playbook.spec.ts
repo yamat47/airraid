@@ -279,7 +279,7 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
   });
 
   await test.step("View says that Edit holds changes, right after an edit", async () => {
-    // No wait for "Saved": the View link sends what is still waiting before View reads the
+    // No wait for "Saved": leaving Edit waits for what is still to be saved before View reads the
     // playbook, so the edit typed a moment ago is counted.
     // The notes are where the coach left them, pages and a publish ago.
     await expect(page.getByRole("button", { name: "Notes under the diagram" })).toHaveAttribute(
@@ -291,6 +291,29 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
       .getByRole("navigation", { name: "Mode" })
       .getByRole("link", { name: "View" })
       .click();
+    await expect(page.getByText("Edit holds changes that are not published.")).toBeVisible();
+  });
+
+  await test.step("an edit that cannot be saved keeps the coach in Edit until it is", async () => {
+    await page
+      .getByRole("navigation", { name: "Mode" })
+      .getByRole("link", { name: "Edit" })
+      .click();
+    const saves = "**/api/plays/*";
+    await page.route(saves, (route) =>
+      route.request().method() === "PATCH" ? route.abort() : route.continue(),
+    );
+    await page.getByLabel("Notes", { exact: true }).fill("Y: corner, read the safety first");
+    await page
+      .getByRole("navigation", { name: "Mode" })
+      .getByRole("link", { name: "View" })
+      .click();
+    await expect(
+      page.getByRole("dialog", { name: "Your last changes are not saved" }),
+    ).toBeVisible();
+
+    await page.unroute(saves);
+    await page.getByRole("button", { name: "Try again" }).click();
     await expect(page.getByText("Edit holds changes that are not published.")).toBeVisible();
   });
 
