@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useId, useRef, useState } from "react";
+import { type FormEvent, useEffect, useId, useState } from "react";
 import {
   type InviteLink,
   type Member,
@@ -20,6 +20,8 @@ import {
   transferPlaybook,
   updateViewLink,
 } from "../api";
+import { Dialog } from "../ui/Dialog";
+import { MemberList } from "./MemberList";
 
 type ShareDialogProps = {
   readonly playbookId: string;
@@ -61,8 +63,7 @@ export function copyToClipboard(text: string, onCopied: () => void) {
 
 // The owner's sharing dialog (PRD 3.4 and 3.6): who the playbook is shared with, in two groups. The
 // players read the published version through a link; the coaches edit the playbook after joining
-// through another. Each link is there while its switch is on. A native <dialog>, opened as a modal
-// so that the page behind it is inert while it is up.
+// through another. Each link is there while its switch is on.
 export function ShareDialog({
   playbookId,
   title,
@@ -73,24 +74,8 @@ export function ShareDialog({
   isOpen,
   onClose,
 }: ShareDialogProps) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (dialog === null || !isOpen) return;
-    dialog.showModal();
-    return () => dialog.close();
-  }, [isOpen]);
-
   return (
-    <dialog ref={dialogRef} className="dialog" onClose={onClose} aria-labelledby={titleId}>
-      <div className="dialog-header">
-        <h2 id={titleId}>Share "{title}"</h2>
-        <button type="button" className="button button-small button-quiet" onClick={onClose}>
-          Close
-        </button>
-      </div>
+    <Dialog title={`Share "${title}"`} isOpen={isOpen} onClose={onClose}>
       <p className="dialog-status muted">
         {snapshot === null
           ? "Nothing is published yet. Players see the playbook once it is published."
@@ -101,7 +86,7 @@ export function ShareDialog({
       {isOpen && (
         <CoachesSection playbookId={playbookId} title={title} onTransferred={onTransferred} />
       )}
-    </dialog>
+    </Dialog>
   );
 }
 
@@ -402,35 +387,29 @@ function CoachesSection({ playbookId, title, onTransferred }: CoachesSectionProp
         </div>
       )}
       {state.status === "ready" && (
-        <ul className="member-list">
-          {state.members.map((member) => (
-            <li key={member.userId} className="member-item">
-              <span className="member-name">
-                {member.name}
-                {member.handle !== null && <span className="muted"> @{member.handle}</span>}
-              </span>
-              <span className="member-role">{member.role}</span>
-              {member.role === "editor" && (
-                <>
-                  <button
-                    type="button"
-                    className="button button-small button-quiet"
-                    onClick={() => handOverTo(member)}
-                  >
-                    Make owner
-                  </button>
-                  <button
-                    type="button"
-                    className="button button-small button-quiet"
-                    onClick={() => dropMember(member)}
-                  >
-                    Remove
-                  </button>
-                </>
-              )}
-            </li>
-          ))}
-        </ul>
+        <MemberList
+          members={state.members}
+          renderActions={(member) =>
+            member.role === "editor" && (
+              <>
+                <button
+                  type="button"
+                  className="button button-small button-quiet"
+                  onClick={() => handOverTo(member)}
+                >
+                  Make owner
+                </button>
+                <button
+                  type="button"
+                  className="button button-small button-quiet"
+                  onClick={() => dropMember(member)}
+                >
+                  Remove
+                </button>
+              </>
+            )
+          }
+        />
       )}
     </section>
   );
