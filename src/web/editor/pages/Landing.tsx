@@ -1,17 +1,40 @@
-import { Navigate } from "react-router";
+import { Navigate, useLocation } from "react-router";
 import { authClient } from "../auth-client";
 import { SiteFooter } from "../SiteFooter";
 import { LandingDiagram } from "./LandingDiagram";
 
+/** What a redirect to the landing page carries in the location's state. */
+export type LandingState = {
+  /** The address a signed-out visitor asked for, behind the session (RequireSession). */
+  readonly askedFor: string;
+};
+
+// The state of a location is whatever the history entry holds, so it is read as unknown. Only a
+// path on this site is taken, and only one Better Auth accepts as callbackURL: it refuses the
+// sign-in over any other, and the button would do nothing. That leaves out a backslash, which a
+// mangled link can carry in its query or hash (a browser encodes the control characters Better
+// Auth also refuses). Such an address gives way to the list.
+function readAskedFor(state: unknown): string | null {
+  if (typeof state !== "object" || state === null || !("askedFor" in state)) return null;
+  const { askedFor } = state;
+  if (typeof askedFor !== "string") return null;
+  const isOwnPath = askedFor.startsWith("/") && !askedFor.startsWith("//");
+  return isOwnPath && !askedFor.includes("\\") ? askedFor : null;
+}
+
 export function Landing() {
   const { data: session, isPending } = authClient.useSession();
+  const location = useLocation();
 
   if (session !== null && !isPending) return <Navigate to="/playbooks" replace />;
 
   // Google sends the browser back to /api/auth/callback/google, and Better Auth then redirects to
-  // callbackURL.
+  // callbackURL: the page the visitor asked for before they were sent here, or the list.
   const signIn = () => {
-    void authClient.signIn.social({ provider: "google", callbackURL: "/playbooks" });
+    void authClient.signIn.social({
+      provider: "google",
+      callbackURL: readAskedFor(location.state) ?? "/playbooks",
+    });
   };
 
   return (

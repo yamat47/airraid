@@ -32,6 +32,7 @@ import {
 } from "../api";
 import { PlusIcon } from "../ui/icons";
 import { InfoDialog } from "./InfoDialog";
+import { LeaveGuard } from "./LeaveGuard";
 import { ModeSwitch } from "./ModeSwitch";
 import { PlaybookSwitcher } from "./PlaybookSwitcher";
 import { PlaybookTitle } from "./PlaybookTitle";
@@ -517,20 +518,12 @@ export function PlaybookWorkspace({
     void saveOrder(playIds, "The new order could not be saved. Try again.");
   };
 
-  // View reads the playbook when it opens, so the page goes there only once what is waiting is
-  // sent: its banner about unpublished changes would otherwise miss an edit still on its way. A
-  // request that ends after the coach left this playbook takes them nowhere.
-  const openView = async (state?: { justPublished: true }) => {
-    await saver.whenSettled();
-    if (!isMountedRef.current) return;
-    await navigate(`/playbooks/${playbook.id}`, { state });
-  };
-
   // Publishing takes what is saved, so what is still waiting is sent first. A save that fails
   // stops it, since the published version would then lack what the screen shows. So does a save
   // that met another coach's version or a deleted play: this page's version is then in a copy, and
   // the notice that says so would be left behind on the way to View. Once published, the page goes
-  // to View, which is the published version.
+  // to View, which is the published version; an edit made while the publish ran is saved on the
+  // way (LeaveGuard). A publish that ends after the coach left this playbook takes them nowhere.
   const publish = async () => {
     const settled = await saver.whenSettled();
     if (settled === "failed") {
@@ -539,8 +532,8 @@ export function PlaybookWorkspace({
     }
     if (settled === "displaced") return;
     const published = await publisher.publish();
-    if (published === null) return;
-    await openView({ justPublished: true });
+    if (published === null || !isMountedRef.current) return;
+    await navigate(`/playbooks/${playbook.id}`, { state: { justPublished: true } });
   };
 
   const forgetDeleted = (playId: string) => {
@@ -629,12 +622,7 @@ export function PlaybookWorkspace({
             <span className="publish-badge">Unpublished changes</span>
           )}
         </span>
-        <ModeSwitch
-          playbookId={playbook.id}
-          mode="edit"
-          canView={snapshot != null}
-          onOpenView={() => void openView()}
-        />
+        <ModeSwitch playbookId={playbook.id} mode="edit" canView={snapshot != null} />
         <button type="button" className="button button-small" onClick={() => setIsInfoOpen(true)}>
           Info
         </button>
@@ -661,6 +649,7 @@ export function PlaybookWorkspace({
         isOpen={isInfoOpen}
         onClose={() => setIsInfoOpen(false)}
       />
+      <LeaveGuard saver={saver} />
       <main className="editor">
         {notice !== null && (
           <div className="notice notice-warn editor-notice" role="status">

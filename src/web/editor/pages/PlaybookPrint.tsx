@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import type { PublishedSnapshot } from "../../../shared/api";
+import { PageLoading } from "../../PageLoading";
 import { PublishedPlaybook } from "../../published/PublishedPlaybook";
 import type { PlayNavigation } from "../../published/types";
 import { getPlaybook, getSnapshot } from "../api";
@@ -47,7 +48,7 @@ export function PlaybookPrint() {
     return () => controller.abort();
   }, [playbookId]);
 
-  if (state.status === "loading") return null;
+  if (state.status === "loading") return <PageLoading />;
   if (state.status === "error" || state.snapshot === null) {
     return (
       <main className="page">

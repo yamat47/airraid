@@ -1,6 +1,8 @@
+import { captureException } from "@sentry/browser";
 import { lazy, StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Outlet, Route, Routes } from "react-router";
+import { createBrowserRouter, createRoutesFromElements, Outlet, Route } from "react-router";
+import { RouterProvider } from "react-router/dom";
 import "../tokens.css";
 import "../tags/tags.css";
 import "../published/published.css";
@@ -10,6 +12,7 @@ import { DeleteAccount } from "./pages/DeleteAccount";
 import { Join } from "./pages/Join";
 import { Landing } from "./pages/Landing";
 import { NotFound } from "./pages/NotFound";
+import { PageError } from "./pages/PageError";
 import { PlaybookEditor } from "./pages/PlaybookEditor";
 import { PlaybookPrint } from "./pages/PlaybookPrint";
 import { Playbooks } from "./pages/Playbooks";
@@ -35,54 +38,63 @@ const Admin = lazy(() => import("./admin/Admin").then((module) => ({ default: mo
 const container = document.getElementById("root");
 if (container === null) throw new Error("index.html has no #root element");
 
-createRoot(container).render(
-  <StrictMode>
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<Landing />} />
-        <Route path="/privacy" element={<Privacy />} />
-        <Route path="/terms" element={<Terms />} />
-        {/* Outside RequireSession: it has to keep the token through sign-in (see Join). */}
-        <Route path="/join/:token" element={<Join />} />
-        <Route element={<RequireSession />}>
-          {/* Outside ProfileGate: an account can be deleted without having chosen a user ID. */}
-          <Route path="/profile/delete" element={<DeleteAccount />} />
-          <Route
-            element={
-              <ProfileGate>
-                <Outlet />
-              </ProfileGate>
-            }
-          >
-            <Route path="/playbooks" element={<Playbooks />} />
-            <Route path="/playbooks/:id" element={<PlaybookView />} />
-            <Route path="/playbooks/:id/edit" element={<PlaybookEditor />} />
-            <Route path="/playbooks/:id/print" element={<PlaybookPrint />} />
-            <Route path="/profile" element={<Profile />} />
-          </Route>
-        </Route>
-        {/* Outside RequireSession: someone who is signed out gets the page of an unknown address,
-            like everyone who is not an operator, and not the landing page. */}
+// A data router, for what the declarative one does not offer: the editor holds a navigation back
+// until the last edits are saved (useBlocker in LeaveGuard). No route has a loader; every page
+// still fetches for itself. A data router catches what a page throws while it renders, so the
+// routes sit under one that says so in the application's own words (PageError), and the error is
+// reported from the provider: caught, it no longer reaches the window, where the SDK listens.
+const router = createBrowserRouter(
+  createRoutesFromElements(
+    <Route errorElement={<PageError />}>
+      <Route path="/" element={<Landing />} />
+      <Route path="/privacy" element={<Privacy />} />
+      <Route path="/terms" element={<Terms />} />
+      {/* Outside RequireSession: it has to keep the token through sign-in (see Join). */}
+      <Route path="/join/:token" element={<Join />} />
+      <Route element={<RequireSession />}>
+        {/* Outside ProfileGate: an account can be deleted without having chosen a user ID. */}
+        <Route path="/profile/delete" element={<DeleteAccount />} />
         <Route
-          path="/admin/*"
+          element={
+            <ProfileGate>
+              <Outlet />
+            </ProfileGate>
+          }
+        >
+          <Route path="/playbooks" element={<Playbooks />} />
+          <Route path="/playbooks/:id" element={<PlaybookView />} />
+          <Route path="/playbooks/:id/edit" element={<PlaybookEditor />} />
+          <Route path="/playbooks/:id/print" element={<PlaybookPrint />} />
+          <Route path="/profile" element={<Profile />} />
+        </Route>
+      </Route>
+      {/* Outside RequireSession: someone who is signed out gets the page of an unknown address,
+        like everyone who is not an operator, and not the landing page. */}
+      <Route
+        path="/admin/*"
+        element={
+          <Suspense fallback={null}>
+            <Admin />
+          </Suspense>
+        }
+      />
+      {Parts !== null && (
+        <Route
+          path="/parts"
           element={
             <Suspense fallback={null}>
-              <Admin />
+              <Parts />
             </Suspense>
           }
         />
-        {Parts !== null && (
-          <Route
-            path="/parts"
-            element={
-              <Suspense fallback={null}>
-                <Parts />
-              </Suspense>
-            }
-          />
-        )}
-        <Route path="*" element={<NotFound />} />
-      </Routes>
-    </BrowserRouter>
+      )}
+      <Route path="*" element={<NotFound />} />
+    </Route>,
+  ),
+);
+
+createRoot(container).render(
+  <StrictMode>
+    <RouterProvider router={router} onError={(error) => captureException(error)} />
   </StrictMode>,
 );

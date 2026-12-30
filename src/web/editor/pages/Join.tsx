@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import type { InvitationResponse } from "../../../shared/api";
+import { PageLoading } from "../../PageLoading";
 import { ApiError, getInvitation, joinPlaybook } from "../api";
 import { authClient, isSuspended } from "../auth-client";
 import { ProfileGate } from "../profile/ProfileGate";
@@ -34,7 +35,7 @@ export function Join() {
     });
   };
 
-  if (isPending) return null;
+  if (isPending) return <PageLoading />;
   if (session === null) {
     return (
       <main className="field-screen">

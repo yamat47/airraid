@@ -279,7 +279,7 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
   });
 
   await test.step("View says that Edit holds changes, right after an edit", async () => {
-    // No wait for "Saved": the View link sends what is still waiting before View reads the
+    // No wait for "Saved": leaving Edit waits for what is still to be saved before View reads the
     // playbook, so the edit typed a moment ago is counted.
     // The notes are where the coach left them, pages and a publish ago.
     await expect(page.getByRole("button", { name: "Notes under the diagram" })).toHaveAttribute(
@@ -292,6 +292,44 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
       .getByRole("link", { name: "View" })
       .click();
     await expect(page.getByText("Edit holds changes that are not published.")).toBeVisible();
+  });
+
+  await test.step("an edit that cannot be saved keeps the coach in Edit until it is", async () => {
+    await page
+      .getByRole("navigation", { name: "Mode" })
+      .getByRole("link", { name: "Edit" })
+      .click();
+    const saves = "**/api/plays/*";
+    await page.route(saves, (route) =>
+      route.request().method() === "PATCH" ? route.abort() : route.continue(),
+    );
+    await page.getByLabel("Notes", { exact: true }).fill("Y: corner, read the safety first");
+    await page
+      .getByRole("navigation", { name: "Mode" })
+      .getByRole("link", { name: "View" })
+      .click();
+    await expect(
+      page.getByRole("dialog", { name: "Your last changes are not saved" }),
+    ).toBeVisible();
+
+    await page.unroute(saves);
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect(page.getByText("Edit holds changes that are not published.")).toBeVisible();
+  });
+
+  await test.step("the sign-in a signed-out visitor starts carries the address they asked for", async () => {
+    const playbookPath = new URL(page.url()).pathname;
+    const visitor = await browser.newContext();
+    const visitorPage = await visitor.newPage();
+    // Google is not part of the flow: the request that starts the sign-in is as far as it goes.
+    const signIn = visitorPage.waitForRequest("**/api/auth/sign-in/social");
+    await visitorPage.route("**/api/auth/sign-in/social", (route) =>
+      route.fulfill({ json: { redirect: false } }),
+    );
+    await visitorPage.goto(playbookPath);
+    await visitorPage.getByRole("button", { name: "Sign in with Google" }).click();
+    expect((await signIn).postDataJSON()).toMatchObject({ callbackURL: playbookPath });
+    await visitor.close();
   });
 
   await test.step("a play is duplicated with its tags, right after the original", async () => {

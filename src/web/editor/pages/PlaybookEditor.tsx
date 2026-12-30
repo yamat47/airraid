@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Navigate, useParams } from "react-router";
 import type { PlaybookResponse } from "../../../shared/api";
 import { isAllowedIn } from "../../../shared/roles";
+import { PageLoading } from "../../PageLoading";
 import { AppHeader } from "../AppHeader";
 import { ApiError, getPlaybook } from "../api";
 import { PlaybookUnavailable } from "../playbook/PlaybookUnavailable";
@@ -37,7 +38,12 @@ export function PlaybookEditor() {
 
   switch (state.status) {
     case "loading":
-      return <AppHeader />;
+      return (
+        <>
+          <AppHeader />
+          <PageLoading />
+        </>
+      );
     case "not-found":
     case "error":
       return <PlaybookUnavailable reason={state.status} />;

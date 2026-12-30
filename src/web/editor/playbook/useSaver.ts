@@ -72,6 +72,8 @@ type UseSaverOptions = {
 
 export type Saver = {
   readonly status: SaveStatus;
+  /** Whether an edit is not on the Worker yet: waiting for its pause, on its way, or failed. */
+  readonly hasUnsavedChanges: boolean;
   /**
    * Records an edit and schedules the save. `current` is the row as the page holds it, used as the
    * base when no save of it is pending; otherwise the changes stack on the copy already waiting,
@@ -374,5 +376,5 @@ export function useSaver({ onSaved, onConflict, onGone }: UseSaverOptions): Save
     return () => window.removeEventListener("beforeunload", warn);
   }, [hasUnsavedChanges]);
 
-  return { status, scheduleSave, retry, sendLast, discard, whenSettled };
+  return { status, hasUnsavedChanges, scheduleSave, retry, sendLast, discard, whenSettled };
 }
