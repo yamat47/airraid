@@ -113,6 +113,11 @@
 }
 
 /* "Published" and the day it was, on one line: the mark is read first and the day after it. */
+.admin-marks {
+  display: inline-flex;
+  gap: var(--space-1);
+}
+
 .admin-state-with-time {
   display: inline-flex;
   align-items: baseline;

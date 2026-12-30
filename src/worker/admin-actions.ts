@@ -1,4 +1,4 @@
-import { and, count, desc, eq, inArray, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNotNull, isNull, type SQL } from "drizzle-orm";
 import { Hono } from "hono";
 import {
   inviteLinks,
@@ -283,6 +283,78 @@ adminActionRoutes.post("/playbooks/:id/view-link/revoke", async (c) => {
   const revoked = await revokeActiveViewLink(db, playbook.id).returning({ id: viewLinks.id });
   if (revoked.length === 0) throw apiError(404, "not_found");
   await recordAction(db, c.var.admin.userId, "revoke-view-link", reason, { playbook });
+
+  return c.body(null, 204);
+});
+
+// Suspending and lifting are told apart from a request that changes nothing: 404 where the
+// account or the playbook is in that state already, and nothing is recorded.
+adminActionRoutes.post("/accounts/:id/suspend", async (c) => {
+  const { reason } = await parseJsonBody(c, AdminActionRequest);
+  const db = createDb(c.env.DB);
+  const accountId = c.req.param("id");
+
+  const suspended = await db
+    .update(user)
+    .set({ suspendedAt: new Date() })
+    .where(and(eq(user.id, accountId), isNull(user.suspendedAt)))
+    .returning({ id: user.id });
+  if (suspended.length === 0) throw apiError(404, "not_found");
+  await recordAction(db, c.var.admin.userId, "suspend-account", reason, { accountId });
+
+  return c.body(null, 204);
+});
+
+adminActionRoutes.post("/accounts/:id/unsuspend", async (c) => {
+  const { reason } = await parseJsonBody(c, AdminActionRequest);
+  const db = createDb(c.env.DB);
+  const accountId = c.req.param("id");
+
+  const lifted = await db
+    .update(user)
+    .set({ suspendedAt: null })
+    .where(and(eq(user.id, accountId), isNotNull(user.suspendedAt)))
+    .returning({ id: user.id });
+  if (lifted.length === 0) throw apiError(404, "not_found");
+  await recordAction(db, c.var.admin.userId, "lift-account-suspension", reason, { accountId });
+
+  return c.body(null, 204);
+});
+
+adminActionRoutes.post("/playbooks/:id/suspend", async (c) => {
+  const { reason } = await parseJsonBody(c, AdminActionRequest);
+  const db = createDb(c.env.DB);
+  const playbook = await findPlaybook(db, c.req.param("id"));
+
+  const suspended = await db
+    .update(playbooks)
+    .set({ suspendedAt: Date.now() })
+    .where(and(eq(playbooks.id, playbook.id), isNull(playbooks.suspendedAt)))
+    .returning({ id: playbooks.id });
+  if (suspended.length === 0) throw apiError(404, "not_found");
+  await recordAction(db, c.var.admin.userId, "suspend-playbook", reason, {
+    accountId: playbook.ownerId,
+    playbook,
+  });
+
+  return c.body(null, 204);
+});
+
+adminActionRoutes.post("/playbooks/:id/unsuspend", async (c) => {
+  const { reason } = await parseJsonBody(c, AdminActionRequest);
+  const db = createDb(c.env.DB);
+  const playbook = await findPlaybook(db, c.req.param("id"));
+
+  const lifted = await db
+    .update(playbooks)
+    .set({ suspendedAt: null })
+    .where(and(eq(playbooks.id, playbook.id), isNotNull(playbooks.suspendedAt)))
+    .returning({ id: playbooks.id });
+  if (lifted.length === 0) throw apiError(404, "not_found");
+  await recordAction(db, c.var.admin.userId, "lift-playbook-suspension", reason, {
+    accountId: playbook.ownerId,
+    playbook,
+  });
 
   return c.body(null, 204);
 });

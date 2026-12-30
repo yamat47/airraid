@@ -109,6 +109,34 @@ export function revokeAdminViewLink(playbookId: string, body: AdminActionRequest
   });
 }
 
+export function suspendAdminAccount(accountId: string, body: AdminActionRequest): Promise<void> {
+  return requestNoContent(apiPath`/admin/accounts/${accountId}/suspend`, { method: "POST", body });
+}
+
+export function unsuspendAdminAccount(accountId: string, body: AdminActionRequest): Promise<void> {
+  return requestNoContent(apiPath`/admin/accounts/${accountId}/unsuspend`, {
+    method: "POST",
+    body,
+  });
+}
+
+export function suspendAdminPlaybook(playbookId: string, body: AdminActionRequest): Promise<void> {
+  return requestNoContent(apiPath`/admin/playbooks/${playbookId}/suspend`, {
+    method: "POST",
+    body,
+  });
+}
+
+export function unsuspendAdminPlaybook(
+  playbookId: string,
+  body: AdminActionRequest,
+): Promise<void> {
+  return requestNoContent(apiPath`/admin/playbooks/${playbookId}/unsuspend`, {
+    method: "POST",
+    body,
+  });
+}
+
 export function deleteAdminPlaybook(playbookId: string, body: AdminActionRequest): Promise<void> {
   return requestNoContent(apiPath`/admin/playbooks/${playbookId}/delete`, { method: "POST", body });
 }

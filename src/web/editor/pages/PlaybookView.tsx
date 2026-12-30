@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import type { Person, PlaybookResponse, PublishedSnapshot, ViewLink } from "../../../shared/api";
 import { hasUnpublishedChanges, publishablePlays } from "../../../shared/publishing";
-import { isRoleAllowed } from "../../../shared/roles";
+import { isAllowedIn } from "../../../shared/roles";
 import { describePlayCount, formatPublishedAt } from "../../published/format";
 import { PublishedPlaybook } from "../../published/PublishedPlaybook";
 import type { PublishedLinks } from "../../published/types";
@@ -15,6 +15,7 @@ import { PlaybookSwitcher } from "../playbook/PlaybookSwitcher";
 import { PlaybookTitle } from "../playbook/PlaybookTitle";
 import { PlaybookUnavailable } from "../playbook/PlaybookUnavailable";
 import { copyToClipboard, ShareDialog, viewUrl } from "../playbook/ShareDialog";
+import { SuspendedNotice } from "../playbook/SuspendedNotice";
 import { usePublish } from "../playbook/usePublish";
 import { useRouterPlayNavigation } from "../playbook/useRouterPlayNavigation";
 import { useOneTimeFlag } from "../ui/useOneTimeFlag";
@@ -104,7 +105,8 @@ export function PlaybookView() {
     case "ready":
       if (state.snapshot === null) {
         // Edit is where an unpublished playbook is worked on. A viewer has no Edit, and waits.
-        return isRoleAllowed(state.playbook.role, "read-draft") ? (
+        // Neither has anyone in a suspended playbook.
+        return isAllowedIn(state.playbook.playbook, state.playbook.role, "edit-plays") ? (
           <Navigate to={`/playbooks/${playbookId}/edit`} replace />
         ) : (
           <NothingPublished key={playbookId} loaded={state.playbook} />
@@ -131,7 +133,8 @@ type NothingPublishedProps = {
 };
 
 // What a viewer sees of a playbook that was not published yet: that it is there, who is in it,
-// and that there is nothing to read.
+// and that there is nothing to read. So does every coach of a suspended playbook that was never
+// published, the owner included, who has no Coaches dialog to leave through.
 function NothingPublished({ loaded }: NothingPublishedProps) {
   const { playbook, role } = loaded;
   const navigate = useNavigate();
@@ -148,23 +151,28 @@ function NothingPublished({ loaded }: NothingPublishedProps) {
           </>
         }
       >
-        <button
-          type="button"
-          className="button button-small"
-          onClick={() => setIsCoachesOpen(true)}
-        >
-          Coaches
-        </button>
+        {isAllowedIn(playbook, role, "leave-playbook") && (
+          <button
+            type="button"
+            className="button button-small"
+            onClick={() => setIsCoachesOpen(true)}
+          >
+            Coaches
+          </button>
+        )}
         <button type="button" className="button button-small" onClick={() => setIsInfoOpen(true)}>
           Info
         </button>
       </AppHeader>
       <main className="page">
+        {playbook.suspendedAt !== null && <SuspendedNotice />}
         <div className="empty">
           <p>Nothing is published yet.</p>
-          <p className="empty-note">
-            You can view this playbook. Its plays show here once its coaches publish them.
-          </p>
+          {playbook.suspendedAt === null && (
+            <p className="empty-note">
+              You can view this playbook. Its plays show here once its coaches publish them.
+            </p>
+          )}
         </div>
       </main>
       <CoachesDialog
@@ -207,14 +215,14 @@ function PublishedView({ loaded, snapshot, publishedBy, onRefresh }: PublishedVi
   // Edit sends the page here after a publish, and a publish from this page sets it too.
   const cameFromPublish = useOneTimeFlag("justPublished");
   const [wasJustPublished, setWasJustPublished] = useState(cameFromPublish);
-  const canShare = isRoleAllowed(role, "manage-view-link");
+  const canShare = isAllowedIn(playbook, role, "manage-view-link");
   // The editor's counterpart of Share: who is in the playbook, and leaving it.
-  const canLeave = isRoleAllowed(role, "leave-playbook");
+  const canLeave = isAllowedIn(playbook, role, "leave-playbook");
   // A viewer has this page only: no Edit to switch to, and no word of what is not published.
-  const canReadDraft = isRoleAllowed(role, "read-draft");
+  // In a suspended playbook that holds for every coach.
+  const canEdit = isAllowedIn(playbook, role, "edit-plays");
   // Whether Edit holds changes the players have not got.
-  const hasChanges =
-    canReadDraft && hasUnpublishedChanges(publishablePlays(loaded), snapshot.items);
+  const hasChanges = canEdit && hasUnpublishedChanges(publishablePlays(loaded), snapshot.items);
 
   useEffect(() => {
     if (!canShare) return;
@@ -250,14 +258,14 @@ function PublishedView({ loaded, snapshot, publishedBy, onRefresh }: PublishedVi
           <>
             <PlaybookTitle
               title={title}
-              canRename={isRoleAllowed(role, "rename-playbook")}
+              canRename={isAllowedIn(playbook, role, "rename-playbook")}
               onRename={renameTo}
             />
             <PlaybookSwitcher currentId={playbook.id} />
           </>
         }
       >
-        {canReadDraft && <ModeSwitch playbookId={playbook.id} mode="view" canView />}
+        {canEdit && <ModeSwitch playbookId={playbook.id} mode="view" canView />}
         {canShare && (
           <button
             type="button"
@@ -284,6 +292,7 @@ function PublishedView({ loaded, snapshot, publishedBy, onRefresh }: PublishedVi
         </button>
       </AppHeader>
       <div className="published-page">
+        {playbook.suspendedAt !== null && <SuspendedNotice />}
         {renameError !== null && (
           <p className="published-banner notice notice-error" role="status">
             {renameError}
@@ -357,7 +366,7 @@ function PublishedView({ loaded, snapshot, publishedBy, onRefresh }: PublishedVi
         title={title}
         role={role}
         draft={
-          canReadDraft
+          canEdit
             ? {
                 plays: loaded.plays.length,
                 hiddenPlays: loaded.plays.filter((play) => play.hidden).length,

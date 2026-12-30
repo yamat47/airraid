@@ -103,6 +103,7 @@ playbookRoutes.post("/", async (c) => {
     createdAt: now,
     updatedAt: now,
     deletedAt: null,
+    suspendedAt: null,
   };
 
   const playbook = await withNewPlaybookCode(db, async (code) => {
@@ -335,6 +336,7 @@ playbookRoutes.post("/:id/duplicate", async (c) => {
     createdAt: now,
     updatedAt: now,
     deletedAt: null,
+    suspendedAt: null,
   };
   // The rows are copied inside D1 and never read into the Worker, whose CPU time for a request
   // would otherwise go into parsing and writing every diagram, up to PLAY_DATA_MAX_LENGTH of JSON

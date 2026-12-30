@@ -12,13 +12,23 @@ import {
   removeAdminMember,
   revokeAdminInviteLink,
   revokeAdminViewLink,
+  suspendAdminPlaybook,
   transferAdminPlaybook,
+  unsuspendAdminPlaybook,
 } from "./api";
 import { formatCode, formatHandle, formatTime } from "./format";
-import { InviteLinkMark, PublishedMark, ViewLinkMark } from "./StateMark";
+import { InviteLinkMark, PublishedMark, StandingMark, ViewLinkMark } from "./StateMark";
 
 type Dialog =
-  | { readonly kind: "revoke-view-link" | "revoke-invite-link" | "add-member" | "delete" }
+  | {
+      readonly kind:
+        | "revoke-view-link"
+        | "revoke-invite-link"
+        | "add-member"
+        | "suspend"
+        | "unsuspend"
+        | "delete";
+    }
   | { readonly kind: "transfer" | "remove"; readonly member: AdminPlaybookMember };
 
 export function PlaybookDetail() {
@@ -46,6 +56,24 @@ function PlaybookPage({ id }: { readonly id: string }) {
           <>
             <h1>Playbook {formatCode(playbook.code)}</h1>
             <dl className="admin-facts">
+              {playbook.suspendedAt !== null && (
+                <div>
+                  <dt>Suspended</dt>
+                  <dd className="admin-state-with-time">
+                    <StandingMark suspendedAt={playbook.suspendedAt} />
+                    <span className="muted">{formatTime(playbook.suspendedAt)}</span>
+                  </dd>
+                </div>
+              )}
+              {playbook.deletedAt !== null && (
+                <div>
+                  <dt>Deleted</dt>
+                  <dd className="admin-state-with-time">
+                    <StandingMark suspendedAt={null} deletedAt={playbook.deletedAt} />
+                    <span className="muted">{formatTime(playbook.deletedAt)}</span>
+                  </dd>
+                </div>
+              )}
               <div>
                 <dt>Created</dt>
                 <dd>{formatTime(playbook.createdAt)}</dd>
@@ -100,6 +128,15 @@ function PlaybookPage({ id }: { readonly id: string }) {
                 onClick={() => setDialog({ kind: "add-member" })}
               >
                 Add a coach
+              </button>
+              <button
+                type="button"
+                className="button button-small"
+                onClick={() =>
+                  setDialog({ kind: playbook.suspendedAt === null ? "suspend" : "unsuspend" })
+                }
+              >
+                {playbook.suspendedAt === null ? "Suspend playbook" : "Lift suspension"}
               </button>
               <button
                 type="button"
@@ -271,6 +308,33 @@ function PlaybookDialog({
           <p>
             {dialog.member.name} leaves playbook {code}. The invite link is switched off with it, as
             when the owner removes a coach.
+          </p>
+        </ActionDialog>
+      );
+    case "suspend":
+      return (
+        <ActionDialog
+          title="Suspend playbook"
+          act={(reason) => suspendAdminPlaybook(playbookId, { reason })}
+          {...callbacks}
+        >
+          <p>
+            The players' link and the invite link of playbook {code} stop opening, and its coaches
+            read it without changing, publishing, sharing, or copying it. They are told on its pages
+            that it is suspended. Its owner can still delete it, and a coach can leave it.
+          </p>
+        </ActionDialog>
+      );
+    case "unsuspend":
+      return (
+        <ActionDialog
+          title="Lift suspension"
+          act={(reason) => unsuspendAdminPlaybook(playbookId, { reason })}
+          {...callbacks}
+        >
+          <p>
+            Playbook {code} is used again as before. The links that were on open again at the
+            addresses they had.
           </p>
         </ActionDialog>
       );

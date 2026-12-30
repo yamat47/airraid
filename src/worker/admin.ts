@@ -6,6 +6,7 @@ import {
   eq,
   gte,
   inArray,
+  isNotNull,
   isNull,
   or,
   type SQL,
@@ -161,7 +162,14 @@ adminRoutes.get("/session", (c) => c.body(null, 204));
 
 adminRoutes.get("/overview", async (c) => {
   const db = createDb(c.env.DB);
-  const [[accounts], [recentAccounts], [allPlaybooks], [published]] = await db.batch([
+  const [
+    [accounts],
+    [recentAccounts],
+    [allPlaybooks],
+    [published],
+    [suspendedAccounts],
+    [suspendedPlaybooks],
+  ] = await db.batch([
     db.select({ total: count() }).from(user),
     db
       .select({ total: count() })
@@ -170,13 +178,17 @@ adminRoutes.get("/overview", async (c) => {
     db.select({ total: count() }).from(playbooks),
     // A playbook has one snapshot row from its first publish on.
     db.select({ total: count() }).from(snapshots),
+    db.select({ total: count() }).from(user).where(isNotNull(user.suspendedAt)),
+    db.select({ total: count() }).from(playbooks).where(isNotNull(playbooks.suspendedAt)),
   ]);
 
   return c.json<AdminOverviewResponse>({
     accounts: accounts?.total ?? 0,
     accountsLast30Days: recentAccounts?.total ?? 0,
+    suspendedAccounts: suspendedAccounts?.total ?? 0,
     playbooks: allPlaybooks?.total ?? 0,
     publishedPlaybooks: published?.total ?? 0,
+    suspendedPlaybooks: suspendedPlaybooks?.total ?? 0,
   });
 });
 
@@ -192,6 +204,7 @@ type AccountRow = {
   readonly handle: string | null;
   readonly email: string;
   readonly createdAt: Date;
+  readonly suspendedAt: Date | null;
 };
 
 const ACCOUNT_COLUMNS = {
@@ -200,6 +213,7 @@ const ACCOUNT_COLUMNS = {
   handle: user.handle,
   email: user.email,
   createdAt: user.createdAt,
+  suspendedAt: user.suspendedAt,
 };
 
 // The counts and the last renewal are read for the accounts of one page by id, in two grouped
@@ -229,6 +243,7 @@ async function describeAccounts(db: Db, rows: readonly AccountRow[]): Promise<Ad
   return rows.map((row) => ({
     ...row,
     createdAt: row.createdAt.getTime(),
+    suspendedAt: row.suspendedAt?.getTime() ?? null,
     lastSeenAt: lastSeen.find(({ userId }) => userId === row.id)?.lastSeenAt ?? null,
     ownedPlaybooks: countOf(row.id, "owner"),
     // Every playbook of another coach the account is in, as an editor or as a viewer.
@@ -277,6 +292,8 @@ adminRoutes.get("/accounts/:id", async (c) => {
         code: playbooks.code,
         role: memberships.role,
         joinedAt: memberships.createdAt,
+        deletedAt: playbooks.deletedAt,
+        suspendedAt: playbooks.suspendedAt,
       })
       .from(memberships)
       .innerJoin(playbooks, eq(memberships.playbookId, playbooks.id))
@@ -294,7 +311,10 @@ adminRoutes.get("/accounts/:id", async (c) => {
   });
 });
 
-type PlaybookRow = Pick<AdminPlaybook, "id" | "code" | "owner" | "createdAt" | "updatedAt">;
+type PlaybookRow = Pick<
+  AdminPlaybook,
+  "id" | "code" | "owner" | "createdAt" | "updatedAt" | "deletedAt" | "suspendedAt"
+>;
 
 // The owner's id is read from the playbook's row and not from the user's: in a batch D1 answers a
 // row by its column names, and two columns called "id" would be one.
@@ -303,6 +323,8 @@ const PLAYBOOK_COLUMNS = {
   code: playbooks.code,
   createdAt: playbooks.createdAt,
   updatedAt: playbooks.updatedAt,
+  deletedAt: playbooks.deletedAt,
+  suspendedAt: playbooks.suspendedAt,
   owner: { id: playbooks.ownerId, name: user.name, handle: user.handle },
 };
 

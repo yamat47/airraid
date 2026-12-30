@@ -6,7 +6,7 @@ import type {
   PlaybookListItem,
   PlaybookListResponse,
 } from "../../../shared/api";
-import { isRoleAllowed } from "../../../shared/roles";
+import { isAllowedIn } from "../../../shared/roles";
 import { describePlayCount } from "../../published/format";
 import { AppHeader } from "../AppHeader";
 import {
@@ -60,7 +60,8 @@ export function Playbooks() {
   const shared =
     state.status === "ready"
       ? state.playbooks.find(
-          (playbook) => playbook.id === sharedId && isRoleAllowed(playbook.role, "manage-members"),
+          (playbook) =>
+            playbook.id === sharedId && isAllowedIn(playbook, playbook.role, "manage-members"),
         )
       : undefined;
   const coachesOf =
@@ -268,8 +269,13 @@ export function Playbooks() {
                     {playbook.code !== null && ` · ${playbook.code}`}
                   </span>
                 </Link>
+                {playbook.suspendedAt !== null && (
+                  <span className="tag" data-tag-color="red">
+                    Suspended
+                  </span>
+                )}
                 <span className="member-role">{playbook.role}</span>
-                {isRoleAllowed(playbook.role, "manage-members") && (
+                {isAllowedIn(playbook, playbook.role, "manage-members") && (
                   <button
                     type="button"
                     className="button button-small button-quiet"
@@ -278,7 +284,7 @@ export function Playbooks() {
                     Share
                   </button>
                 )}
-                {isRoleAllowed(playbook.role, "leave-playbook") && (
+                {isAllowedIn(playbook, playbook.role, "leave-playbook") && (
                   <button
                     type="button"
                     className="button button-small button-quiet"
@@ -287,7 +293,7 @@ export function Playbooks() {
                     Coaches
                   </button>
                 )}
-                {isRoleAllowed(playbook.role, "duplicate-playbook") && (
+                {isAllowedIn(playbook, playbook.role, "duplicate-playbook") && (
                   <button
                     type="button"
                     className="button button-small button-quiet"
@@ -297,7 +303,7 @@ export function Playbooks() {
                     Duplicate
                   </button>
                 )}
-                {isRoleAllowed(playbook.role, "delete-playbook") && (
+                {isAllowedIn(playbook, playbook.role, "delete-playbook") && (
                   <button
                     type="button"
                     className="button button-small button-quiet"

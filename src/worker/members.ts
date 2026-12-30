@@ -308,6 +308,7 @@ export const joinRoutes = new Hono<SignedInEnv>();
 joinRoutes.use(requireSession, requireProfile);
 
 // The link of a deleted playbook reads as gone, and works again if the owner restores the playbook.
+// So does the link of a suspended one, until the operator lifts the suspension.
 async function requireInvitation(db: Db, token: string) {
   const [link] = await db
     .select({ playbookId: inviteLinks.playbookId, role: inviteLinks.role })
@@ -318,6 +319,7 @@ async function requireInvitation(db: Db, token: string) {
         eq(inviteLinks.token, token),
         isActiveInviteLink(Date.now()),
         isNull(playbooks.deletedAt),
+        isNull(playbooks.suspendedAt),
       ),
     );
   if (link === undefined) throw apiError(404, "not_found");

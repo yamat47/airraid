@@ -1,5 +1,6 @@
 import { Navigate, Outlet } from "react-router";
-import { authClient } from "./auth-client";
+import { authClient, isSuspended } from "./auth-client";
+import { Suspended } from "./pages/Suspended";
 
 // Layout route of the pages that need a signed-in user. Nothing is rendered while the session is
 // being fetched, so a signed-in user does not see the landing page flash before the redirect. Each
@@ -18,6 +19,8 @@ export function RequireSession() {
     );
   }
   if (session === null) return <Navigate to="/" replace />;
+  // Before any page asks the Worker for something: every answer would be the same refusal.
+  if (isSuspended(session.user)) return <Suspended />;
 
   return <Outlet />;
 }

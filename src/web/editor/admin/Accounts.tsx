@@ -4,6 +4,7 @@ import { Answer } from "./Answer";
 import { searchAdminAccounts } from "./api";
 import { formatDay, formatHandle } from "./format";
 import { Pager, SearchForm, useSearch } from "./SearchList";
+import { StandingMark } from "./StateMark";
 
 export function Accounts() {
   const [search, setSearch] = useSearch();
@@ -42,7 +43,8 @@ export function Accounts() {
                 {accounts.map((account) => (
                   <tr key={account.id}>
                     <th scope="row">
-                      <Link to={`/admin/accounts/${account.id}`}>{account.name}</Link>
+                      <Link to={`/admin/accounts/${account.id}`}>{account.name}</Link>{" "}
+                      <StandingMark suspendedAt={account.suspendedAt} />
                     </th>
                     <td>{formatHandle(account.handle)}</td>
                     <td>{account.email}</td>

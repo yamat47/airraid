@@ -5,8 +5,15 @@ import { ActionDialog } from "./ActionDialog";
 import { ActionHistory } from "./ActionHistory";
 import { useAdminAnswer } from "./AdminLock";
 import { Answer } from "./Answer";
-import { deleteAdminAccount, getAdminAccount, signOutAdminAccount } from "./api";
+import {
+  deleteAdminAccount,
+  getAdminAccount,
+  signOutAdminAccount,
+  suspendAdminAccount,
+  unsuspendAdminAccount,
+} from "./api";
 import { formatCode, formatHandle, formatTime } from "./format";
+import { StandingMark } from "./StateMark";
 
 const PROVIDER_NAMES: Readonly<Record<string, string>> = { google: "Google" };
 
@@ -20,7 +27,9 @@ function AccountPage({ id }: { readonly id: string }) {
   const navigate = useNavigate();
   // Counts the changes made from this page: the account is read again after each.
   const [changes, setChanges] = useState(0);
-  const [dialog, setDialog] = useState<"sign-out" | "delete" | null>(null);
+  const [dialog, setDialog] = useState<"sign-out" | "suspend" | "unsuspend" | "delete" | null>(
+    null,
+  );
   const answer = useAdminAnswer(`${id}:${changes}`, (signal) => getAdminAccount(id, signal));
   const close = () => setDialog(null);
   const readAgain = () => {
@@ -59,6 +68,15 @@ function AccountPage({ id }: { readonly id: string }) {
                 <dt>Last seen</dt>
                 <dd>{formatTime(account.lastSeenAt)}</dd>
               </div>
+              {account.suspendedAt !== null && (
+                <div>
+                  <dt>Suspended</dt>
+                  <dd className="admin-state-with-time">
+                    <StandingMark suspendedAt={account.suspendedAt} />
+                    <span className="muted">{formatTime(account.suspendedAt)}</span>
+                  </dd>
+                </div>
+              )}
             </dl>
             <div className="admin-actions">
               <button
@@ -67,6 +85,13 @@ function AccountPage({ id }: { readonly id: string }) {
                 onClick={() => setDialog("sign-out")}
               >
                 Sign out everywhere
+              </button>
+              <button
+                type="button"
+                className="button button-small"
+                onClick={() => setDialog(account.suspendedAt === null ? "suspend" : "unsuspend")}
+              >
+                {account.suspendedAt === null ? "Suspend account" : "Lift suspension"}
               </button>
               <button
                 type="button"
@@ -95,7 +120,11 @@ function AccountPage({ id }: { readonly id: string }) {
                         <th scope="row">
                           <Link to={`/admin/playbooks/${playbook.id}`}>
                             {formatCode(playbook.code)}
-                          </Link>
+                          </Link>{" "}
+                          <StandingMark
+                            suspendedAt={playbook.suspendedAt}
+                            deletedAt={playbook.deletedAt}
+                          />
                         </th>
                         <td>{playbook.role}</td>
                         <td>{formatTime(playbook.joinedAt)}</td>
@@ -112,6 +141,31 @@ function AccountPage({ id }: { readonly id: string }) {
                 empty="The operator has done nothing to this account."
               />
             </section>
+            {dialog === "suspend" && (
+              <ActionDialog
+                title="Suspend account"
+                act={(reason) => suspendAdminAccount(id, { reason })}
+                onDone={readAgain}
+                onClose={close}
+              >
+                <p>
+                  {account.name} can still sign in, and then reads that the account is suspended and
+                  opens nothing. The account cannot delete itself. The playbooks it owns stay as
+                  they are for their other coaches and their players; suspend a playbook from its
+                  own page.
+                </p>
+              </ActionDialog>
+            )}
+            {dialog === "unsuspend" && (
+              <ActionDialog
+                title="Lift suspension"
+                act={(reason) => unsuspendAdminAccount(id, { reason })}
+                onDone={readAgain}
+                onClose={close}
+              >
+                <p>{account.name} uses the account again as before.</p>
+              </ActionDialog>
+            )}
             {dialog === "sign-out" && (
               <ActionDialog
                 title="Sign out everywhere"

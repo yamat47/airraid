@@ -145,8 +145,10 @@ describe("GET /api/admin/overview", () => {
     expect(await response.json<AdminOverviewResponse>()).toEqual({
       accounts: before.accounts + 1,
       accountsLast30Days: before.accountsLast30Days + 1,
+      suspendedAccounts: before.suspendedAccounts,
       playbooks: before.playbooks + 2,
       publishedPlaybooks: before.publishedPlaybooks + 1,
+      suspendedPlaybooks: before.suspendedPlaybooks,
     });
   });
 });
@@ -180,6 +182,7 @@ describe("POST /api/admin/accounts/search", () => {
         lastSeenAt: expect.any(Number),
         ownedPlaybooks: 2,
         joinedPlaybooks: 2,
+        suspendedAt: null,
       },
     ]);
   });
@@ -276,7 +279,14 @@ describe("GET /api/admin/accounts/:id", () => {
     expect(account).toMatchObject({ id: coach.id, ownedPlaybooks: 1, joinedPlaybooks: 0 });
     expect(providers).toEqual(["google"]);
     expect(playbooks).toEqual([
-      { id: playbookId, code, role: "owner", joinedAt: expect.any(Number) },
+      {
+        id: playbookId,
+        code,
+        role: "owner",
+        joinedAt: expect.any(Number),
+        deletedAt: null,
+        suspendedAt: null,
+      },
     ]);
   });
 
@@ -320,6 +330,8 @@ describe("POST /api/admin/playbooks/search", () => {
         publishedAt: expect.any(Number),
         viewLink: "password",
         hasInviteLink: true,
+        deletedAt: null,
+        suspendedAt: null,
       },
     ]);
   });
