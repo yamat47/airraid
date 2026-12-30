@@ -51,15 +51,21 @@
   color: var(--color-muted);
 }
 
+/* Outlined and not filled: on this page the plays are what a player came for, and the PDF is the
+   other way to have them. */
 .overview-pdf {
   display: inline-flex;
   align-items: center;
   min-height: var(--control-touch);
   padding: 0 1.25rem;
-  background: var(--color-ink);
-  color: var(--color-paper);
+  border: var(--rule);
+  color: var(--color-ink);
   font-weight: var(--weight-strong);
   text-decoration: none;
+}
+
+.overview-pdf:hover {
+  background: var(--color-wash);
 }
 
 /* The tags to narrow the grid by: a chip that is pressed is in the filter. A chip is as tall as a
