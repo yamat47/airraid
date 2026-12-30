@@ -59,25 +59,28 @@ The screens show the things a coach works with (playbooks, plays, templates, tag
 
 ### 3.4 Roles
 
-| Action | Owner | Editor |
-|---|---|---|
-| Edit plays, reorder, add, delete, restore, hide plays | yes | yes |
-| Make, change, and delete tags, and put them on plays | yes | yes |
-| Make, draw, and delete templates, and start plays from them | yes | yes |
-| Publish | yes | yes |
-| Read the published version, print it | yes | yes |
-| Players' link, password, switching it off, replacing it | yes | |
-| Invite link, remove members | yes | |
-| Hand the playbook over to an editor | yes | |
-| Rename the playbook | yes | |
-| Delete the playbook | yes | |
-| Duplicate the playbook into one of their own | yes | yes |
-| See who the coaches of the playbook are | yes | yes |
-| Leave the playbook | | yes |
+| Action | Owner | Editor | Viewer |
+|---|---|---|---|
+| Edit plays, reorder, add, delete, restore, hide plays | yes | yes | |
+| Make, change, and delete tags, and put them on plays | yes | yes | |
+| Make, draw, and delete templates, and start plays from them | yes | yes | |
+| Publish | yes | yes | |
+| Read the plays as they are saved, the hidden ones too | yes | yes | yes |
+| Read the published version, print it | yes | yes | yes |
+| Players' link, password, switching it off, replacing it | yes | | |
+| Invite link, remove members, make a coach an editor or a viewer | yes | | |
+| Hand the playbook over to another coach | yes | | |
+| Rename the playbook | yes | | |
+| Delete the playbook | yes | | |
+| Duplicate the playbook into one of their own | yes | yes | |
+| See who the coaches of the playbook are | yes | yes | yes |
+| Leave the playbook | | yes | yes |
+
+- A **viewer** is a coach who reads the playbook and changes nothing in it: the plays as the editors have them, before they are published and with the hidden ones marked, and the published version. The owner makes an editor a viewer and a viewer an editor where the playbook is shared. A viewer takes no copy of the playbook: a copy would be theirs to edit
 
 - An editor joins by opening an invite link and signing in. The owner can switch the invite link off, and removing an editor switches it off too, so that they cannot come back with it
-- A playbook has one owner. The owner makes an editor the owner where the playbook is shared, and stays in the playbook as an editor. It takes effect at once and asks the new owner nothing; they can hand it back
-- An editor leaves a playbook by themselves, from the list of its coaches. The invite link stays as it is, so they can come back with it while it is on. The owner cannot leave: they hand the playbook over first, or delete it
+- A playbook has one owner. The owner makes another coach the owner where the playbook is shared, and stays in the playbook as an editor. It takes effect at once and asks the new owner nothing; they can hand it back
+- An editor or a viewer leaves a playbook by themselves, from the list of its coaches. The invite link stays as it is, so they can come back with it while it is on. The owner cannot leave: they hand the playbook over first, or delete it
 
 ### 3.5 View, Edit, and publishing
 

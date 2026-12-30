@@ -23,8 +23,9 @@ type CoachesState =
   | { readonly status: "error" }
   | { readonly status: "ready"; readonly members: readonly Member[] };
 
-// What an editor has where the owner has Share: who is in the playbook, and the way out of it.
-// Sharing is the owner's, so nothing here invites or removes anyone but the editor themselves.
+// What an editor and a viewer have where the owner has Share: who is in the playbook, and the way
+// out of it. Sharing is the owner's, so nothing here invites or removes anyone but the coach
+// themselves.
 export function CoachesDialog({ playbook, onLeft, onClose }: CoachesDialogProps) {
   return (
     <Dialog
@@ -75,8 +76,8 @@ function Coaches({ playbook, onLeft }: CoachesProps) {
   return (
     <section className="dialog-section">
       <p className="muted">
-        Everyone here draws, tags, reorders, and deletes plays, and publishes. The owner shares the
-        playbook.
+        Editors draw, tag, reorder, and delete plays, and publish. Viewers read the playbook. The
+        owner shares it.
       </p>
       {state.status === "loading" && <p className="muted">Loading.</p>}
       {state.status === "error" && (
@@ -87,7 +88,7 @@ function Coaches({ playbook, onLeft }: CoachesProps) {
           members={state.members}
           renderActions={(member) =>
             member.userId === profile.id &&
-            member.role === "editor" && (
+            member.role !== "owner" && (
               <button
                 type="button"
                 className="button button-small button-quiet"

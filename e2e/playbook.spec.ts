@@ -320,13 +320,28 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await assistantPage.goto(`/join/${inviteLink.token}`);
     await expect(assistantPage.getByRole("heading", { name: SHARED_PLAYBOOK_TITLE })).toBeVisible();
 
+    // The owner makes the assistant a viewer, who from then on reads the draft where an editor
+    // edits it.
+    await page.goto(`/playbooks?share=${playbook.id}`);
+    page.removeAllListeners("dialog");
+    page.once("dialog", (dialog) => void dialog.accept());
+    await page.getByRole("button", { name: "Make Assistant a viewer" }).click();
+    await expect(
+      page.getByRole("dialog").getByRole("listitem").filter({ hasText: "Assistant" }),
+    ).toContainText("viewer");
+    await page.getByRole("button", { name: "Close" }).click();
+    await assistantPage.goto(`/playbooks/${playbook.id}`);
+    await expect(assistantPage.getByText("You can view this playbook")).toBeVisible();
+    await expect(
+      assistantPage.getByRole("navigation", { name: "Mode" }).getByRole("link", { name: "Draft" }),
+    ).toBeVisible();
+
     await page.getByRole("button", { name: "Account" }).click();
     await page.getByRole("link", { name: "Profile" }).click();
     await page.getByRole("link", { name: "Delete account" }).click();
     await expect(page.getByRole("listitem")).toHaveCount(2);
     // The page links to where a playbook is shared, which is where it gets another owner.
     await page.getByRole("link", { name: `Share ${SHARED_PLAYBOOK_TITLE}` }).click();
-    page.removeAllListeners("dialog");
     page.once("dialog", (dialog) => void dialog.accept());
     await page.getByRole("button", { name: "Make owner" }).click();
     await expect(

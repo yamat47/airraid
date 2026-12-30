@@ -3,7 +3,7 @@
 // boundary, and the response shapes, which the pages read.
 
 import { z } from "zod";
-import type { Role } from "./roles";
+import { ASSIGNABLE_ROLES, type Role } from "./roles";
 import { TAG_COLORS, type TagColor } from "./tags";
 
 export type HealthResponse = {
@@ -22,6 +22,7 @@ export const API_ERROR_CODES = [
   "play_ids_mismatch",
   "playbooks_changed",
   "owner_not_removable",
+  "owner_role_fixed",
   "invalid_version",
   "invalid_image_key",
   "unknown_image_key",
@@ -82,7 +83,7 @@ export type ProfileResponse = {
 export type OwnedPlaybook = {
   readonly id: string;
   readonly title: string;
-  readonly editors: readonly Pick<Member, "userId" | "name" | "handle">[];
+  readonly coaches: readonly Pick<Member, "userId" | "name" | "handle">[];
 };
 
 export type OwnedPlaybooksResponse = {
@@ -91,15 +92,19 @@ export type OwnedPlaybooksResponse = {
 
 const UserId = z.string().min(1);
 
-// Every playbook the caller owns, with the editors they were shown in it. The list has to be
+// Every playbook the caller owns, with the coaches they were shown in it. The list has to be
 // complete, so that nothing is deleted, and no coach loses a playbook, without the caller having
 // seen it.
 export const DeleteAccountRequest = z.object({
-  playbooks: z.array(z.object({ id: z.uuid(), editorIds: z.array(UserId) })),
+  playbooks: z.array(z.object({ id: z.uuid(), coachIds: z.array(UserId) })),
 });
 export type DeleteAccountRequest = z.infer<typeof DeleteAccountRequest>;
 
 export const TransferPlaybookRequest = z.object({ userId: UserId });
+
+// What a coach who is in the playbook can do from now on.
+export const SetMemberRoleRequest = z.object({ role: z.enum(ASSIGNABLE_ROLES) });
+export type SetMemberRoleRequest = z.infer<typeof SetMemberRoleRequest>;
 export type TransferPlaybookRequest = z.infer<typeof TransferPlaybookRequest>;
 
 export const PLAYBOOK_TITLE_MAX_LENGTH = 200;
@@ -341,6 +346,10 @@ export type Member = {
 
 export type MembersResponse = {
   readonly members: readonly Member[];
+};
+
+export type MemberResponse = {
+  readonly member: Pick<Member, "userId" | "role">;
 };
 
 // The page builds the URL (/join/<token>) from the token, so the Worker does not need to know its origin.

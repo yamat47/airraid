@@ -10,8 +10,9 @@ type TransferPlaybookOptions = {
 };
 
 /**
- * Makes another member the owner of a playbook, and its owner an editor. Answers false, and
- * changes nothing, when `fromUserId` does not own it or `toUserId` is not in it.
+ * Makes another member the owner of a playbook, and its owner an editor. The other members keep
+ * their roles. Answers false, and changes nothing, when `fromUserId` does not own it or `toUserId`
+ * is not in it.
  */
 export async function transferPlaybook(
   db: Db,
@@ -40,7 +41,7 @@ export async function transferPlaybook(
     db
       .update(memberships)
       .set({
-        role: sql`case when ${memberships.userId} = (select ${playbooks.ownerId} from ${playbooks} where ${playbooks.id} = ${playbookId}) then 'owner' else 'editor' end`,
+        role: sql`case when ${memberships.userId} = (select ${playbooks.ownerId} from ${playbooks} where ${playbooks.id} = ${playbookId}) then 'owner' when ${memberships.role} = 'owner' then 'editor' else ${memberships.role} end`,
       })
       .where(eq(memberships.playbookId, playbookId)),
   ]);

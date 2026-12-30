@@ -17,6 +17,7 @@ import {
   removeMember,
   revokeInviteLink,
   revokeViewLink,
+  setMemberRole,
   transferPlaybook,
   updateViewLink,
 } from "../api";
@@ -62,8 +63,8 @@ export function copyToClipboard(text: string, onCopied: () => void) {
 }
 
 // The owner's sharing dialog (PRD 3.4 and 3.6): who the playbook is shared with, in two groups. The
-// players read the published version through a link; the coaches edit the playbook after joining
-// through another. Each link is there while its switch is on.
+// players read the published version through a link; the coaches join through another and edit
+// the playbook, or read it, as the owner decides. Each link is there while its switch is on.
 export function ShareDialog({
   playbookId,
   title,
@@ -336,6 +337,34 @@ function CoachesSection({ playbookId, title, onTransferred }: CoachesSectionProp
       .catch(() => window.alert(`${member.name} could not be removed. Try again.`));
   };
 
+  // An editor becomes a viewer and a viewer an editor. Taking the editing away asks first: it is
+  // the one of the two the coach will notice in the middle of their work.
+  const changeRole = (member: Member) => {
+    const role = member.role === "editor" ? "viewer" : "editor";
+    if (
+      role === "viewer" &&
+      !window.confirm(
+        `Make ${member.name} a viewer of "${title}"? They still read every play and can no longer change or publish anything.`,
+      )
+    ) {
+      return;
+    }
+    setMemberRole(playbookId, member.userId, { role })
+      .then(({ member: changed }) => {
+        setState((current) =>
+          current.status === "ready"
+            ? {
+                ...current,
+                members: current.members.map((other) =>
+                  other.userId === changed.userId ? { ...other, role: changed.role } : other,
+                ),
+              }
+            : current,
+        );
+      })
+      .catch(() => window.alert(`The role of ${member.name} could not be changed. Try again.`));
+  };
+
   const handOverTo = (member: Member) => {
     const confirmed = window.confirm(
       `Make ${member.name} the owner of "${title}"? You stay in it as an editor. From then on only ${member.name} can share, rename, or delete it.`,
@@ -362,7 +391,8 @@ function CoachesSection({ playbookId, title, onTransferred }: CoachesSectionProp
       </div>
       <p className="muted">
         Anyone who opens the invite link and signs in joins as an editor. Editors draw, tag,
-        reorder, and delete plays, and publish.
+        reorder, and delete plays, and publish. A viewer reads the playbook, the plays that are not
+        published too, and changes nothing.
       </p>
       {state.status === "loading" && <p className="muted">Loading.</p>}
       {state.status === "error" && (
@@ -390,8 +420,16 @@ function CoachesSection({ playbookId, title, onTransferred }: CoachesSectionProp
         <MemberList
           members={state.members}
           renderActions={(member) =>
-            member.role === "editor" && (
+            member.role !== "owner" && (
               <>
+                <button
+                  type="button"
+                  className="button button-small button-quiet"
+                  aria-label={`Make ${member.name} ${member.role === "editor" ? "a viewer" : "an editor"}`}
+                  onClick={() => changeRole(member)}
+                >
+                  {member.role === "editor" ? "Make viewer" : "Make editor"}
+                </button>
                 <button
                   type="button"
                   className="button button-small button-quiet"

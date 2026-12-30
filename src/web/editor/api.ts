@@ -15,6 +15,7 @@ import type {
   HandleSuggestionsResponse,
   InviteLinkResponse,
   JoinResponse,
+  MemberResponse,
   MembersResponse,
   OwnedPlaybooksResponse,
   PatchPlayRequest,
@@ -31,6 +32,7 @@ import type {
   RenamePlaybookRequest,
   RenamePlaybookResponse,
   ReorderPlaysRequest,
+  SetMemberRoleRequest,
   SetPlayHiddenRequest,
   SetPlayTagsRequest,
   SnapshotImageResponse,
@@ -130,7 +132,7 @@ export function getHandleSuggestions(signal?: AbortSignal): Promise<HandleSugges
   return requestJson("/me/handle-suggestions", { signal });
 }
 
-/** The playbooks the caller owns, with their editors. */
+/** The playbooks the caller owns, with the other coaches in them. */
 export function getOwnedPlaybooks(signal?: AbortSignal): Promise<OwnedPlaybooksResponse> {
   return requestJson("/me/owned-playbooks", { signal });
 }
@@ -275,7 +277,16 @@ export function removeMember(playbookId: string, userId: string): Promise<void> 
   });
 }
 
-/** Takes the caller, an editor, out of the playbook. */
+/** Makes a coach of the playbook an editor or a viewer. */
+export function setMemberRole(
+  playbookId: string,
+  userId: string,
+  body: SetMemberRoleRequest,
+): Promise<MemberResponse> {
+  return requestJson(apiPath`/playbooks/${playbookId}/members/${userId}`, { method: "PUT", body });
+}
+
+/** Takes the caller, an editor or a viewer, out of the playbook. */
 export function leavePlaybook(playbookId: string): Promise<void> {
   return requestNoContent(apiPath`/playbooks/${playbookId}/membership`, { method: "DELETE" });
 }

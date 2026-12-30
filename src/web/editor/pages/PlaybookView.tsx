@@ -140,6 +140,7 @@ function PublishedView({ loaded, snapshot, onRefresh }: PublishedViewProps) {
   const canShare = isRoleAllowed(role, "manage-view-link");
   // The editor's counterpart of Share: who is in the playbook, and leaving it.
   const canLeave = isRoleAllowed(role, "leave-playbook");
+  const canPublish = isRoleAllowed(role, "publish");
   // Whether Edit holds changes the players have not got.
   const hasChanges = hasUnpublishedChanges(publishablePlays(loaded), snapshot.items);
 
@@ -184,7 +185,12 @@ function PublishedView({ loaded, snapshot, onRefresh }: PublishedViewProps) {
           </>
         }
       >
-        <ModeSwitch playbookId={playbook.id} mode="view" canView />
+        <ModeSwitch
+          playbookId={playbook.id}
+          mode="view"
+          editLabel={isRoleAllowed(role, "edit-plays") ? "Edit" : "Draft"}
+          canView
+        />
         {canShare && (
           <button
             type="button"
@@ -217,16 +223,18 @@ function PublishedView({ loaded, snapshot, onRefresh }: PublishedViewProps) {
           <div className="published-banner notice notice-warn" role="status">
             <span>
               {publisher.message ??
-                "Edit holds changes that are not published. Players still see this version."}
+                `${canPublish ? "Edit" : "The draft"} holds changes that are not published. Players still see this version.`}
             </span>
-            <button
-              type="button"
-              className="button button-small button-primary"
-              disabled={publisher.isBusy}
-              onClick={() => void publish()}
-            >
-              Publish
-            </button>
+            {canPublish && (
+              <button
+                type="button"
+                className="button button-small button-primary"
+                disabled={publisher.isBusy}
+                onClick={() => void publish()}
+              >
+                Publish
+              </button>
+            )}
           </div>
         ) : (
           wasJustPublished && (

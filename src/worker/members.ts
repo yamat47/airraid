@@ -1,10 +1,12 @@
-import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, ne, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { inviteLinks, memberships, user } from "../../drizzle/schema";
 import {
   type InviteLinkResponse,
   type JoinResponse,
+  type MemberResponse,
   type MembersResponse,
+  SetMemberRoleRequest,
   TransferPlaybookRequest,
 } from "../shared/api";
 import { authorize } from "./authorize";
@@ -19,7 +21,8 @@ import { transferPlaybook } from "./transfer-playbook";
 // twice per request.
 export const membershipRoutes = new Hono<SignedInEnv>();
 
-// The owner first, then the editors in the order they joined, so the list reads the same for everyone.
+// The owner first, then the other coaches in the order they joined, so the list reads the same for
+// everyone.
 membershipRoutes.get("/:id/members", async (c) => {
   const db = createDb(c.env.DB);
   const playbookId = c.req.param("id");
@@ -44,7 +47,7 @@ membershipRoutes.get("/:id/members", async (c) => {
   return c.json<MembersResponse>({ members });
 });
 
-// Hands the playbook over to one of its editors at once, without asking them: there is no email to
+// Hands the playbook over to one of its coaches at once, without asking them: there is no email to
 // ask with, and the new owner can hand it back.
 membershipRoutes.put("/:id/owner", async (c) => {
   const db = createDb(c.env.DB);
@@ -62,6 +65,37 @@ membershipRoutes.put("/:id/owner", async (c) => {
   return c.body(null, 204);
 });
 
+// Makes an editor a viewer or a viewer an editor. The owner's row has no other role to take: the
+// owner hands the playbook over instead.
+membershipRoutes.put("/:id/members/:userId", async (c) => {
+  const db = createDb(c.env.DB);
+  const playbookId = c.req.param("id");
+  const memberId = c.req.param("userId");
+  await authorize(db, { userId: c.var.user.id, playbookId, action: "manage-members" });
+  const body = await parseJsonBody(c, SetMemberRoleRequest);
+
+  // The owner is left out by the update itself: a transfer since the check above would otherwise
+  // leave a playbook whose owner has an editor's row.
+  const [member] = await db
+    .update(memberships)
+    .set({ role: body.role })
+    .where(
+      and(
+        eq(memberships.playbookId, playbookId),
+        eq(memberships.userId, memberId),
+        ne(memberships.role, "owner"),
+      ),
+    )
+    .returning({ userId: memberships.userId, role: memberships.role });
+  if (member === undefined) {
+    throw memberId === c.var.user.id
+      ? apiError(400, "owner_role_fixed")
+      : apiError(404, "not_found");
+  }
+
+  return c.json<MemberResponse>({ member });
+});
+
 // The owner's row is not removable: a playbook always has its owner, who hands it over instead.
 membershipRoutes.delete("/:id/members/:userId", async (c) => {
   const db = createDb(c.env.DB);
@@ -76,7 +110,7 @@ membershipRoutes.delete("/:id/members/:userId", async (c) => {
   if (member === undefined) throw apiError(404, "not_found");
   if (member.role === "owner") throw apiError(400, "owner_not_removable");
 
-  // The invite link goes with them: the editor joined through it, and opening it again would put
+  // The invite link goes with them: the coach joined through it, and opening it again would put
   // them back. The coaches it had not reached yet need the next one.
   await db.batch([
     db
@@ -88,8 +122,8 @@ membershipRoutes.delete("/:id/members/:userId", async (c) => {
   return c.body(null, 204);
 });
 
-// An editor leaves by themselves. The invite link stays as it is, unlike when the owner removes
-// an editor: the owner decided nothing here, and the link is not the editor's to switch off.
+// A coach leaves by themselves. The invite link stays as it is, unlike when the owner removes
+// a coach: the owner decided nothing here, and the link is not the coach's to switch off.
 membershipRoutes.delete("/:id/membership", async (c) => {
   const db = createDb(c.env.DB);
   const playbookId = c.req.param("id");
@@ -103,7 +137,7 @@ membershipRoutes.delete("/:id/membership", async (c) => {
       and(
         eq(memberships.playbookId, playbookId),
         eq(memberships.userId, c.var.user.id),
-        eq(memberships.role, "editor"),
+        ne(memberships.role, "owner"),
       ),
     )
     .returning({ userId: memberships.userId });

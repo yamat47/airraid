@@ -211,7 +211,7 @@ describe("PUT /api/me", () => {
 });
 
 describe("GET /api/me/owned-playbooks", () => {
-  it("answers the playbooks the caller owns with their editors, and not the joined ones", async () => {
+  it("answers the playbooks the caller owns with the other coaches in them, and not the joined ones", async () => {
     const coach = await signInUser("Coach");
     const first = await signInUser("First editor");
     const second = await signInUser("Second editor");
@@ -228,11 +228,11 @@ describe("GET /api/me/owned-playbooks", () => {
     expect(response.status).toBe(200);
     expect(await response.json<OwnedPlaybooksResponse>()).toEqual({
       playbooks: [
-        { id: ownId, title: "Mine alone", editors: [] },
+        { id: ownId, title: "Mine alone", coaches: [] },
         {
           id: sharedId,
           title: "Shared",
-          editors: [
+          coaches: [
             { userId: first.id, name: "First editor", handle: first.handle },
             { userId: second.id, name: "Second editor", handle: second.handle },
           ],
@@ -283,8 +283,8 @@ describe("DELETE /api/me", () => {
       method: "DELETE",
       body: {
         playbooks: [
-          { id: sharedId, editorIds: [editor.id] },
-          { id: ownId, editorIds: [] },
+          { id: sharedId, coachIds: [editor.id] },
+          { id: ownId, coachIds: [] },
         ],
       },
     });
@@ -304,7 +304,7 @@ describe("DELETE /api/me", () => {
     const response = await callApi("/me", {
       as: coach,
       method: "DELETE",
-      body: { playbooks: [{ id: namedId, editorIds: [] }] },
+      body: { playbooks: [{ id: namedId, coachIds: [] }] },
     });
 
     expect(response.status).toBe(409);
@@ -321,7 +321,7 @@ describe("DELETE /api/me", () => {
     const response = await callApi("/me", {
       as: coach,
       method: "DELETE",
-      body: { playbooks: [{ id: sharedId, editorIds: [] }] },
+      body: { playbooks: [{ id: sharedId, coachIds: [] }] },
     });
 
     expect(response.status).toBe(409);

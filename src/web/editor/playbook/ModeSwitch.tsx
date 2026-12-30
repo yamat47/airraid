@@ -4,6 +4,8 @@ import { Link } from "react-router";
 type ModeSwitchProps = {
   readonly playbookId: string;
   readonly mode: "view" | "edit";
+  /** What the draft is called: "Draft" to a coach who reads it and cannot change it. */
+  readonly editLabel?: "Edit" | "Draft";
   /** Whether anything is published. Until then there is nothing for View to show. */
   readonly canView: boolean;
   /**
@@ -15,7 +17,13 @@ type ModeSwitchProps = {
 
 // The two ways a coach has a playbook open: View, which is the published version as the players
 // see it, and Edit, which is the draft. The same control sits in the header of both.
-export function ModeSwitch({ playbookId, mode, canView, onOpenView }: ModeSwitchProps) {
+export function ModeSwitch({
+  playbookId,
+  mode,
+  editLabel = "Edit",
+  canView,
+  onOpenView,
+}: ModeSwitchProps) {
   const openView = (event: MouseEvent<HTMLAnchorElement>) => {
     // A click that opens a tab or a window stays the browser's.
     const isPlainClick =
@@ -49,7 +57,7 @@ export function ModeSwitch({ playbookId, mode, canView, onOpenView }: ModeSwitch
         className="mode-switch-option"
         aria-current={mode === "edit" ? "page" : undefined}
       >
-        Edit
+        {editLabel}
       </Link>
     </nav>
   );

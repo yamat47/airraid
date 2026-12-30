@@ -10,6 +10,8 @@ type SeedPlaybookOptions = {
   readonly title?: string;
   /** Users who joined as editors. */
   readonly editorIds?: readonly string[];
+  /** Users who are in the playbook as viewers. */
+  readonly viewerIds?: readonly string[];
 };
 
 type SeedInviteLinkOptions = {
@@ -32,6 +34,7 @@ export async function seedPlaybook({
   ownerId,
   title = "Untitled",
   editorIds = [],
+  viewerIds = [],
 }: SeedPlaybookOptions): Promise<string> {
   const id = crypto.randomUUID();
   const now = Date.now();
@@ -46,6 +49,7 @@ export async function seedPlaybook({
     ).bind(id, ownerId, title, now, now),
     membership(ownerId, "owner"),
     ...editorIds.map((editorId) => membership(editorId, "editor")),
+    ...viewerIds.map((viewerId) => membership(viewerId, "viewer")),
   ]);
 
   return id;
