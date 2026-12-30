@@ -41,7 +41,7 @@ The screens show the things a coach works with (playbooks, plays, templates, tag
 
 - A thing is created as it is and then edited. Adding a playbook, a play, or a template asks nothing: it appears, untitled, with its title ready to type
 - An action sits on the object it acts on and is named without repeating the object: "Add" in the list of plays, not "Add play". Where a picture says it, there is no word
-- Nothing explains the gestures in text on the screen. An empty list of playbooks offers a sample playbook, made of the plays the library ships, to try the editor on
+- Nothing explains the gestures in text on the screen. An empty list of playbooks offers a sample playbook to try the editor on: ten plays as a coach would install them, each with its notes, two of them hidden
 
 ### 3.3 Playbooks and plays
 
@@ -53,6 +53,7 @@ The screens show the things a coach works with (playbooks, plays, templates, tag
 - A **deleted** play is kept for 30 days and can be restored to the place it had, or removed for good before that. After 30 days it is removed
 - A **hidden** play stays in the playbook for the coaches and is left out of what is published, so players do not see it and it is not printed
 - A playbook has **templates**: a diagram under a title, drawn in the same editor as a play, that a new play starts from. A coach puts on it what many plays share, such as a formation against a front. A play started from a template is a copy: changing or deleting the template afterwards changes no play. A template is not a play of the playbook. It has no number, no notes, and no tags, and it is never published. Deleting one is for good and asks first
+- A new playbook starts with two templates, a formation against a front each, which are the playbook's own to change or delete. A play with nothing on its field puts the playbook's templates in front of the field, and the field is not drawn on until the coach takes one of them or the empty field. This holds whenever the field is empty, so a play emptied later is offered the templates again
 - A play carries **tags**. A tag is a name and one of eight colors, and belongs to the playbook, so its coaches share one set. Tags mark what the coach wants to group by: a formation, a situation, a motion. The list of plays can be narrowed to the plays that carry every chosen tag
 
 ### 3.4 Roles
