@@ -599,11 +599,26 @@
   color: var(--color-paper);
 }
 
+/* An action said in words alone. It has no box, so it takes no room at its sides either: its
+   words start and end where the text around it does, and the gap of its row sets it apart. */
 .button-quiet {
+  padding-inline: 0;
   border-color: transparent;
   background: none;
   text-decoration: underline;
   text-underline-offset: 0.2em;
+}
+
+/* The ring of the keyboard's place stands off the words, since there is no box for it to clear, and
+   short of the button beside it, which is var(--space-1) away. */
+.button-quiet:focus-visible {
+  outline-offset: 0.25rem;
+}
+
+/* Under the pointer the line thickens: a ground behind bare words would be a box after all. */
+.button-quiet:hover:not(:disabled) {
+  background: none;
+  text-decoration-thickness: 2px;
 }
 
 .button-danger {
@@ -1826,19 +1841,15 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-1) var(--space-2);
   white-space: nowrap;
 }
 
-/* On a phone the owner's three controls fit one line only with less air between and around them:
-   as they are here they do down to a window 360px wide, and wrap in a narrower one. */
+/* On a phone the owner's three controls fit one line only with less air between them: as they
+   are here they do down to a window 360px wide, and wrap in a narrower one. */
 @media (width < 40rem) {
   .member-controls {
-    gap: 0.25rem;
-  }
-
-  .member-controls .button {
-    padding: 0 0.25rem;
+    column-gap: 0.75rem;
   }
 }
 
