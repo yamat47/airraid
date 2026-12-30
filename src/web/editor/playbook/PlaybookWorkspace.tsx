@@ -1,5 +1,5 @@
 import { migratePlayData, type PlayData } from "@yamat47/playmaker";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import {
   copyTitleOf,
@@ -141,6 +141,41 @@ export function PlaybookWorkspace({
   const [templates, setTemplates] = useState<readonly PlayTemplate[]>(initialTemplates);
   const [loaded, setLoaded] = useState<LoadedDiagram | null>(() => toLoaded(initialPlays[0]));
   const [notice, setNotice] = useState<string | null>(null);
+  // The play deleted last, while the page still offers to take that back. Its entry among the
+  // deleted plays is what the offer shows, so the offer ends with the entry.
+  const [offeredId, setOfferedId] = useState<string | null>(null);
+  const offered = deletedPlays.find((play) => play.id === offeredId) ?? null;
+  // The deletions on their way to the Worker, which a restore asked for at once has to wait for.
+  const deletionsRef = useRef(new Map<string, Promise<boolean>>());
+  // The plays being restored: a second press for one of them, on the offer or in the list of
+  // deleted plays, is not a second request. The state is the same set, for what is drawn.
+  const restoringRef = useRef(new Set<string>());
+  const [restoringIds, setRestoringIds] = useState<readonly string[]>([]);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const restoreButtonRef = useRef<HTMLButtonElement>(null);
+  // The row of the rail to focus once it is drawn: the offer's buttons are gone when they are
+  // pressed, and the focus would be left on nothing.
+  const rowToFocusRef = useRef<string | null>(null);
+  const offerMessageId = useId();
+
+  // The offer takes the focus when it comes up. It stands above the play, far from "Delete play"
+  // for the keyboard, and the focus left on that button would delete the next play at a press.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the focus moves when another play is offered, not at every render
+  useEffect(() => {
+    restoreButtonRef.current?.focus();
+  }, [offeredId]);
+
+  // After every render, since the row to focus is drawn only once the rail has the restored play.
+  useEffect(() => {
+    const id = rowToFocusRef.current;
+    if (id === null) return;
+    const row = bodyRef.current?.querySelector<HTMLElement>(
+      `[data-row-id="${CSS.escape(id)}"] .play-item-title`,
+    );
+    if (row === null || row === undefined) return;
+    rowToFocusRef.current = null;
+    row.focus();
+  });
   const [isAddingPlay, setIsAddingPlay] = useState(false);
   const [isAddingTemplate, setIsAddingTemplate] = useState(false);
   const [isInfoOpen, setIsInfoOpen] = useState(false);
@@ -411,15 +446,22 @@ export function PlaybookWorkspace({
     }
   };
 
+  // What the coach opens: a row of the rail, a play or a template they add, a play they restore.
+  // Opening something is going on with the work, so the offer to take the last deletion back goes.
+  const open = (next: LoadedDiagram | null) => {
+    setOfferedId(null);
+    setLoaded(next);
+  };
+
   const selectPlay = (playId: string) => {
     if (isShown(loaded, "play", playId)) return;
-    setLoaded(toLoaded(plays.find((play) => play.id === playId)));
+    open(toLoaded(plays.find((play) => play.id === playId)));
   };
 
   const selectTemplate = (templateId: string) => {
     if (isShown(loaded, "template", templateId)) return;
     const template = templates.find((other) => other.id === templateId);
-    if (template !== undefined) setLoaded(templateToLoaded(template));
+    if (template !== undefined) open(templateToLoaded(template));
   };
 
   const addPlay = (data: StoredPlayData) => {
@@ -429,7 +471,7 @@ export function PlaybookWorkspace({
     createPlay(playbook.id, { title: NEW_PLAY_TITLE, notes: "", data })
       .then(({ play }) => {
         setPlays((current) => [...current, play]);
-        setLoaded(toLoaded(play));
+        open(toLoaded(play));
       })
       .catch(() => setNotice("The play could not be added. Try again."))
       .finally(() => setIsAddingPlay(false));
@@ -466,7 +508,7 @@ export function PlaybookWorkspace({
     })
       .then(({ play: copy }) => {
         tagging.carry(copy.id, tagIds);
-        setLoaded(toLoaded(copy));
+        open(toLoaded(copy));
         void placeAfter(
           copy,
           playId,
@@ -482,7 +524,7 @@ export function PlaybookWorkspace({
     createTemplate(playbook.id, { title: NEW_TEMPLATE_TITLE, data: migratePlayData({}) })
       .then(({ template }) => {
         setTemplates((current) => [...current, template]);
-        setLoaded(templateToLoaded(template));
+        open(templateToLoaded(template));
       })
       .catch(() => setNotice("The template could not be added. Try again."))
       .finally(() => setIsAddingTemplate(false));
@@ -501,7 +543,7 @@ export function PlaybookWorkspace({
     })
       .then(({ template }) => {
         setTemplates((current) => [...current, template]);
-        setLoaded(templateToLoaded(template));
+        open(templateToLoaded(template));
       })
       .catch(() => setNotice(`"${play.title}" could not be saved as a template. Try again.`))
       .finally(() => setIsAddingTemplate(false));
@@ -579,7 +621,8 @@ export function PlaybookWorkspace({
     setDeletedPlays((current) => current.filter((other) => other.id !== playId));
   };
 
-  // Deleting asks nothing: the play goes to the deleted plays, where it can be restored.
+  // Deleting asks nothing: the play goes to the deleted plays, where it can be restored, and the
+  // page says so with the way back, since the deleted plays are folded at the foot of the rail.
   const removePlay = (playId: string) => {
     const play = plays.find((p) => p.id === playId);
     if (play === undefined) return;
@@ -589,27 +632,60 @@ export function PlaybookWorkspace({
     if (isShown(loaded, "play", playId)) {
       setLoaded(toLoaded(remaining[index] ?? remaining[index - 1]));
     }
-    const deleted = { id: play.id, title: play.title, deletedAt: Date.now() };
+    // A title the field was emptied of was never saved, and a deleted play needs a name to go by.
+    const deleted = {
+      id: play.id,
+      title: play.title.trim() === "" ? NEW_PLAY_TITLE : play.title,
+      deletedAt: Date.now(),
+    };
     setDeletedPlays((current) => [deleted, ...current]);
-    saver
+    setOfferedId(deleted.id);
+    const deletion = saver
       .sendLast(playId)
       .then(() => deletePlay(playId))
-      .catch((error: unknown) => {
-        // Another coach deleted it first: it is among the deleted plays, which is what was asked for.
-        if (error instanceof ApiError && error.status === 404) return;
-        forgetDeleted(playId);
-        setNotice(`"${play.title}" could not be deleted. Reload the page to see what is there.`);
-      });
+      .then(
+        () => true,
+        (error: unknown) => {
+          // Another coach deleted it first: it is among the deleted plays, which is what was asked for.
+          if (error instanceof ApiError && error.status === 404) return true;
+          forgetDeleted(playId);
+          setNotice(
+            `"${deleted.title}" could not be deleted. Reload the page to see what is there.`,
+          );
+          return false;
+        },
+      )
+      .finally(() => deletionsRef.current.delete(playId));
+    deletionsRef.current.set(playId, deletion);
   };
 
-  const restore = (deleted: DeletedPlay) => {
-    restorePlay(deleted.id)
-      .then(({ plays: serverPlays }) => {
-        forgetDeleted(deleted.id);
-        applyServerPlays(serverPlays);
-        setLoaded(toLoaded(serverPlays.find((play) => play.id === deleted.id)));
-      })
-      .catch(() => setNotice(`"${deleted.title}" could not be restored. Try again.`));
+  // The offer stays until the Worker has answered: a restore that fails leaves "Restore" where it
+  // was, under the notice that says so.
+  const restore = async (deleted: DeletedPlay) => {
+    if (restoringRef.current.has(deleted.id)) return;
+    restoringRef.current.add(deleted.id);
+    setRestoringIds([...restoringRef.current]);
+    try {
+      // Asked for right after the deletion, it can be ahead of it: the Worker restores only a
+      // play it has deleted, and one it could not delete has its own notice.
+      const isDeleted = (await deletionsRef.current.get(deleted.id)) ?? true;
+      if (!isDeleted) return;
+      const { plays: serverPlays } = await restorePlay(deleted.id);
+      forgetDeleted(deleted.id);
+      applyServerPlays(serverPlays);
+      open(toLoaded(serverPlays.find((play) => play.id === deleted.id)));
+      rowToFocusRef.current = deleted.id;
+    } catch {
+      setNotice(`"${deleted.title}" could not be restored. Try again.`);
+    } finally {
+      restoringRef.current.delete(deleted.id);
+      setRestoringIds([...restoringRef.current]);
+    }
+  };
+
+  const dismissOffer = () => {
+    setOfferedId(null);
+    rowToFocusRef.current = loaded?.id ?? null;
   };
 
   const removeForever = async (deleted: DeletedPlay) => {
@@ -748,7 +824,33 @@ export function PlaybookWorkspace({
             </button>
           </div>
         )}
-        <div className="editor-body">
+        {notice === null && offered !== null && (
+          <div className="notice editor-notice" role="status">
+            <span id={offerMessageId}>"{offered.title}" was deleted.</span>
+            <span className="notice-actions">
+              {/* aria-disabled, so that the button keeps the focus while the play is on its way
+                  back; `restore` takes no second press. */}
+              <button
+                ref={restoreButtonRef}
+                type="button"
+                className="button button-small"
+                aria-describedby={offerMessageId}
+                aria-disabled={restoringIds.includes(offered.id)}
+                onClick={() => void restore(offered)}
+              >
+                Restore
+              </button>
+              <button
+                type="button"
+                className="button button-small button-quiet"
+                onClick={dismissOffer}
+              >
+                Dismiss
+              </button>
+            </span>
+          </div>
+        )}
+        <div ref={bodyRef} className="editor-body">
           <PlayRail
             plays={plays}
             tags={tagging.tags}
@@ -767,7 +869,7 @@ export function PlaybookWorkspace({
             onAddTemplate={addTemplate}
             onNewPlayFrom={addPlayFrom}
             deletedPlays={deletedPlays}
-            onRestore={restore}
+            onRestore={(play) => void restore(play)}
             onDeleteForever={(deleted) => void removeForever(deleted)}
           />
           {loaded !== null && (selectedPlay !== null || selectedTemplate !== null) ? (

@@ -142,10 +142,20 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     expect((await added).postDataJSON()).toMatchObject({ data: { players: [expect.anything()] } });
     await expect(rail.getByRole("button", { name: `3 ${FIRST_PLAY_TITLE}` })).toBeVisible();
 
-    // The third play is deleted, which asks nothing, and comes back from the deleted plays.
+    // The third play is deleted, which asks nothing: the page says so and offers the way back.
+    // Deleted again, it comes back from the deleted plays.
     await page.getByLabel("Play title").fill(HIDDEN_PLAY_TITLE);
     await waitForSave(page);
     await page.getByRole("button", { name: "Delete play" }).click();
+    const deleted = page
+      .getByRole("status")
+      .filter({ hasText: `"${HIDDEN_PLAY_TITLE}" was deleted.` });
+    await deleted.getByRole("button", { name: "Restore" }).click();
+    await expect(rail.getByRole("button", { name: `3 ${HIDDEN_PLAY_TITLE}` })).toBeVisible();
+    await expect(deleted).toBeHidden();
+    await page.getByRole("button", { name: "Delete play" }).click();
+    await deleted.getByRole("button", { name: "Dismiss" }).click();
+    await expect(deleted).toBeHidden();
     await rail.getByText("Deleted (1)").click();
     await rail.getByRole("button", { name: `Restore ${HIDDEN_PLAY_TITLE}` }).click();
     await expect(rail.getByRole("button", { name: `3 ${HIDDEN_PLAY_TITLE}` })).toBeVisible();

@@ -53,6 +53,7 @@ export function Templates({
           return (
             <li
               key={template.id}
+              data-row-id={template.id}
               className={isSelected ? "play-item play-item-selected" : "play-item"}
             >
               <button

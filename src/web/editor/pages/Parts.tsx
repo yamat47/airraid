@@ -290,6 +290,17 @@ export function Parts() {
                 Dismiss
               </button>
             </div>
+            <div className="notice">
+              <span>"Mesh" was deleted.</span>
+              <span className="notice-actions">
+                <button type="button" className="button button-small">
+                  Restore
+                </button>
+                <button type="button" className="button button-small button-quiet">
+                  Dismiss
+                </button>
+              </span>
+            </div>
             <p className="notice notice-error">
               The playbook could not be loaded. Reload the page.
             </p>
