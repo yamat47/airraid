@@ -22,6 +22,7 @@ import { Profile } from "./pages/Profile";
 import { Terms } from "./pages/Terms";
 import { ProfileGate } from "./profile/ProfileGate";
 import { RequireSession } from "./RequireSession";
+import { ConfirmProvider } from "./ui/Confirm";
 
 startMonitoring();
 
@@ -95,6 +96,8 @@ const router = createBrowserRouter(
 
 createRoot(container).render(
   <StrictMode>
-    <RouterProvider router={router} onError={(error) => captureException(error)} />
+    <ConfirmProvider>
+      <RouterProvider router={router} onError={(error) => captureException(error)} />
+    </ConfirmProvider>
   </StrictMode>,
 );

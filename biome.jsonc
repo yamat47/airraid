@@ -36,6 +36,10 @@
         "useImportType": "off",
         "noParameterProperties": "error"
       },
+      "suspicious": {
+        // A question and a failure are drawn by the application (docs/design.md, "The look").
+        "noAlert": "error"
+      },
       "nursery": {
         "noFloatingPromises": "error",
         "noMisusedPromises": "error",

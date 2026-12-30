@@ -27,13 +27,22 @@ async function waitForSave(page: Page) {
   await expect(page.getByRole("status").filter({ hasText: /^Saved$/ })).toBeVisible();
 }
 
+// A confirmation is a dialog of the application's own, named by its question, with the action's
+// verb on the button that goes ahead.
+async function confirm(page: Page, question: string, action: string) {
+  await page
+    .getByRole("dialog", { name: question })
+    .getByRole("button", { name: action, exact: true })
+    .click();
+}
+
 test("a coach publishes a playbook and a player opens it on a phone and on paper", async ({
   page,
   browser,
 }) => {
   await signInAs(page.context(), "Coach");
-  // An alert is how the pages report a failed request, so one that appears is the failure to
-  // read, not a dialog to click away.
+  // The pages ask and report in the page itself, so a dialog of the browser's own is a mistake
+  // to read, not something to click away.
   page.on("dialog", (dialog) => {
     throw new Error(`unexpected ${dialog.type()}: ${dialog.message()}`);
   });
@@ -440,8 +449,8 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     // The copy is deleted, which can be taken back for 30 days, and restored.
     await assistantPage.goto("/playbooks");
     const copy = assistantPage.getByRole("listitem").filter({ hasText: COPIED_PLAYBOOK_TITLE });
-    assistantPage.once("dialog", (dialog) => void dialog.accept());
     await copy.getByRole("button", { name: "Delete", exact: true }).click();
+    await confirm(assistantPage, `Delete "${COPIED_PLAYBOOK_TITLE}"?`, "Delete");
     await assistantPage.getByText("Deleted (1)").click();
     await expect(copy).toContainText("30 days left");
     await assistantPage.getByRole("button", { name: `Restore ${COPIED_PLAYBOOK_TITLE}` }).click();
@@ -451,10 +460,12 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     // takes them back.
     await assistantPage.goto("/playbooks");
     await shared.getByRole("button", { name: "Coaches" }).click();
-    const coaches = assistantPage.getByRole("dialog");
+    const coaches = assistantPage.getByRole("dialog", {
+      name: `Coaches of "${SHARED_PLAYBOOK_TITLE}"`,
+    });
     await expect(coaches.getByRole("listitem")).toHaveText([/Coach Riverside.*owner/, /editor/]);
-    assistantPage.once("dialog", (dialog) => void dialog.accept());
     await coaches.getByRole("button", { name: "Leave" }).click();
+    await confirm(assistantPage, `Leave "${SHARED_PLAYBOOK_TITLE}"?`, "Leave");
     await expect(shared).toHaveCount(0);
     await assistantPage.goto(`/join/${inviteLink.token}`);
     await assistantPage.getByRole("button", { name: "Join" }).click();
@@ -465,12 +476,12 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     // The owner makes the assistant a viewer, who from then on has what is published and no
     // Edit. Nothing of this playbook is published yet.
     await page.goto(`/playbooks?share=${playbook.id}`);
-    page.removeAllListeners("dialog");
-    page.once("dialog", (dialog) => void dialog.accept());
-    await page.getByRole("button", { name: "Make Assistant a viewer" }).click();
-    await expect(
-      page.getByRole("dialog").getByRole("listitem").filter({ hasText: "Assistant" }),
-    ).toContainText("viewer");
+    const sharing = page.getByRole("dialog", { name: `Share "${SHARED_PLAYBOOK_TITLE}"` });
+    await sharing.getByRole("button", { name: "Make Assistant a viewer" }).click();
+    await confirm(page, `Make Assistant a viewer of "${SHARED_PLAYBOOK_TITLE}"?`, "Make viewer");
+    await expect(sharing.getByRole("listitem").filter({ hasText: "Assistant" })).toContainText(
+      "viewer",
+    );
     await page.getByRole("button", { name: "Close" }).click();
     await assistantPage.goto(`/playbooks/${playbook.id}/edit`);
     await expect(assistantPage.getByText("Nothing is published yet.")).toBeVisible();
@@ -482,8 +493,8 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await expect(page.getByRole("listitem")).toHaveCount(2);
     // The page links to where a playbook is shared, which is where it gets another owner.
     await page.getByRole("link", { name: `Share ${SHARED_PLAYBOOK_TITLE}` }).click();
-    page.once("dialog", (dialog) => void dialog.accept());
-    await page.getByRole("button", { name: "Make owner" }).click();
+    await sharing.getByRole("button", { name: "Make owner" }).click();
+    await confirm(page, `Make Assistant the owner of "${SHARED_PLAYBOOK_TITLE}"?`, "Make owner");
     await expect(
       page.getByRole("listitem").filter({ hasText: SHARED_PLAYBOOK_TITLE }),
     ).toContainText("editor");

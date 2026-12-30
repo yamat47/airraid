@@ -25,6 +25,8 @@ import { DeletedPlaybooks } from "../playbook/DeletedPlaybooks";
 import { PlaybookSharing } from "../playbook/PlaybookSharing";
 import { SAMPLE_PLAYS } from "../starter/plays";
 import { STARTER_TEMPLATES } from "../starter/templates";
+import { useConfirm } from "../ui/Confirm";
+import { FailureNotice } from "../ui/FailureNotice";
 import { PlusIcon } from "../ui/icons";
 
 type ListState =
@@ -52,6 +54,9 @@ export function Playbooks() {
   const [state, setState] = useState<ListState>({ status: "loading" });
   // A request that creates a playbook is out: a second click would create a second one.
   const [isCreating, setIsCreating] = useState(false);
+  // The last thing asked for here that was not done.
+  const [failure, setFailure] = useState<string | null>(null);
+  const confirm = useConfirm();
   // The playbook an editor has the coaches open of. The owner's Share dialog shows them too.
   const [coachesOfId, setCoachesOfId] = useState<string | null>(null);
   // The playbook whose Share dialog is open is in the address, so that another page can link to it.
@@ -87,6 +92,7 @@ export function Playbooks() {
 
   // Opens a playbook that was created a moment ago in Edit, with its title as a field.
   const openNew = (created: Promise<{ readonly playbook: Playbook }>, failureMessage: string) => {
+    setFailure(null);
     setIsCreating(true);
     created
       .then(({ playbook }) =>
@@ -94,7 +100,7 @@ export function Playbooks() {
       )
       .catch(() => {
         setIsCreating(false);
-        window.alert(failureMessage);
+        setFailure(failureMessage);
       });
   };
 
@@ -113,6 +119,7 @@ export function Playbooks() {
   // A playbook to try the editor on: the coach owns it like any other and changes or deletes it
   // freely. The plays go in one after the other, since the Worker puts each after the last one.
   const addSamplePlaybook = async () => {
+    setFailure(null);
     setIsCreating(true);
     let playbookId: string | undefined;
     try {
@@ -136,7 +143,7 @@ export function Playbooks() {
       }
       await reload();
       setIsCreating(false);
-      window.alert("The sample playbook could not be created. Try again.");
+      setFailure("The sample playbook could not be created. Try again.");
     }
   };
 
@@ -166,30 +173,40 @@ export function Playbooks() {
 
   // Deleting can be taken back for 30 days, and still asks: the other coaches lose the playbook
   // and the players' link stops at once.
-  const removePlaybook = (playbook: PlaybookListItem) => {
-    const confirmed = window.confirm(
-      `Delete "${playbook.title}"? Its coaches no longer see it and its links stop working. You can restore it for 30 days.`,
-    );
-    if (!confirmed) return;
+  const removePlaybook = async (playbook: PlaybookListItem) => {
+    setFailure(null);
+    const isConfirmed = await confirm({
+      title: `Delete "${playbook.title}"?`,
+      consequence:
+        "Its coaches no longer see it and its links stop working. You can restore it for 30 days.",
+      action: "Delete",
+      isDestructive: true,
+    });
+    if (!isConfirmed) return;
     deletePlaybook(playbook.id)
       .then(reload)
-      .catch(() => window.alert("The playbook could not be deleted. Try again."));
+      .catch(() => setFailure(`"${playbook.title}" could not be deleted. Try again.`));
   };
 
   const restore = (playbook: DeletedPlaybook) => {
+    setFailure(null);
     restorePlaybook(playbook.id)
       .then(reload)
-      .catch(() => window.alert(`"${playbook.title}" could not be restored. Try again.`));
+      .catch(() => setFailure(`"${playbook.title}" could not be restored. Try again.`));
   };
 
-  const removeForever = (playbook: DeletedPlaybook) => {
-    const confirmed = window.confirm(
-      `Delete "${playbook.title}" with all of its plays for good? This cannot be undone.`,
-    );
-    if (!confirmed) return;
+  const removeForever = async (playbook: DeletedPlaybook) => {
+    setFailure(null);
+    const isConfirmed = await confirm({
+      title: `Delete "${playbook.title}" with all of its plays for good?`,
+      consequence: "This cannot be undone.",
+      action: "Delete for good",
+      isDestructive: true,
+    });
+    if (!isConfirmed) return;
     removeDeletedPlaybook(playbook.id)
       .then(reload)
-      .catch(() => window.alert(`"${playbook.title}" could not be deleted. Try again.`));
+      .catch(() => setFailure(`"${playbook.title}" could not be deleted. Try again.`));
   };
 
   const addButton = (
@@ -213,6 +230,7 @@ export function Playbooks() {
           <h1>Playbooks</h1>
           {state.status === "ready" && state.playbooks.length > 0 && addButton}
         </div>
+        <FailureNotice message={failure} onDismiss={() => setFailure(null)} />
         {shared !== undefined && (
           <PlaybookSharing
             key={shared.id}
@@ -307,7 +325,7 @@ export function Playbooks() {
                   <button
                     type="button"
                     className="button button-small button-quiet"
-                    onClick={() => removePlaybook(playbook)}
+                    onClick={() => void removePlaybook(playbook)}
                   >
                     Delete
                   </button>
@@ -320,7 +338,7 @@ export function Playbooks() {
           <DeletedPlaybooks
             deletedPlaybooks={state.deletedPlaybooks}
             onRestore={restore}
-            onDeleteForever={removeForever}
+            onDeleteForever={(playbook) => void removeForever(playbook)}
           />
         )}
       </main>

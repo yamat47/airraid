@@ -1436,6 +1436,33 @@
   font-size: var(--text-5);
 }
 
+/* The question asked before an action that cannot simply be taken back (ConfirmProvider): the
+   question, what follows from it, and the two answers. Narrower than a dialog that holds a form. */
+.confirm {
+  width: min(28rem, calc(100vw - 2 * var(--space-2)));
+  padding: var(--space-3);
+}
+
+.confirm h2 {
+  margin: 0;
+  font-size: var(--text-5);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.confirm p {
+  margin: var(--space-1) 0 0;
+}
+
+.confirm .form-actions {
+  margin-top: var(--space-2);
+}
+
+/* Something that was not done, said where it was asked for (FailureNotice). */
+.failure-notice {
+  margin: var(--space-1) 0;
+}
+
 .dialog-status {
   margin: 0.25rem 0 0;
 }

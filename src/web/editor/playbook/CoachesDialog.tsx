@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import type { Member } from "../../../shared/api";
 import { getMembers, leavePlaybook } from "../api";
 import { useProfile } from "../profile/ProfileContext";
+import { useConfirm } from "../ui/Confirm";
 import { Dialog } from "../ui/Dialog";
+import { FailureNotice } from "../ui/FailureNotice";
 import { MemberList } from "./MemberList";
 
 type OpenPlaybook = {
@@ -48,6 +50,8 @@ function Coaches({ playbook, onLeft }: CoachesProps) {
   const { profile } = useProfile();
   const [state, setState] = useState<CoachesState>({ status: "loading" });
   const [isLeaving, setIsLeaving] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+  const confirm = useConfirm();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -59,17 +63,22 @@ function Coaches({ playbook, onLeft }: CoachesProps) {
     return () => controller.abort();
   }, [playbook.id]);
 
-  const leave = () => {
-    const confirmed = window.confirm(
-      `Leave "${playbook.title}"? It goes from your playbooks, and you need an invite link from its owner to come back.`,
-    );
-    if (!confirmed) return;
+  const leave = async () => {
+    setFailure(null);
+    const isConfirmed = await confirm({
+      title: `Leave "${playbook.title}"?`,
+      consequence:
+        "It goes from your playbooks, and you need an invite link from its owner to come back.",
+      action: "Leave",
+      isDestructive: true,
+    });
+    if (!isConfirmed) return;
     setIsLeaving(true);
     leavePlaybook(playbook.id)
       .then(onLeft)
       .catch(() => {
         setIsLeaving(false);
-        window.alert("You could not leave the playbook. Try again.");
+        setFailure("You could not leave the playbook. Try again.");
       });
   };
 
@@ -83,6 +92,7 @@ function Coaches({ playbook, onLeft }: CoachesProps) {
       {state.status === "error" && (
         <p className="notice notice-error">The coaches could not be loaded.</p>
       )}
+      <FailureNotice message={failure} onDismiss={() => setFailure(null)} />
       {state.status === "ready" && (
         <MemberList
           members={state.members}
@@ -93,7 +103,7 @@ function Coaches({ playbook, onLeft }: CoachesProps) {
                 type="button"
                 className="button button-small button-quiet"
                 disabled={isLeaving}
-                onClick={leave}
+                onClick={() => void leave()}
               >
                 Leave
               </button>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { PublishedSnapshot, ViewLink } from "../../../shared/api";
 import { getSnapshot, getViewLink } from "../api";
+import { FailureNotice } from "../ui/FailureNotice";
 import { ShareDialog } from "./ShareDialog";
 
 /** The playbook list with the Share dialog of one playbook open. */
@@ -47,12 +48,10 @@ export function PlaybookSharing({
 
   if (hasFailed) {
     return (
-      <p className="notice notice-error" role="alert">
-        The sharing of "{title}" could not be loaded.
-        <button type="button" className="button button-small button-quiet" onClick={onClose}>
-          Dismiss
-        </button>
-      </p>
+      <FailureNotice
+        message={`The sharing of "${title}" could not be loaded.`}
+        onDismiss={onClose}
+      />
     );
   }
 
