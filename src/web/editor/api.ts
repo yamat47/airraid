@@ -13,6 +13,7 @@ import type {
   DeleteAccountRequest,
   DuplicatePlaybookResponse,
   HandleSuggestionsResponse,
+  InvitationResponse,
   InviteLinkResponse,
   JoinResponse,
   MemberResponse,
@@ -32,6 +33,7 @@ import type {
   RenamePlaybookRequest,
   RenamePlaybookResponse,
   ReorderPlaysRequest,
+  SetInviteLinkRoleRequest,
   SetMemberRoleRequest,
   SetPlayHiddenRequest,
   SetPlayTagsRequest,
@@ -307,8 +309,21 @@ export function createInviteLink(playbookId: string): Promise<InviteLinkResponse
   return requestJson(apiPath`/playbooks/${playbookId}/invite-link`, { method: "POST" });
 }
 
+/** Changes what the coaches who join through the link from now on become. */
+export function setInviteLinkRole(
+  playbookId: string,
+  body: SetInviteLinkRoleRequest,
+): Promise<InviteLinkResponse> {
+  return requestJson(apiPath`/playbooks/${playbookId}/invite-link`, { method: "PUT", body });
+}
+
 export function revokeInviteLink(playbookId: string): Promise<void> {
   return requestNoContent(apiPath`/playbooks/${playbookId}/invite-link`, { method: "DELETE" });
+}
+
+/** What the invite link invites the caller to, before they join. */
+export function getInvitation(token: string, signal?: AbortSignal): Promise<InvitationResponse> {
+  return requestJson(apiPath`/join/${token}`, { signal });
 }
 
 export function joinPlaybook(token: string): Promise<JoinResponse> {

@@ -1,11 +1,13 @@
 import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
-import type {
-  ApiErrorResponse,
-  InviteLinkResponse,
-  JoinResponse,
-  MemberResponse,
-  MembersResponse,
+import {
+  type ApiErrorResponse,
+  INVITE_LINK_LIFETIME_MS,
+  type InvitationResponse,
+  type InviteLinkResponse,
+  type JoinResponse,
+  type MemberResponse,
+  type MembersResponse,
 } from "../shared/api";
 import { callApi } from "./test-support/api";
 import { readPlaybook, seedInviteLink, seedPlay, seedPlaybook } from "./test-support/playbooks";
@@ -462,6 +464,43 @@ describe("POST /api/playbooks/:id/invite-link", () => {
     ]);
   });
 
+  it("makes the link one for editors that works for seven days", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const before = Date.now();
+
+    const response = await callApi(`/playbooks/${playbookId}/invite-link`, {
+      as: owner,
+      method: "POST",
+    });
+
+    const { inviteLink } = await response.json<InviteLinkResponse>();
+    expect(inviteLink?.role).toBe("editor");
+    expect(inviteLink?.expiresAt).toBeGreaterThanOrEqual(before + INVITE_LINK_LIFETIME_MS);
+    expect(inviteLink?.expiresAt).toBeLessThanOrEqual(Date.now() + INVITE_LINK_LIFETIME_MS);
+  });
+
+  it("makes a new link in the place of one that is past its time", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const expired = await seedInviteLink({ playbookId, expiresAt: Date.now() - 1 });
+
+    const response = await callApi(`/playbooks/${playbookId}/invite-link`, {
+      as: owner,
+      method: "POST",
+    });
+
+    expect(response.status).toBe(201);
+    const { inviteLink } = await response.json<InviteLinkResponse>();
+    expect(inviteLink?.token).not.toBe(expired);
+    expect(await readInviteLinks(playbookId)).toEqual(
+      expect.arrayContaining([
+        { token: expired, revoked_at: expect.any(Number) },
+        { token: inviteLink?.token, revoked_at: null },
+      ]),
+    );
+  });
+
   it("answers the active link and creates no second one when a link exists", async () => {
     const owner = await signInUser("Owner");
     const playbookId = await seedPlaybook({ ownerId: owner.id });
@@ -473,7 +512,9 @@ describe("POST /api/playbooks/:id/invite-link", () => {
     });
 
     expect(response.status).toBe(200);
-    expect(await response.json<InviteLinkResponse>()).toEqual({ inviteLink: { token } });
+    expect(await response.json<InviteLinkResponse>()).toEqual({
+      inviteLink: { token, role: "editor", expiresAt: expect.any(Number) },
+    });
     expect(await readInviteLinks(playbookId)).toEqual([{ token, revoked_at: null }]);
   });
 
@@ -523,7 +564,19 @@ describe("GET /api/playbooks/:id/invite-link", () => {
     const response = await callApi(`/playbooks/${playbookId}/invite-link`, { as: owner });
 
     expect(response.status).toBe(200);
-    expect(await response.json<InviteLinkResponse>()).toEqual({ inviteLink: { token } });
+    expect(await response.json<InviteLinkResponse>()).toEqual({
+      inviteLink: { token, role: "editor", expiresAt: expect.any(Number) },
+    });
+  });
+
+  it("answers null for a link that is past its time", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    await seedInviteLink({ playbookId, expiresAt: Date.now() - 1 });
+
+    const response = await callApi(`/playbooks/${playbookId}/invite-link`, { as: owner });
+
+    expect(await response.json<InviteLinkResponse>()).toEqual({ inviteLink: null });
   });
 
   it("answers null to the owner while no link is active", async () => {
@@ -596,6 +649,117 @@ describe("DELETE /api/playbooks/:id/invite-link", () => {
   });
 });
 
+describe("PUT /api/playbooks/:id/invite-link", () => {
+  it("makes the link one for viewers, and whoever joins through it then is a viewer", async () => {
+    const owner = await signInUser("Owner");
+    const newcomer = await signInUser("Newcomer");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const token = await seedInviteLink({ playbookId });
+
+    const response = await callApi(`/playbooks/${playbookId}/invite-link`, {
+      as: owner,
+      method: "PUT",
+      body: { role: "viewer" },
+    });
+    const joined = await callApi(`/join/${token}`, { as: newcomer, method: "POST" });
+
+    expect(response.status).toBe(200);
+    const { inviteLink } = await response.json<InviteLinkResponse>();
+    expect(inviteLink).toMatchObject({ token, role: "viewer" });
+    expect(await joined.json<JoinResponse>()).toEqual({ playbookId, role: "viewer" });
+    expect(await readMemberships(playbookId)).toEqual(
+      expect.arrayContaining([[newcomer.id, "viewer"]]),
+    );
+  });
+
+  it("answers 404 while the playbook has no link that is on", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    await seedInviteLink({ playbookId, revoked: true });
+
+    const response = await callApi(`/playbooks/${playbookId}/invite-link`, {
+      as: owner,
+      method: "PUT",
+      body: { role: "viewer" },
+    });
+
+    expect(response.status).toBe(404);
+  });
+
+  it("answers 403 to an editor and leaves the link one for editors", async () => {
+    const owner = await signInUser("Owner");
+    const editor = await signInUser("Editor");
+    const playbookId = await seedPlaybook({ ownerId: owner.id, editorIds: [editor.id] });
+    await seedInviteLink({ playbookId });
+
+    const response = await callApi(`/playbooks/${playbookId}/invite-link`, {
+      as: editor,
+      method: "PUT",
+      body: { role: "viewer" },
+    });
+
+    expect(response.status).toBe(403);
+    const read = await callApi(`/playbooks/${playbookId}/invite-link`, { as: owner });
+    expect((await read.json<InviteLinkResponse>()).inviteLink?.role).toBe("editor");
+  });
+});
+
+describe("GET /api/join/:token", () => {
+  it("answers the playbook, its owner, and the role the link gives, to a user who is not in it", async () => {
+    const owner = await signInUser("Owner");
+    const newcomer = await signInUser("Newcomer");
+    const playbookId = await seedPlaybook({ ownerId: owner.id, title: "Red zone" });
+    const token = await seedInviteLink({ playbookId, role: "viewer" });
+
+    const response = await callApi(`/join/${token}`, { as: newcomer });
+
+    expect(response.status).toBe(200);
+    expect(await response.json<InvitationResponse>()).toEqual({
+      playbook: { id: playbookId, title: "Red zone" },
+      owner: { name: "Owner", handle: owner.handle },
+      role: "viewer",
+      membership: null,
+    });
+    expect(await readMemberships(playbookId)).toEqual([[owner.id, "owner"]]);
+  });
+
+  it("answers the role a member already has", async () => {
+    const owner = await signInUser("Owner");
+    const editor = await signInUser("Editor");
+    const playbookId = await seedPlaybook({ ownerId: owner.id, editorIds: [editor.id] });
+    const token = await seedInviteLink({ playbookId, role: "viewer" });
+
+    const response = await callApi(`/join/${token}`, { as: editor });
+
+    expect((await response.json<InvitationResponse>()).membership).toBe("editor");
+  });
+
+  it.each([
+    ["revoked", { revoked: true }],
+    ["past its time", { expiresAt: Date.now() - 1 }],
+  ])("answers 404 for a link that is %s", async (_state, link) => {
+    const owner = await signInUser("Owner");
+    const newcomer = await signInUser("Newcomer");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const token = await seedInviteLink({ playbookId, ...link });
+
+    const response = await callApi(`/join/${token}`, { as: newcomer });
+
+    expect(response.status).toBe(404);
+    expect(await response.json<ApiErrorResponse>()).toEqual({ error: "not_found" });
+  });
+
+  it("answers 401 without a session", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const token = await seedInviteLink({ playbookId });
+
+    const response = await callApi(`/join/${token}`);
+
+    expect(response.status).toBe(401);
+  });
+});
+
 describe("POST /api/join/:token", () => {
   it("makes the signed-in caller an editor of the playbook behind the link", async () => {
     const owner = await signInUser("Owner");
@@ -647,6 +811,29 @@ describe("POST /api/join/:token", () => {
       [owner.id, "owner"],
       [newcomer.id, "editor"],
     ]);
+  });
+
+  it("keeps an editor an editor when the link is one for viewers", async () => {
+    const owner = await signInUser("Owner");
+    const editor = await signInUser("Editor");
+    const playbookId = await seedPlaybook({ ownerId: owner.id, editorIds: [editor.id] });
+    const token = await seedInviteLink({ playbookId, role: "viewer" });
+
+    const response = await callApi(`/join/${token}`, { as: editor, method: "POST" });
+
+    expect(await response.json<JoinResponse>()).toEqual({ playbookId, role: "editor" });
+  });
+
+  it("answers 404 for a link that is past its time and adds nobody", async () => {
+    const owner = await signInUser("Owner");
+    const newcomer = await signInUser("Newcomer");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const token = await seedInviteLink({ playbookId, expiresAt: Date.now() - 1 });
+
+    const response = await callApi(`/join/${token}`, { as: newcomer, method: "POST" });
+
+    expect(response.status).toBe(404);
+    expect(await readMemberships(playbookId)).toEqual([[owner.id, "owner"]]);
   });
 
   it("answers 404 for a revoked token and adds nobody", async () => {

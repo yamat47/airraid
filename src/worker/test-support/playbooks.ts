@@ -1,6 +1,6 @@
 import { env } from "cloudflare:test";
 import type { PlaybookResponse, StoredSnapshotItem } from "../../shared/api";
-import type { Role } from "../../shared/roles";
+import type { AssignableRole, Role } from "../../shared/roles";
 import type { TagColor } from "../../shared/tags";
 import { callApi } from "./api";
 import type { TestUser } from "./users";
@@ -17,6 +17,10 @@ type SeedPlaybookOptions = {
 type SeedInviteLinkOptions = {
   readonly playbookId: string;
   readonly revoked?: boolean;
+  /** What a coach who joins through it becomes. */
+  readonly role?: AssignableRole;
+  /** When the link stops working. Omitted, it works for a day more. */
+  readonly expiresAt?: number;
 };
 
 type SeedPlayOptions = {
@@ -127,13 +131,15 @@ export async function seedTemplate({
 export async function seedInviteLink({
   playbookId,
   revoked = false,
+  role = "editor",
+  expiresAt = Date.now() + 24 * 60 * 60 * 1000,
 }: SeedInviteLinkOptions): Promise<string> {
   const token = crypto.randomUUID();
 
   await env.DB.prepare(
-    "insert into invite_links (id, playbook_id, token, revoked_at) values (?, ?, ?, ?)",
+    "insert into invite_links (id, playbook_id, token, role, expires_at, revoked_at) values (?, ?, ?, ?, ?, ?)",
   )
-    .bind(crypto.randomUUID(), playbookId, token, revoked ? Date.now() : null)
+    .bind(crypto.randomUUID(), playbookId, token, role, expiresAt, revoked ? Date.now() : null)
     .run();
 
   return token;

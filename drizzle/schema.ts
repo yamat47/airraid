@@ -8,7 +8,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
 import type { StoredPlayData, StoredSnapshotItem } from "../src/shared/api";
-import { ROLES } from "../src/shared/roles";
+import { ASSIGNABLE_ROLES, ROLES } from "../src/shared/roles";
 import { TAG_COLORS } from "../src/shared/tags";
 
 // Better Auth's tables, as its Drizzle generator writes them for sqlite (better-auth 1.7). The property
@@ -215,6 +215,11 @@ export const inviteLinks = sqliteTable(
       .notNull()
       .references(() => playbooks.id, { onDelete: "cascade" }),
     token: text("token").notNull().unique(),
+    // What a coach who joins through the link becomes.
+    role: text("role", { enum: ASSIGNABLE_ROLES }).notNull().default("editor"),
+    // When the link stops working by itself (INVITE_LINK_LIFETIME_MS after it was made). Null only
+    // on a link that was revoked before links expired, and read as expired.
+    expiresAt: integer("expires_at"),
     revokedAt: integer("revoked_at"),
   },
   (table) => [

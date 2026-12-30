@@ -3,7 +3,7 @@
 // boundary, and the response shapes, which the pages read.
 
 import { z } from "zod";
-import { ASSIGNABLE_ROLES, type Role } from "./roles";
+import { ASSIGNABLE_ROLES, type AssignableRole, type Role } from "./roles";
 import { TAG_COLORS, type TagColor } from "./tags";
 
 export type HealthResponse = {
@@ -352,9 +352,28 @@ export type MemberResponse = {
   readonly member: Pick<Member, "userId" | "role">;
 };
 
+// How long an invite link works. A link that was sent to a staff is used within days; one that
+// is found months later in a chat should not let anybody in.
+export const INVITE_LINK_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
+
 // The page builds the URL (/join/<token>) from the token, so the Worker does not need to know its origin.
 export type InviteLink = {
   readonly token: string;
+  /** What a coach who joins through the link becomes. */
+  readonly role: AssignableRole;
+  readonly expiresAt: number;
+};
+
+export const SetInviteLinkRoleRequest = z.object({ role: z.enum(ASSIGNABLE_ROLES) });
+export type SetInviteLinkRoleRequest = z.infer<typeof SetInviteLinkRoleRequest>;
+
+// What the page behind an invite link shows before the caller joins: which playbook, whose, and
+// as what. `membership` is the role the caller already has in it, if any.
+export type InvitationResponse = {
+  readonly playbook: Pick<Playbook, "id" | "title">;
+  readonly owner: { readonly name: string; readonly handle: string | null };
+  readonly role: AssignableRole;
+  readonly membership: Role | null;
 };
 
 export type InviteLinkResponse = {

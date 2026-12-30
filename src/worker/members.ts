@@ -1,11 +1,14 @@
-import { and, asc, eq, isNull, ne, sql } from "drizzle-orm";
+import { and, asc, eq, gt, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { Hono } from "hono";
-import { inviteLinks, memberships, user } from "../../drizzle/schema";
+import { inviteLinks, memberships, playbooks, user } from "../../drizzle/schema";
 import {
+  INVITE_LINK_LIFETIME_MS,
+  type InvitationResponse,
   type InviteLinkResponse,
   type JoinResponse,
   type MemberResponse,
   type MembersResponse,
+  SetInviteLinkRoleRequest,
   SetMemberRoleRequest,
   TransferPlaybookRequest,
 } from "../shared/api";
@@ -146,11 +149,25 @@ membershipRoutes.delete("/:id/membership", async (c) => {
   return c.body(null, 204);
 });
 
+// A link works while it is neither revoked nor past its time. An expired link reads as none
+// everywhere; its row stays unrevoked until the next link is made, which revokes it.
+function isActive(now: number) {
+  return and(isNull(inviteLinks.revokedAt), gt(inviteLinks.expiresAt, now));
+}
+
+const inviteLinkColumns = {
+  token: inviteLinks.token,
+  role: inviteLinks.role,
+  // Never null on a link that is active (isActive).
+  expiresAt: sql<number>`${inviteLinks.expiresAt}`,
+};
+
 async function findActiveInviteLink(db: Db, playbookId: string) {
-  return db.query.inviteLinks.findFirst({
-    columns: { token: true },
-    where: and(eq(inviteLinks.playbookId, playbookId), isNull(inviteLinks.revokedAt)),
-  });
+  const [link] = await db
+    .select(inviteLinkColumns)
+    .from(inviteLinks)
+    .where(and(eq(inviteLinks.playbookId, playbookId), isActive(Date.now())));
+  return link;
 }
 
 // Revoking keeps the row with revoked_at set, so the token cannot be reissued by accident.
@@ -173,26 +190,62 @@ membershipRoutes.get("/:id/invite-link", async (c) => {
 
 // At most one link is active per playbook, so a second call returns the one that exists instead of
 // making a second token that would have to be revoked separately. The unique index decides between
-// two calls at once, and the insert answers the row that won.
+// two calls at once, and the insert answers the row that won. A link past its time is revoked
+// first: the index counts it until then.
 membershipRoutes.post("/:id/invite-link", async (c) => {
   const db = createDb(c.env.DB);
   const playbookId = c.req.param("id");
   await authorize(db, { userId: c.var.user.id, playbookId, action: "manage-members" });
 
   const token = crypto.randomUUID();
-  const [active] = await db
-    .insert(inviteLinks)
-    .values({ id: crypto.randomUUID(), playbookId, token })
-    .onConflictDoUpdate({
-      target: inviteLinks.playbookId,
-      targetWhere: isNull(inviteLinks.revokedAt),
-      // Changes nothing: DO UPDATE, unlike DO NOTHING, lets RETURNING answer the row already there.
-      set: { playbookId: sql`excluded.playbook_id` },
-    })
-    .returning({ token: inviteLinks.token });
+  const now = Date.now();
+  const [, [active]] = await db.batch([
+    db
+      .update(inviteLinks)
+      .set({ revokedAt: now })
+      .where(
+        and(
+          eq(inviteLinks.playbookId, playbookId),
+          isNull(inviteLinks.revokedAt),
+          or(isNull(inviteLinks.expiresAt), lte(inviteLinks.expiresAt, now)),
+        ),
+      ),
+    db
+      .insert(inviteLinks)
+      .values({
+        id: crypto.randomUUID(),
+        playbookId,
+        token,
+        expiresAt: now + INVITE_LINK_LIFETIME_MS,
+      })
+      .onConflictDoUpdate({
+        target: inviteLinks.playbookId,
+        targetWhere: isNull(inviteLinks.revokedAt),
+        // Changes nothing: DO UPDATE, unlike DO NOTHING, lets RETURNING answer the row already there.
+        set: { playbookId: sql`excluded.playbook_id` },
+      })
+      .returning(inviteLinkColumns),
+  ]);
   if (active === undefined) throw new Error("the invite link was neither created nor found");
 
   return c.json<InviteLinkResponse>({ inviteLink: active }, active.token === token ? 201 : 200);
+});
+
+// What the coaches who join from now on become. The ones who joined already keep their role.
+membershipRoutes.put("/:id/invite-link", async (c) => {
+  const db = createDb(c.env.DB);
+  const playbookId = c.req.param("id");
+  await authorize(db, { userId: c.var.user.id, playbookId, action: "manage-members" });
+  const body = await parseJsonBody(c, SetInviteLinkRoleRequest);
+
+  const [inviteLink] = await db
+    .update(inviteLinks)
+    .set({ role: body.role })
+    .where(and(eq(inviteLinks.playbookId, playbookId), isActive(Date.now())))
+    .returning(inviteLinkColumns);
+  if (inviteLink === undefined) throw apiError(404, "not_found");
+
+  return c.json<InviteLinkResponse>({ inviteLink });
 });
 
 membershipRoutes.delete("/:id/invite-link", async (c) => {
@@ -205,22 +258,64 @@ membershipRoutes.delete("/:id/invite-link", async (c) => {
   return c.body(null, 204);
 });
 
-// /api/join/<token>: the signed-in caller becomes an editor of the playbook behind an active invite
-// link. The caller is not a member yet, so this is the one route under a session that does not go
-// through authorize; the token is the authorization.
+// /api/join/<token>: the signed-in caller reads what an active invite link invites them to, and
+// joins the playbook behind it in the role the link gives. The caller is not a member yet, so
+// these are the routes under a session that do not go through authorize; the token is the
+// authorization.
 export const joinRoutes = new Hono<SignedInEnv>();
 
 joinRoutes.use(requireSession, requireProfile);
 
-// Opening the link twice, or the owner opening their own link, changes nothing and answers the
-// membership that exists, so the page can send the user to the playbook either way.
-joinRoutes.post("/:token", async (c) => {
-  const db = createDb(c.env.DB);
+async function requireInvitation(db: Db, token: string) {
   const link = await db.query.inviteLinks.findFirst({
-    columns: { playbookId: true },
-    where: and(eq(inviteLinks.token, c.req.param("token")), isNull(inviteLinks.revokedAt)),
+    columns: { playbookId: true, role: true },
+    where: and(eq(inviteLinks.token, token), isActive(Date.now())),
   });
   if (link === undefined) throw apiError(404, "not_found");
+  return link;
+}
+
+function findMembership(db: Db, playbookId: string, userId: string) {
+  return db.query.memberships.findFirst({
+    columns: { role: true },
+    where: and(eq(memberships.playbookId, playbookId), eq(memberships.userId, userId)),
+  });
+}
+
+// Read before joining, so that a coach sees which playbook they are about to be in, and whose.
+// The title and the owner's name are all it tells someone who holds the link.
+joinRoutes.get("/:token", async (c) => {
+  const db = createDb(c.env.DB);
+  const link = await requireInvitation(db, c.req.param("token"));
+
+  const [[invitation], membership] = await Promise.all([
+    db
+      .select({
+        id: playbooks.id,
+        title: playbooks.title,
+        ownerName: user.name,
+        ownerHandle: user.handle,
+      })
+      .from(playbooks)
+      .innerJoin(user, eq(playbooks.ownerId, user.id))
+      .where(eq(playbooks.id, link.playbookId)),
+    findMembership(db, link.playbookId, c.var.user.id),
+  ]);
+  if (invitation === undefined) throw apiError(404, "not_found");
+
+  return c.json<InvitationResponse>({
+    playbook: { id: invitation.id, title: invitation.title },
+    owner: { name: invitation.ownerName, handle: invitation.ownerHandle },
+    role: link.role,
+    membership: membership?.role ?? null,
+  });
+});
+
+// Joining twice, or the owner joining through their own link, changes nothing and answers the
+// membership that exists: a link for viewers does not make an editor a viewer.
+joinRoutes.post("/:token", async (c) => {
+  const db = createDb(c.env.DB);
+  const link = await requireInvitation(db, c.req.param("token"));
 
   // The membership is the primary key, so a second request for the same user (the link opened in
   // two tabs) inserts nothing, and both answer the row that is there.
@@ -229,19 +324,16 @@ joinRoutes.post("/:token", async (c) => {
     .values({
       playbookId: link.playbookId,
       userId: c.var.user.id,
-      role: "editor",
+      role: link.role,
       createdAt: Date.now(),
     })
     .onConflictDoNothing()
     .returning({ role: memberships.role });
   if (joined.length > 0) {
-    return c.json<JoinResponse>({ playbookId: link.playbookId, role: "editor" }, 201);
+    return c.json<JoinResponse>({ playbookId: link.playbookId, role: link.role }, 201);
   }
 
-  const existing = await db.query.memberships.findFirst({
-    columns: { role: true },
-    where: and(eq(memberships.playbookId, link.playbookId), eq(memberships.userId, c.var.user.id)),
-  });
+  const existing = await findMembership(db, link.playbookId, c.var.user.id);
   // Removed between the two statements: the link is still active, so opening it again joins.
   if (existing === undefined) throw apiError(404, "not_found");
 

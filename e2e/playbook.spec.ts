@@ -294,7 +294,15 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await assistantPage.goto(`/join/${inviteLink.token}`);
     await assistantPage.getByRole("radio").first().check();
     await assistantPage.getByRole("button", { name: "Continue" }).click();
-    await expect(assistantPage.getByRole("heading", { name: SHARED_PLAYBOOK_TITLE })).toBeVisible();
+    // The link joins nothing by itself: it says which playbook, whose, and as what.
+    await expect(
+      assistantPage.getByRole("heading", { name: `Join "${SHARED_PLAYBOOK_TITLE}"?` }),
+    ).toBeVisible();
+    await expect(assistantPage.getByText(/Coach Riverside.*owns this playbook/)).toBeVisible();
+    await assistantPage.getByRole("button", { name: "Join" }).click();
+    await expect(
+      assistantPage.getByRole("heading", { name: SHARED_PLAYBOOK_TITLE, exact: true }),
+    ).toBeVisible();
 
     // An editor has no Share. They take a copy that is their own, which opens with its title
     // ready to be changed.
@@ -318,7 +326,10 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await coaches.getByRole("button", { name: "Leave" }).click();
     await expect(shared).toHaveCount(0);
     await assistantPage.goto(`/join/${inviteLink.token}`);
-    await expect(assistantPage.getByRole("heading", { name: SHARED_PLAYBOOK_TITLE })).toBeVisible();
+    await assistantPage.getByRole("button", { name: "Join" }).click();
+    await expect(
+      assistantPage.getByRole("heading", { name: SHARED_PLAYBOOK_TITLE, exact: true }),
+    ).toBeVisible();
 
     // The owner makes the assistant a viewer, who from then on reads the draft where an editor
     // edits it.

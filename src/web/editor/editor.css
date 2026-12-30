@@ -14,6 +14,17 @@
   text-transform: uppercase;
 }
 
+.field-screen h2 {
+  margin: var(--space-3) 0 var(--space-1);
+}
+
+.field-screen-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
 .field-screen p {
   max-width: 32rem;
   margin: 0 auto var(--space-3);

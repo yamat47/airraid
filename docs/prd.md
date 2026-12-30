@@ -78,7 +78,7 @@ The screens show the things a coach works with (playbooks, plays, templates, tag
 
 - A **viewer** is a coach who reads the playbook and changes nothing in it: the plays as the editors have them, before they are published and with the hidden ones marked, and the published version. The owner makes an editor a viewer and a viewer an editor where the playbook is shared. A viewer takes no copy of the playbook: a copy would be theirs to edit
 
-- An editor joins by opening an invite link and signing in. The owner can switch the invite link off, and removing an editor switches it off too, so that they cannot come back with it
+- A coach joins through an invite link: they open it, sign in, are shown which playbook it is, whose, and whether they join as an editor or a viewer, and join. The owner decides which of the two the link gives; it gives editors until the owner changes it. The link works for seven days. The owner can switch it off before that, and removing a coach switches it off too, so that they cannot come back with it
 - A playbook has one owner. The owner makes another coach the owner where the playbook is shared, and stays in the playbook as an editor. It takes effect at once and asks the new owner nothing; they can hand it back
 - An editor or a viewer leaves a playbook by themselves, from the list of its coaches. The invite link stays as it is, so they can come back with it while it is on. The owner cannot leave: they hand the playbook over first, or delete it
 

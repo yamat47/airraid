@@ -17,6 +17,7 @@ import {
   removeMember,
   revokeInviteLink,
   revokeViewLink,
+  setInviteLinkRole,
   setMemberRole,
   transferPlaybook,
   updateViewLink,
@@ -46,6 +47,8 @@ type CoachesState =
       readonly inviteLink: InviteLink | null;
       readonly members: readonly Member[];
     };
+
+const expiryFormat = new Intl.DateTimeFormat("en", { dateStyle: "medium" });
 
 export function viewUrl(viewLink: ViewLink): string {
   return new URL(`/v/${viewLink.token}`, window.location.origin).toString();
@@ -316,6 +319,15 @@ function CoachesSection({ playbookId, title, onTransferred }: CoachesSectionProp
       .finally(() => setIsSwitching(false));
   };
 
+  // The coaches who joined keep their role; the link decides for the ones who join from now on.
+  const setJoinRole = (role: InviteLink["role"]) => {
+    setIsSwitching(true);
+    setInviteLinkRole(playbookId, { role })
+      .then(({ inviteLink }) => setInviteLink(inviteLink))
+      .catch(() => window.alert("The invite link could not be changed. Try again."))
+      .finally(() => setIsSwitching(false));
+  };
+
   const dropMember = (member: Member) => {
     const isInviting = state.status === "ready" && state.inviteLink !== null;
     const confirmed = window.confirm(
@@ -381,7 +393,7 @@ function CoachesSection({ playbookId, title, onTransferred }: CoachesSectionProp
     <section className="dialog-section">
       <div className="dialog-section-header">
         <h3>Coaches</h3>
-        <span className="muted">Can edit</span>
+        <span className="muted">Can edit or view</span>
         <Switch
           label="Coaches can join"
           isOn={inviteLink !== null}
@@ -390,9 +402,9 @@ function CoachesSection({ playbookId, title, onTransferred }: CoachesSectionProp
         />
       </div>
       <p className="muted">
-        Anyone who opens the invite link and signs in joins as an editor. Editors draw, tag,
-        reorder, and delete plays, and publish. A viewer reads the playbook, the plays that are not
-        published too, and changes nothing.
+        Anyone who opens the invite link and signs in can join. Editors draw, tag, reorder, and
+        delete plays, and publish. Viewers read the playbook, the plays that are not published too,
+        and change nothing.
       </p>
       {state.status === "loading" && <p className="muted">Loading.</p>}
       {state.status === "error" && (
@@ -413,6 +425,22 @@ function CoachesSection({ playbookId, title, onTransferred }: CoachesSectionProp
             onClick={() => copyToClipboard(inviteUrl(inviteLink), () => setIsCopied(true))}
           >
             {isCopied ? "Copied" : "Copy"}
+          </button>
+        </div>
+      )}
+      {inviteLink !== null && (
+        <div className="link-option">
+          <span className="muted">
+            Whoever joins with it becomes {inviteLink.role === "editor" ? "an editor" : "a viewer"}.
+            It works until {expiryFormat.format(inviteLink.expiresAt)}.
+          </span>
+          <button
+            type="button"
+            className="button button-small button-quiet"
+            disabled={isSwitching}
+            onClick={() => setJoinRole(inviteLink.role === "editor" ? "viewer" : "editor")}
+          >
+            {inviteLink.role === "editor" ? "Join as viewers" : "Join as editors"}
           </button>
         </div>
       )}
