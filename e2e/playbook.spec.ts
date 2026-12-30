@@ -517,6 +517,12 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await confirm(page, `Make Assistant a viewer of "${SHARED_PLAYBOOK_TITLE}"?`, "Make viewer");
     await expect(sharing.getByLabel("Role of Assistant")).toHaveValue("viewer");
     await page.getByRole("button", { name: "Close" }).click();
+    // The list under the dialog says which of the coach's playbooks the players have.
+    const rows = page.getByRole("listitem");
+    await expect(rows.filter({ hasText: PLAYBOOK_TITLE })).toContainText(
+      /Published \w+ \d+, \d{4}/,
+    );
+    await expect(rows.filter({ hasText: SHARED_PLAYBOOK_TITLE })).toContainText("Not published");
     await assistantPage.goto(`/playbooks/${playbook.id}/edit`);
     await expect(assistantPage.getByText("Nothing is published yet.")).toBeVisible();
     await expect(assistantPage.getByRole("navigation", { name: "Mode" })).toHaveCount(0);

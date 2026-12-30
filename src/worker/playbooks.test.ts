@@ -92,6 +92,26 @@ describe("GET /api/playbooks", () => {
     ]);
   });
 
+  it("lists each playbook with when it was published, null while it never was", async () => {
+    const coach = await signInUser("Coach");
+    const published = await seedPlaybook({ ownerId: coach.id, title: "Published" });
+    await seedPlaybook({ ownerId: coach.id, title: "Draft" });
+    await seedSnapshot({ playbookId: published, items: [] });
+    const snapshot = await env.DB.prepare(
+      "select published_at from snapshots where playbook_id = ?",
+    )
+      .bind(published)
+      .first<{ published_at: number }>();
+
+    const response = await callApi("/playbooks", { as: coach });
+
+    const { playbooks } = await response.json<PlaybookListResponse>();
+    const publishedAtOf = (title: string) =>
+      playbooks.find((playbook) => playbook.title === title)?.publishedAt;
+    expect(publishedAtOf("Published")).toBe(snapshot?.published_at);
+    expect(publishedAtOf("Draft")).toBeNull();
+  });
+
   it("lists the playbook whose play was saved last before one renamed earlier", async () => {
     const coach = await signInUser("Coach");
     const drawnIn = await seedPlaybook({ ownerId: coach.id, title: "Drawn in today" });

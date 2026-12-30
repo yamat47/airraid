@@ -308,6 +308,8 @@ export type PlaybookListItem = Playbook & {
   readonly owner: { readonly name: string; readonly handle: string | null };
   /** The plays that are in the playbook, the hidden ones too. Deleted plays are not counted. */
   readonly playCount: number;
+  /** When the version the players and the viewers read was published; null while there is none. */
+  readonly publishedAt: number | null;
 };
 
 // How long a deleted playbook can still be restored. After it the playbook is removed for good.
