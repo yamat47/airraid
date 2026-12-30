@@ -49,10 +49,16 @@
   --text-6: 1.75rem; /* 28: the heading of a page */
   --text-display: clamp(2rem, 1.25rem + 3vw, 3.5rem);
 
-  --space-1: 0.5rem;
-  --space-2: 1rem;
-  --space-3: 2rem;
-  --space-4: 4rem;
+  /* Seven steps of space. A length between two of them is a sign that a part has gone its own way.
+     What is finer than the first step is not a space but the fit of one part (the stroke of a tag
+     around its word), and is written where it is set. */
+  --space-1: 0.25rem; /* 4: a label and its field, two tags */
+  --space-2: 0.5rem; /* 8: inside a control, two controls in a row */
+  --space-3: 0.75rem; /* 12: inside a row of a list or a menu */
+  --space-4: 1rem; /* 16: the gutter of a page, a heading and what is under it */
+  --space-5: 1.5rem; /* 24: two fields of a form */
+  --space-6: 2rem; /* 32: two parts of a page */
+  --space-7: 4rem; /* 64: around the one thing a page is for */
 
   /* The height of a control in a row of controls, and of one a finger has to hit. */
   --control: 2rem;
