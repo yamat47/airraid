@@ -1,7 +1,8 @@
 import { useState } from "react";
 import type { PublishedSnapshot } from "../../shared/api";
+import { useMessages } from "../i18n/LocaleProvider";
 import { TagChip } from "../tags/TagChip";
-import { describePlayCount, formatPublishedAt } from "./format";
+import { publishedMessages } from "./messages";
 import type { PublishedLinks } from "./types";
 
 type PrintLayoutProps = {
@@ -17,6 +18,7 @@ type PrintLayoutProps = {
 // for them, since a dialog opened early prints the pages whose diagram has not arrived as blanks.
 // An image that fails counts as arrived, so one broken diagram does not hold the others back.
 export function PrintLayout({ title, snapshot, links, onImageError }: PrintLayoutProps) {
+  const messages = useMessages(publishedMessages);
   const [settledCount, setSettledCount] = useState(0);
   const pendingCount = snapshot.items.length - settledCount;
   const settle = () => setSettledCount((count) => count + 1);
@@ -25,7 +27,7 @@ export function PrintLayout({ title, snapshot, links, onImageError }: PrintLayou
     <main className="print">
       <div className="print-toolbar">
         <a className="print-back" href={links.overviewHref}>
-          Back to the playbook
+          {messages.print.back}
         </a>
         <button
           type="button"
@@ -34,15 +36,14 @@ export function PrintLayout({ title, snapshot, links, onImageError }: PrintLayou
           onClick={() => window.print()}
         >
           {pendingCount > 0
-            ? `Loading ${settledCount} of ${snapshot.items.length} diagrams`
-            : "Print / Save as PDF"}
+            ? messages.print.loading(settledCount, snapshot.items.length)
+            : messages.print.print}
         </button>
       </div>
-      <section className="sheet sheet-cover" aria-label="Cover">
+      <section className="sheet sheet-cover" aria-label={messages.print.cover}>
         <h1>{title}</h1>
         <p className="sheet-cover-meta">
-          {describePlayCount(snapshot.items.length)}, published{" "}
-          {formatPublishedAt(snapshot.publishedAt)}
+          {messages.publishedSummary(snapshot.items.length, snapshot.publishedAt)}
         </p>
         <ol className="sheet-toc">
           {snapshot.items.map((item, index) => (
@@ -65,7 +66,7 @@ export function PrintLayout({ title, snapshot, links, onImageError }: PrintLayou
           <div className="sheet-play-body">
             <img
               src={links.imageUrl(item)}
-              alt={`Diagram of ${item.title}`}
+              alt={messages.diagramOf(item.title)}
               onLoad={settle}
               onError={() => {
                 settle();

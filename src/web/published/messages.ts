@@ -7,7 +7,6 @@ const jaDate = new Intl.DateTimeFormat("ja", { dateStyle: "long" });
 // so these reach every player's phone.
 export const publishedMessages = defineMessages(
   {
-    playCount: (count: number) => (count === 1 ? "1 play" : `${count} plays`),
     publishedSummary: (count: number, publishedAt: number) =>
       `${count === 1 ? "1 play" : `${count} plays`}, published ${enDate.format(publishedAt)}`,
     diagramOf: (title: string) => `Diagram of ${title}`,
@@ -34,9 +33,8 @@ export const publishedMessages = defineMessages(
     },
   },
   {
-    playCount: (count) => `${count} プレー`,
-    publishedSummary: (count, publishedAt) => `${count} プレー、${jaDate.format(publishedAt)} 公開`,
-    diagramOf: (title) => `${title} の図`,
+    publishedSummary: (count, publishedAt) => `${count} プレー、${jaDate.format(publishedAt)}公開`,
+    diagramOf: (title) => `${title}の図`,
     overview: {
       filterLegend: "タグでプレーを絞り込む",
       showAll: (count) => `全 ${count} プレーを表示`,

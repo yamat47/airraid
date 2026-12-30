@@ -80,3 +80,9 @@
 .view-gate-form .view-button {
   margin-top: var(--space-1);
 }
+
+/* The languages stand under a notice and under the password form, closer than under the overview. */
+.view-notice .language-switch,
+.view-gate-form .language-switch {
+  padding: var(--space-2) 0 0;
+}

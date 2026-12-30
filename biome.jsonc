@@ -46,12 +46,17 @@
   "overrides": [
     {
       // The view entry must stay light enough for a phone. It shares src/shared, the design tokens,
-      // the published screens, and the tag chips with the editor (docs/design.md, "Routes"), so the
+      // the published screens, the tag chips, and the messages with the editor (docs/design.md,
+      // "Routes"), so the
       // rule covers what it shares as well: an import there reaches every player's phone.
-      "includes": ["src/web/view/**", "src/web/published/**", "src/web/tags/**"],
+      "includes": ["src/web/view/**", "src/web/published/**", "src/web/tags/**", "src/web/i18n/**"],
       "linter": {
         "rules": {
           "style": {
+            // A text typed between two tags is in one language. Here it comes from the messages
+            // (src/web/i18n), where it has to exist in each of them. The rule does not see a text in
+            // an attribute or inside an expression; a review does.
+            "noJsxLiterals": "error",
             "noRestrictedImports": {
               "level": "error",
               "options": {

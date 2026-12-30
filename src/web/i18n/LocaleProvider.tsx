@@ -1,5 +1,5 @@
 import { createContext, type ReactNode, use, useEffect, useState } from "react";
-import { type Locale, readLocale, storeLocale } from "./locale";
+import { DEFAULT_LOCALE, type Locale, readLocale, storeLocale } from "./locale";
 import type { Messages } from "./messages";
 
 type LocaleContextValue = {
@@ -7,7 +7,15 @@ type LocaleContextValue = {
   readonly setLocale: (locale: Locale) => void;
 };
 
-const LocaleContext = createContext<LocaleContextValue | null>(null);
+// Without a provider above it a screen is in English. The editor entry has none yet: its own
+// screens are written in English only, and the published playbook it shows among them should not
+// be the one part in another language.
+const LocaleContext = createContext<LocaleContextValue>({
+  locale: DEFAULT_LOCALE,
+  setLocale: () => {
+    throw new Error("The language is changed under a LocaleProvider");
+  },
+});
 
 type LocaleProviderProps = {
   readonly children: ReactNode;
@@ -32,9 +40,7 @@ export function LocaleProvider({ children }: LocaleProviderProps) {
 }
 
 export function useLocale(): LocaleContextValue {
-  const value = use(LocaleContext);
-  if (value === null) throw new Error("useLocale is called outside LocaleProvider");
-  return value;
+  return use(LocaleContext);
 }
 
 /** The messages in the language the page is shown in. */

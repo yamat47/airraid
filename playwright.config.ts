@@ -26,6 +26,9 @@ export default defineConfig({
   reporter: process.env.CI === undefined ? "list" : [["list"], ["html", { open: "never" }]],
   use: {
     baseURL: `http://localhost:${PORT}`,
+    // The flow finds the screens by their English text. A context that reads the page in another
+    // language asks for it itself.
+    locale: "en-US",
     trace: "retain-on-failure",
     launchOptions,
   },

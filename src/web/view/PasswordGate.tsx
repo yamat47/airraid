@@ -1,5 +1,8 @@
 import { type FormEvent, useId, useRef, useState } from "react";
+import { LanguageSwitch } from "../i18n/LanguageSwitch";
+import { useMessages } from "../i18n/LocaleProvider";
 import { type UnlockResult, unlock } from "./api";
+import { viewMessages } from "./messages";
 
 type PasswordGateProps = {
   readonly token: string;
@@ -11,26 +14,10 @@ type GateState =
   | { readonly status: "checking" }
   | { readonly status: "rejected"; readonly reason: Exclude<UnlockResult, "unlocked"> };
 
-function describeRejection(reason: Exclude<UnlockResult, "unlocked">): string {
-  switch (reason) {
-    case "wrong-password":
-      return "That password is not right. Try again.";
-    case "too-many-attempts":
-      return "Too many tries for now. Wait ten minutes, then try again.";
-    case "gone":
-      return "This link is not available any more. Ask your coach for the current link.";
-    case "failed":
-      return "The password could not be checked. Check your connection and try again.";
-    default: {
-      const exhaustive: never = reason;
-      return exhaustive;
-    }
-  }
-}
-
 // The one field a player sees before a password-protected playbook. A correct password sets the
 // unlock cookie (docs/design.md, "The view page"), and the page fetches the snapshot again.
 export function PasswordGate({ token, onUnlocked }: PasswordGateProps) {
+  const messages = useMessages(viewMessages).gate;
   const passwordId = useId();
   const errorId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -63,9 +50,9 @@ export function PasswordGate({ token, onUnlocked }: PasswordGateProps) {
   return (
     <main className="view-gate">
       <form className="view-gate-form" onSubmit={submit}>
-        <h1>This playbook has a password</h1>
-        <p>Your coach gave it out with the link. You enter it once in this browser.</p>
-        <label htmlFor={passwordId}>Password</label>
+        <h1>{messages.heading}</h1>
+        <p>{messages.body}</p>
+        <label htmlFor={passwordId}>{messages.password}</label>
         <input
           ref={inputRef}
           id={passwordId}
@@ -82,12 +69,13 @@ export function PasswordGate({ token, onUnlocked }: PasswordGateProps) {
         />
         {state.status === "rejected" && (
           <p id={errorId} className="view-gate-error" role="alert">
-            {describeRejection(state.reason)}
+            {messages.rejection[state.reason]}
           </p>
         )}
         <button type="submit" className="view-button" disabled={state.status === "checking"}>
-          Open the playbook
+          {messages.open}
         </button>
+        <LanguageSwitch />
       </form>
     </main>
   );

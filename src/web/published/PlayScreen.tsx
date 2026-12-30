@@ -1,5 +1,7 @@
 import { type PointerEvent, useEffect, useRef, useSyncExternalStore } from "react";
+import { useMessages } from "../i18n/LocaleProvider";
 import { TagChip } from "../tags/TagChip";
+import { publishedMessages } from "./messages";
 import type { NumberedItem, PlayNavigation, PublishedLinks } from "./types";
 
 type PlayScreenProps = {
@@ -43,6 +45,7 @@ export function PlayScreen({
   titleLevel: Title,
   onImageError,
 }: PlayScreenProps) {
+  const messages = useMessages(publishedMessages);
   const { move: moveToPlay, close: closePlay } = navigation;
   const screenRef = useRef<HTMLElement>(null);
   const shown = items[index];
@@ -119,13 +122,11 @@ export function PlayScreen({
 
   return (
     <main className="play" ref={screenRef}>
-      <nav className="play-bar" aria-label="Playbook">
+      <nav className="play-bar" aria-label={messages.play.barLabel}>
         <button type="button" className="play-back" onClick={closePlay}>
-          All plays
+          {messages.play.allPlays}
         </button>
-        <span className="play-position">
-          {index + 1} of {items.length}
-        </span>
+        <span className="play-position">{messages.play.position(index + 1, items.length)}</span>
       </nav>
       <article
         className={isZoomedIn ? "play-body play-body-zoomed" : "play-body"}
@@ -141,7 +142,7 @@ export function PlayScreen({
           <img
             key={item.playId}
             src={links.imageUrl(item)}
-            alt={`Diagram of ${item.title}`}
+            alt={messages.diagramOf(item.title)}
             onError={onImageError}
           />
         </div>
@@ -158,20 +159,20 @@ export function PlayScreen({
             </p>
           )}
           {item.notes.trim() === "" ? (
-            <p className="play-text-notes play-text-notes-empty">No notes for this play.</p>
+            <p className="play-text-notes play-text-notes-empty">{messages.play.noNotes}</p>
           ) : (
             <p className="play-text-notes">{item.notes}</p>
           )}
         </div>
       </article>
-      <nav className="play-nav" aria-label="Previous and next play">
+      <nav className="play-nav" aria-label={messages.play.navLabel}>
         <button
           type="button"
           className="view-button"
           disabled={previous === undefined}
           onClick={() => previous !== undefined && moveToPlay(previous.playId)}
         >
-          Previous
+          {messages.play.previous}
         </button>
         <button
           type="button"
@@ -179,7 +180,7 @@ export function PlayScreen({
           disabled={next === undefined}
           onClick={() => next !== undefined && moveToPlay(next.playId)}
         >
-          Next
+          {messages.play.next}
         </button>
       </nav>
     </main>

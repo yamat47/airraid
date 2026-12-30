@@ -110,7 +110,7 @@ The screens show the things a coach works with (playbooks, plays, templates, tag
 
 - **Editor**: PC browsers, the latest 2 versions of Chrome / Firefox / Safari / Edge, mouse input. This follows the library, which is desktop only
 - **View page**: the same desktop browsers plus Safari on iOS and Chrome on Android. The view page does not load the library, so the library's desktop restriction does not apply
-- **Language**: the UI is English only
+- **Language**: English and Japanese. A screen opens in the language the browser asks for, English when it asks for neither, and the reader can change it. What a coach writes (titles, notes, tags) is shown as written, in either language. The operator's pages are in English only
 - **Data**: a playbook disappears only when its owner deletes it or their own account. The one thing removed without anyone asking is a deleted play, 30 days after it was deleted
 - **Hosting**: everything runs on Cloudflare (Workers, D1, R2) except Google sign-in
 
@@ -128,7 +128,6 @@ Deliberately left out of the first release.
 - Offline use of the view page
 - A history of snapshots. Publishing overwrites the previous snapshot
 - Comments and annotations
-- Japanese UI
 
 ## 6. Success criteria
 

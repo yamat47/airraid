@@ -1,0 +1,29 @@
+/* The languages by name. The one the page is in reads as plain ink; the other is a link to follow. */
+
+.language-switch {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-3) var(--space-2);
+  border: 0;
+}
+
+.language-switch button {
+  min-height: var(--control-touch);
+  padding: 0 0.75rem;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--text-3);
+  color: var(--color-muted);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.language-switch button[aria-pressed="true"] {
+  color: var(--color-ink);
+  font-weight: var(--weight-strong);
+  text-decoration: none;
+  cursor: default;
+}

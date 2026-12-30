@@ -1,9 +1,12 @@
 import { useEffect } from "react";
 import type { PublishedSnapshot } from "../../shared/api";
-import { describePlayCount, formatPublishedAt } from "../published/format";
+import { LanguageSwitch } from "../i18n/LanguageSwitch";
+import { useMessages } from "../i18n/LocaleProvider";
+import { publishedMessages } from "../published/messages";
 import { PublishedPlaybook } from "../published/PublishedPlaybook";
 import type { PlayNavigation, PublishedLinks } from "../published/types";
 import { imageUrl } from "./api";
+import { viewMessages } from "./messages";
 import { PasswordGate } from "./PasswordGate";
 import { closePlay, moveToPlay, openPlay, readOverviewScrollY, useOpenPlayId } from "./playHash";
 import { useSnapshot } from "./useSnapshot";
@@ -17,6 +20,7 @@ type ViewPageProps = {
 // The password prompt, the missing link, and the empty playbook are screens of this page, not
 // errors, because a player meets them without anyone to ask.
 export function ViewPage({ token, layout }: ViewPageProps) {
+  const messages = useMessages(viewMessages).notice;
   const { state, reload, refresh } = useSnapshot(token);
   const title = state.status === "ready" ? state.playbook.title : null;
 
@@ -30,20 +34,12 @@ export function ViewPage({ token, layout }: ViewPageProps) {
     case "locked":
       return <PasswordGate token={token} onUnlocked={reload} />;
     case "gone":
-      return (
-        <Notice heading="This link is not available">Ask your coach for the current link.</Notice>
-      );
+      return <Notice heading={messages.goneHeading}>{messages.goneBody}</Notice>;
     case "failed":
-      return (
-        <Notice heading="The playbook could not be loaded">
-          Check your connection and reload the page.
-        </Notice>
-      );
+      return <Notice heading={messages.failedHeading}>{messages.failedBody}</Notice>;
     case "ready":
       return state.playbook.snapshot === null ? (
-        <Notice heading={state.playbook.title}>
-          Nothing is published yet. The plays appear here once your coach publishes the playbook.
-        </Notice>
+        <Notice heading={state.playbook.title}>{messages.nothingPublished}</Notice>
       ) : (
         <SharedPlaybook
           token={token}
@@ -71,6 +67,8 @@ type SharedPlaybookProps = {
 // The published playbook behind a view link: the images come from the link's own routes, and the
 // open play lives in the hash (playHash.ts).
 function SharedPlaybook({ token, title, snapshot, layout, onImageError }: SharedPlaybookProps) {
+  const messages = useMessages(viewMessages);
+  const published = useMessages(publishedMessages);
   const links: PublishedLinks = {
     imageUrl: (item) => imageUrl(token, item),
     overviewHref: `/v/${token}`,
@@ -95,14 +93,14 @@ function SharedPlaybook({ token, title, snapshot, layout, onImageError }: Shared
         <header className="overview-header">
           <h1>{title}</h1>
           <p className="overview-meta">
-            {describePlayCount(snapshot.items.length)}, published{" "}
-            {formatPublishedAt(snapshot.publishedAt)}
+            {published.publishedSummary(snapshot.items.length, snapshot.publishedAt)}
           </p>
           <a className="overview-pdf" href={`/v/${token}/print`}>
-            PDF
+            {messages.pdf}
           </a>
         </header>
       }
+      overviewFooter={<LanguageSwitch />}
       playTitleLevel="h1"
       onImageError={onImageError}
     />
@@ -119,6 +117,7 @@ function Notice({ heading, children }: NoticeProps) {
     <main className="view-notice">
       <h1>{heading}</h1>
       <p>{children}</p>
+      <LanguageSwitch />
     </main>
   );
 }

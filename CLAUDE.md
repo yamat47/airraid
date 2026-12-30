@@ -19,6 +19,8 @@ and the test conventions in `.claude/rules/testing.md` (loaded automatically whe
   `review-dependency-bump`, `review-skill-update`, `create-pr`, `grill-me`, `skill-creator`
 - Read the relevant section of `docs/design.md` before changing `src/`. If you change a design decision written in `docs/design.md`
   (routes, data shapes, the API contract, how publishing or the view page works, toolchain workarounds), fix `docs/design.md` in the same PR
+- A text a coach or a player reads is a message in English and in Japanese, in the Japanese words of `docs/design.md`, "Languages".
+  The operator's pages (`src/web/editor/admin/`) are in English only. A screen that is still in English only is listed in `docs/plans/todo.md`, "Japanese"
 - The library draws and edits one diagram. When Airraid needs something from the diagram layer, change the library
   (yamat47/playmaker), not this repository
 
@@ -42,7 +44,7 @@ The `create-pr` and `writing-conventions` skills in this repository carry the sa
 
 | Path | Contents |
 |---|---|
-| `src/web/` | React application. `editor/` is the entry behind `index.html` (landing page, playbooks, View and Edit of a playbook, profile, the operator's pages under `admin/`), `view/` the entry behind `v.html` (the view page for players, served for `/v/*`). Both render `published/` (the published playbook: overview, one play, print layout) and `tags/` (the tag chip and its colors), and share the design tokens in `tokens.css` |
+| `src/web/` | React application. `editor/` is the entry behind `index.html` (landing page, playbooks, View and Edit of a playbook, profile, the operator's pages under `admin/`), `view/` the entry behind `v.html` (the view page for players, served for `/v/*`). Both render `published/` (the published playbook: overview, one play, print layout) and `tags/` (the tag chip and its colors), and share `i18n/` (the language of the page and the messages in each language) and the design tokens in `tokens.css` |
 | `src/worker/` | Hono application: routes under `/api` (the operator's under `/api/admin`), `authorize`, and the `/v/*` handler that serves the view entry |
 | `src/shared/` | Types and code shared by both: the API payloads with their Zod schemas, the roles table, the tag colors, the rule for unpublished changes |
 | `drizzle/` | Schema (`schema.ts`) and the migrations drizzle-kit generates from it (`migrations/`) |

@@ -179,6 +179,22 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await expect(playerPage.getByRole("link", { name: "PDF" })).toBeVisible();
   });
 
+  await test.step("a phone set to Japanese gets the page in Japanese until English is chosen", async () => {
+    const japanese = await browser.newContext({ ...devices["iPhone 15"], locale: "ja-JP" });
+    const japanesePage = await japanese.newPage();
+    await japanesePage.goto(viewUrl);
+    await japanesePage.getByRole("link", { name: new RegExp(SECOND_PLAY_TITLE) }).click();
+    await expect(japanesePage.getByRole("button", { name: "前へ" })).toBeVisible();
+
+    await japanesePage.getByRole("button", { name: "プレー一覧" }).click();
+    await japanesePage.getByRole("button", { name: "English" }).click();
+    // The choice outlives the page: it is the browser's from then on, whatever the phone asks for.
+    await japanesePage.reload();
+    await japanesePage.getByRole("link", { name: new RegExp(SECOND_PLAY_TITLE) }).click();
+    await expect(japanesePage.getByRole("button", { name: "Previous" })).toBeVisible();
+    await japanese.close();
+  });
+
   await test.step("the coach sets a password and the player has to enter it", async () => {
     await page.getByLabel("Password").fill(PASSWORD);
     await page.getByRole("button", { name: "Set", exact: true }).click();

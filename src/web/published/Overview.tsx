@@ -1,11 +1,15 @@
 import { type ReactNode, useLayoutEffect } from "react";
 import type { PublishedTag } from "../../shared/api";
+import { useMessages } from "../i18n/LocaleProvider";
 import { TagChip } from "../tags/TagChip";
+import { publishedMessages } from "./messages";
 import type { NumberedItem, PlayNavigation, PublishedLinks } from "./types";
 
 type OverviewProps = {
   /** The page's own heading for the playbook, above the grid. */
   readonly header: ReactNode;
+  /** What the page puts under the grid. */
+  readonly footer?: ReactNode;
   /** How many plays are published, whatever the filter shows of them. */
   readonly playCount: number;
   /** The plays to show: all of them, or the ones that carry every tag of the filter. */
@@ -26,6 +30,7 @@ type OverviewProps = {
 // leaves the numbers as they are.
 export function Overview({
   header,
+  footer,
   playCount,
   items,
   tags,
@@ -35,6 +40,7 @@ export function Overview({
   navigation,
   onImageError,
 }: OverviewProps) {
+  const messages = useMessages(publishedMessages).overview;
   // Back from a play lands where the grid was left. The overview is unmounted while a play is open,
   // so the browser has nothing to restore by itself; the thumbnails keep their frames before the
   // images load, so the page is already tall enough when this runs.
@@ -54,7 +60,7 @@ export function Overview({
       {header}
       {tags.length > 0 && (
         <fieldset className="overview-filter">
-          <legend className="visually-hidden">Show the plays tagged</legend>
+          <legend className="visually-hidden">{messages.filterLegend}</legend>
           {tags.map((tag) => (
             <button
               key={tag.name}
@@ -73,14 +79,14 @@ export function Overview({
               className="overview-filter-clear"
               onClick={() => onFilterChange([])}
             >
-              Show all {playCount}
+              {messages.showAll(playCount)}
             </button>
           )}
         </fieldset>
       )}
-      {playCount === 0 && <p className="overview-empty">This playbook has no plays yet.</p>}
+      {playCount === 0 && <p className="overview-empty">{messages.noPlays}</p>}
       {playCount > 0 && items.length === 0 && (
-        <p className="overview-empty">No play carries every one of these tags.</p>
+        <p className="overview-empty">{messages.noPlayWithTags}</p>
       )}
       {items.length > 0 && (
         <ol className="play-grid">
@@ -116,6 +122,7 @@ export function Overview({
           ))}
         </ol>
       )}
+      {footer}
     </main>
   );
 }

@@ -13,6 +13,8 @@ type PublishedPlaybookProps = {
   readonly navigation: PlayNavigation;
   /** What stands above the overview's grid: the page's own heading for the playbook. */
   readonly overviewHeader: ReactNode;
+  /** What stands under the overview's grid, when the page has something to put there. */
+  readonly overviewFooter?: ReactNode;
   /** The level of an open play's title: "h2" on a page that has a heading of its own above it. */
   readonly playTitleLevel: "h1" | "h2";
   /**
@@ -43,6 +45,7 @@ export function PublishedPlaybook({
   links,
   navigation,
   overviewHeader,
+  overviewFooter,
   playTitleLevel,
   onImageError,
 }: PublishedPlaybookProps) {
@@ -80,6 +83,7 @@ export function PublishedPlaybook({
     return (
       <Overview
         header={overviewHeader}
+        footer={overviewFooter}
         playCount={numbered.length}
         items={shown}
         tags={tags}

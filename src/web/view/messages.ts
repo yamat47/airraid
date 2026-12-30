@@ -17,10 +17,12 @@ export const viewMessages = defineMessages(
       body: "Your coach gave it out with the link. You enter it once in this browser.",
       password: "Password",
       open: "Open the playbook",
-      wrongPassword: "That password is not right. Try again.",
-      tooManyAttempts: "Too many tries for now. Wait ten minutes, then try again.",
-      gone: "This link is not available any more. Ask your coach for the current link.",
-      failed: "The password could not be checked. Check your connection and try again.",
+      rejection: {
+        "wrong-password": "That password is not right. Try again.",
+        "too-many-attempts": "Too many tries for now. Wait ten minutes, then try again.",
+        gone: "This link is not available any more. Ask your coach for the current link.",
+        failed: "The password could not be checked. Check your connection and try again.",
+      },
     },
   },
   {
@@ -38,10 +40,13 @@ export const viewMessages = defineMessages(
       body: "コーチがリンクと一緒に伝えたパスワードです。このブラウザーでは一度入力すれば済みます。",
       password: "パスワード",
       open: "プレーブックを開く",
-      wrongPassword: "パスワードが違います。もう一度入力してください。",
-      tooManyAttempts: "入力の回数が多すぎます。10 分待ってから、もう一度試してください。",
-      gone: "このリンクはもう使えません。コーチに今のリンクを聞いてください。",
-      failed: "パスワードを確かめられませんでした。通信の状態を確かめて、もう一度試してください。",
+      rejection: {
+        "wrong-password": "パスワードが違います。もう一度入力してください。",
+        "too-many-attempts": "入力の回数が多すぎます。10 分待ってから、もう一度試してください。",
+        gone: "このリンクはもう使えません。コーチに今のリンクを聞いてください。",
+        failed:
+          "パスワードを確かめられませんでした。通信の状態を確かめて、もう一度試してください。",
+      },
     },
   },
 );
