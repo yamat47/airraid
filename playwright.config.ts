@@ -22,6 +22,9 @@ export default defineConfig({
   testDir: "e2e",
   // One flow against one local D1: a second worker would publish into the same database.
   workers: 1,
+  // The flow is one test from the first sign-in to the deleted account, which takes most of
+  // Playwright's 30 seconds on a developer's machine and more on a CI runner.
+  timeout: 90_000,
   forbidOnly: process.env.CI !== undefined,
   reporter: process.env.CI === undefined ? "list" : [["list"], ["html", { open: "never" }]],
   use: {

@@ -49,7 +49,7 @@ async function readAfterFailure(error: unknown, previous: Loaded): Promise<PageS
   }
 }
 
-function describeEditors(count: number): string {
+function describeCoaches(count: number): string {
   if (count === 0) return "Only you";
   return count === 1 ? "Shared with 1 coach" : `Shared with ${count} coaches`;
 }
@@ -153,7 +153,7 @@ function DeleteAccountForm({
   const confirmId = useId();
   const confirmHintId = useId();
   const [typed, setTyped] = useState("");
-  const isShared = playbooks.some((playbook) => playbook.editors.length > 0);
+  const isShared = playbooks.some((playbook) => playbook.coaches.length > 0);
   const expected = profile.handle ?? profile.email;
   const isConfirmed = typed.trim().toLowerCase() === expected.toLowerCase();
 
@@ -161,9 +161,9 @@ function DeleteAccountForm({
     event.preventDefault();
     if (!isConfirmed) return;
     onSubmit({
-      playbooks: playbooks.map(({ id, editors }) => ({
+      playbooks: playbooks.map(({ id, coaches }) => ({
         id,
-        editorIds: editors.map((editor) => editor.userId),
+        coachIds: coaches.map((coach) => coach.userId),
       })),
     });
   };
@@ -188,7 +188,7 @@ function DeleteAccountForm({
             {playbooks.map((playbook) => (
               <li key={playbook.id} className="member-item">
                 <span className="member-name">{playbook.title}</span>
-                <span className="muted">{describeEditors(playbook.editors.length)}</span>
+                <span className="muted">{describeCoaches(playbook.coaches.length)}</span>
                 <Link
                   to={sharePath(playbook.id)}
                   className="button button-small"

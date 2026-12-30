@@ -14,6 +14,7 @@ import {
   seedPlay,
   seedPlaybook,
   seedTag,
+  setDeletedAt,
 } from "./test-support/playbooks";
 import { signInUser, type TestUser } from "./test-support/users";
 import { createViewLink } from "./test-support/view-links";
@@ -211,7 +212,7 @@ describe("PUT /api/me", () => {
 });
 
 describe("GET /api/me/owned-playbooks", () => {
-  it("answers the playbooks the caller owns with their editors, and not the joined ones", async () => {
+  it("answers the playbooks the caller owns with the other coaches in them, and not the joined ones", async () => {
     const coach = await signInUser("Coach");
     const first = await signInUser("First editor");
     const second = await signInUser("Second editor");
@@ -228,11 +229,11 @@ describe("GET /api/me/owned-playbooks", () => {
     expect(response.status).toBe(200);
     expect(await response.json<OwnedPlaybooksResponse>()).toEqual({
       playbooks: [
-        { id: ownId, title: "Mine alone", editors: [] },
+        { id: ownId, title: "Mine alone", coaches: [] },
         {
           id: sharedId,
           title: "Shared",
-          editors: [
+          coaches: [
             { userId: first.id, name: "First editor", handle: first.handle },
             { userId: second.id, name: "Second editor", handle: second.handle },
           ],
@@ -283,8 +284,8 @@ describe("DELETE /api/me", () => {
       method: "DELETE",
       body: {
         playbooks: [
-          { id: sharedId, editorIds: [editor.id] },
-          { id: ownId, editorIds: [] },
+          { id: sharedId, coachIds: [editor.id] },
+          { id: ownId, coachIds: [] },
         ],
       },
     });
@@ -296,6 +297,19 @@ describe("DELETE /api/me", () => {
     for (const key of imageKeys) expect(await env.SNAPSHOTS.head(key)).toBeNull();
   });
 
+  it("removes a playbook the user deleted earlier with the account, without it being named", async () => {
+    const coach = await signInUser("Coach");
+    const deletedId = await seedPlaybook({ ownerId: coach.id });
+    await setDeletedAt(deletedId, Date.now());
+
+    const owned = await callApi("/me/owned-playbooks", { as: coach });
+    const response = await callApi("/me", { as: coach, method: "DELETE", body: { playbooks: [] } });
+
+    expect(await owned.json<OwnedPlaybooksResponse>()).toEqual({ playbooks: [] });
+    expect(response.status).toBe(204);
+    expect(await countPlaybooks([deletedId, deletedId])).toBe(0);
+  });
+
   it("answers 409 and deletes nothing when a playbook the user owns is not named", async () => {
     const coach = await signInUser("Coach");
     const namedId = await seedPlaybook({ ownerId: coach.id });
@@ -304,7 +318,7 @@ describe("DELETE /api/me", () => {
     const response = await callApi("/me", {
       as: coach,
       method: "DELETE",
-      body: { playbooks: [{ id: namedId, editorIds: [] }] },
+      body: { playbooks: [{ id: namedId, coachIds: [] }] },
     });
 
     expect(response.status).toBe(409);
@@ -321,7 +335,7 @@ describe("DELETE /api/me", () => {
     const response = await callApi("/me", {
       as: coach,
       method: "DELETE",
-      body: { playbooks: [{ id: sharedId, editorIds: [] }] },
+      body: { playbooks: [{ id: sharedId, coachIds: [] }] },
     });
 
     expect(response.status).toBe(409);

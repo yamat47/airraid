@@ -2,7 +2,9 @@ import { migratePlayData, type PlayData } from "@yamat47/playmaker";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import {
+  copyTitleOf,
   type DeletedPlay,
+  type Person,
   PLAY_TITLE_MAX_LENGTH,
   type Play,
   type Playbook,
@@ -29,6 +31,7 @@ import {
   setPlayHidden,
 } from "../api";
 import { PlusIcon } from "../ui/icons";
+import { InfoDialog } from "./InfoDialog";
 import { ModeSwitch } from "./ModeSwitch";
 import { PlaybookSwitcher } from "./PlaybookSwitcher";
 import { PlaybookTitle } from "./PlaybookTitle";
@@ -57,6 +60,8 @@ type PlaybookWorkspaceProps = {
   readonly initialTags: readonly Tag[];
   readonly initialPlayTagIds: Readonly<Record<string, readonly string[]>>;
   readonly initialTemplates: readonly PlayTemplate[];
+  /** The coaches the plays name as the ones who saved them last, by id. */
+  readonly people: Readonly<Record<string, Person>>;
   /** The playbook was created a moment ago, so its title opens as a field to type the name into. */
   readonly isNew: boolean;
 };
@@ -75,11 +80,6 @@ function templateToLoaded(template: PlayTemplate): LoadedDiagram {
 
 function isShown(loaded: LoadedDiagram | null, kind: SavedKind, id: string): boolean {
   return loaded?.kind === kind && loaded.id === id;
-}
-
-// The title under which a local copy is kept next to (or in place of) another editor's play.
-function copyTitleOf(title: string): string {
-  return `${title.slice(0, PLAY_TITLE_MAX_LENGTH - " (copy)".length)} (copy)`;
 }
 
 // The list with the changes applied to the row of that id.
@@ -120,6 +120,7 @@ export function PlaybookWorkspace({
   initialTags,
   initialPlayTagIds,
   initialTemplates,
+  people,
   isNew,
 }: PlaybookWorkspaceProps) {
   const navigate = useNavigate();
@@ -131,6 +132,7 @@ export function PlaybookWorkspace({
   const [notice, setNotice] = useState<string | null>(null);
   const [isAddingPlay, setIsAddingPlay] = useState(false);
   const [isAddingTemplate, setIsAddingTemplate] = useState(false);
+  const [isInfoOpen, setIsInfoOpen] = useState(false);
   // The tags the rail is narrowed to. Held here because a play added from outside the rail, from
   // the open template, has to clear it too.
   const [filterTagIds, setFilterTagIds] = useState<readonly string[]>([]);
@@ -173,9 +175,10 @@ export function PlaybookWorkspace({
   const saver = useSaver({
     onSaved: (saved) => {
       const { id, version, updatedAt } = saved.row;
-      if (saved.kind === "play")
-        setPlays((current) => withRow(current, id, { version, updatedAt }));
-      else setTemplates((current) => withRow(current, id, { version, updatedAt }));
+      if (saved.kind === "play") {
+        const { updatedBy } = saved.row;
+        setPlays((current) => withRow(current, id, { version, updatedAt, updatedBy }));
+      } else setTemplates((current) => withRow(current, id, { version, updatedAt }));
     },
     onConflict: (local, server) => {
       if (server.kind === "play") void resolveConflict(local, server.row);
@@ -280,15 +283,23 @@ export function PlaybookWorkspace({
     else updateTemplate(id, { data });
   };
 
+  // A copy the Worker has just added, at the end, goes after the play it is a copy of. This runs
+  // when a request answers, so it is an effect event: the order it sends is the one of the latest
+  // render, with a move made while the request was out in it.
+  const placeAfter = useEffectEvent((copy: Play, afterId: string, failureNotice: string) => {
+    setPlays((current) => insertAfter(current, copy, afterId));
+    return saveOrder(
+      insertAfter(plays, copy, afterId).map((play) => play.id),
+      failureNotice,
+    );
+  });
+
   // "Conflicts" in docs/design.md: the other editor's row takes the place of this play, and the
-  // local copy follows it as a new play, so neither coach loses work. This runs when the save
-  // answers, so the list is updated through the current state; `plays` (the list as of the latest
-  // render, since the saver calls back through an effect event) lends only its ids to the reorder,
-  // which the Worker rejects if they went stale.
+  // local copy follows it as a new play, so neither coach loses work.
   const resolveConflict = async (local: LocalCopy, server: Play) => {
     setPlays((current) => withRow(current, server.id, server));
     setLoaded((current) => (isShown(current, "play", server.id) ? toLoaded(server) : current));
-    const copyTitle = copyTitleOf(local.title);
+    const copyTitle = copyTitleOf(local.title, PLAY_TITLE_MAX_LENGTH);
     let copy: Play;
     try {
       const copyRequest = { title: copyTitle, notes: local.notes ?? "", data: local.data };
@@ -299,12 +310,12 @@ export function PlaybookWorkspace({
       );
       return;
     }
-    setPlays((current) => insertAfter(current, copy, server.id));
     setNotice(
       `Another coach saved "${server.title}" first. Your version is kept as "${copyTitle}".`,
     );
-    await saveOrder(
-      insertAfter(plays, copy, server.id).map((play) => play.id),
+    await placeAfter(
+      copy,
+      server.id,
       `Another coach saved "${server.title}" first. Your version is kept as "${copyTitle}" at the end of the list; its place could not be saved.`,
     );
   };
@@ -327,7 +338,7 @@ export function PlaybookWorkspace({
     // would find it gone a second time and leave a second copy.
     setPlays((current) => current.filter((play) => play.id !== local.id));
     setLoaded((current) => (isShown(current, "play", local.id) ? null : current));
-    const copyTitle = copyTitleOf(local.title);
+    const copyTitle = copyTitleOf(local.title, PLAY_TITLE_MAX_LENGTH);
     try {
       const copyRequest = { title: copyTitle, notes: local.notes ?? "", data: local.data };
       const { play: copy } = await createPlay(playbook.id, copyRequest);
@@ -350,7 +361,7 @@ export function PlaybookWorkspace({
     setLoaded((current) =>
       isShown(current, "template", server.id) ? templateToLoaded(server) : current,
     );
-    const copyTitle = copyTitleOf(local.title);
+    const copyTitle = copyTitleOf(local.title, PLAY_TITLE_MAX_LENGTH);
     try {
       const copyRequest = { title: copyTitle, data: local.data };
       const { template: copy } = await createTemplate(playbook.id, copyRequest);
@@ -370,7 +381,7 @@ export function PlaybookWorkspace({
   const keepDeletedTemplate = async (local: LocalCopy) => {
     setTemplates((current) => current.filter((template) => template.id !== local.id));
     setLoaded((current) => (isShown(current, "template", local.id) ? null : current));
-    const copyTitle = copyTitleOf(local.title);
+    const copyTitle = copyTitleOf(local.title, PLAY_TITLE_MAX_LENGTH);
     try {
       const copyRequest = { title: copyTitle, data: local.data };
       const { template: copy } = await createTemplate(playbook.id, copyRequest);
@@ -420,6 +431,39 @@ export function PlaybookWorkspace({
     if (template !== undefined) addPlay(template.data);
   };
 
+  // The copy is of the play as the screen holds it, an edit that is still on its way to the Worker
+  // included, with its tags and hidden if the play is. It goes right after the play, where a
+  // coach who draws a variation of it looks for it, and is opened.
+  const duplicatePlay = (playId: string) => {
+    const play = plays.find((other) => other.id === playId);
+    if (play === undefined) return;
+    const tagIds = tagging.playTagIds[playId] ?? [];
+    // A title cleared in the field is on the screen only, and the copy needs one.
+    const copyTitle = copyTitleOf(
+      play.title.trim() === "" ? NEW_PLAY_TITLE : play.title,
+      PLAY_TITLE_MAX_LENGTH,
+    );
+    setIsAddingPlay(true);
+    createPlay(playbook.id, {
+      title: copyTitle,
+      notes: play.notes,
+      data: play.data,
+      hidden: play.hidden,
+      tagIds: [...tagIds],
+    })
+      .then(({ play: copy }) => {
+        tagging.carry(copy.id, tagIds);
+        setLoaded(toLoaded(copy));
+        void placeAfter(
+          copy,
+          playId,
+          `"${copyTitle}" is at the end of the list; its place could not be saved.`,
+        );
+      })
+      .catch(() => setNotice(`"${play.title}" could not be duplicated. Try again.`))
+      .finally(() => setIsAddingPlay(false));
+  };
+
   const addTemplate = () => {
     setIsAddingTemplate(true);
     createTemplate(playbook.id, { title: NEW_TEMPLATE_TITLE, data: migratePlayData({}) })
@@ -428,6 +472,25 @@ export function PlaybookWorkspace({
         setLoaded(templateToLoaded(template));
       })
       .catch(() => setNotice("The template could not be added. Try again."))
+      .finally(() => setIsAddingTemplate(false));
+  };
+
+  // The template takes a copy of the play's diagram as the screen holds it and the play's title,
+  // and nothing ties the two afterwards. It is opened, where it can be renamed.
+  const saveAsTemplate = (playId: string) => {
+    const play = plays.find((other) => other.id === playId);
+    if (play === undefined) return;
+    setIsAddingTemplate(true);
+    createTemplate(playbook.id, {
+      // A title cleared in the field is on the screen only, and the template needs one.
+      title: play.title.trim() === "" ? NEW_TEMPLATE_TITLE : play.title,
+      data: play.data,
+    })
+      .then(({ template }) => {
+        setTemplates((current) => [...current, template]);
+        setLoaded(templateToLoaded(template));
+      })
+      .catch(() => setNotice(`"${play.title}" could not be saved as a template. Try again.`))
       .finally(() => setIsAddingTemplate(false));
   };
 
@@ -572,6 +635,9 @@ export function PlaybookWorkspace({
           canView={snapshot != null}
           onOpenView={() => void openView()}
         />
+        <button type="button" className="button button-small" onClick={() => setIsInfoOpen(true)}>
+          Info
+        </button>
         <button
           type="button"
           className="button button-small button-primary"
@@ -583,6 +649,18 @@ export function PlaybookWorkspace({
           Publish
         </button>
       </AppHeader>
+      <InfoDialog
+        playbook={playbook}
+        title={title}
+        role={role}
+        draft={{
+          plays: plays.length,
+          hiddenPlays: plays.filter((play) => play.hidden).length,
+          templates: templates.length,
+        }}
+        isOpen={isInfoOpen}
+        onClose={() => setIsInfoOpen(false)}
+      />
       <main className="editor">
         {notice !== null && (
           <div className="notice notice-warn editor-notice" role="status">
@@ -635,6 +713,10 @@ export function PlaybookWorkspace({
                   onTagsChange={tagging.setTagsOfPlay}
                   tagActions={tagging.tagActions}
                   onHiddenChange={setHidden}
+                  isAddingPlay={isAddingPlay}
+                  onDuplicate={duplicatePlay}
+                  isAddingTemplate={isAddingTemplate}
+                  onSaveAsTemplate={saveAsTemplate}
                   onDelete={removePlay}
                 />
               )}
@@ -653,7 +735,9 @@ export function PlaybookWorkspace({
                 onChange={handleDiagramChange}
                 templates={templates}
               />
-              {selectedPlay !== null && <PlayNotes play={selectedPlay} onChange={updatePlay} />}
+              {selectedPlay !== null && (
+                <PlayNotes play={selectedPlay} people={people} onChange={updatePlay} />
+              )}
             </div>
           ) : (
             <div className="editor-empty">

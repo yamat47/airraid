@@ -1,15 +1,26 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { ApiError, joinPlaybook } from "../api";
+import type { InvitationResponse } from "../../../shared/api";
+import { ApiError, getInvitation, joinPlaybook } from "../api";
 import { authClient } from "../auth-client";
 import { ProfileGate } from "../profile/ProfileGate";
 
-type JoinState = "joining" | "invalid" | "error";
+type JoinState =
+  | { readonly status: "loading" }
+  | { readonly status: "invalid" }
+  | { readonly status: "error" }
+  | {
+      readonly status: "invited";
+      readonly invitation: InvitationResponse;
+      readonly isJoining: boolean;
+      /** The last try to join did not go through. */
+      readonly hasFailed: boolean;
+    };
 
-// /join/<token>: a signed-in user becomes an editor and lands in the playbook. Someone who is not
-// signed in sees the sign-in button, and Google brings them back here through callbackURL. A coach
-// who signs in for the first time chooses their user ID before joining (ProfileGate), since the
-// other members see them by it.
+// /join/<token>: a signed-in user reads which playbook the link invites them to, and joins it or
+// does not. Someone who is not signed in sees the sign-in button, and Google brings them back here
+// through callbackURL. A coach who signs in for the first time chooses their user ID before
+// joining (ProfileGate), since the other members see them by it.
 export function Join() {
   const { token } = useParams();
   const inviteToken = token ?? "";
@@ -28,7 +39,7 @@ export function Join() {
       <main className="field-screen">
         <div>
           <h1>Airraid</h1>
-          <p>You have been invited to edit a playbook. Sign in to join it.</p>
+          <p>You have been invited to a playbook. Sign in to see which.</p>
           <button type="button" className="button button-primary" onClick={signIn}>
             Sign in with Google
           </button>
@@ -39,37 +50,56 @@ export function Join() {
 
   return (
     <ProfileGate>
-      <JoinPlaybook inviteToken={inviteToken} />
+      <Invitation inviteToken={inviteToken} />
     </ProfileGate>
   );
 }
 
-function JoinPlaybook({ inviteToken }: { readonly inviteToken: string }) {
+// Opening a link joins nothing by itself: a link can be passed on, and a coach should know which
+// playbook they are about to be in, and whose, before they are in it.
+function Invitation({ inviteToken }: { readonly inviteToken: string }) {
   const navigate = useNavigate();
-  const [state, setState] = useState<JoinState>("joining");
+  const [state, setState] = useState<JoinState>({ status: "loading" });
 
   useEffect(() => {
-    let ignore = false;
-    joinPlaybook(inviteToken)
-      .then(({ playbookId }) => {
-        if (!ignore) void navigate(`/playbooks/${playbookId}`, { replace: true });
+    const controller = new AbortController();
+    getInvitation(inviteToken, controller.signal)
+      .then((invitation) => {
+        // A coach who is in the playbook already has nothing to decide.
+        if (invitation.membership !== null) {
+          void navigate(`/playbooks/${invitation.playbook.id}`, { replace: true });
+          return;
+        }
+        setState({ status: "invited", invitation, isJoining: false, hasFailed: false });
       })
       .catch((error: unknown) => {
-        if (ignore) return;
+        if (controller.signal.aborted) return;
         const isInvalid = error instanceof ApiError && error.status === 404;
-        setState(isInvalid ? "invalid" : "error");
+        setState({ status: isInvalid ? "invalid" : "error" });
       });
-    return () => {
-      ignore = true;
-    };
+    return () => controller.abort();
   }, [inviteToken, navigate]);
+
+  const join = (invitation: InvitationResponse) => {
+    setState({ status: "invited", invitation, isJoining: true, hasFailed: false });
+    joinPlaybook(inviteToken)
+      .then(({ playbookId }) => navigate(`/playbooks/${playbookId}`, { replace: true }))
+      .catch((error: unknown) => {
+        // The link was switched off, or ran out, while the page was open.
+        if (error instanceof ApiError && error.status === 404) {
+          setState({ status: "invalid" });
+          return;
+        }
+        setState({ status: "invited", invitation, isJoining: false, hasFailed: true });
+      });
+  };
 
   return (
     <main className="field-screen">
       <div>
         <h1>Airraid</h1>
-        {state === "joining" && <p>Joining the playbook.</p>}
-        {state === "invalid" && (
+        {state.status === "loading" && <p>Reading the invitation.</p>}
+        {state.status === "invalid" && (
           <>
             <p>This invite link is no longer valid. Ask the owner for a new one.</p>
             <Link to="/playbooks" className="button button-primary">
@@ -77,8 +107,39 @@ function JoinPlaybook({ inviteToken }: { readonly inviteToken: string }) {
             </Link>
           </>
         )}
-        {state === "error" && (
-          <p>The playbook could not be joined. Reload the page to try again.</p>
+        {state.status === "error" && (
+          <p>The invitation could not be read. Reload the page to try again.</p>
+        )}
+        {state.status === "invited" && (
+          <>
+            <h2>Join "{state.invitation.playbook.title}"?</h2>
+            <p>
+              {state.invitation.owner.name}
+              {state.invitation.owner.handle !== null && ` (@${state.invitation.owner.handle})`}{" "}
+              owns this playbook.{" "}
+              {state.invitation.role === "editor"
+                ? "You join as an editor: you draw and change its plays and publish them."
+                : "You join as a viewer: you read what its coaches publish and change nothing."}
+            </p>
+            {state.hasFailed && (
+              <p className="notice notice-error" role="status">
+                The playbook could not be joined. Try again.
+              </p>
+            )}
+            <div className="field-screen-actions">
+              <button
+                type="button"
+                className="button button-primary"
+                disabled={state.isJoining}
+                onClick={() => join(state.invitation)}
+              >
+                Join
+              </button>
+              <Link to="/playbooks" className="button button-quiet">
+                Not now
+              </Link>
+            </div>
+          </>
         )}
       </div>
     </main>

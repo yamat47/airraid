@@ -10,6 +10,7 @@ import {
 } from "../shared/api";
 import { authorize } from "./authorize";
 import { createDb, type Db } from "./db";
+import { recordEvent } from "./events";
 import { apiError, parseJsonBody } from "./request";
 import { requireProfile, requireSession, type SignedInEnv } from "./session";
 import { touchPlaybook } from "./touch-playbook";
@@ -56,7 +57,17 @@ playbookTemplateRoutes.post("/:id/templates", async (c) => {
     createdAt: now,
     updatedAt: now,
   };
-  await db.batch([db.insert(playTemplates).values(template), touchPlaybook(db, playbookId, now)]);
+  await db.batch([
+    db.insert(playTemplates).values(template),
+    touchPlaybook(db, playbookId, now),
+    recordEvent(db, {
+      playbookId,
+      actorId: c.var.user.id,
+      action: "template.created",
+      subject: { title: template.title },
+      at: now,
+    }),
+  ]);
 
   return c.json<TemplateResponse>({ template }, 201);
 });
@@ -106,6 +117,12 @@ templateRoutes.delete("/:id", async (c) => {
   await db.batch([
     db.delete(playTemplates).where(eq(playTemplates.id, template.id)),
     touchPlaybook(db, template.playbookId, Date.now()),
+    recordEvent(db, {
+      playbookId: template.playbookId,
+      actorId: c.var.user.id,
+      action: "template.deleted",
+      subject: { title: template.title },
+    }),
   ]);
 
   return c.body(null, 204);

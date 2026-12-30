@@ -18,6 +18,8 @@ type PlaybookTags = {
   readonly tags: readonly Tag[];
   readonly playTagIds: PlayTagIds;
   readonly setTagsOfPlay: (playId: string, tagIds: readonly string[]) => void;
+  /** Takes the tags a play was created with, which the Worker holds already. */
+  readonly carry: (playId: string, tagIds: readonly string[]) => void;
   readonly tagActions: TagActions;
   /** Takes what the Worker holds, after the playbook was read again. */
   readonly replace: (tags: readonly Tag[], playTagIds: PlayTagIds) => void;
@@ -42,19 +44,23 @@ export function usePlaybookTags({
   // to the later one is what the play carries.
   const lastRequestRef = useRef(new Map<string, number>());
 
+  const carry = (playId: string, tagIds: readonly string[]) => {
+    setPlayTagIds((current) => ({ ...current, [playId]: tagIds }));
+  };
+
   const setTagsOfPlay = (playId: string, tagIds: readonly string[]) => {
     const previous = playTagIds[playId] ?? [];
     const request = (lastRequestRef.current.get(playId) ?? 0) + 1;
     lastRequestRef.current.set(playId, request);
     const isLatest = () => lastRequestRef.current.get(playId) === request;
-    setPlayTagIds((current) => ({ ...current, [playId]: tagIds }));
+    carry(playId, tagIds);
     setPlayTags(playId, { tagIds: [...tagIds] })
       .then(({ tagIds: saved }) => {
-        if (isLatest()) setPlayTagIds((current) => ({ ...current, [playId]: saved }));
+        if (isLatest()) carry(playId, saved);
       })
       .catch(() => {
         if (!isLatest()) return;
-        setPlayTagIds((current) => ({ ...current, [playId]: previous }));
+        carry(playId, previous);
         onFailure("The tags of the play could not be saved. Try again.");
       });
   };
@@ -116,6 +122,7 @@ export function usePlaybookTags({
     tags,
     playTagIds,
     setTagsOfPlay,
+    carry,
     tagActions: { onCreate: create, onUpdate: update, onDelete: remove },
     replace: (nextTags, nextPlayTagIds) => {
       setTags(nextTags);

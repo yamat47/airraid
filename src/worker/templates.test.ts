@@ -362,12 +362,16 @@ describe("the templates of a playbook", () => {
     expect(plan.plays.map((planned) => planned.play.id)).toEqual([playId]);
   });
 
-  it("go with the playbook when its owner deletes it", async () => {
+  it("go with the playbook when its owner removes it for good", async () => {
     const owner = await signInUser("Owner");
     const playbookId = await seedPlaybook({ ownerId: owner.id });
     await seedTemplate({ playbookId, title: "Trips" });
+    await callApi(`/playbooks/${playbookId}`, { as: owner, method: "DELETE" });
 
-    const response = await callApi(`/playbooks/${playbookId}`, { as: owner, method: "DELETE" });
+    const response = await callApi(`/deleted-playbooks/${playbookId}`, {
+      as: owner,
+      method: "DELETE",
+    });
 
     expect(response.status).toBe(204);
     expect(await readTemplateTitles(playbookId)).toEqual([]);

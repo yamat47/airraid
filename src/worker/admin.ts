@@ -38,9 +38,11 @@ import {
   UnlockAdminRequest,
 } from "../shared/admin";
 import type { ApiErrorResponse } from "../shared/api";
+import type { Role } from "../shared/roles";
 import { getAuth } from "./auth";
 import { createDb, type Db } from "./db";
 import { isSameText, signHmac } from "./hmac";
+import { isActiveInviteLink } from "./members";
 import { apiError, parseJsonBody } from "./request";
 import { claimUnlockAttempt, releaseUnlockAttempt } from "./unlock-attempts";
 
@@ -216,14 +218,15 @@ async function describeAccounts(db: Db, rows: readonly AccountRow[]): Promise<Ad
       .groupBy(session.userId),
   ]);
 
-  const countOf = (userId: string, role: "owner" | "editor") =>
+  const countOf = (userId: string, role: Role) =>
     roleCounts.find((row) => row.userId === userId && row.role === role)?.total ?? 0;
   return rows.map((row) => ({
     ...row,
     createdAt: row.createdAt.getTime(),
     lastSeenAt: lastSeen.find(({ userId }) => userId === row.id)?.lastSeenAt ?? null,
     ownedPlaybooks: countOf(row.id, "owner"),
-    joinedPlaybooks: countOf(row.id, "editor"),
+    // Every playbook of another coach the account is in, as an editor or as a viewer.
+    joinedPlaybooks: countOf(row.id, "editor") + countOf(row.id, "viewer"),
   }));
 }
 
@@ -351,7 +354,7 @@ async function describePlaybooks(db: Db, rows: readonly PlaybookRow[]): Promise<
     db
       .select({ playbookId: inviteLinks.playbookId })
       .from(inviteLinks)
-      .where(and(inArray(inviteLinks.playbookId, ids), isNull(inviteLinks.revokedAt))),
+      .where(and(inArray(inviteLinks.playbookId, ids), isActiveInviteLink(Date.now()))),
   ]);
 
   return rows.map((row) => {

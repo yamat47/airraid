@@ -184,6 +184,7 @@ describe("POST /api/admin/accounts/search", () => {
     await seedPlaybook({ ownerId: coach.id });
     await seedPlaybook({ ownerId: coach.id });
     await seedPlaybook({ ownerId: other.id, editorIds: [coach.id] });
+    await seedPlaybook({ ownerId: other.id, viewerIds: [coach.id] });
 
     const response = await callApi("/admin/accounts/search", {
       as: operator,
@@ -203,7 +204,7 @@ describe("POST /api/admin/accounts/search", () => {
         createdAt: expect.any(Number),
         lastSeenAt: expect.any(Number),
         ownedPlaybooks: 2,
-        joinedPlaybooks: 1,
+        joinedPlaybooks: 2,
       },
     ]);
   });
@@ -346,6 +347,23 @@ describe("POST /api/admin/playbooks/search", () => {
         hasInviteLink: true,
       },
     ]);
+  });
+
+  it("says the invite link is off once it is past its time", async () => {
+    const operator = await signInUnlockedOperator();
+    const owner = await signInUser("Owner");
+    const code = drawCode();
+    const playbookId = await seedPlaybook({ ownerId: owner.id, code });
+    await seedInviteLink({ playbookId, expiresAt: Date.now() - 1 });
+
+    const response = await callApi("/admin/playbooks/search", {
+      as: operator,
+      method: "POST",
+      body: { query: code },
+    });
+
+    const { playbooks } = await response.json<AdminPlaybooksResponse>();
+    expect(playbooks.map((playbook) => playbook.hasInviteLink)).toEqual([false]);
   });
 
   it("says nothing of the title, the plays, or the links of a playbook", async () => {

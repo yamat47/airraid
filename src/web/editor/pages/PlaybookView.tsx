@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { Link, Navigate, useParams } from "react-router";
-import type { PlaybookResponse, PublishedSnapshot, ViewLink } from "../../../shared/api";
+import { Link, Navigate, useNavigate, useParams } from "react-router";
+import type { Person, PlaybookResponse, PublishedSnapshot, ViewLink } from "../../../shared/api";
 import { hasUnpublishedChanges, publishablePlays } from "../../../shared/publishing";
 import { isRoleAllowed } from "../../../shared/roles";
 import { describePlayCount, formatPublishedAt } from "../../published/format";
@@ -8,6 +8,8 @@ import { PublishedPlaybook } from "../../published/PublishedPlaybook";
 import type { PublishedLinks } from "../../published/types";
 import { AppHeader } from "../AppHeader";
 import { ApiError, getPlaybook, getSnapshot, getViewLink, renamePlaybook } from "../api";
+import { CoachesDialog } from "../playbook/CoachesDialog";
+import { InfoDialog } from "../playbook/InfoDialog";
 import { ModeSwitch } from "../playbook/ModeSwitch";
 import { PlaybookSwitcher } from "../playbook/PlaybookSwitcher";
 import { PlaybookTitle } from "../playbook/PlaybookTitle";
@@ -20,6 +22,7 @@ import { useOneTimeFlag } from "../ui/useOneTimeFlag";
 type Loaded = {
   readonly playbook: PlaybookResponse;
   readonly snapshot: PublishedSnapshot | null;
+  readonly publishedBy: Person | null;
 };
 
 type ViewState =
@@ -45,11 +48,11 @@ export function publishedLinks(playbookId: string): PublishedLinks {
 }
 
 async function load(playbookId: string, signal?: AbortSignal): Promise<Loaded> {
-  const [playbook, { snapshot }] = await Promise.all([
+  const [playbook, { snapshot, publishedBy }] = await Promise.all([
     getPlaybook(playbookId, signal),
     getSnapshot(playbookId, signal),
   ]);
-  return { playbook, snapshot };
+  return { playbook, snapshot, publishedBy };
 }
 
 // /playbooks/<id>: View, the published version of a playbook as the players see it. It is what a
@@ -99,12 +102,20 @@ export function PlaybookView() {
     case "error":
       return <PlaybookUnavailable reason={state.status} />;
     case "ready":
-      if (state.snapshot === null) return <Navigate to={`/playbooks/${playbookId}/edit`} replace />;
+      if (state.snapshot === null) {
+        // Edit is where an unpublished playbook is worked on. A viewer has no Edit, and waits.
+        return isRoleAllowed(state.playbook.role, "read-draft") ? (
+          <Navigate to={`/playbooks/${playbookId}/edit`} replace />
+        ) : (
+          <NothingPublished key={playbookId} loaded={state.playbook} />
+        );
+      }
       return (
         <PublishedView
           key={playbookId}
           loaded={state.playbook}
           snapshot={state.snapshot}
+          publishedBy={state.publishedBy}
           onRefresh={refresh}
         />
       );
@@ -115,19 +126,81 @@ export function PlaybookView() {
   }
 }
 
+type NothingPublishedProps = {
+  readonly loaded: PlaybookResponse;
+};
+
+// What a viewer sees of a playbook that was not published yet: that it is there, who is in it,
+// and that there is nothing to read.
+function NothingPublished({ loaded }: NothingPublishedProps) {
+  const { playbook, role } = loaded;
+  const navigate = useNavigate();
+  const [isCoachesOpen, setIsCoachesOpen] = useState(false);
+  const [isInfoOpen, setIsInfoOpen] = useState(false);
+
+  return (
+    <>
+      <AppHeader
+        breadcrumb={
+          <>
+            <PlaybookTitle title={playbook.title} canRename={false} onRename={() => {}} />
+            <PlaybookSwitcher currentId={playbook.id} />
+          </>
+        }
+      >
+        <button
+          type="button"
+          className="button button-small"
+          onClick={() => setIsCoachesOpen(true)}
+        >
+          Coaches
+        </button>
+        <button type="button" className="button button-small" onClick={() => setIsInfoOpen(true)}>
+          Info
+        </button>
+      </AppHeader>
+      <main className="page">
+        <div className="empty">
+          <p>Nothing is published yet.</p>
+          <p className="empty-note">
+            You can view this playbook. Its plays show here once its coaches publish them.
+          </p>
+        </div>
+      </main>
+      <CoachesDialog
+        playbook={isCoachesOpen ? { id: playbook.id, title: playbook.title } : null}
+        onLeft={() => void navigate("/playbooks", { replace: true })}
+        onClose={() => setIsCoachesOpen(false)}
+      />
+      <InfoDialog
+        playbook={playbook}
+        title={playbook.title}
+        role={role}
+        draft={null}
+        isOpen={isInfoOpen}
+        onClose={() => setIsInfoOpen(false)}
+      />
+    </>
+  );
+}
+
 type PublishedViewProps = {
   readonly loaded: PlaybookResponse;
   readonly snapshot: PublishedSnapshot;
+  readonly publishedBy: Person | null;
   readonly onRefresh: () => Promise<void>;
 };
 
-function PublishedView({ loaded, snapshot, onRefresh }: PublishedViewProps) {
+function PublishedView({ loaded, snapshot, publishedBy, onRefresh }: PublishedViewProps) {
   const { playbook, role } = loaded;
+  const navigate = useNavigate();
   const navigation = useRouterPlayNavigation();
   const publisher = usePublish(playbook.id);
   const [title, setTitle] = useState(playbook.title);
   const [renameError, setRenameError] = useState<string | null>(null);
   const [isShareOpen, setIsShareOpen] = useState(false);
+  const [isCoachesOpen, setIsCoachesOpen] = useState(false);
+  const [isInfoOpen, setIsInfoOpen] = useState(false);
   // The players' link, for the owner: null while there is none, undefined until it is known.
   const [viewLink, setViewLink] = useState<ViewLink | null | undefined>(undefined);
   const [isLinkCopied, setIsLinkCopied] = useState(false);
@@ -135,8 +208,13 @@ function PublishedView({ loaded, snapshot, onRefresh }: PublishedViewProps) {
   const cameFromPublish = useOneTimeFlag("justPublished");
   const [wasJustPublished, setWasJustPublished] = useState(cameFromPublish);
   const canShare = isRoleAllowed(role, "manage-view-link");
+  // The editor's counterpart of Share: who is in the playbook, and leaving it.
+  const canLeave = isRoleAllowed(role, "leave-playbook");
+  // A viewer has this page only: no Edit to switch to, and no word of what is not published.
+  const canReadDraft = isRoleAllowed(role, "read-draft");
   // Whether Edit holds changes the players have not got.
-  const hasChanges = hasUnpublishedChanges(publishablePlays(loaded), snapshot.items);
+  const hasChanges =
+    canReadDraft && hasUnpublishedChanges(publishablePlays(loaded), snapshot.items);
 
   useEffect(() => {
     if (!canShare) return;
@@ -179,7 +257,7 @@ function PublishedView({ loaded, snapshot, onRefresh }: PublishedViewProps) {
           </>
         }
       >
-        <ModeSwitch playbookId={playbook.id} mode="view" canView />
+        {canReadDraft && <ModeSwitch playbookId={playbook.id} mode="view" canView />}
         {canShare && (
           <button
             type="button"
@@ -189,9 +267,21 @@ function PublishedView({ loaded, snapshot, onRefresh }: PublishedViewProps) {
             Share
           </button>
         )}
+        {canLeave && (
+          <button
+            type="button"
+            className="button button-small"
+            onClick={() => setIsCoachesOpen(true)}
+          >
+            Coaches
+          </button>
+        )}
         <Link to={`/playbooks/${playbook.id}/print`} className="button button-small">
           PDF
         </Link>
+        <button type="button" className="button button-small" onClick={() => setIsInfoOpen(true)}>
+          Info
+        </button>
       </AppHeader>
       <div className="published-page">
         {renameError !== null && (
@@ -255,12 +345,36 @@ function PublishedView({ loaded, snapshot, onRefresh }: PublishedViewProps) {
             <p className="published-meta">
               {describePlayCount(snapshot.items.length)}, published{" "}
               {formatPublishedAt(snapshot.publishedAt)}
+              {publishedBy !== null && ` by ${publishedBy.name}`}
             </p>
           }
           playTitleLevel="h2"
           onImageError={() => void onRefresh()}
         />
       </div>
+      <InfoDialog
+        playbook={playbook}
+        title={title}
+        role={role}
+        draft={
+          canReadDraft
+            ? {
+                plays: loaded.plays.length,
+                hiddenPlays: loaded.plays.filter((play) => play.hidden).length,
+                templates: loaded.templates.length,
+              }
+            : null
+        }
+        isOpen={isInfoOpen}
+        onClose={() => setIsInfoOpen(false)}
+      />
+      {canLeave && (
+        <CoachesDialog
+          playbook={isCoachesOpen ? { id: playbook.id, title } : null}
+          onLeft={() => void navigate("/playbooks", { replace: true })}
+          onClose={() => setIsCoachesOpen(false)}
+        />
+      )}
       {canShare && (
         <ShareDialog
           playbookId={playbook.id}

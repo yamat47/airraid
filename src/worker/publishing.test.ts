@@ -333,6 +333,7 @@ describe("POST /api/playbooks/:id/snapshots", () => {
         publishedAt: expect.any(Number),
         items: [{ playId, title: "Mesh", notes: "", version: 1, tags: [] }],
       },
+      publishedBy: { name: "Editor", handle: editor.handle },
     });
     expect(await readSnapshots(playbookId)).toEqual([
       [
@@ -517,10 +518,13 @@ describe("GET /api/playbooks/:id/snapshot", () => {
     const response = await callApi(`/playbooks/${playbookId}/snapshot`, { as: owner });
 
     expect(response.status).toBe(200);
-    expect(await response.json<SnapshotResponse>()).toEqual({ snapshot: null });
+    expect(await response.json<SnapshotResponse>()).toEqual({
+      snapshot: null,
+      publishedBy: null,
+    });
   });
 
-  it("answers the published time and every item as the players see it, to an editor too", async () => {
+  it("answers the published time, every item as the players see it, and who published, to an editor too", async () => {
     const owner = await signInUser("Owner");
     const editor = await signInUser("Editor");
     const playbookId = await seedPlaybook({ ownerId: owner.id, editorIds: [editor.id] });
@@ -534,6 +538,7 @@ describe("GET /api/playbooks/:id/snapshot", () => {
         publishedAt: expect.any(Number),
         items: [{ playId, title: "Mesh", notes: "", version: 4, tags: [] }],
       },
+      publishedBy: { name: "Owner", handle: owner.handle },
     });
   });
 
@@ -561,6 +566,7 @@ describe("GET /api/playbooks/:id/snapshot", () => {
         publishedAt: expect.any(Number),
         items: [{ playId, title: "Mesh", notes: "", version: 1, tags: [] }],
       },
+      publishedBy: null,
     });
   });
 });

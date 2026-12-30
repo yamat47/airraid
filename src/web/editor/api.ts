@@ -11,14 +11,18 @@ import type {
   CreateTemplateRequest,
   CreateViewLinkRequest,
   DeleteAccountRequest,
+  DuplicatePlaybookResponse,
   HandleSuggestionsResponse,
+  InvitationResponse,
   InviteLinkResponse,
   JoinResponse,
+  MemberResponse,
   MembersResponse,
   OwnedPlaybooksResponse,
   PatchPlayRequest,
   PatchTemplateRequest,
   Play,
+  PlaybookEventsResponse,
   PlaybookListResponse,
   PlaybookResponse,
   PlayResponse,
@@ -30,6 +34,9 @@ import type {
   RenamePlaybookRequest,
   RenamePlaybookResponse,
   ReorderPlaysRequest,
+  RestorePlaybookResponse,
+  SetInviteLinkRoleRequest,
+  SetMemberRoleRequest,
   SetPlayHiddenRequest,
   SetPlayTagsRequest,
   SnapshotImageResponse,
@@ -132,7 +139,7 @@ export function getHandleSuggestions(signal?: AbortSignal): Promise<HandleSugges
   return requestJson("/me/handle-suggestions", { signal });
 }
 
-/** The playbooks the caller owns, with their editors. */
+/** The playbooks the caller owns, with the other coaches in them. */
 export function getOwnedPlaybooks(signal?: AbortSignal): Promise<OwnedPlaybooksResponse> {
   return requestJson("/me/owned-playbooks", { signal });
 }
@@ -156,8 +163,23 @@ export function renamePlaybook(
   return requestJson(apiPath`/playbooks/${playbookId}`, { method: "PATCH", body });
 }
 
+/** Takes the playbook out of use. Its owner can restore it for 30 days. */
 export function deletePlaybook(playbookId: string): Promise<void> {
   return requestNoContent(apiPath`/playbooks/${playbookId}`, { method: "DELETE" });
+}
+
+export function restorePlaybook(playbookId: string): Promise<RestorePlaybookResponse> {
+  return requestJson(apiPath`/deleted-playbooks/${playbookId}/restore`, { method: "POST" });
+}
+
+/** Removes a deleted playbook for good. */
+export function removeDeletedPlaybook(playbookId: string): Promise<void> {
+  return requestNoContent(apiPath`/deleted-playbooks/${playbookId}`, { method: "DELETE" });
+}
+
+/** Answers the copy, which is the caller's own. */
+export function duplicatePlaybook(playbookId: string): Promise<DuplicatePlaybookResponse> {
+  return requestJson(apiPath`/playbooks/${playbookId}/duplicate`, { method: "POST" });
 }
 
 export function getPlaybook(playbookId: string, signal?: AbortSignal): Promise<PlaybookResponse> {
@@ -272,6 +294,20 @@ export function removeMember(playbookId: string, userId: string): Promise<void> 
   });
 }
 
+/** Makes a coach of the playbook an editor or a viewer. */
+export function setMemberRole(
+  playbookId: string,
+  userId: string,
+  body: SetMemberRoleRequest,
+): Promise<MemberResponse> {
+  return requestJson(apiPath`/playbooks/${playbookId}/members/${userId}`, { method: "PUT", body });
+}
+
+/** Takes the caller, an editor or a viewer, out of the playbook. */
+export function leavePlaybook(playbookId: string): Promise<void> {
+  return requestNoContent(apiPath`/playbooks/${playbookId}/membership`, { method: "DELETE" });
+}
+
 /** Makes another coach of the playbook its owner. The caller stays in it as an editor. */
 export function transferPlaybook(playbookId: string, body: TransferPlaybookRequest): Promise<void> {
   return requestNoContent(apiPath`/playbooks/${playbookId}/owner`, { method: "PUT", body });
@@ -288,8 +324,21 @@ export function createInviteLink(playbookId: string): Promise<InviteLinkResponse
   return requestJson(apiPath`/playbooks/${playbookId}/invite-link`, { method: "POST" });
 }
 
+/** Changes what the coaches who join through the link from now on become. */
+export function setInviteLinkRole(
+  playbookId: string,
+  body: SetInviteLinkRoleRequest,
+): Promise<InviteLinkResponse> {
+  return requestJson(apiPath`/playbooks/${playbookId}/invite-link`, { method: "PUT", body });
+}
+
 export function revokeInviteLink(playbookId: string): Promise<void> {
   return requestNoContent(apiPath`/playbooks/${playbookId}/invite-link`, { method: "DELETE" });
+}
+
+/** What the invite link invites the caller to, before they join. */
+export function getInvitation(token: string, signal?: AbortSignal): Promise<InvitationResponse> {
+  return requestJson(apiPath`/join/${token}`, { signal });
 }
 
 export function joinPlaybook(token: string): Promise<JoinResponse> {
@@ -352,4 +401,14 @@ export function createSnapshot(
 
 export function getSnapshot(playbookId: string, signal?: AbortSignal): Promise<SnapshotResponse> {
   return requestJson(apiPath`/playbooks/${playbookId}/snapshot`, { signal });
+}
+
+/** A page of the record of a playbook, the newest first; `before` is the `earlier` of the page before. */
+export function getEvents(
+  playbookId: string,
+  before: number | null,
+  signal?: AbortSignal,
+): Promise<PlaybookEventsResponse> {
+  const query = before === null ? "" : `?before=${before}`;
+  return requestJson(`${apiPath`/playbooks/${playbookId}/events`}${query}`, { signal });
 }

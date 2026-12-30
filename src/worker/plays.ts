@@ -13,6 +13,7 @@ import {
 } from "../shared/api";
 import { authorize } from "./authorize";
 import { createDb, type Db } from "./db";
+import { recordEvent } from "./events";
 import { apiError, parseJsonBody } from "./request";
 import { requireProfile, requireSession, type SignedInEnv } from "./session";
 import { areTagsOf, findPlayTagIds } from "./tags";
@@ -81,6 +82,7 @@ playRoutes.patch("/:id", async (c) => {
       data: body.data,
       version: body.version + 1,
       updatedAt: Date.now(),
+      updatedBy: c.var.user.id,
     })
     .where(and(eq(plays.id, play.id), eq(plays.version, body.version), isNull(plays.deletedAt)))
     .returning();
@@ -114,6 +116,12 @@ playRoutes.put("/:id/hidden", async (c) => {
       .where(and(eq(plays.id, play.id), isNull(plays.deletedAt)))
       .returning(),
     touchPlaybook(db, play.playbookId, Date.now()),
+    recordEvent(db, {
+      playbookId: play.playbookId,
+      actorId: c.var.user.id,
+      action: body.hidden ? "play.hidden" : "play.shown",
+      subject: { title: play.title },
+    }),
   ]);
   if (updated === undefined) throw apiError(404, "not_found");
 
@@ -159,6 +167,13 @@ playRoutes.delete("/:id", async (c) => {
   await db.batch([
     db.update(plays).set({ deletedAt: now }).where(eq(plays.id, play.id)),
     touchPlaybook(db, play.playbookId, now),
+    recordEvent(db, {
+      playbookId: play.playbookId,
+      actorId: c.var.user.id,
+      action: "play.deleted",
+      subject: { title: play.title },
+      at: now,
+    }),
   ]);
 
   return c.body(null, 204);
@@ -183,6 +198,12 @@ deletedPlayRoutes.post("/:id/restore", async (c) => {
   await db.batch([
     db.update(plays).set({ deletedAt: null }).where(eq(plays.id, play.id)),
     touchPlaybook(db, play.playbookId, Date.now()),
+    recordEvent(db, {
+      playbookId: play.playbookId,
+      actorId: c.var.user.id,
+      action: "play.restored",
+      subject: { title: play.title },
+    }),
     ...playIds.map((id, position) => db.update(plays).set({ position }).where(eq(plays.id, id))),
   ]);
 
@@ -200,7 +221,15 @@ deletedPlayRoutes.delete("/:id", async (c) => {
     action: "edit-plays",
   });
 
-  await db.delete(plays).where(and(eq(plays.id, play.id), isNotNull(plays.deletedAt)));
+  await db.batch([
+    db.delete(plays).where(and(eq(plays.id, play.id), isNotNull(plays.deletedAt))),
+    recordEvent(db, {
+      playbookId: play.playbookId,
+      actorId: c.var.user.id,
+      action: "play.removed",
+      subject: { title: play.title },
+    }),
+  ]);
 
   return c.body(null, 204);
 });

@@ -8,7 +8,8 @@ import {
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
 import type { StoredPlayData, StoredSnapshotItem } from "../src/shared/api";
-import { ROLES } from "../src/shared/roles";
+import { EVENT_ACTIONS, type StoredEventSubject } from "../src/shared/events";
+import { ASSIGNABLE_ROLES, ROLES } from "../src/shared/roles";
 import { TAG_COLORS } from "../src/shared/tags";
 
 // Better Auth's tables, as its Drizzle generator writes them for sqlite (better-auth 1.7). The property
@@ -106,6 +107,10 @@ export const playbooks = sqliteTable("playbooks", {
   title: text("title").notNull(),
   createdAt: integer("created_at").notNull(),
   updatedAt: integer("updated_at").notNull(),
+  // When the owner deleted the playbook. It stays for DELETED_PLAYBOOK_RETENTION_MS, to be
+  // restored, and reads as gone to everybody but its owner meanwhile ("Deleted playbooks" in
+  // docs/design.md).
+  deletedAt: integer("deleted_at"),
   // Six letters a coach can read out, and the name the operator knows the playbook by, who is
   // never shown its title ("The operator's pages" in docs/design.md). Nullable, because SQLite
   // adds no NOT NULL column to a table that has rows: a row written without one gets its code
@@ -126,6 +131,9 @@ export const plays = sqliteTable(
     data: text("data", { mode: "json" }).$type<StoredPlayData>().notNull(),
     version: integer("version").notNull(),
     updatedAt: integer("updated_at").notNull(),
+    // Who made the play or saved it last. Null for a play from before this was kept, and once
+    // that coach deleted their account.
+    updatedBy: text("updated_by").references(() => user.id, { onDelete: "set null" }),
     // Left out of the published snapshot while set, and so of the view page and the PDF.
     hidden: integer("hidden", { mode: "boolean" }).notNull().default(false),
     // When the play was deleted. A deleted play stays for DELETED_PLAY_RETENTION_MS, to be
@@ -220,6 +228,11 @@ export const inviteLinks = sqliteTable(
       .notNull()
       .references(() => playbooks.id, { onDelete: "cascade" }),
     token: text("token").notNull().unique(),
+    // What a coach who joins through the link becomes.
+    role: text("role", { enum: ASSIGNABLE_ROLES }).notNull().default("editor"),
+    // When the link stops working by itself (INVITE_LINK_LIFETIME_MS after it was made). Null only
+    // on a link that was revoked before links expired, and read as expired.
+    expiresAt: integer("expires_at"),
     revokedAt: integer("revoked_at"),
   },
   (table) => [
@@ -255,9 +268,33 @@ export const snapshots = sqliteTable(
       .notNull()
       .references(() => playbooks.id, { onDelete: "cascade" }),
     publishedAt: integer("published_at").notNull(),
+    // Who published. Null for a snapshot from before this was kept, and once that coach deleted
+    // their account.
+    publishedBy: text("published_by").references(() => user.id, { onDelete: "set null" }),
     items: text("items", { mode: "json" }).$type<readonly StoredSnapshotItem[]>().notNull(),
   },
   (table) => [index("snapshots_playbook_id_idx").on(table.playbookId)],
+);
+
+// The record of a playbook ("The record of a playbook" in docs/design.md): one row per thing that
+// was done to it, written once and never changed. It goes with the playbook, and the scheduled
+// handler removes a row after EVENT_RETENTION_MS. The actor is null once that coach deleted their
+// account.
+export const playbookEvents = sqliteTable(
+  "playbook_events",
+  {
+    id: text("id").primaryKey(),
+    playbookId: text("playbook_id")
+      .notNull()
+      .references(() => playbooks.id, { onDelete: "cascade" }),
+    actorId: text("actor_id").references(() => user.id, { onDelete: "set null" }),
+    action: text("action", { enum: EVENT_ACTIONS }).notNull(),
+    subject: text("subject", { mode: "json" }).$type<StoredEventSubject>().notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (table) => [
+    index("playbook_events_playbook_id_created_at_idx").on(table.playbookId, table.createdAt),
+  ],
 );
 
 // Failed password attempts per view link token ("The view page" in docs/design.md). One row per token:

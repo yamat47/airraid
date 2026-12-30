@@ -7,6 +7,8 @@ import { readOperatorVars, signInAs } from "./support/session";
 // unlock route) is covered by the Worker tests; this flow checks that the screens join up.
 
 const SHARED_PLAYBOOK_TITLE = "Two-minute drill";
+// What the second coach calls their copy of the shared playbook.
+const COPIED_PLAYBOOK_TITLE = "Four-minute offense";
 const PLAYBOOK_TITLE = "Week 1 at Riverside";
 // The first play keeps the title it is created with.
 const FIRST_PLAY_TITLE = "Untitled play";
@@ -271,6 +273,46 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await expect(page.getByText("Edit holds changes that are not published.")).toBeVisible();
   });
 
+  await test.step("a play is duplicated with its tags, right after the original", async () => {
+    await page
+      .getByRole("navigation", { name: "Mode" })
+      .getByRole("link", { name: "Edit" })
+      .click();
+    await rail.getByRole("button", { name: `2 ${SECOND_PLAY_TITLE}` }).click();
+    await page.getByRole("button", { name: "Duplicate play" }).click();
+    await expect(page.getByLabel("Play title")).toHaveValue(`${SECOND_PLAY_TITLE} (copy)`);
+    await expect(page.getByRole("list", { name: "Tags of the play" })).toHaveText(TAG);
+    // The hidden play has no number, so the copy's "3" would not tell its place from the end.
+    await expect(
+      rail.getByRole("button", {
+        name: new RegExp(`^(\\d+ )?(${SECOND_PLAY_TITLE}|${HIDDEN_PLAY_TITLE})`),
+      }),
+    ).toHaveText([/Smash$/, /Smash \(copy\)$/, new RegExp(HIDDEN_PLAY_TITLE)]);
+  });
+
+  await test.step("a play is saved as a template under its title", async () => {
+    await page.getByRole("button", { name: "Save as template" }).click();
+    await expect(page.getByLabel("Template title")).toHaveValue(`${SECOND_PLAY_TITLE} (copy)`);
+    await expect(
+      rail.getByRole("button", { name: `New play from ${SECOND_PLAY_TITLE} (copy)` }),
+    ).toBeVisible();
+  });
+
+  await test.step("Info says who owns the playbook and what was done to it", async () => {
+    await page.getByRole("button", { name: "Info" }).click();
+    const info = page.getByRole("dialog", { name: `About "${PLAYBOOK_TITLE}"` });
+    await expect(info.getByText("1 owner")).toBeVisible();
+    await expect(info.getByText("4 plays (1 hidden from players)")).toBeVisible();
+    // The record names what the flow did, the newest first, and no save of a play.
+    const record = info.getByRole("listitem");
+    await expect(record.first()).toContainText(`added the template "${SECOND_PLAY_TITLE} (copy)"`);
+    await expect(record.filter({ hasText: "published 2 plays" })).toBeVisible();
+    await expect(
+      record.filter({ hasText: `hid the play "${HIDDEN_PLAY_TITLE}" from players` }),
+    ).toBeVisible();
+    await info.getByRole("button", { name: "Close" }).click();
+  });
+
   await test.step("the operator finds the coach and the playbook, which has a code and no title", async () => {
     // To a coach, the operator's pages are an address with nothing behind it.
     const coachPage = await page.context().newPage();
@@ -314,7 +356,66 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await assistantPage.goto(`/join/${inviteLink.token}`);
     await assistantPage.getByRole("radio").first().check();
     await assistantPage.getByRole("button", { name: "Continue" }).click();
-    await expect(assistantPage.getByRole("heading", { name: SHARED_PLAYBOOK_TITLE })).toBeVisible();
+    // The link joins nothing by itself: it says which playbook, whose, and as what.
+    await expect(
+      assistantPage.getByRole("heading", { name: `Join "${SHARED_PLAYBOOK_TITLE}"?` }),
+    ).toBeVisible();
+    await expect(assistantPage.getByText(/Coach Riverside.*owns this playbook/)).toBeVisible();
+    await assistantPage.getByRole("button", { name: "Join" }).click();
+    await expect(
+      assistantPage.getByRole("heading", { name: SHARED_PLAYBOOK_TITLE, exact: true }),
+    ).toBeVisible();
+
+    // An editor has no Share. They take a copy that is their own, which opens with its title
+    // ready to be changed.
+    await assistantPage.goto("/playbooks");
+    const shared = assistantPage.getByRole("listitem").filter({ hasText: SHARED_PLAYBOOK_TITLE });
+    await shared.getByRole("button", { name: "Duplicate" }).click();
+    await expect(assistantPage.getByLabel("Playbook title")).toHaveValue(
+      `${SHARED_PLAYBOOK_TITLE} (copy)`,
+    );
+    await assistantPage.getByLabel("Playbook title").fill(COPIED_PLAYBOOK_TITLE);
+    await assistantPage.getByLabel("Playbook title").press("Enter");
+    await expect(assistantPage.getByRole("heading", { name: COPIED_PLAYBOOK_TITLE })).toBeVisible();
+
+    // The copy is deleted, which can be taken back for 30 days, and restored.
+    await assistantPage.goto("/playbooks");
+    const copy = assistantPage.getByRole("listitem").filter({ hasText: COPIED_PLAYBOOK_TITLE });
+    assistantPage.once("dialog", (dialog) => void dialog.accept());
+    await copy.getByRole("button", { name: "Delete", exact: true }).click();
+    await assistantPage.getByText("Deleted (1)").click();
+    await expect(copy).toContainText("30 days left");
+    await assistantPage.getByRole("button", { name: `Restore ${COPIED_PLAYBOOK_TITLE}` }).click();
+    await expect(copy.getByRole("link", { name: new RegExp(COPIED_PLAYBOOK_TITLE) })).toBeVisible();
+
+    // They see who is in the shared playbook and leave it. The invite link is still on, so it
+    // takes them back.
+    await assistantPage.goto("/playbooks");
+    await shared.getByRole("button", { name: "Coaches" }).click();
+    const coaches = assistantPage.getByRole("dialog");
+    await expect(coaches.getByRole("listitem")).toHaveText([/Coach Riverside.*owner/, /editor/]);
+    assistantPage.once("dialog", (dialog) => void dialog.accept());
+    await coaches.getByRole("button", { name: "Leave" }).click();
+    await expect(shared).toHaveCount(0);
+    await assistantPage.goto(`/join/${inviteLink.token}`);
+    await assistantPage.getByRole("button", { name: "Join" }).click();
+    await expect(
+      assistantPage.getByRole("heading", { name: SHARED_PLAYBOOK_TITLE, exact: true }),
+    ).toBeVisible();
+
+    // The owner makes the assistant a viewer, who from then on has what is published and no
+    // Edit. Nothing of this playbook is published yet.
+    await page.goto(`/playbooks?share=${playbook.id}`);
+    page.removeAllListeners("dialog");
+    page.once("dialog", (dialog) => void dialog.accept());
+    await page.getByRole("button", { name: "Make Assistant a viewer" }).click();
+    await expect(
+      page.getByRole("dialog").getByRole("listitem").filter({ hasText: "Assistant" }),
+    ).toContainText("viewer");
+    await page.getByRole("button", { name: "Close" }).click();
+    await assistantPage.goto(`/playbooks/${playbook.id}/edit`);
+    await expect(assistantPage.getByText("Nothing is published yet.")).toBeVisible();
+    await expect(assistantPage.getByRole("navigation", { name: "Mode" })).toHaveCount(0);
 
     await page.getByRole("button", { name: "Account" }).click();
     await page.getByRole("link", { name: "Profile" }).click();
@@ -322,7 +423,6 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await expect(page.getByRole("listitem")).toHaveCount(2);
     // The page links to where a playbook is shared, which is where it gets another owner.
     await page.getByRole("link", { name: `Share ${SHARED_PLAYBOOK_TITLE}` }).click();
-    page.removeAllListeners("dialog");
     page.once("dialog", (dialog) => void dialog.accept());
     await page.getByRole("button", { name: "Make owner" }).click();
     await expect(

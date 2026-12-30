@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useId, useRef, useState } from "react";
+import { type FormEvent, useEffect, useId, useState } from "react";
 import {
   type InviteLink,
   type Member,
@@ -17,9 +17,13 @@ import {
   removeMember,
   revokeInviteLink,
   revokeViewLink,
+  setInviteLinkRole,
+  setMemberRole,
   transferPlaybook,
   updateViewLink,
 } from "../api";
+import { Dialog } from "../ui/Dialog";
+import { MemberList } from "./MemberList";
 
 type ShareDialogProps = {
   readonly playbookId: string;
@@ -44,6 +48,8 @@ type CoachesState =
       readonly members: readonly Member[];
     };
 
+const expiryFormat = new Intl.DateTimeFormat("en", { dateStyle: "medium" });
+
 export function viewUrl(viewLink: ViewLink): string {
   return new URL(`/v/${viewLink.token}`, window.location.origin).toString();
 }
@@ -60,9 +66,8 @@ export function copyToClipboard(text: string, onCopied: () => void) {
 }
 
 // The owner's sharing dialog (PRD 3.4 and 3.6): who the playbook is shared with, in two groups. The
-// players read the published version through a link; the coaches edit the playbook after joining
-// through another. Each link is there while its switch is on. A native <dialog>, opened as a modal
-// so that the page behind it is inert while it is up.
+// players read the published version through a link; the coaches join through another and edit
+// the playbook, or read what is published of it, as the owner decides. Each link is there while its switch is on.
 export function ShareDialog({
   playbookId,
   title,
@@ -73,24 +78,8 @@ export function ShareDialog({
   isOpen,
   onClose,
 }: ShareDialogProps) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (dialog === null || !isOpen) return;
-    dialog.showModal();
-    return () => dialog.close();
-  }, [isOpen]);
-
   return (
-    <dialog ref={dialogRef} className="dialog" onClose={onClose} aria-labelledby={titleId}>
-      <div className="dialog-header">
-        <h2 id={titleId}>Share "{title}"</h2>
-        <button type="button" className="button button-small button-quiet" onClick={onClose}>
-          Close
-        </button>
-      </div>
+    <Dialog title={`Share "${title}"`} isOpen={isOpen} onClose={onClose}>
       <p className="dialog-status muted">
         {snapshot === null
           ? "Nothing is published yet. Players see the playbook once it is published."
@@ -101,7 +90,7 @@ export function ShareDialog({
       {isOpen && (
         <CoachesSection playbookId={playbookId} title={title} onTransferred={onTransferred} />
       )}
-    </dialog>
+    </Dialog>
   );
 }
 
@@ -330,6 +319,15 @@ function CoachesSection({ playbookId, title, onTransferred }: CoachesSectionProp
       .finally(() => setIsSwitching(false));
   };
 
+  // The coaches who joined keep their role; the link decides for the ones who join from now on.
+  const setJoinRole = (role: InviteLink["role"]) => {
+    setIsSwitching(true);
+    setInviteLinkRole(playbookId, { role })
+      .then(({ inviteLink }) => setInviteLink(inviteLink))
+      .catch(() => window.alert("The invite link could not be changed. Try again."))
+      .finally(() => setIsSwitching(false));
+  };
+
   const dropMember = (member: Member) => {
     const isInviting = state.status === "ready" && state.inviteLink !== null;
     const confirmed = window.confirm(
@@ -351,6 +349,34 @@ function CoachesSection({ playbookId, title, onTransferred }: CoachesSectionProp
       .catch(() => window.alert(`${member.name} could not be removed. Try again.`));
   };
 
+  // An editor becomes a viewer and a viewer an editor. Taking the editing away asks first: it is
+  // the one of the two the coach will notice in the middle of their work.
+  const changeRole = (member: Member) => {
+    const role = member.role === "editor" ? "viewer" : "editor";
+    if (
+      role === "viewer" &&
+      !window.confirm(
+        `Make ${member.name} a viewer of "${title}"? They read what is published and can no longer see or change the plays in Edit, or publish.`,
+      )
+    ) {
+      return;
+    }
+    setMemberRole(playbookId, member.userId, { role })
+      .then(({ member: changed }) => {
+        setState((current) =>
+          current.status === "ready"
+            ? {
+                ...current,
+                members: current.members.map((other) =>
+                  other.userId === changed.userId ? { ...other, role: changed.role } : other,
+                ),
+              }
+            : current,
+        );
+      })
+      .catch(() => window.alert(`The role of ${member.name} could not be changed. Try again.`));
+  };
+
   const handOverTo = (member: Member) => {
     const confirmed = window.confirm(
       `Make ${member.name} the owner of "${title}"? You stay in it as an editor. From then on only ${member.name} can share, rename, or delete it.`,
@@ -367,7 +393,7 @@ function CoachesSection({ playbookId, title, onTransferred }: CoachesSectionProp
     <section className="dialog-section">
       <div className="dialog-section-header">
         <h3>Coaches</h3>
-        <span className="muted">Can edit</span>
+        <span className="muted">Can edit or view</span>
         <Switch
           label="Coaches can join"
           isOn={inviteLink !== null}
@@ -376,8 +402,9 @@ function CoachesSection({ playbookId, title, onTransferred }: CoachesSectionProp
         />
       </div>
       <p className="muted">
-        Anyone who opens the invite link and signs in joins as an editor. Editors draw, tag,
-        reorder, and delete plays, and publish.
+        Anyone who opens the invite link and signs in can join. Editors draw, tag, reorder, and
+        delete plays, and publish. Viewers read what is published, as the players do, and are listed
+        here by name.
       </p>
       {state.status === "loading" && <p className="muted">Loading.</p>}
       {state.status === "error" && (
@@ -401,36 +428,54 @@ function CoachesSection({ playbookId, title, onTransferred }: CoachesSectionProp
           </button>
         </div>
       )}
+      {inviteLink !== null && (
+        <div className="link-option">
+          <span className="muted">
+            Whoever joins with it becomes {inviteLink.role === "editor" ? "an editor" : "a viewer"}.
+            It works until {expiryFormat.format(inviteLink.expiresAt)}.
+          </span>
+          <button
+            type="button"
+            className="button button-small button-quiet"
+            disabled={isSwitching}
+            onClick={() => setJoinRole(inviteLink.role === "editor" ? "viewer" : "editor")}
+          >
+            {inviteLink.role === "editor" ? "Join as viewers" : "Join as editors"}
+          </button>
+        </div>
+      )}
       {state.status === "ready" && (
-        <ul className="member-list">
-          {state.members.map((member) => (
-            <li key={member.userId} className="member-item">
-              <span className="member-name">
-                {member.name}
-                {member.handle !== null && <span className="muted"> @{member.handle}</span>}
-              </span>
-              <span className="member-role">{member.role}</span>
-              {member.role === "editor" && (
-                <>
-                  <button
-                    type="button"
-                    className="button button-small button-quiet"
-                    onClick={() => handOverTo(member)}
-                  >
-                    Make owner
-                  </button>
-                  <button
-                    type="button"
-                    className="button button-small button-quiet"
-                    onClick={() => dropMember(member)}
-                  >
-                    Remove
-                  </button>
-                </>
-              )}
-            </li>
-          ))}
-        </ul>
+        <MemberList
+          members={state.members}
+          renderActions={(member) =>
+            member.role !== "owner" && (
+              <>
+                <button
+                  type="button"
+                  className="button button-small button-quiet"
+                  aria-label={`Make ${member.name} ${member.role === "editor" ? "a viewer" : "an editor"}`}
+                  onClick={() => changeRole(member)}
+                >
+                  {member.role === "editor" ? "Make viewer" : "Make editor"}
+                </button>
+                <button
+                  type="button"
+                  className="button button-small button-quiet"
+                  onClick={() => handOverTo(member)}
+                >
+                  Make owner
+                </button>
+                <button
+                  type="button"
+                  className="button button-small button-quiet"
+                  onClick={() => dropMember(member)}
+                >
+                  Remove
+                </button>
+              </>
+            )
+          }
+        />
       )}
     </section>
   );
