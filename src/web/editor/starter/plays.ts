@@ -14,7 +14,7 @@ type SamplePlay = {
 // What the note of a hidden play starts with. It says what hiding does, which is the reason the
 // sample has hidden plays at all, and gives no reason of the coach's for hiding this one.
 const HIDDEN_NOTE =
-  "Hidden play: the coaches see it here and the players do not. It stays out of the players' link and of the PDF until it is shown again with the eye above the diagram.";
+  "Hidden play: coaches see it here, but players don't. It stays out of the player link and the PDF until you show it again with the eye icon above the diagram.";
 
 // The plays of the sample playbook: ten plays a coach could install, each a formation and a call,
 // drawn against a front and a coverage. They show what a diagram holds: blocks, routes, and
@@ -25,8 +25,8 @@ export const SAMPLE_PLAYS: readonly SamplePlay[] = [
     title: "Gun Trey Rt - Zone Read Slant",
     notes: [
       "Inside zone right with two reads for the QB.",
-      "Red E: he crashes on the RB, pull it and run the red path. He stays, give.",
-      "Blue W, once you have pulled it: he comes up to tackle you, throw the slant to X behind him (blue). He drops under the slant, keep running.",
+      "Red E: if he crashes on the RB, pull it and run the red path. If he stays, give.",
+      "Blue W, once you've pulled it: if he comes up to tackle you, throw the slant to X behind him (blue). If he drops under the slant, keep running.",
       "H: bubble. Z: block the corner.",
     ].join("\n"),
     data: diagram(
@@ -73,11 +73,11 @@ export const SAMPLE_PLAYS: readonly SamplePlay[] = [
     title: "Ace Rt - Wide Zone Keeper Rt",
     notes: [
       "It starts as wide zone left: the line and the RB all go left on the snap. The QB keeps the ball and boots right.",
-      "Line: reach step to the left, every one of you. It has to look like the run.",
+      "Line: everyone reach step to the left. It has to look like the run.",
       "RB: aim at the outside leg of the LT and carry out the fake past the line.",
-      "E on the right: nobody blocks him. He chases the run, you are out the gate: Y in the flat, H on the over, Z on the comeback, low to high. He comes straight for you, Y now.",
+      "E on the right: nobody blocks him. If he chases the run, you're out clean: Y in the flat, H on the over, Z on the comeback, low to high. If he comes straight for you, hit Y now.",
       "Y: step left with the line for a count, then the flat.",
-      "X: post. It is the shot when the safeties come down.",
+      "X: post. It's the shot when the safeties come down.",
     ].join("\n"),
     data: diagram(
       {
@@ -149,7 +149,7 @@ export const SAMPLE_PLAYS: readonly SamplePlay[] = [
     notes: [
       HIDDEN_NOTE,
       "GT counter left with the backs swapped: the RB sweeps right, the QB carries the counter. Either back can end up with the ball, so both paths are red.",
-      "Red E: he runs with the sweep, pull it and follow the RT through the hole. He sits or chases the pullers, give the sweep.",
+      "Red E: if he runs with the sweep, pull it and follow the RT through the hole. If he sits or chases the pullers, give the sweep.",
       "LG: down on the nose. LT: down to M. C: back on the 3 technique.",
       "RG: kick out the end. RT: wrap for W. Y: inside release to the safety.",
     ].join("\n"),
@@ -283,7 +283,7 @@ export const SAMPLE_PLAYS: readonly SamplePlay[] = [
     notes: [
       HIDDEN_NOTE,
       "Hook and lateral, for the last play of a half.",
-      "Z: hook at 5 and settle a step inside, like a stick. Catch it and pitch it at once.",
+      "Z: hook at 5 and settle a step inside, like a stick. Catch it and pitch it right away.",
       "Y: come under the hook at full speed, a yard behind Z and outside him. Take the pitch and go up the sideline (green).",
       "X, H: take the top off and hold the safeties.",
     ].join("\n"),
@@ -331,8 +331,8 @@ export const SAMPLE_PLAYS: readonly SamplePlay[] = [
     title: "Gun Doubles Wing Rt - Split Zone Bubble",
     notes: [
       "Inside zone right, with Y coming across the formation for the backside end.",
-      "Red NB: he comes inside for the run, throw the bubble to H now (red). He stays over H, hand it off.",
-      "RB: you are on the side of the bubble, so the QB sees the NB through the mesh. Press the A gap and cut back off Y's block.",
+      "Red NB: if he comes inside for the run, throw the bubble to H now (red). If he stays over H, hand it off.",
+      "RB: you're on the bubble side, so the QB sees the NB through the mesh. Press the A gap and cut back off Y's block.",
       "Y: under the line, kick out the end.",
       "X: block the corner for the bubble on every snap.",
     ].join("\n"),
@@ -396,7 +396,7 @@ export const SAMPLE_PLAYS: readonly SamplePlay[] = [
     title: "Gun Doubles Lt Jet - Power Read",
     notes: [
       "Power read, the inverted veer, to the right: the RB runs the sweep and the QB is the inside runner behind the pulling LG. Either back can end up with the ball, so both paths are red.",
-      "Red E: nobody blocks him. He widens with the sweep, pull it and run downhill inside him behind the LG. He squeezes, give the sweep.",
+      "Red E: nobody blocks him. If he widens with the sweep, pull it and run downhill inside him behind the LG. If he squeezes, give the sweep.",
       "RB: from the left of the QB, flat across his face at full speed. No bend until the ball is yours.",
       "X: jet motion, flat and at full speed. The ball is snapped as you reach the LT. Keep going and kick out the corner.",
       "Z: crack the nickel. H: up to the safety. C, RG: double the nose.",
@@ -473,7 +473,7 @@ export const SAMPLE_PLAYS: readonly SamplePlay[] = [
     notes: [
       "Mesh, with the RB on the wheel.",
       "H and Y: cross at 6, H over the top and Y underneath, close enough to touch hands. Against zone, sit in the first window past the mesh.",
-      "Blue M: he has the RB in man and has to run through the mesh. He is caught in it, throw the wheel (blue). He is clean, come down to the crossers, Y first.",
+      "Blue M: he has the RB in man and has to run through the mesh. If he gets caught in it, throw the wheel (blue). If he's clean, come down to the crossers, Y first.",
       "X: corner. Z: post, and take the safety with you.",
     ].join("\n"),
     data: diagram(
@@ -539,7 +539,7 @@ export const SAMPLE_PLAYS: readonly SamplePlay[] = [
     notes: [
       "Four verticals out of trips, with a switch release.",
       "Z: release inside H, to the hash. H: release outside Z and take the sideline. Y: cross the field to the far hash.",
-      "Red FS: he is alone in the middle and cannot take both hashes. Hold him with your eyes and throw the seam he leaves, Z or Y (red).",
+      "Red FS: he's alone in the middle and can't take both hashes. Hold him with your eyes and throw the seam he leaves, Z or Y (red).",
       "X: outside release, win deep. RB: swing left, the outlet.",
     ].join("\n"),
     data: diagram(
@@ -605,7 +605,7 @@ export const SAMPLE_PLAYS: readonly SamplePlay[] = [
     notes: [
       "Play action off power right. The LG pulls and the TB takes the fake, as on the run.",
       "Y: inside release, cross the field and gain depth to 10 behind the linebackers.",
-      "Blue W: he steps up for the run, throw the cross behind him (blue). He drops under it, Z on the dig, then the FB in the flat.",
+      "Blue W: if he steps up for the run, throw the cross behind him (blue). If he drops under it, go to Z on the dig, then the FB in the flat.",
       "X: take the corner and the safety deep.",
     ].join("\n"),
     data: diagram(
