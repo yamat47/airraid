@@ -1716,7 +1716,19 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  gap: var(--space-1);
+  gap: 0.3em;
+}
+
+/* The other way to start reads as the end of the sentence the heading began, not as a second
+   control beside the templates: words, which take their underline under the pointer. */
+.template-choices-draw {
+  font-weight: var(--weight-strong);
+  text-decoration: none;
+}
+
+.template-choices-draw:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 
 /* On the empty field once the coach chose to draw: the way back to the templates, under the

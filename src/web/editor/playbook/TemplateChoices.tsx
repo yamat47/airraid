@@ -93,8 +93,8 @@ export function TemplateChoices({ templates, onChoose, onDraw }: TemplateChoices
         )}
         <div className="template-choices-footer">
           <span className="muted">or</span>
-          <button type="button" className="button button-small" onClick={onDraw}>
-            Draw on the empty field
+          <button type="button" className="link-button template-choices-draw" onClick={onDraw}>
+            draw on the empty field
           </button>
         </div>
       </div>
