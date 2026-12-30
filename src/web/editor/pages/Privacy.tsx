@@ -23,9 +23,10 @@ export function Privacy() {
       </p>
       <h2>Your user ID and name</h2>
       <p>
-        After the first sign-in you choose a user ID and a name, and you can change both on your
-        profile page. They are what the other coaches of a playbook you share see you by. Your email
-        address is shown to you alone.
+        After the first sign-in you pick a user ID from a few that Airraid offers, and give a name.
+        The user ID stays as it is, and the name you can change on your profile page. They are what
+        the other coaches of a playbook you share see you by. Your email address is shown to you
+        alone.
       </p>
 
       <h2>Playbooks and plays</h2>
