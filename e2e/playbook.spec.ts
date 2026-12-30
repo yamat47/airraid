@@ -601,19 +601,19 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await operatorPage.getByLabel("Passphrase").fill(passphrase);
     await operatorPage.getByRole("button", { name: "Unlock" }).click();
 
-    await operatorPage.getByRole("button", { name: "Switch the invite link off" }).click();
+    await operatorPage.getByRole("button", { name: "Turn off the invite link" }).click();
     const dialog = operatorPage.getByRole("dialog");
     await dialog.getByLabel("Reason").fill("The coach who sent it out has left");
-    await dialog.getByRole("button", { name: "Switch the invite link off" }).click();
+    await dialog.getByRole("button", { name: "Turn off the invite link" }).click();
     await expect(
-      operatorPage.getByRole("button", { name: "Switch the invite link off" }),
+      operatorPage.getByRole("button", { name: "Turn off the invite link" }),
     ).toHaveCount(0);
     await expect(operatorPage.getByText("The coach who sent it out has left")).toBeVisible();
 
     await operatorPage.getByRole("link", { name: "Log" }).click();
     await expect(
       operatorPage.getByRole("row", { name: /The coach who sent it out has left/ }).first(),
-    ).toContainText("Switched the invite link of playbook");
+    ).toContainText("Turned off the invite link of playbook");
 
     // A suspended playbook is still its coaches' to read, and says why nothing else works.
     await operatorPage.goto(`/admin/playbooks/${sharedPlaybookId}`);

@@ -18,7 +18,7 @@ export function Log() {
       <Answer answer={answer}>
         {({ actions, total }) => (
           <>
-            <ActionHistory actions={actions} empty="The operator has changed nothing yet." />
+            <ActionHistory actions={actions} empty="No operator actions yet." />
             <Pager
               page={search.page}
               total={total}

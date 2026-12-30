@@ -40,7 +40,7 @@ function AccountPage({ id }: { readonly id: string }) {
 
   return (
     <main className="page admin-page">
-      <Answer answer={answer} missing="There is no account with this id.">
+      <Answer answer={answer} missing="There's no account with this ID.">
         {({ account, providers, playbooks, actions }) => (
           <>
             <h1>{account.name}</h1>
@@ -105,7 +105,7 @@ function AccountPage({ id }: { readonly id: string }) {
             <section className="page-section">
               <h2>Playbooks</h2>
               {playbooks.length === 0 ? (
-                <p className="muted">This account is in no playbook.</p>
+                <p className="muted">This account isn't in any playbook.</p>
               ) : (
                 <table className="admin-table">
                   <thead>
@@ -136,11 +136,8 @@ function AccountPage({ id }: { readonly id: string }) {
               )}
             </section>
             <section className="page-section">
-              <h2>History</h2>
-              <ActionHistory
-                actions={actions}
-                empty="The operator has done nothing to this account."
-              />
+              <h2>Log</h2>
+              <ActionHistory actions={actions} empty="No operator actions on this account yet." />
             </section>
             {dialog === "suspend" && (
               <ActionDialog
@@ -150,10 +147,9 @@ function AccountPage({ id }: { readonly id: string }) {
                 onClose={close}
               >
                 <p>
-                  {account.name} can still sign in, and then reads that the account is suspended and
-                  opens nothing. The account cannot delete itself. The playbooks it owns stay as
-                  they are for their other coaches and their players; suspend a playbook from its
-                  own page.
+                  {account.name} will still be able to sign in, but will only see that the account
+                  is suspended, and won't be able to delete it. The playbooks it owns stay as they
+                  are for their other coaches and players. To suspend a playbook, use its own page.
                 </p>
               </ActionDialog>
             )}
@@ -164,7 +160,7 @@ function AccountPage({ id }: { readonly id: string }) {
                 onDone={readAgain}
                 onClose={close}
               >
-                <p>{account.name} uses the account again as before.</p>
+                <p>{account.name} will be able to use the account again, as before.</p>
               </ActionDialog>
             )}
             {dialog === "sign-out" && (
@@ -175,8 +171,8 @@ function AccountPage({ id }: { readonly id: string }) {
                 onClose={close}
               >
                 <p>
-                  Every session of {account.name} ends, on every device. They sign in again with
-                  Google.
+                  {account.name} will be signed out on every device, and will have to sign in with
+                  Google again.
                 </p>
               </ActionDialog>
             )}
@@ -221,12 +217,12 @@ function DeleteAccountDialog({ account, playbooks, onDone, onClose }: DeleteAcco
       onClose={onClose}
     >
       <p>
-        The account of {account.name} is deleted, with its sessions and its place in other coaches'
-        playbooks. This cannot be taken back.
+        The account of {account.name} will be deleted, along with its sessions and its place in
+        other coaches' playbooks. This can't be undone.
       </p>
       {owned.length > 0 && (
         <p>
-          The playbooks it owns are deleted with it:{" "}
+          The playbooks it owns will be deleted too:{" "}
           {owned.map(({ code }) => formatCode(code)).join(", ")}. To keep one, make another coach
           its owner first.
         </p>

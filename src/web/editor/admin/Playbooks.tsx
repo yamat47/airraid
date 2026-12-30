@@ -17,7 +17,7 @@ export function Playbooks() {
     <main className="page admin-page">
       <h1>Playbooks</h1>
       <SearchForm
-        label="Code, or the address of the playbook or of one of its links"
+        label="Code, or the URL of the playbook or one of its links"
         query={search.query}
         onSearch={(query) => setSearch({ query, page: 1 })}
       />
@@ -34,7 +34,7 @@ export function Playbooks() {
                   </th>
                   <th scope="col">Updated</th>
                   <th scope="col">Published</th>
-                  <th scope="col">Players' link</th>
+                  <th scope="col">Player link</th>
                   <th scope="col">Invite link</th>
                 </tr>
               </thead>

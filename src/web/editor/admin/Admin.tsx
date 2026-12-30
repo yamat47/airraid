@@ -39,7 +39,7 @@ export function Admin() {
   if (state === "error") {
     return (
       <main className="page">
-        <p className="notice notice-error">This could not be loaded. Reload the page.</p>
+        <p className="notice notice-error">Couldn't load this. Reload the page.</p>
       </main>
     );
   }

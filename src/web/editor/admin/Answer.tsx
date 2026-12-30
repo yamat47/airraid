@@ -9,15 +9,11 @@ type AnswerProps<Answer> = {
 };
 
 // The states every page under /admin has before it has its answer.
-export function Answer<T>({
-  answer,
-  missing = "There is nothing here.",
-  children,
-}: AnswerProps<T>) {
-  if (answer.status === "loading") return <p className="muted">Loading.</p>;
+export function Answer<T>({ answer, missing = "There's nothing here.", children }: AnswerProps<T>) {
+  if (answer.status === "loading") return <p className="muted">Loading…</p>;
   if (answer.status === "missing") return <p className="notice">{missing}</p>;
   if (answer.status === "error") {
-    return <p className="notice notice-error">This could not be loaded. Reload the page.</p>;
+    return <p className="notice notice-error">Couldn't load this. Reload the page.</p>;
   }
   return children(answer.answer);
 }
