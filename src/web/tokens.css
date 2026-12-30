@@ -64,6 +64,15 @@
   --control: 2rem;
   --control-touch: 2.75rem;
 
+  /* The width a page is set in, its gutters included. The pages of the application and the parts
+     of a published playbook share it, so what is read starts at the same left edge from one screen
+     to the next. */
+  --page: 72rem;
+  /* What stands between the window's edge and what a page holds, on each side. As a padding it sets
+     a part in the frame while its ground or its rule runs the width of the window. The percentage
+     is of what the part stands in, so the part is as wide as that. */
+  --page-gutter: max(var(--space-4), calc((100% - var(--page)) / 2 + var(--space-4)));
+
   --rule: 1px solid var(--color-ink);
   --rule-heavy: 2px solid var(--color-ink);
   --rule-fine: 1px solid var(--color-rule);

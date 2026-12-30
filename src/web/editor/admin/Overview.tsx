@@ -6,7 +6,7 @@ export function Overview() {
   const answer = useAdminAnswer("overview", getAdminOverview);
 
   return (
-    <main className="page admin-page">
+    <main className="page">
       <h1>Overview</h1>
       <Answer answer={answer}>
         {(overview) => (

@@ -38,7 +38,7 @@ function AccountPage({ id }: { readonly id: string }) {
   };
 
   return (
-    <main className="page admin-page">
+    <main className="page">
       <Answer answer={answer} missing="There is no account with this id.">
         {({ account, providers, playbooks, actions }) => (
           <>

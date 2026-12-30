@@ -13,7 +13,7 @@ export function Accounts() {
   );
 
   return (
-    <main className="page admin-page">
+    <main className="page">
       <h1>Accounts</h1>
       <SearchForm
         label="Email address, user ID, or name"

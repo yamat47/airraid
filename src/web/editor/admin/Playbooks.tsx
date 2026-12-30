@@ -14,7 +14,7 @@ export function Playbooks() {
   );
 
   return (
-    <main className="page admin-page">
+    <main className="page">
       <h1>Playbooks</h1>
       <SearchForm
         label="Code, or the address of the playbook or of one of its links"

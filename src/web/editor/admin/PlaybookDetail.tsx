@@ -50,7 +50,7 @@ function PlaybookPage({ id }: { readonly id: string }) {
   };
 
   return (
-    <main className="page admin-page">
+    <main className="page">
       <Answer answer={answer} missing="There is no playbook with this id.">
         {({ playbook, members, actions }) => (
           <>

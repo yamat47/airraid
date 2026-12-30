@@ -65,7 +65,7 @@ export function Parts() {
           <span className="avatar">C</span>
         </div>
       </header>
-      <main className="page parts">
+      <main className="page">
         <Part title="Color">
           {COLORS.map(([token, name]) => (
             <div key={token} className="parts-swatch">

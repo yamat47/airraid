@@ -28,11 +28,6 @@
   border-bottom-color: var(--color-ink);
 }
 
-/* A table of seven columns needs more of the window than a page of text. */
-.admin-page {
-  max-width: 76rem;
-}
-
 /* The field stands in a row with its button, so it is as tall as the button. */
 .admin-search {
   display: flex;

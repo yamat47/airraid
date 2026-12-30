@@ -52,11 +52,10 @@
   opacity: 0.45;
 }
 
+/* A page of the application under the header. It is as wide as the window, so that it scrolls at
+   the window's edge, and its padding sets what is in it in the frame every page shares. */
 .page {
-  width: 100%;
-  max-width: 60rem;
-  margin: 0 auto;
-  padding: var(--space-6) var(--space-4);
+  padding: var(--space-6) var(--page-gutter);
   overflow: auto;
 }
 
@@ -69,9 +68,10 @@
   font-size: var(--text-4);
 }
 
-/* A page that is a form: narrow enough that the fields are not stretched across the screen. */
-.page-narrow {
-  max-width: 32rem;
+/* A page that is a form: its parts are narrow enough that a field is not stretched across the
+   screen, and start at the left edge of the frame, where the heading of every other page is. */
+.page-narrow > * {
+  max-width: 30rem;
 }
 
 .page-section {
@@ -277,9 +277,7 @@
 
 /* In line with the grid under it. Under .published-page so that its margin wins over .notice's. */
 .published-page .published-banner {
-  width: calc(100% - 2 * var(--space-4));
-  max-width: calc(72rem - 2 * var(--space-4));
-  margin: var(--space-4) auto 0;
+  margin: var(--space-4) var(--page-gutter) 0;
 }
 
 /* The notice of a suspended playbook above the empty state of one that was never published. */
@@ -288,7 +286,7 @@
 }
 
 .published-meta {
-  max-width: 72rem;
+  max-width: var(--page);
   margin: 0 auto;
   padding: var(--space-4) var(--space-4) 0;
   color: var(--color-muted);
@@ -1669,7 +1667,7 @@
 /* The pages outside the application: the landing page and the legal pages. They scroll as a
    document, unlike the editor, so they opt out of the fixed-height root. */
 .site-footer {
-  max-width: 72rem;
+  max-width: var(--page);
   margin: 0 auto;
   padding: 0 var(--space-4) var(--space-7);
   color: var(--color-muted);
@@ -1752,7 +1750,7 @@
 }
 
 .home-hero-inner {
-  max-width: 72rem;
+  max-width: var(--page);
   margin: 0 auto;
   padding: var(--space-4) var(--space-4) var(--space-7);
 }
@@ -1825,7 +1823,7 @@
 .home-points {
   display: grid;
   gap: var(--space-6) var(--space-7);
-  max-width: 72rem;
+  max-width: var(--page);
   margin: 0 auto;
   padding: var(--space-7) var(--space-4);
 }

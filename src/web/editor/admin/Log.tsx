@@ -13,7 +13,7 @@ export function Log() {
   );
 
   return (
-    <main className="page admin-page">
+    <main className="page">
       <h1>Log</h1>
       <Answer answer={answer}>
         {({ actions, total }) => (
