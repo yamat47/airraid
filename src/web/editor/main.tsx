@@ -28,6 +28,10 @@ const Parts = import.meta.env.DEV
   ? lazy(() => import("./pages/Parts").then((module) => ({ default: module.Parts })))
   : null;
 
+// The operator's pages are a chunk of their own, fetched when /admin is opened: a coach's browser
+// carries none of it.
+const Admin = lazy(() => import("./admin/Admin").then((module) => ({ default: module.Admin })));
+
 const container = document.getElementById("root");
 if (container === null) throw new Error("index.html has no #root element");
 
@@ -57,6 +61,16 @@ createRoot(container).render(
             <Route path="/profile" element={<Profile />} />
           </Route>
         </Route>
+        {/* Outside RequireSession: someone who is signed out gets the page of an unknown address,
+            like everyone who is not an operator, and not the landing page. */}
+        <Route
+          path="/admin/*"
+          element={
+            <Suspense fallback={null}>
+              <Admin />
+            </Suspense>
+          }
+        />
         {Parts !== null && (
           <Route
             path="/parts"

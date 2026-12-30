@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import type { HealthResponse } from "../shared/api";
+import { adminRoutes } from "./admin";
 import { getAuth } from "./auth";
 import { joinRoutes } from "./members";
 import { playbookRoutes } from "./playbooks";
@@ -25,3 +26,4 @@ api.route("/deleted-plays", deletedPlayRoutes);
 api.route("/tags", tagRoutes);
 api.route("/templates", templateRoutes);
 api.route("/join", joinRoutes);
+api.route("/admin", adminRoutes);
