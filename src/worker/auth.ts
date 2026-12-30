@@ -20,6 +20,9 @@ function createAuth(env: Env) {
     user: {
       additionalFields: {
         handle: { type: "string", required: false, input: false },
+        // Written by the operator's routes alone (admin-actions.ts). It is read here so that the
+        // session says whether the account is suspended.
+        suspendedAt: { type: "date", required: false, input: false },
       },
     },
     // The name is written by PUT /api/me alone as well, under its length rule. Better Auth's own

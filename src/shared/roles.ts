@@ -52,3 +52,30 @@ export const ROLES_ALLOWED: Readonly<Record<Action, readonly Role[]>> = {
 export function isRoleAllowed(role: Role, action: Action): boolean {
   return ROLES_ALLOWED[action].includes(role);
 }
+
+// What a role keeps in a playbook the operator suspended: reading it, and getting out of it.
+// Nothing that changes it, shares it, or copies it, since a copy would be the same playbook
+// without the suspension.
+const ACTIONS_IN_SUSPENDED_PLAYBOOK: readonly Action[] = [
+  "view-playbook",
+  "read-draft",
+  "read-record",
+  "leave-playbook",
+  "delete-playbook",
+];
+
+export function isOpenInSuspendedPlaybook(action: Action): boolean {
+  return ACTIONS_IN_SUSPENDED_PLAYBOOK.includes(action);
+}
+
+/** Whether `role` may do `action` in a playbook that is suspended or not. */
+export function isAllowedIn(
+  playbook: { readonly suspendedAt: number | null },
+  role: Role,
+  action: Action,
+): boolean {
+  return (
+    isRoleAllowed(role, action) &&
+    (playbook.suspendedAt === null || isOpenInSuspendedPlaybook(action))
+  );
+}

@@ -29,6 +29,9 @@ export const user = sqliteTable("user", {
   // The user ID a coach chooses after the first sign-in ("Accounts" in docs/design.md). Null until
   // then: Better Auth creates the row at the Google callback, before anything was chosen.
   handle: text("handle").unique(),
+  // When the operator suspended the account ("Suspension" in docs/design.md). The session carries
+  // it, so every request of a suspended account is refused without another query.
+  suspendedAt: integer("suspended_at", { mode: "timestamp_ms" }),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).default(unixMillis).notNull(),
   updatedAt: integer("updated_at", { mode: "timestamp_ms" })
     .default(unixMillis)
@@ -112,6 +115,9 @@ export const playbooks = sqliteTable("playbooks", {
   // restored, and reads as gone to everybody but its owner meanwhile ("Deleted playbooks" in
   // docs/design.md).
   deletedAt: integer("deleted_at"),
+  // When the operator suspended the playbook. Its coaches read it and change nothing, and its
+  // links read as gone, until the operator lifts it ("Suspension" in docs/design.md).
+  suspendedAt: integer("suspended_at"),
   // Six letters a coach can read out, and the name the operator knows the playbook by, who is
   // never shown its title ("The operator's pages" in docs/design.md). Nullable, because SQLite
   // adds no NOT NULL column to a table that has rows: a row written without one gets its code
