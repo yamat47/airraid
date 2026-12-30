@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import type { PublishedSnapshot } from "../../shared/api";
+import { PageLoading } from "../PageLoading";
 import { describePlayCount, formatPublishedAt } from "../published/format";
 import { PublishedPlaybook } from "../published/PublishedPlaybook";
 import type { PlayNavigation, PublishedLinks } from "../published/types";
@@ -26,7 +27,7 @@ export function ViewPage({ token, layout }: ViewPageProps) {
 
   switch (state.status) {
     case "loading":
-      return null;
+      return <PageLoading />;
     case "locked":
       return <PasswordGate token={token} onUnlocked={reload} />;
     case "gone":

@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate, useParams } from "react-router";
 import type { Person, PlaybookResponse, PublishedSnapshot, ViewLink } from "../../../shared/api";
 import { hasUnpublishedChanges, publishablePlays } from "../../../shared/publishing";
 import { isAllowedIn } from "../../../shared/roles";
+import { PageLoading } from "../../PageLoading";
 import { describePlayCount, formatPublishedAt } from "../../published/format";
 import { PublishedPlaybook } from "../../published/PublishedPlaybook";
 import type { PublishedLinks } from "../../published/types";
@@ -98,7 +99,12 @@ export function PlaybookView() {
 
   switch (state.status) {
     case "loading":
-      return <AppHeader />;
+      return (
+        <>
+          <AppHeader />
+          <PageLoading />
+        </>
+      );
     case "not-found":
     case "error":
       return <PlaybookUnavailable reason={state.status} />;

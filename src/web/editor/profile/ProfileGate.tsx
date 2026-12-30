@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useState } from "react";
 import type { Profile } from "../../../shared/api";
+import { PageLoading } from "../../PageLoading";
 import { getProfile } from "../api";
 import { type ChosenProfile, ProfileContext } from "./ProfileContext";
 import { Welcome } from "./Welcome";
@@ -29,7 +30,7 @@ export function ProfileGate({ children }: { readonly children: ReactNode }) {
     return () => controller.abort();
   }, []);
 
-  if (state.status === "loading") return null;
+  if (state.status === "loading") return <PageLoading />;
   if (state.status === "error") {
     return (
       <main className="page">

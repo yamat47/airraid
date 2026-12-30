@@ -116,3 +116,20 @@ select:focus-visible {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* A page that waits for its first answer (PageLoading). It stays invisible for the first moment, so
+   a page that loads at once does not flash a line it is about to replace. */
+.page-loading {
+  margin: 0;
+  padding: var(--space-4) var(--space-2);
+  color: var(--color-muted);
+  text-align: center;
+  opacity: 0;
+  animation: page-loading-appear 150ms ease-out 400ms forwards;
+}
+
+@keyframes page-loading-appear {
+  to {
+    opacity: 1;
+  }
+}

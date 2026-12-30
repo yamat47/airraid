@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { Navigate, Outlet, useLocation } from "react-router";
+import { PageLoading } from "../PageLoading";
 import { authClient, isSuspended } from "./auth-client";
 import type { LandingState } from "./pages/Landing";
 import { Suspended } from "./pages/Suspended";
 
-// Layout route of the pages that need a signed-in user. Nothing is rendered while the session is
-// being fetched, so a signed-in user does not see the landing page flash before the redirect. Each
+// Layout route of the pages that need a signed-in user. The landing page is not rendered while the
+// session is being fetched, so a signed-in user does not see it flash before the redirect. Each
 // page renders the header itself (AppHeader), with its own controls in it.
 export function RequireSession() {
   const { data: session, isPending, error } = authClient.useSession();
@@ -15,7 +16,7 @@ export function RequireSession() {
   const [hasBeenSignedIn, setHasBeenSignedIn] = useState(false);
   if (session !== null && !hasBeenSignedIn) setHasBeenSignedIn(true);
 
-  if (isPending) return null;
+  if (isPending) return <PageLoading />;
   // The request for the session failed, which does not say the user is signed out. The landing page
   // would offer a signed-in coach "Sign in" and drop the address they came for.
   if (session === null && error !== null) {
