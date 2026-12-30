@@ -125,7 +125,8 @@ The screens show the things a coach works with (playbooks, plays, templates, tag
 
 ## 4. Non-functional requirements
 
-- **Editor**: PC browsers, the latest 2 versions of Chrome / Firefox / Safari / Edge, mouse input. This follows the library, which is desktop only
+- **Edit**: PC browsers, the latest 2 versions of Chrome / Firefox / Safari / Edge, mouse input. This follows the library, which is desktop only
+- **The coach's other pages** (the list of playbooks, View, sharing, the profile, the invite page): the same desktop browsers plus Safari on iOS and Chrome on Android, so that a coach can read a playbook and hand out its link from a phone
 - **View page**: the same desktop browsers plus Safari on iOS and Chrome on Android. The view page does not load the library, so the library's desktop restriction does not apply
 - **Language**: the UI is English only
 - **Data**: a playbook disappears only when its owner deletes it or their own account. The things removed without anyone asking are a deleted play and a deleted playbook, 30 days after they were deleted, and an entry of a playbook's record, a year after it was written

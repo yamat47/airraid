@@ -29,17 +29,34 @@ export type Popover = {
 // The gap between the trigger and the popover under it.
 const OFFSET_PX = 4;
 
+// The least room left between the popover and the side of the window.
+const EDGE_PX = 8;
+
 // The top layer positions against the viewport, so the place under the trigger is written as
 // viewport coordinates. `--popover-top` also caps the height in editor.css.
 function placeUnder(trigger: HTMLElement, popover: HTMLElement, align: Align): void {
   const rect = trigger.getBoundingClientRect();
+  const viewportWidth = document.documentElement.clientWidth;
   popover.style.setProperty("--popover-top", `${rect.bottom + OFFSET_PX}px`);
   if (align === "end") {
     popover.style.left = "auto";
-    popover.style.right = `${document.documentElement.clientWidth - rect.right}px`;
+    popover.style.right = `${viewportWidth - rect.right}px`;
   } else {
     popover.style.right = "auto";
     popover.style.left = `${rect.left}px`;
+  }
+
+  // On a phone the button can sit nearer the side than the popover is wide. The popover then
+  // gives up the button's edge for the window's. A closed popover has no width to go by, so this
+  // does nothing until it is open.
+  const placed = popover.getBoundingClientRect();
+  if (placed.width === 0) return;
+  if (placed.right > viewportWidth - EDGE_PX) {
+    popover.style.left = "auto";
+    popover.style.right = `${EDGE_PX}px`;
+  } else if (placed.left < EDGE_PX) {
+    popover.style.right = "auto";
+    popover.style.left = `${EDGE_PX}px`;
   }
 }
 
@@ -78,8 +95,12 @@ export function usePopover({ align = "start" }: UsePopoverOptions = {}): Popover
       id,
       popover: "auto",
       onBeforeToggle: (event) => {
-        if (event.newState !== "open" || triggerRef.current === null) return;
-        placeUnder(triggerRef.current, event.currentTarget, align);
+        const trigger = triggerRef.current;
+        if (event.newState !== "open" || trigger === null) return;
+        const popover = event.currentTarget;
+        placeUnder(trigger, popover, align);
+        // Its width is known once it is open, which is before the browser draws it.
+        requestAnimationFrame(() => placeUnder(trigger, popover, align));
       },
       onToggle: (event) => setIsOpen(event.newState === "open"),
     },
