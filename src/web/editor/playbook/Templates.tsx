@@ -59,6 +59,7 @@ export function Templates({
                 type="button"
                 className="play-item-title"
                 aria-current={isSelected ? "true" : undefined}
+                title={title}
                 onClick={() => onSelect(template.id)}
               >
                 <span className="play-item-text">{title}</span>
