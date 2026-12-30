@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { PublishedSnapshot } from "../../shared/api";
 import { TagChip } from "../tags/TagChip";
 import { describePlayCount, formatPublishedAt } from "./format";
+import { Notes } from "./Notes";
 import type { PublishedLinks } from "./types";
 
 type PrintLayoutProps = {
@@ -11,11 +12,18 @@ type PrintLayoutProps = {
   readonly onImageError: () => void;
 };
 
-// The print layout: a cover with the table of contents, then one landscape page per play
-// (PRD 3.7). On screen the pages are previewed as sheets; the browser's print dialog makes the PDF.
-// The images are not lazy here: every page has to be loaded when the dialog opens. The button waits
-// for them, since a dialog opened early prints the pages whose diagram has not arrived as blanks.
-// An image that fails counts as arrived, so one broken diagram does not hold the others back.
+// A text as a CSS string. "<" is escaped as well, so that no title closes the style element.
+function cssString(text: string): string {
+  const escaped = text.replace(/[\\"]/g, "\\$&").replace(/\n/g, "\\a ").replace(/</g, "\\3c ");
+  return `"${escaped}"`;
+}
+
+// The print layout: a cover that shows every play as a small diagram, then one upright page per
+// play (PRD 3.7). On screen the pages are previewed as sheets; the browser's print dialog makes
+// the PDF. The images are not lazy here: every page has to be loaded when the dialog opens. The
+// button waits for them, since a dialog opened early prints the pages whose diagram has not
+// arrived as blanks. An image that fails counts as arrived, so one broken diagram does not hold
+// the others back. The diagrams of the cover are the same images and are not counted again.
 export function PrintLayout({ title, snapshot, links, onImageError }: PrintLayoutProps) {
   const [settledCount, setSettledCount] = useState(0);
   const pendingCount = snapshot.items.length - settledCount;
@@ -23,6 +31,9 @@ export function PrintLayout({ title, snapshot, links, onImageError }: PrintLayou
 
   return (
     <main className="print">
+      {/* The playbook's title in the margin of every page after the cover. The stylesheet has the
+          rest of the margin (published.css); the title is only known here. */}
+      <style>{`@page { @bottom-left { content: ${cssString(title)}; } }`}</style>
       <div className="print-toolbar">
         <a className="print-back" href={links.overviewHref}>
           Back to the playbook
@@ -39,41 +50,53 @@ export function PrintLayout({ title, snapshot, links, onImageError }: PrintLayou
         </button>
       </div>
       <section className="sheet sheet-cover" aria-label="Cover">
-        <h1>{title}</h1>
-        <p className="sheet-cover-meta">
-          {describePlayCount(snapshot.items.length)}, published{" "}
-          {formatPublishedAt(snapshot.publishedAt)}
-        </p>
-        <ol className="sheet-toc">
+        <header className="sheet-cover-head">
+          <p className="sheet-kicker">Playbook</p>
+          <h1>{title}</h1>
+          <p className="sheet-cover-meta">
+            {describePlayCount(snapshot.items.length)}
+            <span aria-hidden="true"> / </span>
+            Published {formatPublishedAt(snapshot.publishedAt)}
+          </p>
+        </header>
+        <ol className="sheet-index">
           {snapshot.items.map((item, index) => (
             <li key={item.playId}>
-              <span className="play-number">{index + 1}</span>
-              <span>{item.title}</span>
+              <span className="sheet-index-thumb">
+                <img src={links.imageUrl(item)} alt="" />
+              </span>
+              <span className="sheet-index-label">
+                <span className="sheet-index-number">{index + 1}</span>
+                <span className="sheet-index-title">{item.title}</span>
+              </span>
             </li>
           ))}
         </ol>
       </section>
       {snapshot.items.map((item, index) => (
         <section key={item.playId} className="sheet sheet-play" aria-label={item.title}>
-          <h2>
-            <span className="play-number">{index + 1}</span>
-            {item.title}
-            {item.tags.map((tag) => (
-              <TagChip key={tag.name} tag={tag} />
-            ))}
-          </h2>
-          <div className="sheet-play-body">
-            <img
-              src={links.imageUrl(item)}
-              alt={`Diagram of ${item.title}`}
-              onLoad={settle}
-              onError={() => {
-                settle();
-                onImageError();
-              }}
-            />
-            {item.notes.trim() !== "" && <p className="sheet-play-notes">{item.notes}</p>}
-          </div>
+          <header className="sheet-play-head">
+            <span className="sheet-play-number">{index + 1}</span>
+            <h2>{item.title}</h2>
+            {item.tags.length > 0 && (
+              <span className="sheet-play-tags">
+                {item.tags.map((tag) => (
+                  <TagChip key={tag.name} tag={tag} />
+                ))}
+              </span>
+            )}
+          </header>
+          <img
+            className="sheet-play-diagram"
+            src={links.imageUrl(item)}
+            alt={`Diagram of ${item.title}`}
+            onLoad={settle}
+            onError={() => {
+              settle();
+              onImageError();
+            }}
+          />
+          {item.notes.trim() !== "" && <Notes className="sheet-play-notes" text={item.notes} />}
         </section>
       ))}
     </main>

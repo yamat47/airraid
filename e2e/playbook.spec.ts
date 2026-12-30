@@ -13,7 +13,8 @@ const PLAYBOOK_TITLE = "Week 1 at Riverside";
 // The first play keeps the title it is created with.
 const FIRST_PLAY_TITLE = "Untitled play";
 const SECOND_PLAY_TITLE = "Smash";
-const SECOND_PLAY_NOTES = "Z: corner at 12\nF: hitch, sit against zone";
+// Two paragraphs: the empty line between them is what a reader gets as the space between two.
+const SECOND_PLAY_NOTES = "Z: corner at 12\n\nF: hitch, sit against zone";
 const TAG = "3rd down";
 // A play the coach keeps to themselves: in the playbook, hidden from what is published.
 const HIDDEN_PLAY_TITLE = "Wrinkle for the rematch";
@@ -84,9 +85,18 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
 
     await expect(page.getByLabel("Play title")).toHaveValue(FIRST_PLAY_TITLE);
     await page.getByLabel("Play title").fill(SECOND_PLAY_TITLE);
-    await page.getByLabel("Notes").fill(SECOND_PLAY_NOTES);
+    await page.getByLabel("Notes", { exact: true }).fill(SECOND_PLAY_NOTES);
     await expect(rail.getByRole("button", { name: `2 ${SECOND_PLAY_TITLE}` })).toBeVisible();
     await waitForSave(page);
+
+    // The notes stand beside the diagram until the coach puts them under it. The move is not a
+    // mode: what was typed is in the field, which is typed in again at the end of the flow.
+    await expect(page.getByRole("button", { name: "Notes beside the diagram" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await page.getByRole("button", { name: "Notes under the diagram" }).click();
+    await expect(page.getByLabel("Notes", { exact: true })).toHaveValue(SECOND_PLAY_NOTES);
 
     // A tag is made where it is used, on the play, and goes on that play.
     await page.getByRole("button", { name: "Tags", exact: true }).click();
@@ -181,7 +191,10 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
 
     await playerPage.getByRole("link", { name: new RegExp(SECOND_PLAY_TITLE) }).click();
     await expect(playerPage.getByRole("heading", { level: 1 })).toContainText(SECOND_PLAY_TITLE);
-    await expect(playerPage.getByText("Z: corner at 12")).toBeVisible();
+    // The note is read as the two paragraphs the coach left an empty line between.
+    await expect(playerPage.getByRole("paragraph").filter({ hasText: "Z: corner" })).toHaveText(
+      "Z: corner at 12",
+    );
     // The image route answers only the version the snapshot names, so a diagram that drew, at the
     // width publishing renders, is the page and the Worker agreeing on the URL.
     await expect(
@@ -268,7 +281,12 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
   await test.step("View says that Edit holds changes, right after an edit", async () => {
     // No wait for "Saved": the View link sends what is still waiting before View reads the
     // playbook, so the edit typed a moment ago is counted.
-    await page.getByLabel("Notes").fill("Y: corner, read the safety");
+    // The notes are where the coach left them, pages and a publish ago.
+    await expect(page.getByRole("button", { name: "Notes under the diagram" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await page.getByLabel("Notes", { exact: true }).fill("Y: corner, read the safety");
     await page
       .getByRole("navigation", { name: "Mode" })
       .getByRole("link", { name: "View" })

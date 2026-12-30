@@ -820,9 +820,11 @@
   background: var(--color-ink-soft);
 }
 
-/* The play takes everything the rail leaves: its title, the diagram, and the notes under it. Beside
-   the diagram the notes took a column of its width, and the field, which is as wide as it is
-   allowed to be, was drawn at half the size the screen had room for. */
+/* The play takes everything the rail leaves: its title, the diagram, and the notes, which stand
+   under the diagram or beside it (PlayNotes). Under it the field is as wide as the column and the
+   notes keep a strip. Beside it they are a column of their own: as narrow as the one a note is
+   printed in, so that it does not take from the field the half it took when it was as wide as the
+   diagram, and as tall as the screen, which is the room a line for every position needs. */
 .play-column {
   container-type: size;
   display: flex;
@@ -833,6 +835,34 @@
 
   --play-header-height: 3rem;
   --notes-min-height: 9rem;
+  --notes-beside-width: 0rem;
+}
+
+/* Beside the diagram, on a screen wide enough to leave the field its size. On a narrower one the
+   notes are under the diagram whatever was chosen, and the choice is not offered. */
+@media (min-width: 76rem) {
+  .play-column:has(.play-notes[data-place="beside"]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--notes-beside-width);
+    grid-template-rows: auto minmax(0, 1fr);
+
+    --notes-min-height: 0rem;
+    --notes-beside-width: clamp(22rem, 26vw, 30rem);
+  }
+
+  .play-column:has(.play-notes[data-place="beside"]) .play-header {
+    grid-column: 1 / -1;
+  }
+
+  .play-column:has(.play-notes[data-place="beside"]) .play-diagram-frame {
+    align-self: start;
+  }
+
+  .play-notes[data-place="beside"] {
+    padding-top: 0;
+    border-top: 0;
+    border-left: var(--rule);
+  }
 }
 
 /* The open play's own row: its title, typed in place, and what can be done to the play. */
@@ -1113,7 +1143,11 @@
   --playmaker-ui-shadow: none;
 
   height: min(
-    calc((100cqw - var(--diagram-chrome-x)) * 30 / 53 + var(--diagram-chrome-y)),
+    calc(
+      (100cqw - var(--notes-beside-width) - var(--diagram-chrome-x)) *
+      30 / 53 +
+      var(--diagram-chrome-y)
+    ),
     calc(100cqh - var(--play-header-height) - var(--notes-min-height))
   );
   min-height: 18rem;
@@ -1123,6 +1157,14 @@
 
 @container (width < 59.5rem) {
   .play-diagram {
+    --diagram-chrome-y: calc(var(--space-2) + 96px);
+  }
+}
+
+/* With the notes beside it the diagram's root is narrower by their column, and has the 920px of a
+   toolbar in one row from a window of 102rem: the rail's 16rem, the notes' 26vw, the padding. */
+@media (76rem <= width < 102rem) {
+  .play-column:has(.play-notes[data-place="beside"]) .play-diagram {
     --diagram-chrome-y: calc(var(--space-2) + 96px);
   }
 }
@@ -1139,6 +1181,33 @@
   padding: var(--space-1) var(--space-2) var(--space-2);
   border-top: var(--rule);
   background: var(--color-paper);
+}
+
+/* The caption of the notes and, at the end of its row, the two buttons that place them. */
+.play-notes-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.play-notes-place {
+  display: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* Smaller than a control of the header, so the row stays close to the height of its caption and
+   the strip under the diagram keeps its lines. */
+.play-notes-place-button {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+@media (min-width: 76rem) {
+  .play-notes-place {
+    display: flex;
+  }
 }
 
 .play-saved-by {

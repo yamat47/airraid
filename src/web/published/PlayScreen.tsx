@@ -1,5 +1,6 @@
 import { type PointerEvent, useEffect, useRef, useSyncExternalStore } from "react";
 import { TagChip } from "../tags/TagChip";
+import { Notes } from "./Notes";
 import type { NumberedItem, PlayNavigation, PublishedLinks } from "./types";
 
 type PlayScreenProps = {
@@ -160,7 +161,7 @@ export function PlayScreen({
           {item.notes.trim() === "" ? (
             <p className="play-text-notes play-text-notes-empty">No notes for this play.</p>
           ) : (
-            <p className="play-text-notes">{item.notes}</p>
+            <Notes className="play-text-notes" text={item.notes} />
           )}
         </div>
       </article>

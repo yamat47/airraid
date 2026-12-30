@@ -268,8 +268,6 @@
   margin: 0;
   font-size: var(--text-4);
   line-height: 1.6;
-  white-space: pre-line;
-  overflow-wrap: anywhere;
 }
 
 .play-text-notes-empty {
@@ -299,11 +297,32 @@
   }
 }
 
-/* The print layout: previewed on screen as landscape sheets, printed one sheet per page */
+/* The note of a play: paragraphs, the label a line starts with set heavy (Notes.tsx). */
+
+.notes {
+  overflow-wrap: anywhere;
+}
+
+.notes p {
+  margin: 0;
+}
+
+.notes p + p {
+  margin-top: 0.9em;
+}
+
+.notes strong {
+  font-weight: var(--weight-heavy);
+}
+
+/* The print layout: A4 pages, previewed on screen as sheets of the same proportions. Every length
+   of a sheet is a multiple of --u, which is a millimetre on paper and the sheet's width over the
+   paper's on the screen, so the preview is the page at another scale and not a second layout. */
 
 .print {
+  container-type: inline-size;
   width: 100%;
-  max-width: 64rem;
+  max-width: 54rem;
   margin: 0 auto;
   padding: var(--space-2);
 }
@@ -328,89 +347,211 @@
 }
 
 /* A sheet is at least as tall as the paper is and grows with what it holds: cutting it at the
-   ratio would hide on the screen what the printed page shows, a long note or a long list. */
+   ratio would hide on the screen what the printed pages show, a long note or a long list. */
 .sheet {
-  aspect-ratio: 297 / 210;
+  --u: calc(100cqw / 210);
+
+  aspect-ratio: 210 / 297;
   margin-bottom: var(--space-2);
-  padding: 6%;
+  padding: calc(13 * var(--u)) calc(14 * var(--u)) calc(16 * var(--u));
   border: var(--rule);
   background: var(--color-paper);
+  font-size: calc(3.7 * var(--u));
+  line-height: 1.5;
+}
+
+/* The cover: the title in a block of ink, then every play as a small diagram under its number, so
+   the first page shows what the playbook holds. */
+.sheet-cover-head {
+  margin-bottom: calc(9 * var(--u));
+  padding: calc(9 * var(--u)) calc(9 * var(--u)) calc(8 * var(--u));
+  background: var(--color-ink);
+  color: var(--color-paper);
+  print-color-adjust: exact;
+}
+
+.sheet-kicker {
+  margin: 0 0 calc(3 * var(--u));
+  font-size: calc(2.9 * var(--u));
+  font-weight: var(--weight-heavy);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
 .sheet-cover h1 {
   margin: 0;
-  font-size: var(--text-display);
-  line-height: 1.1;
+  font-size: calc(15 * var(--u));
+  line-height: 1.08;
   letter-spacing: -0.03em;
   overflow-wrap: anywhere;
 }
 
 .sheet-cover-meta {
-  margin: var(--space-1) 0 var(--space-3);
-  color: var(--color-muted);
+  margin: calc(5 * var(--u)) 0 0;
+  font-size: calc(3.4 * var(--u));
+  font-weight: var(--weight-strong);
 }
 
-.sheet-toc {
-  columns: 2;
-  column-gap: var(--space-3);
+.sheet-index {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: calc(6 * var(--u)) calc(4 * var(--u));
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: var(--text-4);
-  line-height: 1.6;
 }
 
-.sheet-toc li {
+.sheet-index li {
+  break-inside: avoid;
+}
+
+.sheet-index-thumb {
+  display: block;
+  aspect-ratio: 53 / 30;
+  border: var(--rule-fine);
+  overflow: hidden;
+}
+
+.sheet-index-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sheet-index-label {
   display: flex;
   align-items: baseline;
-  break-inside: avoid;
-  border-bottom: var(--rule-fine);
+  gap: calc(1.6 * var(--u));
+  margin-top: calc(1.6 * var(--u));
+  font-size: calc(2.9 * var(--u));
+  line-height: 1.3;
 }
 
-/* A flex item is as wide as its longest word unless told otherwise, and a title without a space
-   would run into the next column. */
-.sheet-toc li span:last-child {
+.sheet-index-number {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-heavy);
+}
+
+.sheet-index-title {
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
-/* The title spans the sheet and the diagram takes the width the note column leaves, so the sheet
-   reads like a play card: the picture large, the assignments at its side. */
+/* A play: its number in a square of ink, the title, and the tags over a heavy rule, then the
+   diagram across the page and the note under it in two columns. The field is wider than it is
+   deep, so across an upright page it is as large as it gets on the paper and leaves the note more
+   than half of the page. */
+.sheet-play-head {
+  display: flex;
+  align-items: center;
+  gap: calc(3.5 * var(--u));
+  margin-bottom: calc(5 * var(--u));
+  padding-bottom: calc(3 * var(--u));
+  border-bottom: calc(0.7 * var(--u)) solid var(--color-ink);
+}
+
+.sheet-play-number {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: calc(9 * var(--u));
+  height: calc(9 * var(--u));
+  padding: 0 calc(2 * var(--u));
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font-size: calc(5 * var(--u));
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-heavy);
+  line-height: 1;
+  print-color-adjust: exact;
+}
+
 .sheet-play h2 {
-  margin: 0 0 var(--space-2);
-  font-size: var(--text-6);
-  line-height: 1.25;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: calc(6.4 * var(--u));
+  line-height: 1.15;
+  letter-spacing: -0.015em;
   overflow-wrap: anywhere;
 }
 
-/* The tags of the play, after its title on the sheet. */
-.sheet-play h2 .tag {
-  margin-left: 0.5rem;
-  font-size: var(--text-3);
+.sheet-play-tags {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: calc(1.5 * var(--u));
+  max-width: 40%;
 }
 
-.sheet-play-body {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  gap: 4%;
-  align-items: start;
+.sheet .tag {
+  padding: calc(0.3 * var(--u)) calc(1.6 * var(--u));
+  font-size: calc(3 * var(--u));
 }
 
-.sheet-play img {
+.sheet-play-diagram {
   display: block;
   width: 100%;
   height: auto;
+  border: var(--rule-fine);
 }
 
 .sheet-play-notes {
-  margin: 0;
-  white-space: pre-line;
-  overflow-wrap: anywhere;
+  margin-top: calc(7 * var(--u));
+  columns: 2;
+  column-gap: calc(9 * var(--u));
+  column-rule: var(--rule-fine);
+  line-height: 1.75;
 }
 
+/* A paragraph stays in one column where the note has several: one is a position's assignment. */
+.sheet-play-notes p:not(:only-child) {
+  break-inside: avoid;
+}
+
+/* The paper. From the second page on, the bottom margin carries the playbook's title, which the
+   print layout adds (PrintLayout.tsx), and the page number over the number of pages. A margin
+   box has no access to the custom properties, so the muted color and the typeface are written
+   out. A browser that does not know margin boxes prints the pages without them. */
 @page {
-  size: A4 landscape;
-  margin: 12mm;
+  size: A4 portrait;
+  margin: 13mm 14mm 16mm;
+
+  @bottom-left {
+    padding-top: 5mm;
+    color: #5c5c5c;
+    font:
+      600 8pt "Archivo",
+      "Hiragino Sans",
+      "Noto Sans JP",
+      sans-serif;
+    vertical-align: top;
+  }
+
+  @bottom-right {
+    content: counter(page) " / " counter(pages);
+    padding-top: 5mm;
+    color: #5c5c5c;
+    font:
+      600 8pt "Archivo",
+      "Hiragino Sans",
+      "Noto Sans JP",
+      sans-serif;
+    vertical-align: top;
+  }
+}
+
+@page :first {
+  @bottom-left {
+    content: none;
+  }
+
+  @bottom-right {
+    content: none;
+  }
 }
 
 @media print {
@@ -425,6 +566,7 @@
   }
 
   .print {
+    container-type: normal;
     max-width: none;
     padding: 0;
   }
@@ -434,6 +576,8 @@
   }
 
   .sheet {
+    --u: 1mm;
+
     aspect-ratio: auto;
     margin: 0;
     padding: 0;
@@ -443,22 +587,5 @@
 
   .sheet:last-child {
     break-after: auto;
-  }
-
-  .sheet-play-body {
-    grid-template-columns: minmax(0, 1fr) 70mm;
-    gap: 10mm;
-  }
-
-  .sheet-toc {
-    font-size: 12pt;
-  }
-
-  .sheet-play h2 {
-    font-size: 18pt;
-  }
-
-  .sheet-play-notes {
-    font-size: 11pt;
   }
 }
