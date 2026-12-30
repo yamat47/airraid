@@ -317,6 +317,11 @@
   margin-top: 0.9em;
 }
 
+/* A line the coach ended is a line here. */
+.notes-line {
+  display: block;
+}
+
 .notes strong {
   font-weight: var(--weight-heavy);
 }
@@ -513,8 +518,11 @@
   line-height: 1.75;
 }
 
-/* A paragraph stays in one column where the note has several: one is a position's assignment. */
-.sheet-play-notes p:not(:only-child) {
+/* A paragraph stays in one column where the note has several: one is a position's assignment. A
+   note written as one paragraph is divided between its lines, never inside one: the columns are
+   balanced, and a short note would otherwise change column in the middle of a sentence. */
+.sheet-play-notes p:not(:only-child),
+.sheet-play-notes .notes-line {
   break-inside: avoid;
 }
 
