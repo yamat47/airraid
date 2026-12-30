@@ -59,11 +59,7 @@ export function PassphraseForm({ onUnlocked }: PassphraseFormProps) {
             )}
           </div>
           <div className="form-actions">
-            <button
-              type="submit"
-              className="button button-small button-primary"
-              disabled={isPending}
-            >
+            <button type="submit" className="button button-primary" disabled={isPending}>
               Unlock
             </button>
           </div>

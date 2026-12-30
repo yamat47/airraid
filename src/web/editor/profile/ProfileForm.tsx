@@ -43,11 +43,7 @@ export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
         }}
       />
       <div className="form-actions">
-        <button
-          type="submit"
-          className="button button-small button-primary"
-          disabled={state === "saving"}
-        >
+        <button type="submit" className="button button-primary" disabled={state === "saving"}>
           Save
         </button>
         <span className="form-status" role="status">

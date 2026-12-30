@@ -127,7 +127,7 @@ export function Welcome({ profile, onSaved }: WelcomeProps) {
           <div className="form-actions">
             <button
               type="submit"
-              className="button button-small button-primary"
+              className="button button-primary"
               disabled={chosen === null || name.trim() === "" || state.status === "saving"}
             >
               Continue

@@ -56,7 +56,7 @@ export function SearchForm({ label, query, onSearch }: SearchFormProps) {
         <label htmlFor={inputId}>{label}</label>
         <input id={inputId} name="query" type="search" defaultValue={query} autoComplete="off" />
       </div>
-      <button type="submit" className="button button-small">
+      <button type="submit" className="button">
         Search
       </button>
     </form>
