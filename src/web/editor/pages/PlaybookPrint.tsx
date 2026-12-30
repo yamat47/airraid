@@ -4,6 +4,7 @@ import type { PublishedSnapshot } from "../../../shared/api";
 import { PageLoading } from "../../PageLoading";
 import { PublishedPlaybook } from "../../published/PublishedPlaybook";
 import type { PlayNavigation } from "../../published/types";
+import { useDocumentTitle } from "../../useDocumentTitle";
 import { getPlaybook, getSnapshot } from "../api";
 import { publishedLinks } from "./PlaybookView";
 
@@ -32,6 +33,8 @@ export function PlaybookPrint() {
   const { id } = useParams();
   const playbookId = id ?? "";
   const [state, setState] = useState<PrintState>({ status: "loading" });
+  // The title is also what the browser names the file of a print to PDF after.
+  useDocumentTitle(state.status === "ready" ? state.title : null);
 
   useEffect(() => {
     const controller = new AbortController();

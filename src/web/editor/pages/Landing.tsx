@@ -1,6 +1,8 @@
 import { Navigate, useLocation } from "react-router";
+import { useDocumentTitle } from "../../useDocumentTitle";
 import { authClient } from "../auth-client";
 import { SiteFooter } from "../SiteFooter";
+import { GoogleSignInButton } from "../ui/GoogleSignInButton";
 import { LandingDiagram } from "./LandingDiagram";
 
 /** What a redirect to the landing page carries in the location's state. */
@@ -23,6 +25,7 @@ function readAskedFor(state: unknown): string | null {
 }
 
 export function Landing() {
+  useDocumentTitle("Playbooks for American football coaches");
   const { data: session, isPending } = authClient.useSession();
   const location = useLocation();
 
@@ -64,14 +67,7 @@ export function Landing() {
                 them in a playbook with the other coaches, and give the players a link or a PDF.
               </p>
               <div className="home-cta">
-                <button
-                  type="button"
-                  className="button button-primary button-large"
-                  onClick={signIn}
-                  disabled={isPending}
-                >
-                  Sign in with Google
-                </button>
+                <GoogleSignInButton size="large" isDisabled={isPending} onClick={signIn} />
                 <p className="home-cta-note">
                   Coaches sign in with Google. Players open a link and need no account.
                 </p>

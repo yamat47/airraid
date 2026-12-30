@@ -1,9 +1,9 @@
-import { useEffect } from "react";
 import type { PublishedSnapshot } from "../../shared/api";
 import { PageLoading } from "../PageLoading";
 import { describePlayCount, formatPublishedAt } from "../published/format";
 import { PublishedPlaybook } from "../published/PublishedPlaybook";
 import type { PlayNavigation, PublishedLinks } from "../published/types";
+import { useDocumentTitle } from "../useDocumentTitle";
 import { imageUrl } from "./api";
 import { PasswordGate } from "./PasswordGate";
 import { closePlay, moveToPlay, openPlay, readOverviewScrollY, useOpenPlayId } from "./playHash";
@@ -21,9 +21,7 @@ export function ViewPage({ token, layout }: ViewPageProps) {
   const { state, reload, refresh } = useSnapshot(token);
   const title = state.status === "ready" ? state.playbook.title : null;
 
-  useEffect(() => {
-    document.title = title === null ? "Airraid" : `${title} - Airraid`;
-  }, [title]);
+  useDocumentTitle(title);
 
   switch (state.status) {
     case "loading":

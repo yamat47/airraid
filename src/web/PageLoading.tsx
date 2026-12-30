@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
+import { useDocumentTitle } from "./useDocumentTitle";
 
 // How long a page waits before the line shows. tokens.css holds the same delay for the first paint.
 const APPEARS_AFTER_MS = 400;
@@ -13,6 +14,8 @@ let lastRemovedAt = Number.NEGATIVE_INFINITY;
 // What a page shows while the request it cannot draw without is out. The line appears after a
 // pause: an answer that comes at once changes the screen once, not twice.
 export function PageLoading() {
+  // The page that is on its way is not named yet, and the one before it is gone.
+  useDocumentTitle(null);
   const lineRef = useRef<HTMLParagraphElement>(null);
 
   // The pause runs from the start of the wait, not from this line's own arrival. A negative delay

@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { useDocumentTitle } from "../../useDocumentTitle";
 import { AppHeader } from "../AppHeader";
 
 type PlaybookUnavailableProps = {
@@ -8,6 +9,7 @@ type PlaybookUnavailableProps = {
 
 // What View and Edit show in place of a playbook they could not load.
 export function PlaybookUnavailable({ reason }: PlaybookUnavailableProps) {
+  useDocumentTitle("Playbook not available");
   return (
     <>
       <AppHeader />

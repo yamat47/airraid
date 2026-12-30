@@ -1,6 +1,9 @@
+import { useDocumentTitle } from "../../useDocumentTitle";
+
 // What stands in for a page that threw while it rendered. The router catches the error, and its
 // own screen for it is a stack trace under a heading written for a developer.
 export function PageError() {
+  useDocumentTitle("Something went wrong");
   return (
     <main className="field-screen">
       <div>

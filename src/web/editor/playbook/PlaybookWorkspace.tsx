@@ -15,6 +15,7 @@ import {
 } from "../../../shared/api";
 import { hasUnpublishedChanges, publishablePlays } from "../../../shared/publishing";
 import { isRoleAllowed, type Role } from "../../../shared/roles";
+import { useDocumentTitle } from "../../useDocumentTitle";
 import { AppHeader } from "../AppHeader";
 import {
   ApiError,
@@ -133,6 +134,8 @@ export function PlaybookWorkspace({
   const navigate = useNavigate();
   const confirm = useConfirm();
   const [title, setTitle] = useState(playbook.title);
+  // "Edit" comes first, so that a tab cut short still tells this page from View of the playbook.
+  useDocumentTitle(`Edit: ${title}`);
   const [plays, setPlays] = useState<readonly Play[]>(initialPlays);
   const [deletedPlays, setDeletedPlays] = useState<readonly DeletedPlay[]>(initialDeletedPlays);
   const [templates, setTemplates] = useState<readonly PlayTemplate[]>(initialTemplates);

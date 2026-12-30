@@ -1,6 +1,7 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { Link } from "react-router";
 import type { Profile } from "../../../shared/api";
+import { useDocumentTitle } from "../../useDocumentTitle";
 import { ApiError, getHandleSuggestions, getProfile, updateProfile } from "../api";
 import { authClient } from "../auth-client";
 import { HandleChoices, type HandleSuggestions } from "./HandleChoices";
@@ -31,6 +32,7 @@ async function readSuggestions(signal?: AbortSignal): Promise<HandleSuggestions>
 // starts as the one Google gave, as a suggestion to keep or replace.
 // The account exists from the Google callback on, so someone who goes no further can delete it here.
 export function Welcome({ profile, onSaved }: WelcomeProps) {
+  useDocumentTitle("Welcome");
   const [suggestions, setSuggestions] = useState<HandleSuggestions>({ status: "loading" });
   const [chosen, setChosen] = useState<string | null>(null);
   const [name, setName] = useState(profile.name);

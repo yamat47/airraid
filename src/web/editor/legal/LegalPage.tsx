@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
+import { useDocumentTitle } from "../../useDocumentTitle";
 import { SiteFooter } from "../SiteFooter";
 
 type LegalPageProps = {
@@ -15,6 +16,7 @@ const dateFormat = new Intl.DateTimeFormat("en", { dateStyle: "long", timeZone: 
 // The frame of the privacy policy and the terms: the wordmark, the title with the date of the last
 // change, the text, and the footer. The date is written as an ISO day and shown in words.
 export function LegalPage({ title, updatedOn, children }: LegalPageProps) {
+  useDocumentTitle(title);
   return (
     <div className="legal">
       <header className="legal-header">

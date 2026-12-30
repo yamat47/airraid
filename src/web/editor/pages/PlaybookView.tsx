@@ -7,6 +7,7 @@ import { PageLoading } from "../../PageLoading";
 import { describePlayCount, formatPublishedAt } from "../../published/format";
 import { PublishedPlaybook } from "../../published/PublishedPlaybook";
 import type { PublishedLinks } from "../../published/types";
+import { useDocumentTitle } from "../../useDocumentTitle";
 import { AppHeader } from "../AppHeader";
 import { ApiError, getPlaybook, getSnapshot, getViewLink, renamePlaybook } from "../api";
 import { CoachesDialog } from "../playbook/CoachesDialog";
@@ -143,6 +144,7 @@ type NothingPublishedProps = {
 // published, the owner included, who has no Coaches dialog to leave through.
 function NothingPublished({ loaded }: NothingPublishedProps) {
   const { playbook, role } = loaded;
+  useDocumentTitle(playbook.title);
   const navigate = useNavigate();
   const [isCoachesOpen, setIsCoachesOpen] = useState(false);
   const [isInfoOpen, setIsInfoOpen] = useState(false);
@@ -211,6 +213,7 @@ function PublishedView({ loaded, snapshot, publishedBy, onRefresh }: PublishedVi
   const navigation = useRouterPlayNavigation();
   const publisher = usePublish(playbook.id);
   const [title, setTitle] = useState(playbook.title);
+  useDocumentTitle(title);
   const [renameError, setRenameError] = useState<string | null>(null);
   const [isShareOpen, setIsShareOpen] = useState(false);
   // Share was opened by a "Copy link" the browser refused, and says so (see the banner).
