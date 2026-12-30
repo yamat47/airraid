@@ -30,6 +30,7 @@ export const API_ERROR_CODES = [
   "version_conflict",
   "play_unavailable",
   "handle_taken",
+  "handle_not_changeable",
   "tag_name_taken",
   "unknown_tag",
   "wrong_password",
@@ -47,22 +48,20 @@ export type ApiErrorResponse = {
   readonly error: ApiErrorCode;
 };
 
-// The user ID a coach chooses: lowercase so that two IDs never differ by case alone, and starting
-// with a letter or a digit so that one reads as a name after the @ it is shown with.
-export const USER_HANDLE_MIN_LENGTH = 3;
-export const USER_HANDLE_MAX_LENGTH = 30;
-export const USER_HANDLE_PATTERN = /^[a-z0-9][a-z0-9_-]*$/;
 export const USER_NAME_MAX_LENGTH = 100;
 
+// `handle` is the user ID, of the shape the IDs of GET /api/me/handle-suggestions have. It comes
+// with the name from a user who has none yet, and is left out afterwards: a user ID is chosen once.
 export const UpdateProfileRequest = z.object({
-  handle: z
-    .string()
-    .min(USER_HANDLE_MIN_LENGTH)
-    .max(USER_HANDLE_MAX_LENGTH)
-    .regex(USER_HANDLE_PATTERN),
+  handle: z.string().optional(),
   name: z.string().trim().min(1).max(USER_NAME_MAX_LENGTH),
 });
 export type UpdateProfileRequest = z.infer<typeof UpdateProfileRequest>;
+
+// The user IDs a user without one can choose from, none of them held by another user.
+export type HandleSuggestionsResponse = {
+  readonly handles: readonly string[];
+};
 
 // The signed-in user as only they see it. `handle` is null until they have chosen one, right after
 // the first sign-in. `email` and `providers` say how they sign in and are shown to nobody else.

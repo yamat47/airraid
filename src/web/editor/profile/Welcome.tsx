@@ -1,26 +1,128 @@
+import { type FormEvent, useEffect, useState } from "react";
 import { Link } from "react-router";
 import type { Profile } from "../../../shared/api";
+import { ApiError, getHandleSuggestions, getProfile, updateProfile } from "../api";
 import { authClient } from "../auth-client";
-import { ProfileForm } from "./ProfileForm";
+import { HandleChoices, type HandleSuggestions } from "./HandleChoices";
+import { NameField } from "./NameField";
 
 type WelcomeProps = {
   readonly profile: Profile;
   readonly onSaved: (profile: Profile) => void;
 };
 
+type SubmitState =
+  | { readonly status: "idle" }
+  | { readonly status: "saving" }
+  | { readonly status: "taken"; readonly handle: string }
+  | { readonly status: "failed" };
+
+async function readSuggestions(signal?: AbortSignal): Promise<HandleSuggestions> {
+  try {
+    const { handles } = await getHandleSuggestions(signal);
+    return handles.length > 0 ? { status: "ready", handles } : { status: "failed" };
+  } catch {
+    return { status: "failed" };
+  }
+}
+
 // The one screen between the first sign-in and everything else: the user ID and the name the other
-// coaches will see. The name starts as the one Google gave, as a suggestion to keep or replace.
+// coaches will see. The user ID is picked from a few, so nobody has to think one up, and the name
+// starts as the one Google gave, as a suggestion to keep or replace.
 // The account exists from the Google callback on, so someone who goes no further can delete it here.
 export function Welcome({ profile, onSaved }: WelcomeProps) {
+  const [suggestions, setSuggestions] = useState<HandleSuggestions>({ status: "loading" });
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [name, setName] = useState(profile.name);
+  const [state, setState] = useState<SubmitState>({ status: "idle" });
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void readSuggestions(controller.signal).then((read) => {
+      if (!controller.signal.aborted) setSuggestions(read);
+    });
+    return () => controller.abort();
+  }, []);
+
+  const shuffle = () => {
+    setChosen(null);
+    setSuggestions({ status: "loading" });
+    void readSuggestions().then(setSuggestions);
+  };
+
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (chosen === null) return;
+    setState({ status: "saving" });
+    updateProfile({ handle: chosen, name })
+      .catch((error: unknown) => {
+        // The account got its user ID elsewhere, in another tab or by a request whose answer was
+        // lost. No other ID will be taken, so the screen goes on with the one the account has.
+        if (error instanceof ApiError && error.code === "handle_not_changeable") {
+          return getProfile();
+        }
+        throw error;
+      })
+      .then(({ profile: saved }) => onSaved(saved))
+      .catch((error: unknown) => {
+        // Another coach chose it between the offer and the click, so the offer is stale.
+        if (error instanceof ApiError && error.code === "handle_taken") {
+          setState({ status: "taken", handle: chosen });
+          shuffle();
+        } else {
+          setState({ status: "failed" });
+        }
+      });
+  };
+
   return (
     <main className="welcome">
       <div className="welcome-card">
         <p className="wordmark">Airraid</p>
         <h1>Welcome</h1>
-        <p className="muted">
-          Choose how other coaches see you. Both can be changed later in your profile.
-        </p>
-        <ProfileForm profile={profile} submitLabel="Continue" onSaved={onSaved} />
+        <p className="muted">Pick the user ID and the name other coaches see you by.</p>
+        <form className="form" onSubmit={submit}>
+          <div className="field">
+            <HandleChoices
+              suggestions={suggestions}
+              chosen={chosen}
+              onChoose={(handle) => {
+                setChosen(handle);
+                setState({ status: "idle" });
+              }}
+              onShuffle={shuffle}
+            />
+            {state.status === "taken" && (
+              <p className="field-error" role="alert">
+                @{state.handle} was taken just now. Choose another one.
+              </p>
+            )}
+            <p className="field-hint">
+              The user ID stays as it is from here on. The name can be changed in your profile.
+            </p>
+          </div>
+          <NameField
+            value={name}
+            onChange={(next) => {
+              setName(next);
+              setState({ status: "idle" });
+            }}
+          />
+          <div className="form-actions">
+            <button
+              type="submit"
+              className="button button-small button-primary"
+              disabled={chosen === null || state.status === "saving"}
+            >
+              Continue
+            </button>
+            <span className="form-status" role="status">
+              {state.status === "failed" && (
+                <span className="field-error">The profile could not be saved. Try again.</span>
+              )}
+            </span>
+          </div>
+        </form>
         <p className="welcome-account muted">
           Signed in as {profile.email}.{" "}
           <button type="button" className="link-button" onClick={() => void authClient.signOut()}>
