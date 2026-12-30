@@ -290,6 +290,17 @@ export function Parts() {
                 Dismiss
               </button>
             </div>
+            <div className="notice">
+              <span>"Mesh" was deleted.</span>
+              <span className="notice-actions">
+                <button type="button" className="button button-small">
+                  Restore
+                </button>
+                <button type="button" className="button button-small button-quiet">
+                  Dismiss
+                </button>
+              </span>
+            </div>
             <p className="notice notice-error">
               The playbook could not be loaded. Reload the page.
             </p>
@@ -308,13 +319,17 @@ export function Parts() {
             <li className="play-item">
               <button type="button" className="play-item-title">
                 <span className="play-item-number">1</span>
-                <span className="play-item-text">Inside Zone</span>
+                <span className="play-item-text">Gun Doubles Wing Rt - Split Zone Bubble</span>
                 <span className="play-item-tags">
                   <TagSquare color="gray" />
                   <TagSquare color="red" />
                 </span>
               </button>
-              <button type="button" className="play-item-handle" aria-label="Move Inside Zone">
+              <button
+                type="button"
+                className="play-item-handle"
+                aria-label="Move Gun Doubles Wing Rt - Split Zone Bubble"
+              >
                 <GripIcon />
               </button>
             </li>

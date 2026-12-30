@@ -53,12 +53,14 @@ export function Templates({
           return (
             <li
               key={template.id}
+              data-row-id={template.id}
               className={isSelected ? "play-item play-item-selected" : "play-item"}
             >
               <button
                 type="button"
                 className="play-item-title"
                 aria-current={isSelected ? "true" : undefined}
+                title={title}
                 onClick={() => onSelect(template.id)}
               >
                 <span className="play-item-text">{title}</span>

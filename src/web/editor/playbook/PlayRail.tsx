@@ -33,6 +33,12 @@ type PlayRailProps = {
   readonly onDeleteForever: (play: DeletedPlay) => void;
 };
 
+// What a pointer resting on a row reads: the title whole, since the row cuts a long one off, and
+// under it the names of the tags the row shows as colors.
+function describeRow(title: string, tags: readonly { readonly name: string }[]): string {
+  return tags.length === 0 ? title : `${title}\n${tags.map((tag) => tag.name).join(", ")}`;
+}
+
 // The plays of the playbook, in order, then its templates and the deleted plays. A row is a title
 // to open and a handle to drag; what is done to a play (its title, its tags, hiding it, deleting
 // it) is on the play itself, next to the diagram. The numbers are the ones the players see, so a
@@ -171,7 +177,7 @@ export function PlayRail({
                 type="button"
                 className="play-item-title"
                 aria-current={isSelected ? "true" : undefined}
-                title={carried.map((tag) => tag.name).join(", ") || undefined}
+                title={describeRow(play.title, carried)}
                 onClick={() => onSelect(play.id)}
               >
                 <span className="play-item-number">
