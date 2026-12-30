@@ -120,3 +120,13 @@ After the first deploy:
 - [ ] What the operator does for an inquiry, each recorded with who, when, on what, and why: deleting the account of a coach who cannot sign in, making another coach the owner of a playbook, adding and removing a coach, switching the players' link or the invite link off, deleting a playbook, signing an account out everywhere
 - [ ] Suspension (the terms, "Suspension"): of an account, which then signs in to a page that says so and cannot delete itself, and of a playbook, whose links stop and which its coaches can open and not change. The terms and the privacy policy say what a suspension does
 
+## Japanese
+
+`docs/design.md`, "Languages". The owner's decision of 2026-12-30: the whole service is in Japanese too, the operator's pages excepted, and the screens follow in the order below so that the work does not collide with the features being built. From the first item on, a new text is written in both languages.
+
+- [x] The language of the page, the messages, and the view page with the published playbook and the print layout
+- [ ] The screens no feature in progress touches: the header and the footer with the switch between the languages, the profile and the choice of a user ID, deleting the account, joining by an invite link, the rail of plays, the tags, the deleted plays, the save status, the page that is not found, the playbook that is not available, and the notice of a session that could not be read. The editor entry gets its `LocaleProvider` here
+- [ ] The screens that features in progress are changing, once those are merged: the list of playbooks, the workspace, the header of a play, View of a playbook, the coach's print page, Share, the templates. The language is passed to the library here (`locale` in `PlayDiagram`), which has Japanese as of 0.6.0, a new play is titled in the language it is made in, and `src/web/published/format.ts` goes once Share and View read the messages
+- [ ] The Japanese type (no tracking on a heading, the looser display line, `line-break: strict`, the device's typeface) was looked at in Chromium only. To look at on an iPhone and an Android phone, where the typeface is the device's own. The cover of the print layout keeps Archivo's tight line for a Japanese title until its layout is redone
+- [ ] The landing page, the terms, and the privacy policy, once the features have settled. To decide with them: which language of the terms governs, and the language of the title and the description in `index.html`, which a search engine and a link preview read without running the page
+- [ ] The uppercase labels and the tight headings of `src/web/editor/editor.css` are drawn for Archivo; they take the tokens of `src/web/tokens.css` with the screens above
