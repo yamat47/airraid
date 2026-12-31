@@ -33,8 +33,8 @@
   --color-selected: rgb(0 0 0 / 0.07);
   /* The line between two things and the edge of a panel or a button. */
   --color-border: #e5e5e9;
-  /* The edge of a field: 3.4:1 on the surface, since the edge is all that says where to type. */
-  --color-border-field: #8a8a94;
+  /* The edge of a field, a step darker than a button's: a field has no shade to stand out by. */
+  --color-border-field: #b4b4bd;
   /* The edge of a button, and the darker one under it that gives the button a foot. */
   --color-border-control: #d6d6dc;
   --color-border-control-foot: #c4c4cc;
