@@ -6,19 +6,10 @@ import {
   type InvitationResponse,
   type InviteLinkResponse,
   type JoinResponse,
-  type MemberResponse,
   type MembersResponse,
 } from "../shared/api";
 import { callApi } from "./test-support/api";
-import {
-  readPlaybook,
-  seedInviteLink,
-  seedPlay,
-  seedPlaybook,
-  seedSnapshot,
-  seedTag,
-  seedTemplate,
-} from "./test-support/playbooks";
+import { seedInviteLink, seedPlaybook } from "./test-support/playbooks";
 import { signInUser } from "./test-support/users";
 
 // The owner first, then the editors as they joined (the seeds write every row at the same instant).
@@ -120,12 +111,7 @@ describe("PUT /api/playbooks/:id/owner", () => {
     const owner = await signInUser("Owner");
     const heir = await signInUser("Heir");
     const editor = await signInUser("Editor");
-    const viewer = await signInUser("Viewer");
-    const playbookId = await seedPlaybook({
-      ownerId: owner.id,
-      editorIds: [heir.id, editor.id],
-      viewerIds: [viewer.id],
-    });
+    const playbookId = await seedPlaybook({ ownerId: owner.id, editorIds: [heir.id, editor.id] });
 
     const response = await callApi(`/playbooks/${playbookId}/owner`, {
       as: owner,
@@ -135,13 +121,12 @@ describe("PUT /api/playbooks/:id/owner", () => {
 
     expect(response.status).toBe(204);
     const memberships = await readMemberships(playbookId);
-    expect(memberships).toHaveLength(4);
+    expect(memberships).toHaveLength(3);
     expect(memberships).toEqual(
       expect.arrayContaining([
         [owner.id, "editor"],
         [heir.id, "owner"],
         [editor.id, "editor"],
-        [viewer.id, "viewer"],
       ]),
     );
     const row = await env.DB.prepare("select owner_id from playbooks where id = ?")
@@ -181,166 +166,6 @@ describe("PUT /api/playbooks/:id/owner", () => {
       [owner.id, "owner"],
       [editor.id, "editor"],
     ]);
-  });
-});
-
-describe("PUT /api/playbooks/:id/members/:userId", () => {
-  it("makes an editor a viewer, who reads the playbook and can no longer change a play", async () => {
-    const owner = await signInUser("Owner");
-    const coach = await signInUser("Coach");
-    const playbookId = await seedPlaybook({ ownerId: owner.id, editorIds: [coach.id] });
-    const playId = await seedPlay({ playbookId, position: 0 });
-
-    const response = await callApi(`/playbooks/${playbookId}/members/${coach.id}`, {
-      as: owner,
-      method: "PUT",
-      body: { role: "viewer" },
-    });
-
-    expect(response.status).toBe(200);
-    expect(await response.json<MemberResponse>()).toEqual({
-      member: { userId: coach.id, role: "viewer" },
-    });
-    const read = await callApi(`/playbooks/${playbookId}`, { as: coach });
-    expect(read.status).toBe(200);
-    const save = await callApi(`/plays/${playId}`, {
-      as: coach,
-      method: "PATCH",
-      body: { version: 1, title: "Changed" },
-    });
-    expect(save.status).toBe(403);
-  });
-
-  it("makes a viewer an editor", async () => {
-    const owner = await signInUser("Owner");
-    const coach = await signInUser("Coach");
-    const playbookId = await seedPlaybook({ ownerId: owner.id, viewerIds: [coach.id] });
-
-    const response = await callApi(`/playbooks/${playbookId}/members/${coach.id}`, {
-      as: owner,
-      method: "PUT",
-      body: { role: "editor" },
-    });
-
-    expect(response.status).toBe(200);
-    expect(await readMemberships(playbookId)).toEqual([
-      [owner.id, "owner"],
-      [coach.id, "editor"],
-    ]);
-  });
-
-  it("answers 400 for the owner's own row, which stays the owner's", async () => {
-    const owner = await signInUser("Owner");
-    const playbookId = await seedPlaybook({ ownerId: owner.id });
-
-    const response = await callApi(`/playbooks/${playbookId}/members/${owner.id}`, {
-      as: owner,
-      method: "PUT",
-      body: { role: "viewer" },
-    });
-
-    expect(response.status).toBe(400);
-    expect(await response.json<ApiErrorResponse>()).toEqual({ error: "owner_role_fixed" });
-    expect(await readMemberships(playbookId)).toEqual([[owner.id, "owner"]]);
-  });
-
-  it("answers 400 when the role is owner, which only a transfer gives", async () => {
-    const owner = await signInUser("Owner");
-    const coach = await signInUser("Coach");
-    const playbookId = await seedPlaybook({ ownerId: owner.id, editorIds: [coach.id] });
-
-    const response = await callApi(`/playbooks/${playbookId}/members/${coach.id}`, {
-      as: owner,
-      method: "PUT",
-      body: { role: "owner" },
-    });
-
-    expect(response.status).toBe(400);
-    expect(await response.json<ApiErrorResponse>()).toEqual({ error: "invalid_body" });
-  });
-
-  it("answers 404 for a user who is not in the playbook", async () => {
-    const owner = await signInUser("Owner");
-    const stranger = await signInUser("Stranger");
-    const playbookId = await seedPlaybook({ ownerId: owner.id });
-
-    const response = await callApi(`/playbooks/${playbookId}/members/${stranger.id}`, {
-      as: owner,
-      method: "PUT",
-      body: { role: "viewer" },
-    });
-
-    expect(response.status).toBe(404);
-    expect(await readMemberships(playbookId)).toEqual([[owner.id, "owner"]]);
-  });
-
-  it("answers 403 to an editor, who cannot make another coach a viewer", async () => {
-    const owner = await signInUser("Owner");
-    const editor = await signInUser("Editor");
-    const other = await signInUser("Other");
-    const playbookId = await seedPlaybook({ ownerId: owner.id, editorIds: [editor.id, other.id] });
-
-    const response = await callApi(`/playbooks/${playbookId}/members/${other.id}`, {
-      as: editor,
-      method: "PUT",
-      body: { role: "viewer" },
-    });
-
-    expect(response.status).toBe(403);
-    expect(await readMemberships(playbookId)).toEqual(
-      expect.arrayContaining([[other.id, "editor"]]),
-    );
-  });
-});
-
-describe("a viewer", () => {
-  it.each([
-    ["publish", "GET", "/publish-plan"],
-    ["duplicate the playbook", "POST", "/duplicate"],
-    ["add a play", "POST", "/plays"],
-    ["add a tag", "POST", "/tags"],
-    ["add a template", "POST", "/templates"],
-    ["read the invite link", "GET", "/invite-link"],
-  ] as const)("cannot %s", async (_what, method, path) => {
-    const owner = await signInUser("Owner");
-    const viewer = await signInUser("Viewer");
-    const playbookId = await seedPlaybook({ ownerId: owner.id, viewerIds: [viewer.id] });
-
-    const response = await callApi(`/playbooks/${playbookId}${path}`, { as: viewer, method });
-
-    expect(response.status).toBe(403);
-    expect(await response.json<ApiErrorResponse>()).toEqual({ error: "forbidden" });
-  });
-
-  it("reads the playbook's title, the coaches, and the published version, and no play as it is saved", async () => {
-    const owner = await signInUser("Owner");
-    const viewer = await signInUser("Viewer");
-    const playbookId = await seedPlaybook({
-      ownerId: owner.id,
-      title: "Red zone",
-      viewerIds: [viewer.id],
-    });
-    const playId = await seedPlay({ playbookId, position: 0, title: "Saved" });
-    await seedPlay({ playbookId, position: 1, title: "Deleted", deletedAt: Date.now() });
-    await seedTag({ playbookId, name: "Trips", playIds: [playId] });
-    await seedTemplate({ playbookId });
-    await seedSnapshot({ playbookId, items: [] });
-
-    const playbook = await readPlaybook(playbookId, viewer);
-    const members = await callApi(`/playbooks/${playbookId}/members`, { as: viewer });
-    const snapshot = await callApi(`/playbooks/${playbookId}/snapshot`, { as: viewer });
-
-    expect(playbook).toMatchObject({
-      playbook: { title: "Red zone" },
-      role: "viewer",
-      plays: [],
-      deletedPlays: [],
-      tags: [],
-      playTagIds: {},
-      templates: [],
-    });
-    expect(members.status).toBe(200);
-    expect(snapshot.status).toBe(200);
   });
 });
 
@@ -428,20 +253,6 @@ describe("DELETE /api/playbooks/:id/membership", () => {
     ]);
   });
 
-  it("lets a viewer leave", async () => {
-    const owner = await signInUser("Owner");
-    const viewer = await signInUser("Viewer");
-    const playbookId = await seedPlaybook({ ownerId: owner.id, viewerIds: [viewer.id] });
-
-    const response = await callApi(`/playbooks/${playbookId}/membership`, {
-      as: viewer,
-      method: "DELETE",
-    });
-
-    expect(response.status).toBe(204);
-    expect(await readMemberships(playbookId)).toEqual([[owner.id, "owner"]]);
-  });
-
   it("keeps the invite link on, so the editor who left can join again with it", async () => {
     const owner = await signInUser("Owner");
     const editor = await signInUser("Editor");
@@ -488,7 +299,7 @@ describe("POST /api/playbooks/:id/invite-link", () => {
     ]);
   });
 
-  it("makes the link one for editors that works for seven days", async () => {
+  it("makes a link that works for seven days", async () => {
     const owner = await signInUser("Owner");
     const playbookId = await seedPlaybook({ ownerId: owner.id });
     const before = Date.now();
@@ -499,7 +310,6 @@ describe("POST /api/playbooks/:id/invite-link", () => {
     });
 
     const { inviteLink } = await response.json<InviteLinkResponse>();
-    expect(inviteLink?.role).toBe("editor");
     expect(inviteLink?.expiresAt).toBeGreaterThanOrEqual(before + INVITE_LINK_LIFETIME_MS);
     expect(inviteLink?.expiresAt).toBeLessThanOrEqual(Date.now() + INVITE_LINK_LIFETIME_MS);
   });
@@ -537,7 +347,7 @@ describe("POST /api/playbooks/:id/invite-link", () => {
 
     expect(response.status).toBe(200);
     expect(await response.json<InviteLinkResponse>()).toEqual({
-      inviteLink: { token, role: "editor", expiresAt: expect.any(Number) },
+      inviteLink: { token, expiresAt: expect.any(Number) },
     });
     expect(await readInviteLinks(playbookId)).toEqual([{ token, revoked_at: null }]);
   });
@@ -589,7 +399,7 @@ describe("GET /api/playbooks/:id/invite-link", () => {
 
     expect(response.status).toBe(200);
     expect(await response.json<InviteLinkResponse>()).toEqual({
-      inviteLink: { token, role: "editor", expiresAt: expect.any(Number) },
+      inviteLink: { token, expiresAt: expect.any(Number) },
     });
   });
 
@@ -673,67 +483,12 @@ describe("DELETE /api/playbooks/:id/invite-link", () => {
   });
 });
 
-describe("PUT /api/playbooks/:id/invite-link", () => {
-  it("makes the link one for viewers, and whoever joins through it then is a viewer", async () => {
-    const owner = await signInUser("Owner");
-    const newcomer = await signInUser("Newcomer");
-    const playbookId = await seedPlaybook({ ownerId: owner.id });
-    const token = await seedInviteLink({ playbookId });
-
-    const response = await callApi(`/playbooks/${playbookId}/invite-link`, {
-      as: owner,
-      method: "PUT",
-      body: { role: "viewer" },
-    });
-    const joined = await callApi(`/join/${token}`, { as: newcomer, method: "POST" });
-
-    expect(response.status).toBe(200);
-    const { inviteLink } = await response.json<InviteLinkResponse>();
-    expect(inviteLink).toMatchObject({ token, role: "viewer" });
-    expect(await joined.json<JoinResponse>()).toEqual({ playbookId, role: "viewer" });
-    expect(await readMemberships(playbookId)).toEqual(
-      expect.arrayContaining([[newcomer.id, "viewer"]]),
-    );
-  });
-
-  it("answers 404 while the playbook has no link that is on", async () => {
-    const owner = await signInUser("Owner");
-    const playbookId = await seedPlaybook({ ownerId: owner.id });
-    await seedInviteLink({ playbookId, revoked: true });
-
-    const response = await callApi(`/playbooks/${playbookId}/invite-link`, {
-      as: owner,
-      method: "PUT",
-      body: { role: "viewer" },
-    });
-
-    expect(response.status).toBe(404);
-  });
-
-  it("answers 403 to an editor and leaves the link one for editors", async () => {
-    const owner = await signInUser("Owner");
-    const editor = await signInUser("Editor");
-    const playbookId = await seedPlaybook({ ownerId: owner.id, editorIds: [editor.id] });
-    await seedInviteLink({ playbookId });
-
-    const response = await callApi(`/playbooks/${playbookId}/invite-link`, {
-      as: editor,
-      method: "PUT",
-      body: { role: "viewer" },
-    });
-
-    expect(response.status).toBe(403);
-    const read = await callApi(`/playbooks/${playbookId}/invite-link`, { as: owner });
-    expect((await read.json<InviteLinkResponse>()).inviteLink?.role).toBe("editor");
-  });
-});
-
 describe("GET /api/join/:token", () => {
-  it("answers the playbook, its owner, and the role the link gives, to a user who is not in it", async () => {
+  it("answers the playbook and its owner to a user who is not in it", async () => {
     const owner = await signInUser("Owner");
     const newcomer = await signInUser("Newcomer");
     const playbookId = await seedPlaybook({ ownerId: owner.id, title: "Red zone" });
-    const token = await seedInviteLink({ playbookId, role: "viewer" });
+    const token = await seedInviteLink({ playbookId });
 
     const response = await callApi(`/join/${token}`, { as: newcomer });
 
@@ -741,7 +496,6 @@ describe("GET /api/join/:token", () => {
     expect(await response.json<InvitationResponse>()).toEqual({
       playbook: { id: playbookId, title: "Red zone" },
       owner: { name: "Owner", handle: owner.handle },
-      role: "viewer",
       membership: null,
     });
     expect(await readMemberships(playbookId)).toEqual([[owner.id, "owner"]]);
@@ -751,7 +505,7 @@ describe("GET /api/join/:token", () => {
     const owner = await signInUser("Owner");
     const editor = await signInUser("Editor");
     const playbookId = await seedPlaybook({ ownerId: owner.id, editorIds: [editor.id] });
-    const token = await seedInviteLink({ playbookId, role: "viewer" });
+    const token = await seedInviteLink({ playbookId });
 
     const response = await callApi(`/join/${token}`, { as: editor });
 
@@ -835,17 +589,6 @@ describe("POST /api/join/:token", () => {
       [owner.id, "owner"],
       [newcomer.id, "editor"],
     ]);
-  });
-
-  it("keeps an editor an editor when the link is one for viewers", async () => {
-    const owner = await signInUser("Owner");
-    const editor = await signInUser("Editor");
-    const playbookId = await seedPlaybook({ ownerId: owner.id, editorIds: [editor.id] });
-    const token = await seedInviteLink({ playbookId, role: "viewer" });
-
-    const response = await callApi(`/join/${token}`, { as: editor, method: "POST" });
-
-    expect(await response.json<JoinResponse>()).toEqual({ playbookId, role: "editor" });
   });
 
   it("answers 404 for a link that is past its time and adds nobody", async () => {

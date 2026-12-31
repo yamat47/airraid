@@ -16,7 +16,6 @@ import type {
   InvitationResponse,
   InviteLinkResponse,
   JoinResponse,
-  MemberResponse,
   MembersResponse,
   OwnedPlaybooksResponse,
   PatchPlayRequest,
@@ -35,8 +34,6 @@ import type {
   RenamePlaybookResponse,
   ReorderPlaysRequest,
   RestorePlaybookResponse,
-  SetInviteLinkRoleRequest,
-  SetMemberRoleRequest,
   SetPlayHiddenRequest,
   SetPlayTagsRequest,
   SnapshotImageResponse,
@@ -294,16 +291,7 @@ export function removeMember(playbookId: string, userId: string): Promise<void> 
   });
 }
 
-/** Makes a coach of the playbook an editor or a viewer. */
-export function setMemberRole(
-  playbookId: string,
-  userId: string,
-  body: SetMemberRoleRequest,
-): Promise<MemberResponse> {
-  return requestJson(apiPath`/playbooks/${playbookId}/members/${userId}`, { method: "PUT", body });
-}
-
-/** Takes the caller, an editor or a viewer, out of the playbook. */
+/** Takes the caller, an editor, out of the playbook. */
 export function leavePlaybook(playbookId: string): Promise<void> {
   return requestNoContent(apiPath`/playbooks/${playbookId}/membership`, { method: "DELETE" });
 }
@@ -322,14 +310,6 @@ export function getInviteLink(
 
 export function createInviteLink(playbookId: string): Promise<InviteLinkResponse> {
   return requestJson(apiPath`/playbooks/${playbookId}/invite-link`, { method: "POST" });
-}
-
-/** Changes what the coaches who join through the link from now on become. */
-export function setInviteLinkRole(
-  playbookId: string,
-  body: SetInviteLinkRoleRequest,
-): Promise<InviteLinkResponse> {
-  return requestJson(apiPath`/playbooks/${playbookId}/invite-link`, { method: "PUT", body });
 }
 
 export function revokeInviteLink(playbookId: string): Promise<void> {

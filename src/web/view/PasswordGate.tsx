@@ -18,7 +18,7 @@ function describeRejection(reason: Exclude<UnlockResult, "unlocked">): string {
     case "too-many-attempts":
       return "Too many attempts. Wait 10 minutes, then try again.";
     case "gone":
-      return "This link doesn't work. Ask your coach for a new link.";
+      return "This link doesn't work. Ask whoever sent it to you for a new one.";
     case "failed":
       return "Couldn't check the password. Check your connection and try again.";
     default: {
@@ -65,7 +65,8 @@ export function PasswordGate({ token, onUnlocked }: PasswordGateProps) {
       <form className="view-gate-form" onSubmit={submit}>
         <h1>This playbook has a password</h1>
         <p>
-          Your coach shared it along with the link. You only need to enter it once in this browser.
+          Whoever sent you the link has the password. You only need to enter it once in this
+          browser.
         </p>
         <label htmlFor={passwordId}>Password</label>
         <input

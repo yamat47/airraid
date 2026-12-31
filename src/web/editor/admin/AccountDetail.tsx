@@ -149,7 +149,7 @@ function AccountPage({ id }: { readonly id: string }) {
                 <p>
                   {account.name} will still be able to sign in, but will only see that the account
                   is suspended, and won't be able to delete it. The playbooks it owns stay as they
-                  are for their other coaches and players. To suspend a playbook, use its own page.
+                  are for the people they are shared with. To suspend a playbook, use its own page.
                 </p>
               </ActionDialog>
             )}
@@ -218,13 +218,13 @@ function DeleteAccountDialog({ account, playbooks, onDone, onClose }: DeleteAcco
     >
       <p>
         The account of {account.name} will be deleted, along with its sessions and its place in
-        other coaches' playbooks. This can't be undone.
+        other people's playbooks. This can't be undone.
       </p>
       {owned.length > 0 && (
         <p>
           The playbooks it owns will be deleted too:{" "}
-          {owned.map(({ code }) => formatCode(code)).join(", ")}. To keep one, make another coach
-          its owner first.
+          {owned.map(({ code }) => formatCode(code)).join(", ")}. To keep one, make someone else in
+          it its owner first.
         </p>
       )}
     </ActionDialog>

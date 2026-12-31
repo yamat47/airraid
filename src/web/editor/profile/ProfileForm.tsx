@@ -33,7 +33,9 @@ export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
       <div className="field">
         <span className="field-label">User ID</span>
         <span>@{profile.handle}</span>
-        <p className="field-hint">Other coaches see this next to your name. You can't change it.</p>
+        <p className="field-hint">
+          People you share playbooks with see this next to your name. You can't change it.
+        </p>
       </div>
       <NameField
         value={name}

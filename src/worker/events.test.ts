@@ -65,17 +65,15 @@ describe("GET /api/playbooks/:id/events", () => {
     expect(earlier).toBeNull();
   });
 
-  it("answers who joined, whose role was changed, who was removed, and who got the playbook", async () => {
+  it("answers who joined, who was removed, and who got the playbook", async () => {
     const owner = await signInUser("Owner");
     const coach = await signInUser("Coach");
     const heir = await signInUser("Heir");
     const playbookId = await seedPlaybook({ ownerId: owner.id, editorIds: [heir.id] });
-    const token = await seedInviteLink({ playbookId, role: "viewer" });
-    const member = `/playbooks/${playbookId}/members/${coach.id}`;
+    const token = await seedInviteLink({ playbookId });
 
     await callApi(`/join/${token}`, { as: coach, method: "POST" });
-    await callApi(member, { as: owner, method: "PUT", body: { role: "editor" } });
-    await callApi(member, { as: owner, method: "DELETE" });
+    await callApi(`/playbooks/${playbookId}/members/${coach.id}`, { as: owner, method: "DELETE" });
     await callApi(`/playbooks/${playbookId}/owner`, {
       as: owner,
       method: "PUT",
@@ -90,8 +88,7 @@ describe("GET /api/playbooks/:id/events", () => {
         member: { name: "Heir", handle: heir.handle },
       }),
       expect.objectContaining({ action: "member.removed", member: coachSeen }),
-      expect.objectContaining({ action: "member.role_changed", member: coachSeen, role: "editor" }),
-      expect.objectContaining({ action: "member.joined", actor: coachSeen, role: "viewer" }),
+      expect.objectContaining({ action: "member.joined", actor: coachSeen }),
     ]);
   });
 

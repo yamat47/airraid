@@ -21,8 +21,8 @@ import {
   restorePlaybook,
   setPlayHidden,
 } from "../api";
-import { CoachesDialog } from "../playbook/CoachesDialog";
 import { DeletedPlaybooks } from "../playbook/DeletedPlaybooks";
+import { EditorsDialog } from "../playbook/EditorsDialog";
 import { PlaybookSharing } from "../playbook/PlaybookSharing";
 import { ROLE_NAMES } from "../playbook/roleNames";
 import { SAMPLE_PLAYS } from "../starter/plays";
@@ -106,8 +106,8 @@ export function Playbooks() {
   // The last thing asked for here that was not done.
   const [failure, setFailure] = useState<string | null>(null);
   const confirm = useConfirm();
-  // The playbook an editor has the coaches open of. The owner's Share dialog shows them too.
-  const [coachesOfId, setCoachesOfId] = useState<string | null>(null);
+  // The playbook an editor has the editors open of. The owner's Share dialog shows them too.
+  const [editorsOfId, setEditorsOfId] = useState<string | null>(null);
   // The playbook whose Share dialog is open is in the address, so that another page can link to it.
   const [searchParams, setSearchParams] = useSearchParams();
   const sharedId = searchParams.get("share");
@@ -118,9 +118,9 @@ export function Playbooks() {
             playbook.id === sharedId && isAllowedIn(playbook, playbook.role, "manage-members"),
         )
       : undefined;
-  const coachesOf =
+  const editorsOf =
     state.status === "ready"
-      ? (state.playbooks.find((playbook) => playbook.id === coachesOfId) ?? null)
+      ? (state.playbooks.find((playbook) => playbook.id === editorsOfId) ?? null)
       : null;
 
   useEffect(() => {
@@ -224,7 +224,7 @@ export function Playbooks() {
     const isConfirmed = await confirm({
       title: `Delete "${playbook.title}"?`,
       consequence:
-        "Its coaches will lose access and its links will stop working. You can restore it from the trash within 30 days.",
+        "Everyone it's shared with will lose access, and its links will stop working. You can restore it from the trash within 30 days.",
       action: "Delete",
       isDestructive: true,
     });
@@ -285,13 +285,13 @@ export function Playbooks() {
             onClose={closeSharing}
           />
         )}
-        <CoachesDialog
-          playbook={coachesOf}
+        <EditorsDialog
+          playbook={editorsOf}
           onLeft={() => {
-            if (coachesOfId !== null) forget(coachesOfId);
-            setCoachesOfId(null);
+            if (editorsOfId !== null) forget(editorsOfId);
+            setEditorsOfId(null);
           }}
-          onClose={() => setCoachesOfId(null)}
+          onClose={() => setEditorsOfId(null)}
         />
         {state.status === "loading" && <p className="muted">Loading your playbooks…</p>}
         {state.status === "error" && (
@@ -352,24 +352,13 @@ export function Playbooks() {
                     <span className="status status-live">Published</span>
                   )}
                 </span>
-                {/* A viewer's row leaves out the count and the date of the draft, which is not
-                    theirs to know of: beside the date it was published, a later "Updated"
-                    would say that the editors have moved on. */}
                 <span className="playbook-cell muted">
-                  {playbook.role !== "viewer" && (
-                    <>
-                      <span className="visually-hidden">Plays: </span>
-                      {playbook.playCount}
-                    </>
-                  )}
+                  <span className="visually-hidden">Plays: </span>
+                  {playbook.playCount}
                 </span>
                 <span className="playbook-cell muted">
-                  {playbook.role !== "viewer" && (
-                    <>
-                      <span className="visually-hidden">Updated </span>
-                      {formatDay(playbook.updatedAt)}
-                    </>
-                  )}
+                  <span className="visually-hidden">Updated </span>
+                  {formatDay(playbook.updatedAt)}
                 </span>
                 <span className="playbook-actions">
                   {playbook.role !== "owner" && (
@@ -388,8 +377,8 @@ export function Playbooks() {
                     title={playbook.title}
                     items={[
                       isAllowedIn(playbook, playbook.role, "leave-playbook") && {
-                        label: "Coaches",
-                        run: () => setCoachesOfId(playbook.id),
+                        label: "Editors",
+                        run: () => setEditorsOfId(playbook.id),
                       },
                       isAllowedIn(playbook, playbook.role, "duplicate-playbook") && {
                         label: "Duplicate",

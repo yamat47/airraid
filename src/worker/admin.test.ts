@@ -161,7 +161,7 @@ describe("POST /api/admin/accounts/search", () => {
     await seedPlaybook({ ownerId: coach.id });
     await seedPlaybook({ ownerId: coach.id });
     await seedPlaybook({ ownerId: other.id, editorIds: [coach.id] });
-    await seedPlaybook({ ownerId: other.id, viewerIds: [coach.id] });
+    await seedPlaybook({ ownerId: other.id, editorIds: [coach.id] });
 
     const response = await callApi("/admin/accounts/search", {
       as: operator,

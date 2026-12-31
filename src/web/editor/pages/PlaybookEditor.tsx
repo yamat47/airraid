@@ -48,8 +48,7 @@ export function PlaybookEditor() {
     case "error":
       return <PlaybookUnavailable reason={state.status} />;
     case "ready":
-      // A viewer has View and nothing here: the draft is not theirs to read. Neither has anyone
-      // in a suspended playbook, which nobody changes.
+      // A suspended playbook, which nobody changes, has View and nothing here.
       if (!isAllowedIn(state.response.playbook, state.response.role, "edit-plays")) {
         return <Navigate to={`/playbooks/${playbookId}`} replace />;
       }

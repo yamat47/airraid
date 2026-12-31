@@ -49,7 +49,7 @@ function describe(line: AdminAction): ReactNode {
     case "revoke-invite-link":
       return <>Turned off the invite link of {playbook}</>;
     case "revoke-view-link":
-      return <>Turned off the player link of {playbook}</>;
+      return <>Turned off the view link of {playbook}</>;
     case "delete-playbook":
       return (
         <>

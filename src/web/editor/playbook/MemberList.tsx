@@ -4,17 +4,13 @@ import { ROLE_NAMES } from "./roleNames";
 
 type MemberListProps = {
   readonly members: readonly Member[];
-  /**
-   * The role of that member where the reader can change it: the control that does. Where it
-   * renders nothing the role is its name.
-   */
-  readonly renderRole?: (member: Member) => ReactNode;
-  /** What the reader can do to that member, after the role. */
+  /** What the reader can do to that member. */
   readonly renderActions: (member: Member) => ReactNode;
 };
 
-// The coaches of a playbook as each other see them: the name, the user ID, and the role.
-export function MemberList({ members, renderRole, renderActions }: MemberListProps) {
+// The members of a playbook as each other see them: the name and the user ID. Everyone in the
+// list edits, so only the owner is marked.
+export function MemberList({ members, renderActions }: MemberListProps) {
   return (
     <ul className="member-list">
       {members.map((member) => (
@@ -24,7 +20,7 @@ export function MemberList({ members, renderRole, renderActions }: MemberListPro
             {member.handle !== null && <span className="muted"> @{member.handle}</span>}
           </span>
           <span className="member-controls">
-            {renderRole?.(member) || <span className="member-role">{ROLE_NAMES[member.role]}</span>}
+            {member.role === "owner" && <span className="member-role">{ROLE_NAMES.owner}</span>}
             {renderActions(member)}
           </span>
         </li>

@@ -24,7 +24,7 @@ type InfoDialogProps = {
   readonly playbook: Playbook;
   readonly title: string;
   readonly role: Role;
-  /** null for a viewer, who is not told what is not published. */
+  /** null in a suspended playbook, where the page says nothing of what is not published. */
   readonly draft: DraftCounts | null;
   readonly isOpen: boolean;
   readonly onClose: () => void;
@@ -61,18 +61,13 @@ export function InfoDialog({ playbook, title, role, draft, isOpen, onClose }: In
 type InfoProps = Pick<InfoDialogProps, "playbook" | "role" | "draft">;
 
 function describeDraft(draft: DraftCounts): string {
-  const hidden = draft.hiddenPlays === 0 ? "" : ` (${draft.hiddenPlays} hidden from players)`;
+  const hidden = draft.hiddenPlays === 0 ? "" : ` (${draft.hiddenPlays} hidden from viewers)`;
   return `${describePlayCount(draft.plays)}${hidden}`;
 }
 
-function describeCoaches(members: readonly Member[]): string {
-  const count = (role: Role) => members.filter((member) => member.role === role).length;
-  const parts = ["1 owner"];
-  const editors = count("editor");
-  const viewers = count("viewer");
-  if (editors > 0) parts.push(editors === 1 ? "1 editor" : `${editors} editors`);
-  if (viewers > 0) parts.push(viewers === 1 ? "1 viewer" : `${viewers} viewers`);
-  return parts.join(", ");
+// Everyone in the playbook edits it, the owner too.
+function describeEditors(members: readonly Member[]): string {
+  return members.length === 1 ? "Only the owner" : `${members.length}, including the owner`;
 }
 
 function describePublished({ snapshot, publishedBy }: Published): string {
@@ -126,8 +121,8 @@ function Info({ playbook, role, draft }: InfoProps) {
                 </dd>
               </>
             )}
-            <dt>Coaches</dt>
-            <dd>{describeCoaches(state.members)}</dd>
+            <dt>Editors</dt>
+            <dd>{describeEditors(state.members)}</dd>
             <dt>Published</dt>
             <dd>{describePublished(state.published)}</dd>
           </>
@@ -136,7 +131,7 @@ function Info({ playbook, role, draft }: InfoProps) {
       {state.status === "loading" && <p className="muted">Loading…</p>}
       {state.status === "error" && (
         <p className="notice notice-error">
-          Couldn't load the owner, coaches, and publish date. Close this and open it again.
+          Couldn't load the owner, editors, and publish date. Close this and open it again.
         </p>
       )}
       {isRoleAllowed(role, "read-record") && <PlaybookRecord playbookId={playbook.id} />}

@@ -3,8 +3,8 @@
 // boundary, and the response shapes, which the pages read.
 
 import { z } from "zod";
-import type { EventAction } from "./events";
-import { ASSIGNABLE_ROLES, type AssignableRole, type Role } from "./roles";
+import type { EventAction, PastRole } from "./events";
+import type { Role } from "./roles";
 import { TAG_COLORS, type TagColor } from "./tags";
 
 export type HealthResponse = {
@@ -27,7 +27,6 @@ export const API_ERROR_CODES = [
   "unknown_handle",
   "account_suspended",
   "playbook_suspended",
-  "owner_role_fixed",
   "invalid_version",
   "invalid_image_key",
   "unknown_image_key",
@@ -83,12 +82,12 @@ export type ProfileResponse = {
   readonly profile: Profile;
 };
 
-// The playbooks the caller owns, which go with their account, each with the other coaches in it,
+// The playbooks the caller owns, which go with their account, each with the other members in it,
 // who lose it too.
 export type OwnedPlaybook = {
   readonly id: string;
   readonly title: string;
-  readonly coaches: readonly Pick<Member, "userId" | "name" | "handle">[];
+  readonly members: readonly Pick<Member, "userId" | "name" | "handle">[];
 };
 
 export type OwnedPlaybooksResponse = {
@@ -97,19 +96,16 @@ export type OwnedPlaybooksResponse = {
 
 const UserId = z.string().min(1);
 
-// Every playbook the caller owns, with the coaches they were shown in it. The list has to be
-// complete, so that nothing is deleted, and no coach loses a playbook, without the caller having
+// Every playbook the caller owns, with the members they were shown in it. The list has to be
+// complete, so that nothing is deleted, and no member loses a playbook, without the caller having
 // seen it.
 export const DeleteAccountRequest = z.object({
-  playbooks: z.array(z.object({ id: z.uuid(), coachIds: z.array(UserId) })),
+  playbooks: z.array(z.object({ id: z.uuid(), memberIds: z.array(UserId) })),
 });
 export type DeleteAccountRequest = z.infer<typeof DeleteAccountRequest>;
 
 export const TransferPlaybookRequest = z.object({ userId: UserId });
 
-// What a coach who is in the playbook can do from now on.
-export const SetMemberRoleRequest = z.object({ role: z.enum(ASSIGNABLE_ROLES) });
-export type SetMemberRoleRequest = z.infer<typeof SetMemberRoleRequest>;
 export type TransferPlaybookRequest = z.infer<typeof TransferPlaybookRequest>;
 
 export const PLAYBOOK_TITLE_MAX_LENGTH = 200;
@@ -308,7 +304,7 @@ export type PlaybookListItem = Playbook & {
   readonly owner: { readonly name: string; readonly handle: string | null };
   /** The plays that are in the playbook, the hidden ones too. Deleted plays are not counted. */
   readonly playCount: number;
-  /** When the version the players and the viewers read was published; null while there is none. */
+  /** When the version the viewers read was published; null while there is none. */
   readonly publishedAt: number | null;
 };
 
@@ -329,8 +325,7 @@ export type PlaybookListResponse = {
   readonly deletedPlaybooks: readonly DeletedPlaybook[];
 };
 
-// The playbook as the editor works on it. A viewer is answered the playbook and their role, and
-// every list empty: the draft is not theirs to read.
+// The playbook as the editor works on it.
 export type PlaybookResponse = {
   readonly playbook: Playbook;
   readonly role: Role;
@@ -393,10 +388,6 @@ export type MembersResponse = {
   readonly members: readonly Member[];
 };
 
-export type MemberResponse = {
-  readonly member: Pick<Member, "userId" | "role">;
-};
-
 // How long an invite link works. A link that was sent to a staff is used within days; one that
 // is found months later in a chat should not let anybody in.
 export const INVITE_LINK_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
@@ -404,20 +395,14 @@ export const INVITE_LINK_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
 // The page builds the URL (/join/<token>) from the token, so the Worker does not need to know its origin.
 export type InviteLink = {
   readonly token: string;
-  /** What a coach who joins through the link becomes. */
-  readonly role: AssignableRole;
   readonly expiresAt: number;
 };
 
-export const SetInviteLinkRoleRequest = z.object({ role: z.enum(ASSIGNABLE_ROLES) });
-export type SetInviteLinkRoleRequest = z.infer<typeof SetInviteLinkRoleRequest>;
-
-// What the page behind an invite link shows before the caller joins: which playbook, whose, and
-// as what. `membership` is the role the caller already has in it, if any.
+// What the page behind an invite link shows before the caller joins: which playbook and whose.
+// Whoever joins becomes an editor. `membership` is the role the caller already has in it, if any.
 export type InvitationResponse = {
   readonly playbook: Pick<Playbook, "id" | "title">;
   readonly owner: { readonly name: string; readonly handle: string | null };
-  readonly role: AssignableRole;
   readonly membership: Role | null;
 };
 
@@ -531,8 +516,8 @@ export type PlaybookEvent = {
   readonly title?: string;
   /** The coach the event is about, where that is not the actor. */
   readonly member?: Person | null;
-  /** The role a coach or an invite link was given. */
-  readonly role?: Role;
+  /** The role a member or an invite link was given, in an event from when a member could be a viewer. */
+  readonly role?: PastRole;
   /** How many plays were published. */
   readonly playCount?: number;
 };

@@ -1893,36 +1893,6 @@
   color: var(--color-text-muted);
 }
 
-/* A choice among a few named values, as the browser draws its list: the frame of a small button
-   with the arrow that says there is more than one. The arrow is an image, which cannot read a
-   custom property, so its color repeats --color-text-muted. */
-.select {
-  min-height: var(--control);
-  padding: 0 1.75rem 0 0.625rem;
-  border: var(--border-field);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-field);
-  background:
-    var(--color-surface)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2362626d' stroke-width='1.5'/%3E%3C/svg%3E")
-    no-repeat right 0.625rem center / 0.625rem;
-  color: var(--color-text);
-  font: inherit;
-  font-size: var(--text-3);
-  font-weight: var(--weight-medium);
-  appearance: none;
-  cursor: pointer;
-}
-
-.select:disabled {
-  cursor: default;
-  opacity: 0.6;
-}
-
-.select:hover:not(:disabled) {
-  background-color: var(--color-hover);
-}
-
 .dialog-section h3 {
   margin: 0 0 0.25rem;
   font-size: var(--text-4);
@@ -2093,29 +2063,17 @@
   border-radius: var(--radius);
 }
 
-/* Safari on a phone zooms the page in on a field or a select whose text is under 16px and leaves
-   it zoomed, so the ones that are the size of a control are set at 16px there. */
+/* Safari on a phone zooms the page in on a field whose text is under 16px and leaves it zoomed,
+   so the ones that are the size of a control are set at 16px there. */
 @media (width < 40rem) {
   .switcher-search,
-  .link-option input[type="password"],
-  .select {
+  .link-option input[type="password"] {
     font-size: 1rem;
   }
 }
 
 .link-option > .muted:first-child {
   flex: 1;
-}
-
-.link-option-end {
-  margin-left: auto;
-}
-
-@media (width < 40rem) {
-  .link-option-end {
-    flex-basis: 100%;
-    margin-left: 0;
-  }
 }
 
 .link-option-note {

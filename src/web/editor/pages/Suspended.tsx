@@ -17,7 +17,7 @@ export function Suspended() {
         <h1>Account suspended</h1>
         <p role="status">
           Your account has been suspended under the terms of use, so you can't open or change
-          anything. Playbooks you shared are still available to their other coaches and players.
+          anything. Playbooks you shared are still available to the people you shared them with.
         </p>
         <p>
           To ask why, or to have your account deleted, email{" "}

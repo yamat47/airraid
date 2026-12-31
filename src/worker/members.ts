@@ -6,10 +6,7 @@ import {
   type InvitationResponse,
   type InviteLinkResponse,
   type JoinResponse,
-  type MemberResponse,
   type MembersResponse,
-  SetInviteLinkRoleRequest,
-  SetMemberRoleRequest,
   TransferPlaybookRequest,
 } from "../shared/api";
 import { authorize } from "./authorize";
@@ -73,43 +70,6 @@ membershipRoutes.put("/:id/owner", async (c) => {
   });
 
   return c.body(null, 204);
-});
-
-// Makes an editor a viewer or a viewer an editor. The owner's row has no other role to take: the
-// owner hands the playbook over instead.
-membershipRoutes.put("/:id/members/:userId", async (c) => {
-  const db = createDb(c.env.DB);
-  const playbookId = c.req.param("id");
-  const memberId = c.req.param("userId");
-  await authorize(db, { userId: c.var.user.id, playbookId, action: "manage-members" });
-  const body = await parseJsonBody(c, SetMemberRoleRequest);
-
-  // The owner is left out by the update itself: a transfer since the check above would otherwise
-  // leave a playbook whose owner has an editor's row.
-  const [member] = await db
-    .update(memberships)
-    .set({ role: body.role })
-    .where(
-      and(
-        eq(memberships.playbookId, playbookId),
-        eq(memberships.userId, memberId),
-        ne(memberships.role, "owner"),
-      ),
-    )
-    .returning({ userId: memberships.userId, role: memberships.role });
-  if (member === undefined) {
-    throw memberId === c.var.user.id
-      ? apiError(400, "owner_role_fixed")
-      : apiError(404, "not_found");
-  }
-  await recordEvent(db, {
-    playbookId,
-    actorId: c.var.user.id,
-    action: "member.role_changed",
-    subject: { userId: memberId, role: body.role },
-  });
-
-  return c.json<MemberResponse>({ member });
 });
 
 // The owner's row is not removable: a playbook always has its owner, who hands it over instead.
@@ -178,7 +138,6 @@ export function isActiveInviteLink(now: number) {
 
 const inviteLinkColumns = {
   token: inviteLinks.token,
-  role: inviteLinks.role,
   // Never null on a link that is active (isActiveInviteLink).
   expiresAt: sql<number>`${inviteLinks.expiresAt}`,
 };
@@ -254,35 +213,11 @@ membershipRoutes.post("/:id/invite-link", async (c) => {
       playbookId,
       actorId: c.var.user.id,
       action: "invite_link.created",
-      subject: { role: active.role },
       at: now,
     });
   }
 
   return c.json<InviteLinkResponse>({ inviteLink: active }, isNew ? 201 : 200);
-});
-
-// What the coaches who join from now on become. The ones who joined already keep their role.
-membershipRoutes.put("/:id/invite-link", async (c) => {
-  const db = createDb(c.env.DB);
-  const playbookId = c.req.param("id");
-  await authorize(db, { userId: c.var.user.id, playbookId, action: "manage-members" });
-  const body = await parseJsonBody(c, SetInviteLinkRoleRequest);
-
-  const [inviteLink] = await db
-    .update(inviteLinks)
-    .set({ role: body.role })
-    .where(and(eq(inviteLinks.playbookId, playbookId), isActiveInviteLink(Date.now())))
-    .returning(inviteLinkColumns);
-  if (inviteLink === undefined) throw apiError(404, "not_found");
-  await recordEvent(db, {
-    playbookId,
-    actorId: c.var.user.id,
-    action: "invite_link.role_changed",
-    subject: { role: body.role },
-  });
-
-  return c.json<InviteLinkResponse>({ inviteLink });
 });
 
 membershipRoutes.delete("/:id/invite-link", async (c) => {
@@ -300,7 +235,7 @@ membershipRoutes.delete("/:id/invite-link", async (c) => {
 });
 
 // /api/join/<token>: the signed-in caller reads what an active invite link invites them to, and
-// joins the playbook behind it in the role the link gives. The caller is not a member yet, so
+// joins the playbook behind it as an editor. The caller is not a member yet, so
 // these are the routes under a session that do not go through authorize; the token is the
 // authorization.
 export const joinRoutes = new Hono<SignedInEnv>();
@@ -311,7 +246,7 @@ joinRoutes.use(requireSession, requireProfile);
 // So does the link of a suspended one, until the operator lifts the suspension.
 async function requireInvitation(db: Db, token: string) {
   const [link] = await db
-    .select({ playbookId: inviteLinks.playbookId, role: inviteLinks.role })
+    .select({ playbookId: inviteLinks.playbookId })
     .from(inviteLinks)
     .innerJoin(playbooks, eq(inviteLinks.playbookId, playbooks.id))
     .where(
@@ -357,13 +292,12 @@ joinRoutes.get("/:token", async (c) => {
   return c.json<InvitationResponse>({
     playbook: { id: invitation.id, title: invitation.title },
     owner: { name: invitation.ownerName, handle: invitation.ownerHandle },
-    role: link.role,
     membership: membership?.role ?? null,
   });
 });
 
 // Joining twice, or the owner joining through their own link, changes nothing and answers the
-// membership that exists: a link for viewers does not make an editor a viewer.
+// membership that exists.
 joinRoutes.post("/:token", async (c) => {
   const db = createDb(c.env.DB);
   const link = await requireInvitation(db, c.req.param("token"));
@@ -375,7 +309,7 @@ joinRoutes.post("/:token", async (c) => {
     .values({
       playbookId: link.playbookId,
       userId: c.var.user.id,
-      role: link.role,
+      role: "editor",
       createdAt: Date.now(),
     })
     .onConflictDoNothing()
@@ -385,9 +319,8 @@ joinRoutes.post("/:token", async (c) => {
       playbookId: link.playbookId,
       actorId: c.var.user.id,
       action: "member.joined",
-      subject: { role: link.role },
     });
-    return c.json<JoinResponse>({ playbookId: link.playbookId, role: link.role }, 201);
+    return c.json<JoinResponse>({ playbookId: link.playbookId, role: "editor" }, 201);
   }
 
   const existing = await findMembership(db, link.playbookId, c.var.user.id);

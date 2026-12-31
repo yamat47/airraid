@@ -40,7 +40,7 @@ async function readAfterFailure(error: unknown, previous: Loaded): Promise<PageS
   }
   const notice =
     code === "playbooks_changed"
-      ? "Your playbooks or their coaches changed while this page was open. Check them again."
+      ? "Your playbooks or the people they're shared with changed while this page was open. Check them again."
       : "Couldn't finish deleting your account. Try again.";
   try {
     return { status: "ready", notice, ...(await load()) };
@@ -50,9 +50,9 @@ async function readAfterFailure(error: unknown, previous: Loaded): Promise<PageS
   }
 }
 
-function describeCoaches(count: number): string {
+function describeSharing(count: number): string {
   if (count === 0) return "Only you";
-  return count === 1 ? "Shared with 1 coach" : `Shared with ${count} coaches`;
+  return count === 1 ? "Shared with 1 person" : `Shared with ${count} people`;
 }
 
 // The session cookie is cleared by signing out, although the session behind it is gone already.
@@ -153,7 +153,7 @@ function DeleteAccountForm({
   const confirmId = useId();
   const confirmHintId = useId();
   const [typed, setTyped] = useState("");
-  const isShared = playbooks.some((playbook) => playbook.coaches.length > 0);
+  const isShared = playbooks.some((playbook) => playbook.members.length > 0);
   const expected = profile.handle ?? profile.email;
   const isConfirmed = typed.trim().toLowerCase() === expected.toLowerCase();
 
@@ -161,9 +161,9 @@ function DeleteAccountForm({
     event.preventDefault();
     if (!isConfirmed) return;
     onSubmit({
-      playbooks: playbooks.map(({ id, coaches }) => ({
+      playbooks: playbooks.map(({ id, members }) => ({
         id,
-        coachIds: coaches.map((coach) => coach.userId),
+        memberIds: members.map((member) => member.userId),
       })),
     });
   };
@@ -181,14 +181,15 @@ function DeleteAccountForm({
         <section className="page-section">
           <h2>Playbooks that will be deleted</h2>
           <p className="muted">
-            Their plays will be deleted too, and their player links will stop working. To leave a
-            playbook with your staff, open Share and make another coach the owner first.
+            Their plays will be deleted too, and their view links will stop working. To keep a
+            playbook for the people it's shared with, open Share and make one of them the owner
+            first.
           </p>
           <ul className="member-list">
             {playbooks.map((playbook) => (
               <li key={playbook.id} className="member-item">
                 <span className="member-name">{playbook.title}</span>
-                <span className="muted">{describeCoaches(playbook.coaches.length)}</span>
+                <span className="muted">{describeSharing(playbook.members.length)}</span>
                 <Link
                   to={sharePath(playbook.id)}
                   className="button button-small"
@@ -201,7 +202,7 @@ function DeleteAccountForm({
           </ul>
           {isShared && (
             <p className="notice notice-warn">
-              Coaches in your shared playbooks will lose access too, and AirRaid won't notify them.
+              People in your shared playbooks will lose access too, and AirRaid won't notify them.
             </p>
           )}
         </section>

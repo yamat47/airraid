@@ -89,7 +89,7 @@ profileRoutes.put("/", async (c) => {
 // theirs too, and are not listed: to the user they are deleted already.
 async function findOwnedPlaybooks(db: Db, userId: string): Promise<OwnedPlaybook[]> {
   const isOwned = and(eq(playbooks.ownerId, userId), isNull(playbooks.deletedAt));
-  const [owned, coaches] = await db.batch([
+  const [owned, others] = await db.batch([
     db
       .select({ id: playbooks.id, title: playbooks.title })
       .from(playbooks)
@@ -111,9 +111,9 @@ async function findOwnedPlaybooks(db: Db, userId: string): Promise<OwnedPlaybook
 
   return owned.map((playbook) => ({
     ...playbook,
-    coaches: coaches
-      .filter((coach) => coach.playbookId === playbook.id)
-      .map(({ userId: coachId, name, handle }) => ({ userId: coachId, name, handle })),
+    members: others
+      .filter((member) => member.playbookId === playbook.id)
+      .map(({ userId: memberId, name, handle }) => ({ userId: memberId, name, handle })),
   }));
 }
 
@@ -125,12 +125,12 @@ profileRoutes.get("/owned-playbooks", async (c) => {
 });
 
 // Whether the caller was shown everything that would be deleted: every playbook they own, and every
-// coach who is in one.
+// member who is in one.
 function isUpToDate(request: DeleteAccountRequest, owned: readonly OwnedPlaybook[]): boolean {
-  const shownCoaches = new Map(request.playbooks.map(({ id, coachIds }) => [id, coachIds]));
-  return owned.every(({ id, coaches }) => {
-    const coachIds = shownCoaches.get(id);
-    return coachIds !== undefined && coaches.every(({ userId }) => coachIds.includes(userId));
+  const shownMembers = new Map(request.playbooks.map(({ id, memberIds }) => [id, memberIds]));
+  return owned.every(({ id, members }) => {
+    const memberIds = shownMembers.get(id);
+    return memberIds !== undefined && members.every(({ userId }) => memberIds.includes(userId));
   });
 }
 

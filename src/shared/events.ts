@@ -1,5 +1,3 @@
-import type { Role } from "./roles";
-
 // What the record of a playbook holds ("The record of a playbook" in docs/design.md): the things
 // done to the playbook and to who can reach it. A save of a diagram is not among them. It happens
 // as a coach draws, and the play itself says who saved it last.
@@ -33,6 +31,12 @@ export const EVENT_ACTIONS = [
 ] as const;
 export type EventAction = (typeof EVENT_ACTIONS)[number];
 
+// A member could once be a viewer, who signed in and read what was published and nothing else.
+// The record keeps an event for a year, so the events of that time are still read
+// ("member.role_changed", "invite_link.role_changed", and the role in the others), and none is
+// written any more.
+export type PastRole = "editor" | "viewer";
+
 // What an event is about, as the row holds it. A coach is held by id and never by name, so that
 // deleting an account takes the name out of every record.
 export type StoredEventSubject = {
@@ -40,8 +44,11 @@ export type StoredEventSubject = {
   readonly title?: string;
   /** The coach the event is about, where that is not the one who did it. */
   readonly userId?: string;
-  /** The role a coach or an invite link was given. */
-  readonly role?: Role;
+  /**
+   * The role a member or an invite link was given, in an event from the time a member could be a
+   * viewer. Nothing writes it now: whoever joins is an editor.
+   */
+  readonly role?: PastRole;
   /** How many plays were published. */
   readonly playCount?: number;
 };

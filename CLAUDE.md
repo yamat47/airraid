@@ -1,7 +1,7 @@
 # AirRaid
 
-A web application for American football coaches: gather play diagrams into a playbook, work on it with other coaches,
-and hand it to players as a link or a PDF. It is the product built on the `@yamat47/playmaker` library.
+A web application for American football teams: gather play diagrams into a playbook, work on it with others,
+and hand it to the rest of the team as a link or a PDF. It is the product built on the `@yamat47/playmaker` library.
 The requirements are in `docs/prd.md`, the current design and its rationale in `docs/design.md`,
 and the test conventions in `.claude/rules/testing.md` (loaded automatically when you touch tests).
 
@@ -44,7 +44,7 @@ The `create-pr` and `writing-conventions` skills in this repository carry the sa
 
 | Path | Contents |
 |---|---|
-| `src/web/` | React application. `editor/` is the entry behind `index.html` (landing page, playbooks, View and Edit of a playbook, profile, the operator's pages under `admin/`), `view/` the entry behind `v.html` (the view page for players, served for `/v/*`). Both render `published/` (the published playbook: overview, one play, print layout) and `tags/` (the tag chip and its colors), and share the design tokens in `tokens.css` |
+| `src/web/` | React application. `editor/` is the entry behind `index.html` (landing page, playbooks, View and Edit of a playbook, profile, the operator's pages under `admin/`), `view/` the entry behind `v.html` (the view page, opened by the view link without an account, served for `/v/*`). Both render `published/` (the published playbook: overview, one play, print layout) and `tags/` (the tag chip and its colors), and share the design tokens in `tokens.css` |
 | `src/worker/` | Hono application: routes under `/api` (the operator's under `/api/admin`), `authorize`, and the `/v/*` handler that serves the view entry |
 | `src/shared/` | Types and code shared by both: the API payloads with their Zod schemas, the roles table, the tag colors, the rule for unpublished changes |
 | `drizzle/` | Schema (`schema.ts`) and the migrations drizzle-kit generates from it (`migrations/`) |
