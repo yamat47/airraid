@@ -79,17 +79,8 @@ export function startUsage(): void {
   isRecording = true;
 
   window.dataLayer = window.dataLayer ?? [];
-  gtag("js", new Date());
-  // Set for every record from here on, the ones Analytics makes by itself included (the start of
-  // a session, the time a page was looked at). Not given to "config": a value there would win
-  // over the ones each later page sets.
   const { page_location, page_title } = pageOf(new URL(window.location.href));
-  gtag("set", {
-    page_location,
-    page_title,
-    page_referrer: recordedReferrer(document.referrer, window.location.origin),
-  });
-  gtag("config", MEASUREMENT_ID, {
+  const settings = {
     // The page view is sent by recordPage, for a page of the router as for the first one.
     send_page_view: false,
     allow_google_signals: false,
@@ -98,7 +89,23 @@ export function startUsage(): void {
     // the one the owner's other sites are under.
     cookie_domain: "none",
     cookie_expires: COOKIE_SECONDS,
+  };
+  // Everything is set before "js", and that order is what keeps the address of a link in the
+  // page. The tag of a real stream starts by itself when it loads and passes over the "config"
+  // of the page: with these given to "config", or set after "js", it sent a page view with the
+  // browser's address and put the cookie on the wider domain. What is set here stands in every
+  // record that follows, the ones Analytics makes by itself included (the start of a session,
+  // the time a page was looked at).
+  gtag("set", {
+    ...settings,
+    page_location,
+    page_title,
+    page_referrer: recordedReferrer(document.referrer, window.location.origin),
   });
+  gtag("js", new Date());
+  // For a tag that does read it. Without the page's address: a value given to "config" would
+  // win over the ones each later page sets.
+  gtag("config", MEASUREMENT_ID, settings);
 
   const tag = document.createElement("script");
   tag.async = true;
