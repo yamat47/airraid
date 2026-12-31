@@ -399,6 +399,10 @@ test("a user publishes a playbook and a viewer opens it on a phone and on paper"
     });
 
     await visitorPage.goto("/");
+    // The video of a play being drawn starts when it comes into view, and its button stops it.
+    await visitorPage.getByRole("button", { name: "Play the video" }).scrollIntoViewIfNeeded();
+    await visitorPage.getByRole("button", { name: "Pause the video" }).click();
+    await expect(visitorPage.getByRole("button", { name: "Play the video" })).toBeVisible();
     await visitorPage
       .getByRole("banner")
       .getByRole("link", { name: "Try the sample playbook" })

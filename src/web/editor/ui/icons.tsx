@@ -186,3 +186,20 @@ export function SettingsIcon(props: IconProps) {
     </Icon>
   );
 }
+
+// Of a video. A play is the thing a playbook holds.
+export function PlayVideoIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M5 3.5l7.5 4.5L5 12.5z" fill="currentColor" />
+    </Icon>
+  );
+}
+
+export function PauseVideoIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M5.5 3.5v9M10.5 3.5v9" strokeWidth="2" />
+    </Icon>
+  );
+}
