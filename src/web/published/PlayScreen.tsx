@@ -138,6 +138,26 @@ export function PlayScreen({
           {index + 1} of {items.length}
         </span>
       </nav>
+      {/* Previous and next change the play, so they stand with the way back and the place among
+          the plays, and not in the play's own title and note. */}
+      <nav className="play-nav" aria-label="Previous and next play">
+        <button
+          type="button"
+          className="view-button view-button-framed"
+          disabled={previous === undefined}
+          onClick={() => previous !== undefined && moveToPlay(previous.playId)}
+        >
+          Previous
+        </button>
+        <button
+          type="button"
+          className="view-button view-button-framed"
+          disabled={next === undefined}
+          onClick={() => next !== undefined && moveToPlay(next.playId)}
+        >
+          Next
+        </button>
+      </nav>
       <article
         className={isZoomedIn ? "play-body play-body-zoomed" : "play-body"}
         onPointerDown={onPointerDown}
@@ -185,24 +205,6 @@ export function PlayScreen({
               <Notes className="play-text-notes" text={item.notes} />
             )}
           </div>
-          <nav className="play-nav" aria-label="Previous and next play">
-            <button
-              type="button"
-              className="view-button view-button-framed"
-              disabled={previous === undefined}
-              onClick={() => previous !== undefined && moveToPlay(previous.playId)}
-            >
-              Previous
-            </button>
-            <button
-              type="button"
-              className="view-button view-button-framed"
-              disabled={next === undefined}
-              onClick={() => next !== undefined && moveToPlay(next.playId)}
-            >
-              Next
-            </button>
-          </nav>
         </div>
       </article>
       {isEnlarged && (

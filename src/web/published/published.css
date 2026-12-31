@@ -7,8 +7,8 @@
    It is the filled button of the editor (.button-primary in editor.css) at the size a finger
    hits, in the shade tokens.css mixes for both. */
 .view-button {
-  min-height: var(--control-touch);
-  padding: 0 1.25rem;
+  min-height: var(--view-button-height, var(--control-touch));
+  padding: 0 var(--view-button-inset, 1.25rem);
   border: 1px solid var(--button-edge);
   border-radius: var(--radius);
   background: var(--button-shade);
@@ -379,9 +379,8 @@ html:has(.enlarged-diagram[open]) {
   font-weight: var(--weight-medium);
 }
 
-/* What is read beside the diagram: the title, the tags, and the note, over previous and next. It
-   takes what the diagram leaves of the screen, so on an upright phone the buttons are at the
-   window's foot. */
+/* What is read beside the diagram: the title, the tags, and the note. It takes what the diagram
+   leaves of the screen. */
 .play-side {
   flex: 1;
   display: flex;
@@ -428,7 +427,11 @@ html:has(.enlarged-diagram[open]) {
   color: var(--color-text-muted);
 }
 
+/* Previous and next belong to the bar of the play: with the way back and the place among the
+   plays, they are what moves between plays. On a phone they are at the window's foot, where a
+   thumb reaches them, which `order` does: in the document they follow the bar. */
 .play-nav {
+  order: 1;
   position: sticky;
   bottom: 0;
   display: grid;
@@ -455,37 +458,66 @@ html:has(.enlarged-diagram[open]) {
   background: var(--shade-control-pressed);
 }
 
-/* On a wide screen the buttons can sit under the note; stuck to the bottom they would cover it. */
+/* On anything wider than a phone the two buttons close the bar, after the place among the plays,
+   at the size of a control a pointer hits. The bar and the buttons are two columns of one row. */
 @media (min-width: 48rem) {
+  .play {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
   .play-nav {
+    --view-button-height: var(--control);
+    --view-button-inset: 0.75rem;
+
+    order: 0;
     position: static;
-    width: 100%;
-    max-width: 40rem;
-    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    padding: 0 var(--space-2) 0 0;
     border-top: 0;
+    border-bottom: var(--border);
+    font-size: var(--text-3);
+  }
+
+  .play-body {
+    grid-column: 1 / -1;
+  }
+}
+
+/* On a phone the diagram is as wide as the screen, since every pixel of it counts there. On
+   anything wider it stands clear of the window's edges, as far in as the words of the bar over
+   it: a diagram that touches the edge on one side and has the note on the other looks cut off. */
+@media (min-width: 48rem) {
+  .play-stage {
+    padding: var(--space-2) var(--space-2) 0;
   }
 }
 
 /* On a screen wide enough for both, the note stands beside the diagram. Under it, a diagram as
    wide as the screen took the whole height and left the note below the fold, and a note is read
    against the diagram. The diagram stays in view while a long note scrolls, and it is no taller
-   than the window less the bar above it (4rem with a little air), whatever its ratio: a red-zone
+   than the window less the bar above it and the room around it (6rem), whatever its ratio: a red-zone
    diagram is deeper than one at midfield. */
 @media (min-width: 76rem) {
   .play-body {
     flex-direction: row;
     align-items: flex-start;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-2) 0;
   }
 
   .play-stage {
     position: sticky;
-    top: var(--play-top, 0px);
+    top: calc(var(--play-top, 0px) + var(--space-2));
     flex: 1;
     min-width: 0;
+    padding: 0;
   }
 
   .play-stage img {
-    max-height: calc(100dvh - var(--play-top, 0px) - 4rem);
+    max-height: calc(100dvh - var(--play-top, 0px) - 6rem);
     object-fit: contain;
   }
 
@@ -493,10 +525,10 @@ html:has(.enlarged-diagram[open]) {
     flex: 0 0 26rem;
   }
 
-  .play-text,
-  .play-nav {
+  .play-text {
     max-width: none;
     margin: 0;
+    padding: 0 0 var(--space-3);
   }
 }
 
