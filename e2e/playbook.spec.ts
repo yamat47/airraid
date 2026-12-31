@@ -68,7 +68,7 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     userHandle = await choice.inputValue();
     await page.getByLabel("Name").fill("Coach Riverside");
     await page.getByRole("button", { name: "Continue" }).click();
-    await expect(page.getByRole("heading", { name: "Playbooks" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Playbooks", exact: true })).toBeVisible();
     // The tab names the page that is on the screen, not the one that was there before it.
     await expect(page).toHaveTitle("Playbooks - Airraid");
   });
@@ -534,7 +534,9 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await assistantPage.getByRole("button", { name: "Coaches" }).click();
     await coaches.getByRole("button", { name: "Leave" }).click();
     await confirm(assistantPage, `Leave "${SHARED_PLAYBOOK_TITLE}"?`, "Leave");
-    await expect(assistantPage.getByRole("heading", { name: "Playbooks" })).toBeVisible();
+    await expect(
+      assistantPage.getByRole("heading", { name: "Playbooks", exact: true }),
+    ).toBeVisible();
     await expect(shared).toHaveCount(0);
     await assistantPage.goto(`/join/${inviteLink.token}`);
     await assistantPage.getByRole("button", { name: "Join" }).click();
