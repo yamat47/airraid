@@ -21,6 +21,11 @@ app.get("/v/*", redirectToPublicAddress, (c) =>
   c.env.ASSETS.fetch(new Request(new URL("/v.html", c.req.url), c.req.raw)),
 );
 
+// The sample is an entry of its own (sample.html), for /sample and every path under it.
+app.get("/sample/*", redirectToPublicAddress, (c) =>
+  c.env.ASSETS.fetch(new Request(new URL("/sample.html", c.req.url), c.req.raw)),
+);
+
 // Every other page is the editor's: the build answers with index.html and React Router reads the
 // path. An unknown path under /api stays an API request.
 app.all("/api/*", (c) => c.notFound());

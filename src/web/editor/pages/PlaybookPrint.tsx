@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import type { PublishedSnapshot } from "../../../shared/api";
 import { PageLoading } from "../../PageLoading";
+import { NO_NAVIGATION } from "../../published/noNavigation";
 import { PublishedPlaybook } from "../../published/PublishedPlaybook";
-import type { PlayNavigation } from "../../published/types";
 import { useDocumentTitle } from "../../useDocumentTitle";
 import { getPlaybook, getSnapshot } from "../api";
 import { publishedLinks } from "./PlaybookView";
@@ -16,16 +16,6 @@ type PrintState =
       readonly title: string;
       readonly snapshot: PublishedSnapshot | null;
     };
-
-// The print layout has no play to open and nowhere to move to.
-const NO_NAVIGATION: PlayNavigation = {
-  openPlayId: null,
-  hrefOf: () => "",
-  open: () => {},
-  move: () => {},
-  close: () => {},
-  overviewScrollY: () => 0,
-};
 
 // /playbooks/<id>/print: the print layout of the published version, for a coach of the playbook.
 // It is the layout the players' link has, read behind the session, so the PDF needs no link.

@@ -8,12 +8,18 @@ export type NumberedItem = {
 
 /**
  * Where the published version's images and pages are. The players' page reads them under its view
- * link, and the editor's View under the playbook, behind the session.
+ * link, the editor's View under the playbook, behind the session, and the sample out of the page's
+ * own memory.
  */
 export type PublishedLinks = {
   readonly imageUrl: (item: PublishedItem) => string;
   /** The overview, which is the way back from the print layout. */
   readonly overviewHref: string;
+  /**
+   * Goes to an address of the page's own without loading the document again, for a page that
+   * would lose what it holds by a load. Left out, a link is the browser's to follow.
+   */
+  readonly follow?: (href: string) => void;
 };
 
 /**

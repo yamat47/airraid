@@ -1,8 +1,8 @@
 import type { PublishedSnapshot } from "../../shared/api";
 import { PageLoading } from "../PageLoading";
-import { describePlayCount, formatDay } from "../published/format";
 import { PublishedPlaybook } from "../published/PublishedPlaybook";
 import type { PlayNavigation, PublishedLinks } from "../published/types";
+import { ViewerHeader } from "../published/ViewerHeader";
 import { useDocumentTitle } from "../useDocumentTitle";
 import { imageUrl } from "./api";
 import { PasswordGate } from "./PasswordGate";
@@ -91,15 +91,12 @@ function SharedPlaybook({ token, title, snapshot, layout, onImageError }: Shared
       links={links}
       navigation={navigation}
       overviewHeader={
-        <header className="overview-header">
-          <h1>{title}</h1>
-          <p className="overview-meta">
-            {describePlayCount(snapshot.items.length)}, published {formatDay(snapshot.publishedAt)}
-          </p>
-          <a className="overview-pdf" href={`/v/${token}/print`}>
-            PDF
-          </a>
-        </header>
+        <ViewerHeader
+          title={title}
+          snapshot={snapshot}
+          printHref={`/v/${token}/print`}
+          links={links}
+        />
       }
       playTitleLevel="h1"
       onImageError={onImageError}

@@ -381,6 +381,61 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await visitor.close();
   });
 
+  await test.step("a visitor reads the sample playbook, and the Worker hears nothing of it", async () => {
+    const visitor = await browser.newContext(devices["iPhone 15"]);
+    const visitorPage = await visitor.newPage();
+    // The sample's API is in the page. What the page asks the Worker is whether the visitor is
+    // signed in, to know which way on to offer, and nothing else under /api.
+    const requestsToTheApi: string[] = [];
+    visitorPage.on("request", (request) => {
+      const { pathname } = new URL(request.url());
+      if (pathname.startsWith("/api/") && !pathname.startsWith("/api/auth/")) {
+        requestsToTheApi.push(`${request.method()} ${pathname}`);
+      }
+    });
+
+    await visitorPage.goto("/sample");
+    await expect(visitorPage.getByRole("heading", { name: "Sample playbook" })).toBeVisible();
+    await expect(visitorPage.getByText("This is a sample playbook.")).toBeVisible();
+    // Two of the sample's ten plays are hidden, and what is published leaves them out.
+    await expect(visitorPage.getByRole("listitem")).toHaveCount(8);
+    await expect(visitorPage.getByRole("link", { name: /GT Counter Bash/ })).toHaveCount(0);
+
+    // The sample's tags narrow the overview as a playbook's own do.
+    await visitorPage.getByRole("button", { name: "Play action" }).click();
+    await expect(visitorPage.getByRole("listitem")).toHaveText([
+      /^2\s*Ace Rt - Wide Zone Keeper Rt/,
+      /^8\s*I Pro Rt - Power Pass Y-Cross/,
+    ]);
+
+    await visitorPage.getByRole("link", { name: /Power Pass Y-Cross/ }).click();
+    await expect(visitorPage.getByRole("heading", { level: 1 })).toContainText(
+      "Power Pass Y-Cross",
+    );
+    // The image was rendered in this page and published to the page's own API.
+    await expect(
+      visitorPage.getByRole("img", { name: "Diagram of I Pro Rt - Power Pass Y-Cross" }),
+    ).toHaveJSProperty("naturalWidth", 1600);
+    await visitorPage.getByRole("button", { name: "All plays" }).click();
+
+    await visitorPage.getByRole("link", { name: "PDF" }).click();
+    const cover = visitorPage.getByRole("region", { name: "Cover", exact: true });
+    await expect(cover.getByRole("listitem")).toHaveCount(8);
+    await visitorPage.getByRole("link", { name: "Back to the playbook" }).click();
+    await expect(visitorPage.getByRole("heading", { name: "Sample playbook" })).toBeVisible();
+
+    // Google is not part of the flow: the request that starts the sign-in is as far as it goes.
+    const signIn = visitorPage.waitForRequest("**/api/auth/sign-in/social");
+    await visitorPage.route("**/api/auth/sign-in/social", (route) =>
+      route.fulfill({ json: { redirect: false } }),
+    );
+    await visitorPage.getByRole("button", { name: "Make your own" }).click();
+    expect((await signIn).postDataJSON()).toMatchObject({ callbackURL: "/playbooks" });
+
+    expect(requestsToTheApi).toEqual([]);
+    await visitor.close();
+  });
+
   await test.step("a play is duplicated with its tags, right after the original", async () => {
     await page
       .getByRole("navigation", { name: "Mode" })

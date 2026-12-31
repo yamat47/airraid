@@ -6,15 +6,20 @@ const OLD_ORIGIN = "https://airraid.yamat47.workers.dev";
 const RELAYED = { "x-airraid-host": "airraid.yamat47.me" };
 
 describe("a page opened at the workers.dev address", () => {
-  it.each(["/", "/join/some-token", "/v/some-token", "/v/some-token/print", "/playbooks/1?tag=a"])(
-    "redirects %s to the same page at the public address",
-    async (path) => {
-      const response = await SELF.fetch(`${OLD_ORIGIN}${path}`, { redirect: "manual" });
+  it.each([
+    "/",
+    "/join/some-token",
+    "/v/some-token",
+    "/v/some-token/print",
+    "/sample",
+    "/sample/print",
+    "/playbooks/1?tag=a",
+  ])("redirects %s to the same page at the public address", async (path) => {
+    const response = await SELF.fetch(`${OLD_ORIGIN}${path}`, { redirect: "manual" });
 
-      expect(response.status).toBe(302);
-      expect(response.headers.get("location")).toBe(`https://airraid.test${path}`);
-    },
-  );
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe(`https://airraid.test${path}`);
+  });
 
   it("is not redirected when the relay sent the request", async () => {
     const response = await SELF.fetch(`${OLD_ORIGIN}/join/some-token`, {
