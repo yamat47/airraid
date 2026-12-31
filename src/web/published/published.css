@@ -1,5 +1,5 @@
 /* The published playbook as a reader sees it: the overview, one play, and the print layout. Shared
-   by the view entry, where players read it on a phone, and by the editor's View, where a coach
+   by the view entry, where viewers read it on a phone, and by the editor's View, where a user
    sees the same thing. The screen is one column but for a play on a wide screen, and each diagram
    sits on the surface in a fine frame. */
 
@@ -62,7 +62,7 @@
   color: var(--color-text-muted);
 }
 
-/* Outlined and not filled: on this page the plays are what a player came for, and the PDF is the
+/* Outlined and not filled: on this page the plays are what a viewer came for, and the PDF is the
    other way to have them. */
 .overview-pdf {
   display: inline-flex;
@@ -245,7 +245,7 @@
   color: var(--color-text-muted);
 }
 
-/* Horizontal moves are the swipe; the browser keeps vertical scrolling and the pinch, so a player
+/* Horizontal moves are the swipe; the browser keeps vertical scrolling and the pinch, so a viewer
    can zoom into a diagram. */
 .play-body {
   flex: 1;
@@ -546,7 +546,7 @@ html:has(.enlarged-diagram[open]) {
   margin-top: 0.9em;
 }
 
-/* A line the coach ended is a line here. */
+/* A line the user ended is a line here. */
 .notes-line {
   display: block;
 }

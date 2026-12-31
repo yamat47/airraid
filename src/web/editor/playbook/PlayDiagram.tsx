@@ -44,7 +44,7 @@ export function PlayDiagram({ loaded, current, onChange, templates }: PlayDiagra
     if (!isEmptyDiagram(data)) setDrawnOn(null);
     onChange(shownRef.current.kind, shownRef.current.id, data);
   });
-  // The load on which the coach chose the empty field over the templates. It holds until something
+  // The load on which the user chose the empty field over the templates. It holds until something
   // is on the field: a play emptied again, by deleting or by Undo, is offered the templates again,
   // and so is the play when it is opened another time.
   const [drawnOn, setDrawnOn] = useState<LoadedDiagram | null>(null);

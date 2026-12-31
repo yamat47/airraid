@@ -3,10 +3,10 @@ import { user } from "../../drizzle/schema";
 import type { Db } from "./db";
 
 // A user ID is not typed but picked from a few that AirRaid offers: a region of an NFL team, the
-// name of a play, and a jersey number, as in `seattle-mesh-12`. A coach has nothing to think up,
-// and no ID can be offensive or pass for another coach's. The number is there from the first ID
+// name of a play, and a jersey number, as in `seattle-mesh-12`. A user has nothing to think up,
+// and no ID can be offensive or pass for another editor's. The number is there from the first ID
 // on, not only once the words run out: it makes a hundred thousand IDs of a thousand, so two
-// coaches seldom get the same one offered.
+// users seldom get the same one offered.
 //
 // Every part is one word, so the hyphen only ever stands between two parts, as in the names Heroku
 // gives an app: the regions of two words (Green Bay, New York) are left out. The regions are the

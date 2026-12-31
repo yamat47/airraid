@@ -22,7 +22,7 @@ type Published = {
 };
 
 // The Share dialog on the pages that do not hold what it shows, the playbook list and Edit: it
-// reads what the players have and opens once that is known, so that it never says "Nothing is
+// reads what the viewers have and opens once that is known, so that it never says "Nothing is
 // published" of a playbook that is.
 export function PlaybookSharing({
   playbookId,

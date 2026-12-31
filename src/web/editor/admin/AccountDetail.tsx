@@ -196,7 +196,7 @@ type DeleteAccountDialogProps = Pick<AdminAccountResponse, "account" | "playbook
   readonly onClose: () => void;
 };
 
-// What a coach does on /profile/delete, for a coach who cannot sign in. The playbooks the account
+// What a user does on /profile/delete, for a user who cannot sign in. The playbooks the account
 // owns go with it, so they are named, and the request carries them: one the account came to own
 // since is not deleted unseen.
 function DeleteAccountDialog({ account, playbooks, onDone, onClose }: DeleteAccountDialogProps) {

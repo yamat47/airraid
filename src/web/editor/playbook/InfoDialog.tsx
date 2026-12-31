@@ -13,7 +13,7 @@ import { Dialog } from "../ui/Dialog";
 import { describeEvent } from "./describeEvent";
 import { ROLE_NAMES } from "./roleNames";
 
-/** What the draft holds, for the coaches who read it. */
+/** What the draft holds, for the members who read it. */
 export type DraftCounts = {
   readonly plays: number;
   readonly hiddenPlays: number;

@@ -11,7 +11,7 @@ type UsePlaybookTagsOptions = {
   readonly playbookId: string;
   readonly initialTags: readonly Tag[];
   readonly initialPlayTagIds: PlayTagIds;
-  /** Told what could not be saved, in a sentence for the coach. */
+  /** Told what could not be saved, in a sentence for the user. */
   readonly onFailure: (message: string) => void;
 };
 

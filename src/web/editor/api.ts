@@ -158,7 +158,7 @@ export function getHandleSuggestions(signal?: AbortSignal): Promise<HandleSugges
   return requestJson("/me/handle-suggestions", { signal });
 }
 
-/** The playbooks the caller owns, with the other coaches in them. */
+/** The playbooks the caller owns, with the other members in them. */
 export function getOwnedPlaybooks(signal?: AbortSignal): Promise<OwnedPlaybooksResponse> {
   return requestJson("/me/owned-playbooks", { signal });
 }
@@ -318,7 +318,7 @@ export function leavePlaybook(playbookId: string): Promise<void> {
   return requestNoContent(apiPath`/playbooks/${playbookId}/membership`, { method: "DELETE" });
 }
 
-/** Makes another coach of the playbook its owner. The caller stays in it as an editor. */
+/** Makes another member of the playbook its owner. The caller stays in it as an editor. */
 export function transferPlaybook(playbookId: string, body: TransferPlaybookRequest): Promise<void> {
   return requestNoContent(apiPath`/playbooks/${playbookId}/owner`, { method: "PUT", body });
 }

@@ -8,7 +8,7 @@
 /* Design tokens and the base rules shared by the editor and the view entry. Each entry adds its own
    layout styles.
 
-   The look is that of the tools a coach works in all day: neutral grays, small text, hairlines
+   The look is that of the tools a user works in all day: neutral grays, small text, hairlines
    that are felt more than seen, and one color that is kept for meaning. The accent fills the one
    main action of a screen and marks what is on (a switch, the keyboard's place, a published
    playbook), and nothing else carries it: what is selected is a shade of gray, and a link is the
@@ -29,7 +29,7 @@
   /* A ground that answers the pointer. Black at a few percent, so it darkens the surface and the
      ground alike. */
   --color-hover: rgb(0 0 0 / 0.045);
-  /* The ground of what is selected: the open play, the page the coach is on, a pressed toggle. */
+  /* The ground of what is selected: the open play, the page the user is on, a pressed toggle. */
   --color-selected: rgb(0 0 0 / 0.07);
   /* The line between two things and the edge of a panel or a button. */
   --color-border: #e5e5e9;
@@ -47,7 +47,7 @@
   --color-accent-hover: #0c646e;
   /* Text on the accent. */
   --color-on-accent: #ffffff;
-  /* Something the coach should read, and nothing is broken. */
+  /* Something the user should read, and nothing is broken. */
   --color-attention: #fdf6dc;
   --color-attention-border: #ecd78f;
   --color-attention-mark: #c98a04;

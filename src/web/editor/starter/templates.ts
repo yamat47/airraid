@@ -3,8 +3,8 @@ import { diagram } from "./diagram";
 import { GUN_TRIPS_RT, I_PRO_RT } from "./formations";
 
 // The templates a new playbook starts with: an offensive formation against a defensive front, the
-// thing a coach draws before every play. They are the playbook's own from then on, to change or
-// delete. The titles read as a coach writes them: the personnel (backs, then tight ends), the
+// thing a user draws before every play. They are the playbook's own from then on, to change or
+// delete. The titles read as a user writes them: the personnel (backs, then tight ends), the
 // formation and its strength, and the front.
 export const STARTER_TEMPLATES: readonly {
   readonly title: string;

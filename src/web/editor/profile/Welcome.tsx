@@ -28,7 +28,7 @@ async function readSuggestions(signal?: AbortSignal): Promise<HandleSuggestions>
 }
 
 // The one screen between the first sign-in and everything else: the user ID and the name the other
-// coaches will see. The user ID is picked from a few, so nobody has to think one up, and the name
+// users will see. The user ID is picked from a few, so nobody has to think one up, and the name
 // starts as the one Google gave, as a suggestion to keep or replace.
 // The account exists from the Google callback on, so someone who goes no further can delete it here.
 export function Welcome({ profile, onSaved }: WelcomeProps) {
@@ -67,7 +67,7 @@ export function Welcome({ profile, onSaved }: WelcomeProps) {
       })
       .then(({ profile: saved }) => onSaved(saved))
       .catch((error: unknown) => {
-        // Another coach chose it between the offer and the click, so the offer is stale.
+        // Another user chose it between the offer and the click, so the offer is stale.
         if (error instanceof ApiError && error.code === "handle_taken") {
           setState({ status: "taken", handle: chosen });
           shuffle();

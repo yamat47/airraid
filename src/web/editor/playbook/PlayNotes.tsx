@@ -7,7 +7,7 @@ import type { PlayChanges } from "./useSaver";
 
 type PlayNotesProps = {
   readonly play: Play;
-  /** The coaches the plays named when the playbook was loaded, by id. */
+  /** The users the plays named when the playbook was loaded, by id. */
   readonly people: Readonly<Record<string, Person>>;
   readonly onChange: (playId: string, changes: PlayChanges) => void;
 };
@@ -16,7 +16,7 @@ type NotesPlace = "beside" | "below";
 
 const NOTES_PLACE_KEY = "airraid:notes-place";
 
-// Where the coach last put the notes. It is kept in the browser and not with the account or the
+// Where the user last put the notes. It is kept in the browser and not with the account or the
 // playbook: it answers to the size of this screen. A browser that refuses the storage keeps the
 // choice for the visit.
 function readNotesPlace(): NotesPlace {
@@ -35,14 +35,14 @@ function storeNotesPlace(place: NotesPlace): void {
   }
 }
 
-// The notes of the open play, where a coach writes what each position does. They stand beside the
+// The notes of the open play, where a user writes what each position does. They stand beside the
 // diagram or under it and the two buttons choose. The choice moves the field and changes nothing
 // about what can be done: the diagram and the notes are both edited in either place.
 export function PlayNotes({ play, people, onChange }: PlayNotesProps) {
   const notesId = useId();
   const { profile } = useProfile();
   const [place, setPlace] = useState<NotesPlace>(readNotesPlace);
-  // A coach who saved after the page was loaded is not among the people it was loaded with, and
+  // A user who saved after the page was loaded is not among the people it was loaded with, and
   // the account of the one who saved may be gone: the date stands without a name then.
   const savedBy = play.updatedBy === profile.id ? "you" : people[play.updatedBy ?? ""]?.name;
 

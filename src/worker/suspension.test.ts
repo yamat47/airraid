@@ -37,18 +37,18 @@ async function recordedActions(column: "account_id" | "playbook_id", id: string)
 describe("a suspended account", () => {
   it("is refused everything behind the sign-in, its own deletion included", async () => {
     const operator = await signInUnlockedOperator();
-    const coach = await signInUser("Coach");
-    const playbookId = await seedPlaybook({ ownerId: coach.id });
+    const user = await signInUser("User");
+    const playbookId = await seedPlaybook({ ownerId: user.id });
 
-    const suspended = await act(operator, `/accounts/${coach.id}/suspend`);
+    const suspended = await act(operator, `/accounts/${user.id}/suspend`);
 
     expect(suspended.status).toBe(204);
     const refusals = await Promise.all([
-      callApi("/me", { as: coach }),
-      callApi("/playbooks", { as: coach }),
-      callApi(`/playbooks/${playbookId}`, { as: coach }),
-      callApi("/playbooks", { as: coach, method: "POST", body: { title: "Another" } }),
-      callApi("/me", { as: coach, method: "DELETE", body: { playbooks: [] } }),
+      callApi("/me", { as: user }),
+      callApi("/playbooks", { as: user }),
+      callApi(`/playbooks/${playbookId}`, { as: user }),
+      callApi("/playbooks", { as: user, method: "POST", body: { title: "Another" } }),
+      callApi("/me", { as: user, method: "DELETE", body: { playbooks: [] } }),
     ]);
     for (const response of refusals) {
       expect(response.status).toBe(403);
@@ -56,7 +56,7 @@ describe("a suspended account", () => {
     }
   });
 
-  it("leaves its playbook to the other coaches and to the players", async () => {
+  it("leaves its playbook to the other members and to the viewers", async () => {
     const operator = await signInUnlockedOperator();
     const owner = await signInUser("Owner");
     const editor = await signInUser("Editor");
@@ -73,14 +73,14 @@ describe("a suspended account", () => {
 
   it("is used again once the suspension is lifted, and both are recorded", async () => {
     const operator = await signInUnlockedOperator();
-    const coach = await signInUser("Coach");
-    await act(operator, `/accounts/${coach.id}/suspend`);
+    const user = await signInUser("User");
+    await act(operator, `/accounts/${user.id}/suspend`);
 
-    const lifted = await act(operator, `/accounts/${coach.id}/unsuspend`);
+    const lifted = await act(operator, `/accounts/${user.id}/unsuspend`);
 
     expect(lifted.status).toBe(204);
-    expect((await callApi("/me", { as: coach })).status).toBe(200);
-    expect(await recordedActions("account_id", coach.id)).toEqual([
+    expect((await callApi("/me", { as: user })).status).toBe(200);
+    expect(await recordedActions("account_id", user.id)).toEqual([
       { action: "suspend-account", reason: REASON },
       { action: "lift-account-suspension", reason: REASON },
     ]);
@@ -88,13 +88,13 @@ describe("a suspended account", () => {
 
   it("shows as suspended on the operator's pages", async () => {
     const operator = await signInUnlockedOperator();
-    const coach = await signInUser("Coach");
+    const user = await signInUser("User");
     const before = Date.now();
     const overviewBefore = await readOverview(operator);
 
-    await act(operator, `/accounts/${coach.id}/suspend`);
+    await act(operator, `/accounts/${user.id}/suspend`);
 
-    const account = await callApi(`/admin/accounts/${coach.id}`, { as: operator });
+    const account = await callApi(`/admin/accounts/${user.id}`, { as: operator });
     expect((await account.json<AdminAccountResponse>()).account.suspendedAt).toBeGreaterThanOrEqual(
       before,
     );
@@ -105,20 +105,20 @@ describe("a suspended account", () => {
 
   it("answers 404 to suspending twice and to lifting what is not suspended, and records neither", async () => {
     const operator = await signInUnlockedOperator();
-    const coach = await signInUser("Coach");
+    const user = await signInUser("User");
 
-    const liftedFirst = await act(operator, `/accounts/${coach.id}/unsuspend`);
-    await act(operator, `/accounts/${coach.id}/suspend`);
-    const suspendedAgain = await act(operator, `/accounts/${coach.id}/suspend`);
+    const liftedFirst = await act(operator, `/accounts/${user.id}/unsuspend`);
+    await act(operator, `/accounts/${user.id}/suspend`);
+    const suspendedAgain = await act(operator, `/accounts/${user.id}/suspend`);
 
     expect(liftedFirst.status).toBe(404);
     expect(suspendedAgain.status).toBe(404);
-    expect(await recordedActions("account_id", coach.id)).toHaveLength(1);
+    expect(await recordedActions("account_id", user.id)).toHaveLength(1);
   });
 });
 
 describe("a suspended playbook", () => {
-  it("is read by its coaches and changed by none of them", async () => {
+  it("is read by its members and changed by none of them", async () => {
     const operator = await signInUnlockedOperator();
     const owner = await signInUser("Owner");
     const editor = await signInUser("Editor");
@@ -149,7 +149,7 @@ describe("a suspended playbook", () => {
     }
   });
 
-  it("is listed for its coaches with the time it was suspended", async () => {
+  it("is listed for its members with the time it was suspended", async () => {
     const operator = await signInUnlockedOperator();
     const owner = await signInUser("Owner");
     const playbookId = await seedPlaybook({ ownerId: owner.id });
@@ -163,7 +163,7 @@ describe("a suspended playbook", () => {
     ).toEqual([{ id: playbookId, isSuspended: true }]);
   });
 
-  it("stops the players' link and the invite link, which open again when it is lifted", async () => {
+  it("stops the view link and the invite link, which open again when it is lifted", async () => {
     const operator = await signInUnlockedOperator();
     const owner = await signInUser("Owner");
     const newcomer = await signInUser("Newcomer");
@@ -187,7 +187,7 @@ describe("a suspended playbook", () => {
     expect((await callApi(`/join/${inviteToken}`, { as: newcomer })).status).toBe(200);
   });
 
-  it("lets a coach leave it and its owner delete it", async () => {
+  it("lets an editor leave it and its owner delete it", async () => {
     const operator = await signInUnlockedOperator();
     const owner = await signInUser("Owner");
     const editor = await signInUser("Editor");

@@ -5,7 +5,7 @@ import { BookIcon, ChevronDownIcon, SettingsIcon } from "./ui/icons";
 import { usePopover } from "./ui/usePopover";
 
 // What a page that is not about one playbook (the list, Settings) has in place of the bar: where
-// the coach can go, and their account at its foot. In a narrow window it lies down as a bar, so
+// the user can go, and their account at its foot. In a narrow window it lies down as a bar, so
 // it carries the bar's class too.
 export function AppSidebar() {
   const { profile } = useProfile();

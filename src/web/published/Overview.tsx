@@ -21,7 +21,7 @@ type OverviewProps = {
 };
 
 // The first screen: every published play as a numbered thumbnail. The plays are numbered because
-// the coach ordered them and the print layout's table of contents uses the same numbers, so
+// the user ordered them and the print layout's table of contents uses the same numbers, so
 // "play 7" means the same thing on the field and on paper. A filter by tag narrows the grid and
 // leaves the numbers as they are.
 export function Overview({

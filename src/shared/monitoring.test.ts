@@ -12,7 +12,7 @@ describe("redact", () => {
   });
 
   it("takes the parameters of a failed query out of its message", () => {
-    const message = "Failed query: select ? from user\nparams: coach@example.com,\nsecond line";
+    const message = "Failed query: select ? from user\nparams: user@example.com,\nsecond line";
 
     expect(redact(message)).toBe("Failed query: select ? from user\nparams: [removed]");
   });

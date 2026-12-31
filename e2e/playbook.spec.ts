@@ -1,13 +1,13 @@
 import { devices, expect, type Page, test } from "@playwright/test";
 import { readOperatorVars, signInAs } from "./support/session";
 
-// The whole product once, as PRD 6 describes it: a coach builds and publishes a playbook and
-// sends the link; a player opens it on another browser without an account, reads a play, and
+// The whole product once, as PRD 6 describes it: a user builds and publishes a playbook and
+// sends the link; a viewer opens it on another browser without an account, reads a play, and
 // the print layout is there for the PDF. Everything below this (the API, authorization, the
 // unlock route) is covered by the Worker tests; this flow checks that the screens join up.
 
 const SHARED_PLAYBOOK_TITLE = "Two-minute drill";
-// What the second coach calls their copy of the shared playbook.
+// What the second user calls their copy of the shared playbook.
 const COPIED_PLAYBOOK_TITLE = "Four-minute offense";
 const PLAYBOOK_TITLE = "Week 1 at Riverside";
 // The first play keeps the title it is created with.
@@ -16,7 +16,7 @@ const SECOND_PLAY_TITLE = "Smash";
 // Two paragraphs: the empty line between them is what a reader gets as the space between two.
 const SECOND_PLAY_NOTES = "Z: corner at 12\n\nF: hitch, sit against zone";
 const TAG = "3rd down";
-// A play the coach keeps to themselves: in the playbook, hidden from what is published.
+// A play the user keeps to themselves: in the playbook, hidden from what is published.
 const HIDDEN_PLAY_TITLE = "Wrinkle for the rematch";
 const TEMPLATE_TITLE = "Trips right";
 // One of the templates a new playbook starts with.
@@ -42,11 +42,11 @@ async function chooseFromRowMenu(page: Page, title: string, action: string) {
   await page.getByRole("button", { name: action, exact: true }).click();
 }
 
-test("a coach publishes a playbook and a player opens it on a phone and on paper", async ({
+test("a user publishes a playbook and a viewer opens it on a phone and on paper", async ({
   page,
   browser,
 }) => {
-  await signInAs(page.context(), "Coach");
+  await signInAs(page.context(), "Sam");
   // The pages ask and report in the page itself, so a dialog of the browser's own is a mistake
   // to read, not something to click away.
   page.on("dialog", (dialog) => {
@@ -55,7 +55,7 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
   const rail = page.getByRole("navigation", { name: "Plays" });
   let userHandle = "";
   let sharedPlaybookId = "";
-  // The page of the coach the shared playbook was handed to, who is its owner at the end.
+  // The page of the user the shared playbook was handed to, who is its owner at the end.
   let sharedOwnerPage: Page | null = null;
 
   await test.step("choose a user ID after the first sign-in", async () => {
@@ -66,7 +66,7 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await expect(page.getByText("Choose a user ID to continue.")).toBeVisible();
     await choice.check();
     userHandle = await choice.inputValue();
-    await page.getByLabel("Name").fill("Coach Riverside");
+    await page.getByLabel("Name").fill("Sam Riverside");
     await page.getByRole("button", { name: "Continue" }).click();
     await expect(page.getByRole("heading", { name: "Playbooks", exact: true })).toBeVisible();
     // The tab names the page that is on the screen, not the one that was there before it.
@@ -108,7 +108,7 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await expect(rail.getByRole("button", { name: `2 ${SECOND_PLAY_TITLE}` })).toBeVisible();
     await waitForSave(page);
 
-    // The notes stand beside the diagram until the coach puts them under it. The move is not a
+    // The notes stand beside the diagram until the user puts them under it. The move is not a
     // mode: what was typed is in the field, which is typed in again at the end of the flow.
     await expect(page.getByRole("button", { name: "Notes beside the diagram" })).toHaveAttribute(
       "aria-pressed",
@@ -166,13 +166,13 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await rail.getByRole("button", { name: `Restore ${HIDDEN_PLAY_TITLE}` }).click();
     await expect(rail.getByRole("button", { name: `3 ${HIDDEN_PLAY_TITLE}` })).toBeVisible();
 
-    // Hidden, it keeps its place in the rail and loses its number: the players will not see it.
+    // Hidden, it keeps its place in the rail and loses its number: the viewers will not see it.
     await page.getByRole("button", { name: "Hidden" }).click();
     await expect(rail.getByRole("button", { name: `${HIDDEN_PLAY_TITLE} (hidden)` })).toBeVisible();
 
     // Until the first publish the header says that there is none, and Share is in Edit as it is in
-    // View, which a playbook without a published version does not open: coaches are invited
-    // before the players have anything.
+    // View, which a playbook without a published version does not open: editors are invited
+    // before the viewers have anything.
     await expect(page.getByText("Draft", { exact: true })).toBeVisible();
     await expect(page).toHaveTitle(`Edit: ${PLAYBOOK_TITLE} - AirRaid`);
     await page.getByRole("button", { name: "Share", exact: true }).click();
@@ -180,7 +180,7 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await expect(sharingInEdit).toContainText("Nothing is published yet.");
     await sharingInEdit.getByRole("button", { name: "Close" }).click();
 
-    // Publishing leaves Edit for View, which shows the coach what the players now see.
+    // Publishing leaves Edit for View, which shows the user what the viewers now see.
     await page.getByRole("button", { name: "Publish" }).click();
     await expect(page.getByRole("status").filter({ hasText: /^Published\./ })).toBeVisible();
     await expect(page).toHaveURL(/\/playbooks\/[0-9a-f-]+$/);
@@ -190,7 +190,7 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await expect(page.getByRole("link", { name: TEMPLATE_TITLE })).toHaveCount(0);
   });
 
-  const viewUrl = await test.step("switch the players' link on", async () => {
+  const viewUrl = await test.step("switch the view link on", async () => {
     // The banner of a fresh publish names the next step, since a link does not exist until the
     // owner switches it on.
     await page.getByRole("status").getByRole("button", { name: "Share" }).click();
@@ -202,7 +202,7 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
 
   await test.step("a crafted invite link does not reach another route of the API", async () => {
     // The browser reads a backslash in a path as a slash, so this token would resolve to the
-    // regenerate route if the page put it into the path as it is. The player's steps below open the
+    // regenerate route if the page put it into the path as it is. The viewer's steps below open the
     // link created above, which is the check that it was not replaced.
     const playbookId = new URL(page.url()).pathname.split("/").at(-1);
     const tab = await page.context().newPage();
@@ -211,108 +211,108 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await tab.close();
   });
 
-  // The player's context is a phone: the swipe layout and the sticky previous and next bar
+  // The viewer's context is a phone: the swipe layout and the sticky previous and next bar
   // are what PRD 2.2 describes, and the desktop project would not show them.
-  const player = await browser.newContext(devices["iPhone 15"]);
-  const playerPage = await player.newPage();
+  const viewer = await browser.newContext(devices["iPhone 15"]);
+  const viewerPage = await viewer.newPage();
 
-  await test.step("a player reads the plays without an account", async () => {
-    await playerPage.goto(viewUrl);
-    await expect(playerPage.getByRole("heading", { name: PLAYBOOK_TITLE })).toBeVisible();
-    await expect(playerPage.getByRole("link", { name: FIRST_PLAY_TITLE })).toBeVisible();
-    await expect(playerPage.getByRole("link", { name: HIDDEN_PLAY_TITLE })).toHaveCount(0);
+  await test.step("a viewer reads the plays without an account", async () => {
+    await viewerPage.goto(viewUrl);
+    await expect(viewerPage.getByRole("heading", { name: PLAYBOOK_TITLE })).toBeVisible();
+    await expect(viewerPage.getByRole("link", { name: FIRST_PLAY_TITLE })).toBeVisible();
+    await expect(viewerPage.getByRole("link", { name: HIDDEN_PLAY_TITLE })).toHaveCount(0);
 
     // The tag narrows the overview to the play that carries it, under the number it had.
-    await playerPage.getByRole("button", { name: TAG }).click();
-    await expect(playerPage.getByRole("link", { name: FIRST_PLAY_TITLE })).toHaveCount(0);
-    await expect(playerPage.getByRole("link", { name: `2 ${SECOND_PLAY_TITLE}` })).toBeVisible();
-    await playerPage.getByRole("button", { name: "Show all 2" }).click();
-    await expect(playerPage.getByRole("link", { name: FIRST_PLAY_TITLE })).toBeVisible();
+    await viewerPage.getByRole("button", { name: TAG }).click();
+    await expect(viewerPage.getByRole("link", { name: FIRST_PLAY_TITLE })).toHaveCount(0);
+    await expect(viewerPage.getByRole("link", { name: `2 ${SECOND_PLAY_TITLE}` })).toBeVisible();
+    await viewerPage.getByRole("button", { name: "Show all 2" }).click();
+    await expect(viewerPage.getByRole("link", { name: FIRST_PLAY_TITLE })).toBeVisible();
 
-    await playerPage.getByRole("link", { name: new RegExp(SECOND_PLAY_TITLE) }).click();
-    await expect(playerPage.getByRole("heading", { level: 1 })).toContainText(SECOND_PLAY_TITLE);
-    // The note is read as the two paragraphs the coach left an empty line between.
-    await expect(playerPage.getByRole("paragraph").filter({ hasText: "Z: corner" })).toHaveText(
+    await viewerPage.getByRole("link", { name: new RegExp(SECOND_PLAY_TITLE) }).click();
+    await expect(viewerPage.getByRole("heading", { level: 1 })).toContainText(SECOND_PLAY_TITLE);
+    // The note is read as the two paragraphs the user left an empty line between.
+    await expect(viewerPage.getByRole("paragraph").filter({ hasText: "Z: corner" })).toHaveText(
       "Z: corner at 12",
     );
     // The image route answers only the version the snapshot names, so a diagram that drew, at the
     // width publishing renders, is the page and the Worker agreeing on the URL.
     await expect(
-      playerPage.getByRole("img", { name: `Diagram of ${SECOND_PLAY_TITLE}` }),
+      viewerPage.getByRole("img", { name: `Diagram of ${SECOND_PLAY_TITLE}` }),
     ).toHaveJSProperty("naturalWidth", 1600);
-    await expect(playerPage).toHaveURL(/#.+/);
-    await expect(playerPage.getByRole("button", { name: "Next" })).toBeDisabled();
+    await expect(viewerPage).toHaveURL(/#.+/);
+    await expect(viewerPage.getByRole("button", { name: "Next" })).toBeDisabled();
 
     // A tap on the diagram lays it over the window, and a tap there puts it away with the play
     // still open.
-    await playerPage.getByRole("button", { name: /Enlarge$/ }).tap();
-    const enlarged = playerPage.getByRole("dialog", {
+    await viewerPage.getByRole("button", { name: /Enlarge$/ }).tap();
+    const enlarged = viewerPage.getByRole("dialog", {
       name: `Diagram of ${SECOND_PLAY_TITLE}, enlarged`,
     });
     await enlarged.getByRole("button", { name: "Close" }).tap();
     await expect(enlarged).toHaveCount(0);
-    await expect(playerPage.getByRole("heading", { level: 1 })).toContainText(SECOND_PLAY_TITLE);
+    await expect(viewerPage.getByRole("heading", { level: 1 })).toContainText(SECOND_PLAY_TITLE);
 
-    await playerPage.getByRole("button", { name: "Previous" }).click();
-    await expect(playerPage.getByRole("heading", { level: 1 })).toContainText(FIRST_PLAY_TITLE);
+    await viewerPage.getByRole("button", { name: "Previous" }).click();
+    await expect(viewerPage.getByRole("heading", { level: 1 })).toContainText(FIRST_PLAY_TITLE);
 
-    const copied = await player.newPage();
-    await copied.goto(playerPage.url());
+    const copied = await viewer.newPage();
+    await copied.goto(viewerPage.url());
     await expect(copied.getByRole("heading", { level: 1 })).toContainText(FIRST_PLAY_TITLE);
     await copied.close();
 
-    await playerPage.goBack();
-    await expect(playerPage.getByRole("heading", { name: PLAYBOOK_TITLE })).toBeVisible();
-    await expect(playerPage.getByRole("link", { name: "PDF" })).toBeVisible();
+    await viewerPage.goBack();
+    await expect(viewerPage.getByRole("heading", { name: PLAYBOOK_TITLE })).toBeVisible();
+    await expect(viewerPage.getByRole("link", { name: "PDF" })).toBeVisible();
   });
 
-  await test.step("the coach sets a password and the player has to enter it", async () => {
+  await test.step("the user sets a password and the viewer has to enter it", async () => {
     await page.getByLabel("Password").fill(PASSWORD);
     await page.getByRole("button", { name: "Set", exact: true }).click();
     await expect(page.getByText("A password is set.")).toBeVisible();
 
-    await playerPage.reload();
+    await viewerPage.reload();
     await expect(
-      playerPage.getByRole("heading", { name: "This playbook has a password" }),
+      viewerPage.getByRole("heading", { name: "This playbook has a password" }),
     ).toBeVisible();
-    await playerPage.getByLabel("Password").fill("third-down");
-    await playerPage.getByRole("button", { name: "Open the playbook" }).click();
-    await expect(playerPage.getByRole("alert")).toContainText("isn't right");
+    await viewerPage.getByLabel("Password").fill("third-down");
+    await viewerPage.getByRole("button", { name: "Open the playbook" }).click();
+    await expect(viewerPage.getByRole("alert")).toContainText("isn't right");
 
-    await playerPage.getByLabel("Password").fill(PASSWORD);
-    await playerPage.getByRole("button", { name: "Open the playbook" }).click();
-    await expect(playerPage.getByRole("heading", { name: PLAYBOOK_TITLE })).toBeVisible();
+    await viewerPage.getByLabel("Password").fill(PASSWORD);
+    await viewerPage.getByRole("button", { name: "Open the playbook" }).click();
+    await expect(viewerPage.getByRole("heading", { name: PLAYBOOK_TITLE })).toBeVisible();
   });
 
   await test.step("the print layout has a cover and one page per play", async () => {
-    await playerPage.goto(`${viewUrl}/print`);
-    const cover = playerPage.getByRole("region", { name: "Cover", exact: true });
+    await viewerPage.goto(`${viewUrl}/print`);
+    const cover = viewerPage.getByRole("region", { name: "Cover", exact: true });
     await expect(cover.getByRole("heading", { name: PLAYBOOK_TITLE })).toBeVisible();
     await expect(cover.getByRole("listitem")).toHaveText([
       new RegExp(FIRST_PLAY_TITLE),
       new RegExp(SECOND_PLAY_TITLE),
     ]);
-    await expect(playerPage.getByRole("region", { name: FIRST_PLAY_TITLE })).toBeVisible();
-    await expect(playerPage.getByRole("region", { name: SECOND_PLAY_TITLE })).toContainText(
+    await expect(viewerPage.getByRole("region", { name: FIRST_PLAY_TITLE })).toBeVisible();
+    await expect(viewerPage.getByRole("region", { name: SECOND_PLAY_TITLE })).toContainText(
       "F: hitch",
     );
-    await expect(playerPage.getByRole("button", { name: "Print or save as PDF" })).toBeVisible();
+    await expect(viewerPage.getByRole("button", { name: "Print or save as PDF" })).toBeVisible();
     // The button also turns up when every diagram failed, so one of them is checked to have drawn:
     // the print layout reads the images behind the password with the same cookie.
     await expect(
-      playerPage.getByRole("img", { name: `Diagram of ${SECOND_PLAY_TITLE}` }),
+      viewerPage.getByRole("img", { name: `Diagram of ${SECOND_PLAY_TITLE}` }),
     ).toHaveJSProperty("naturalWidth", 1600);
   });
 
-  await player.close();
+  await viewer.close();
 
-  await test.step("the coach prints the published version without a link", async () => {
+  await test.step("the user prints the published version without a link", async () => {
     await page.getByRole("button", { name: "Close" }).click();
     await page.getByRole("link", { name: "PDF" }).click();
     const cover = page.getByRole("region", { name: "Cover", exact: true });
     await expect(cover.getByRole("heading", { name: PLAYBOOK_TITLE })).toBeVisible();
     await expect(page.getByRole("button", { name: "Print or save as PDF" })).toBeVisible();
-    // Read behind the session, not behind the players' link and its password.
+    // Read behind the session, not behind the view link and its password.
     await expect(
       page.getByRole("img", { name: `Diagram of ${SECOND_PLAY_TITLE}` }),
     ).toHaveJSProperty("naturalWidth", 1600);
@@ -331,7 +331,7 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
   await test.step("View says that Edit holds changes, right after an edit", async () => {
     // No wait for "Saved": leaving Edit waits for what is still to be saved before View reads the
     // playbook, so the edit typed a moment ago is counted.
-    // The notes are where the coach left them, pages and a publish ago.
+    // The notes are where the user left them, pages and a publish ago.
     await expect(page.getByRole("button", { name: "Notes below the diagram" })).toHaveAttribute(
       "aria-pressed",
       "true",
@@ -344,7 +344,7 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await expect(page.getByText("There are unpublished changes in Edit.")).toBeVisible();
   });
 
-  await test.step("an edit that cannot be saved keeps the coach in Edit until it is", async () => {
+  await test.step("an edit that cannot be saved keeps the user in Edit until it is", async () => {
     await page
       .getByRole("navigation", { name: "Mode" })
       .getByRole("link", { name: "Edit" })
@@ -518,7 +518,7 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
 
   await test.step("on a phone View keeps the other playbooks in reach, and Share opens", async () => {
     const desktop = page.viewportSize();
-    if (desktop === null) throw new Error("the coach's page has no viewport to return to");
+    if (desktop === null) throw new Error("the user's page has no viewport to return to");
     await page.setViewportSize({ width: 390, height: 844 });
     await page
       .getByRole("navigation", { name: "Mode" })
@@ -542,12 +542,12 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await page.setViewportSize(desktop);
   });
 
-  await test.step("the operator finds the coach and the playbook, which has a code and no title", async () => {
-    // To a coach, the operator's pages are an address with nothing behind it.
-    const coachPage = await page.context().newPage();
-    await coachPage.goto("/admin");
-    await expect(coachPage.getByText("There's no page at this address.")).toBeVisible();
-    await coachPage.close();
+  await test.step("the operator finds the user and the playbook, which has a code and no title", async () => {
+    // To a user, the operator's pages are an address with nothing behind it.
+    const userPage = await page.context().newPage();
+    await userPage.goto("/admin");
+    await expect(userPage.getByText("There's no page at this address.")).toBeVisible();
+    await userPage.close();
 
     const { email, passphrase } = readOperatorVars();
     const operator = await browser.newContext();
@@ -562,7 +562,7 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await operatorPage.getByLabel("Email address, user ID, or name").fill(userHandle);
     await operatorPage.getByRole("button", { name: "Search" }).click();
     await operatorPage.getByRole("row", { name: userHandle }).getByRole("link").click();
-    await expect(operatorPage.getByRole("heading", { name: "Coach Riverside" })).toBeVisible();
+    await expect(operatorPage.getByRole("heading", { name: "Sam Riverside" })).toBeVisible();
     await operatorPage.getByRole("row", { name: /Owner/ }).getByRole("link").click();
     await expect(operatorPage.getByRole("heading", { name: /^Playbook [B-Z]{6}$/ })).toBeVisible();
     await expect(operatorPage.getByText("On, with a password")).toBeVisible();
@@ -570,8 +570,8 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await operator.close();
   });
 
-  await test.step("the coach hands a shared playbook over and deletes the account", async () => {
-    // A second coach joins a second playbook through its invite link, which only the API gives
+  await test.step("the user hands a shared playbook over and deletes the account", async () => {
+    // A second user joins a second playbook through its invite link, which only the API gives
     // here, to keep the setup short.
     const { playbook } = await (
       await page.request.post("/api/playbooks", { data: { title: SHARED_PLAYBOOK_TITLE } })
@@ -589,7 +589,7 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await expect(
       assistantPage.getByRole("heading", { name: `Join "${SHARED_PLAYBOOK_TITLE}"?` }),
     ).toBeVisible();
-    await expect(assistantPage.getByText(/Coach Riverside.*owns this playbook/)).toBeVisible();
+    await expect(assistantPage.getByText(/Sam Riverside.*owns this playbook/)).toBeVisible();
     await assistantPage.getByRole("button", { name: "Join" }).click();
     await expect(
       assistantPage.getByRole("heading", { name: SHARED_PLAYBOOK_TITLE, exact: true }),
@@ -624,7 +624,7 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     const editors = assistantPage.getByRole("dialog", {
       name: `Editors of "${SHARED_PLAYBOOK_TITLE}"`,
     });
-    await expect(editors.getByRole("listitem")).toHaveText([/Coach Riverside.*Owner/, /Assistant/]);
+    await expect(editors.getByRole("listitem")).toHaveText([/Sam Riverside.*Owner/, /Assistant/]);
     await assistantPage.goto(`/playbooks/${playbook.id}/edit`);
     await assistantPage.getByRole("button", { name: "Editors" }).click();
     await editors.getByRole("button", { name: "Leave" }).click();
@@ -646,7 +646,7 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await expect(rows.filter({ hasText: PLAYBOOK_TITLE })).toContainText("Published");
     await expect(rows.filter({ hasText: SHARED_PLAYBOOK_TITLE })).toContainText("Draft");
 
-    // The account menu is also where a signed-in coach finds whom to write to. Its button is at
+    // The account menu is also where a signed-in user finds whom to write to. Its button is at
     // the foot of the sidebar, so the menu opens over it: under it there is no room.
     await page.getByRole("button", { name: "Account" }).click();
     const contact = page.getByRole("button", { name: /^Copy contact email/ });
@@ -659,7 +659,7 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await page.getByRole("link", { name: "Delete account" }).click();
     await expect(page.getByRole("listitem")).toHaveCount(2);
     // The page links to where a playbook is shared, which is where it gets another owner. The
-    // same dialog is in Edit, and the coach who hands the playbook over there goes on in it as
+    // same dialog is in Edit, and the user who hands the playbook over there goes on in it as
     // an editor: with "Editors" where Share was.
     await page.getByRole("link", { name: `Share ${SHARED_PLAYBOOK_TITLE}` }).click();
     await expect(sharing.getByRole("button", { name: "Make owner" })).toBeVisible();
@@ -705,19 +705,19 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
 
     await operatorPage.getByRole("button", { name: "Turn off the invite link" }).click();
     const dialog = operatorPage.getByRole("dialog");
-    await dialog.getByLabel("Reason").fill("The coach who sent it out has left");
+    await dialog.getByLabel("Reason").fill("The user who sent it out has left");
     await dialog.getByRole("button", { name: "Turn off the invite link" }).click();
     await expect(
       operatorPage.getByRole("button", { name: "Turn off the invite link" }),
     ).toHaveCount(0);
-    await expect(operatorPage.getByText("The coach who sent it out has left")).toBeVisible();
+    await expect(operatorPage.getByText("The user who sent it out has left")).toBeVisible();
 
     await operatorPage.getByRole("link", { name: "Log" }).click();
     await expect(
-      operatorPage.getByRole("row", { name: /The coach who sent it out has left/ }).first(),
+      operatorPage.getByRole("row", { name: /The user who sent it out has left/ }).first(),
     ).toContainText("Turned off the invite link of playbook");
 
-    // A suspended playbook is still its coaches' to read, and says why nothing else works.
+    // A suspended playbook is still its members' to read, and says why nothing else works.
     await operatorPage.goto(`/admin/playbooks/${sharedPlaybookId}`);
     await operatorPage.getByRole("button", { name: "Suspend playbook" }).click();
     await dialog.getByLabel("Reason").fill("Reported for what it shows");

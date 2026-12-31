@@ -8,7 +8,7 @@ type EnlargedDiagramProps = {
 
 // The diagram over the whole window, for the letters in the symbols. A field is wider than it is
 // deep, and across an upright phone a symbol is about 12px wide, its letters 5px high. Here the
-// diagram takes the window's long side: on an upright phone it lies on its side, and the player
+// diagram takes the window's long side: on an upright phone it lies on its side, and the viewer
 // turns the phone to read it, also one that is locked upright (published.css). Any tap puts it
 // away, as do Escape and Android's back button, which are the dialog's own. Every way out goes
 // through the dialog's close, since that is what hands the focus back to the diagram.

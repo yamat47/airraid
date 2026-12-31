@@ -6,7 +6,7 @@ import { useProfile } from "./profile/ProfileContext";
 import type { Popover } from "./ui/usePopover";
 
 // The operator's address, on the screen and copied by a click. It is not a mailto link: many
-// coaches have no mail program behind one, and in Edit the browser treats following one as
+// users have no mail program behind one, and in Edit the browser treats following one as
 // leaving the page, and asks about unsaved changes in its own words.
 function ContactAddress() {
   const [isCopied, setIsCopied] = useState(false);
@@ -57,7 +57,7 @@ export function AccountMenu({ menu }: AccountMenuProps) {
         Settings
       </Link>
       {/* The terms and the privacy policy are at the foot of the landing page, which a
-          signed-in coach is sent past. With them is where to write when something is wrong. */}
+          signed-in user is sent past. With them is where to write when something is wrong. */}
       <Link className="menu-item menu-item-first" to="/terms" onClick={menu.close}>
         Terms of use
       </Link>

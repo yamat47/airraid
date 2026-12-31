@@ -31,14 +31,14 @@ describe("/api/admin for someone who is not an operator", () => {
     expect(await response.json<ApiErrorResponse>()).toEqual({ error: "not_found" });
   });
 
-  it("answers 404 to a coach who is not on the operator list, with the passphrase too", async () => {
-    const coach = await signInUser("Coach");
+  it("answers 404 to a user who is not on the operator list, with the passphrase too", async () => {
+    const user = await signInUser("User");
 
     const responses = await Promise.all([
-      callApi("/admin/session", { as: coach }),
-      callApi("/admin/overview", { as: coach }),
-      callApi("/admin/accounts/search", { as: coach, method: "POST", body: {} }),
-      typePassphrase(coach),
+      callApi("/admin/session", { as: user }),
+      callApi("/admin/overview", { as: user }),
+      callApi("/admin/accounts/search", { as: user, method: "POST", body: {} }),
+      typePassphrase(user),
     ]);
 
     expect(responses.map(({ status }) => status)).toEqual([404, 404, 404, 404]);
@@ -133,9 +133,9 @@ describe("GET /api/admin/overview", () => {
     const before = await (
       await callApi("/admin/overview", { as: operator })
     ).json<AdminOverviewResponse>();
-    const coach = await signInUser("Coach");
-    await seedPlaybook({ ownerId: coach.id });
-    const publishedId = await seedPlaybook({ ownerId: coach.id });
+    const user = await signInUser("User");
+    await seedPlaybook({ ownerId: user.id });
+    const publishedId = await seedPlaybook({ ownerId: user.id });
     await seedSnapshot({ playbookId: publishedId, items: [] });
 
     const response = await callApi("/admin/overview", { as: operator });
@@ -156,17 +156,17 @@ describe("GET /api/admin/overview", () => {
 describe("POST /api/admin/accounts/search", () => {
   it("finds an account by a part of its email address, with the playbooks it owns and is in", async () => {
     const operator = await signInUnlockedOperator();
-    const coach = await signInUser("Head coach", { email: "head.coach@falcons.example" });
+    const user = await signInUser("Hanako Sato", { email: "hanako.sato@falcons.example" });
     const other = await signInUser("Other owner");
-    await seedPlaybook({ ownerId: coach.id });
-    await seedPlaybook({ ownerId: coach.id });
-    await seedPlaybook({ ownerId: other.id, editorIds: [coach.id] });
-    await seedPlaybook({ ownerId: other.id, editorIds: [coach.id] });
+    await seedPlaybook({ ownerId: user.id });
+    await seedPlaybook({ ownerId: user.id });
+    await seedPlaybook({ ownerId: other.id, editorIds: [user.id] });
+    await seedPlaybook({ ownerId: other.id, editorIds: [user.id] });
 
     const response = await callApi("/admin/accounts/search", {
       as: operator,
       method: "POST",
-      body: { query: "COACH@falcons" },
+      body: { query: "SATO@falcons" },
     });
 
     expect(response.status).toBe(200);
@@ -174,10 +174,10 @@ describe("POST /api/admin/accounts/search", () => {
     expect(total).toBe(1);
     expect(accounts).toEqual([
       {
-        id: coach.id,
-        name: "Head coach",
-        handle: coach.handle,
-        email: "head.coach@falcons.example",
+        id: user.id,
+        name: "Hanako Sato",
+        handle: user.handle,
+        email: "hanako.sato@falcons.example",
         createdAt: expect.any(Number),
         lastSeenAt: expect.any(Number),
         ownedPlaybooks: 2,
@@ -189,10 +189,10 @@ describe("POST /api/admin/accounts/search", () => {
 
   it("finds an account by its user ID and by its name", async () => {
     const operator = await signInUnlockedOperator();
-    const coach = await signInUser(`Named ${crypto.randomUUID()}`);
+    const user = await signInUser(`Named ${crypto.randomUUID()}`);
 
     const [byHandle, byName] = await Promise.all(
-      [coach.handle, coach.name].map(async (query) => {
+      [user.handle, user.name].map(async (query) => {
         const response = await callApi("/admin/accounts/search", {
           as: operator,
           method: "POST",
@@ -202,8 +202,8 @@ describe("POST /api/admin/accounts/search", () => {
       }),
     );
 
-    expect(byHandle?.accounts.map(({ id }) => id)).toEqual([coach.id]);
-    expect(byName?.accounts.map(({ id }) => id)).toEqual([coach.id]);
+    expect(byHandle?.accounts.map(({ id }) => id)).toEqual([user.id]);
+    expect(byName?.accounts.map(({ id }) => id)).toEqual([user.id]);
   });
 
   it("takes a percent sign as a character of the name and not as a wildcard", async () => {
@@ -261,22 +261,22 @@ describe("POST /api/admin/accounts/search", () => {
 describe("GET /api/admin/accounts/:id", () => {
   it("answers the account with how it signs in and its playbooks by code, without their titles", async () => {
     const operator = await signInUnlockedOperator();
-    const coach = await signInUser("Coach");
+    const user = await signInUser("User");
     const code = drawCode();
-    const playbookId = await seedPlaybook({ ownerId: coach.id, title: "Secret title", code });
+    const playbookId = await seedPlaybook({ ownerId: user.id, title: "Secret title", code });
     await env.DB.prepare(
       "insert into account (id, account_id, provider_id, user_id, created_at, updated_at) values (?, ?, 'google', ?, ?, ?)",
     )
-      .bind(crypto.randomUUID(), crypto.randomUUID(), coach.id, Date.now(), Date.now())
+      .bind(crypto.randomUUID(), crypto.randomUUID(), user.id, Date.now(), Date.now())
       .run();
 
-    const response = await callApi(`/admin/accounts/${coach.id}`, { as: operator });
+    const response = await callApi(`/admin/accounts/${user.id}`, { as: operator });
 
     expect(response.status).toBe(200);
     const text = await response.text();
     expect(text).not.toContain("Secret title");
     const { account, providers, playbooks } = JSON.parse(text) as AdminAccountResponse;
-    expect(account).toMatchObject({ id: coach.id, ownedPlaybooks: 1, joinedPlaybooks: 0 });
+    expect(account).toMatchObject({ id: user.id, ownedPlaybooks: 1, joinedPlaybooks: 0 });
     expect(providers).toEqual(["google"]);
     expect(playbooks).toEqual([
       {
@@ -376,7 +376,7 @@ describe("POST /api/admin/playbooks/search", () => {
     expect(text).not.toContain(inviteToken);
   });
 
-  it("finds a playbook by the address of its pages, its players' link, or an invite link that was switched off", async () => {
+  it("finds a playbook by the address of its pages, its view link, or an invite link that was switched off", async () => {
     const operator = await signInUnlockedOperator();
     const owner = await signInUser("Owner");
     const playbookId = await seedPlaybook({ ownerId: owner.id });

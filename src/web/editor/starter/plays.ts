@@ -19,19 +19,19 @@ type SampleTagName = (typeof SAMPLE_TAGS)[number]["name"];
 type SamplePlay = {
   readonly title: string;
   readonly tags: readonly SampleTagName[];
-  /** What the players read under the diagram. */
+  /** What the viewers read under the diagram. */
   readonly notes: string;
-  /** Kept from the players: the sample shows that a playbook can hold such a play. */
+  /** Kept from the viewers: the sample shows that a playbook can hold such a play. */
   readonly hidden?: true;
   readonly data: PlayDataInput;
 };
 
 // What the note of a hidden play starts with. It says what hiding does, which is the reason the
-// sample has hidden plays at all, and gives no reason of the coach's for hiding this one.
+// sample has hidden plays at all, and gives no reason of the user's for hiding this one.
 const HIDDEN_NOTE =
   "Hidden play: editors see it here, but viewers don't. It stays out of the published version and the PDF until you show it again with the eye icon above the diagram.";
 
-// The plays of the sample playbook: ten plays a coach could install, each a formation and a call,
+// The plays of the sample playbook: ten plays a user could install, each a formation and a call,
 // drawn against a front and a coverage. They show what a diagram holds: blocks, routes, and
 // motions, a read defender filled in a color with the answer to him drawn in the same color, and
 // a note that says who does what. Two are hidden.

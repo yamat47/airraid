@@ -172,7 +172,7 @@ playbookRoutes.get("/:id", async (c) => {
         ),
       )
       .orderBy(desc(plays.deletedAt)),
-    // The coaches the plays name, one row each however many plays they saved.
+    // The users the plays name, one row each however many plays they saved.
     db
       .selectDistinct({ id: user.id, name: user.name, handle: user.handle })
       .from(plays)
@@ -192,7 +192,7 @@ playbookRoutes.get("/:id", async (c) => {
   });
 });
 
-// The title is not part of a snapshot: the view page reads it from this row, so players see the new
+// The title is not part of a snapshot: the view page reads it from this row, so viewers see the new
 // title at once, without a publish. A title is a label on the playbook, not a draft of its plays.
 playbookRoutes.patch("/:id", async (c) => {
   const db = createDb(c.env.DB);
@@ -221,7 +221,7 @@ playbookRoutes.patch("/:id", async (c) => {
 });
 
 // Deleting takes the playbook out of use and keeps everything of it, so the owner can restore it
-// for DELETED_PLAYBOOK_RETENTION_MS. Until then it answers 404 to its coaches (authorize), and its
+// for DELETED_PLAYBOOK_RETENTION_MS. Until then it answers 404 to its members (authorize), and its
 // links read as gone.
 playbookRoutes.delete("/:id", async (c) => {
   const db = createDb(c.env.DB);
@@ -256,7 +256,7 @@ function isDeletedPlaybookOf(playbookId: string, userId: string) {
   return and(eq(playbooks.id, playbookId), eq(playbooks.ownerId, userId), isRestorable(Date.now()));
 }
 
-// Back in use as it was: the coaches are in it again and the links work again.
+// Back in use as it was: the members are in it again and the links work again.
 deletedPlaybookRoutes.post("/:id/restore", async (c) => {
   const db = createDb(c.env.DB);
 

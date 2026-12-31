@@ -22,7 +22,7 @@ import { transferPlaybook } from "./transfer-playbook";
 // twice per request.
 export const membershipRoutes = new Hono<SignedInEnv>();
 
-// The owner first, then the other coaches in the order they joined, so the list reads the same for
+// The owner first, then the other members in the order they joined, so the list reads the same for
 // everyone.
 membershipRoutes.get("/:id/members", async (c) => {
   const db = createDb(c.env.DB);
@@ -48,7 +48,7 @@ membershipRoutes.get("/:id/members", async (c) => {
   return c.json<MembersResponse>({ members });
 });
 
-// Hands the playbook over to one of its coaches at once, without asking them: there is no email to
+// Hands the playbook over to one of its members at once, without asking them: there is no email to
 // ask with, and the new owner can hand it back.
 membershipRoutes.put("/:id/owner", async (c) => {
   const db = createDb(c.env.DB);
@@ -86,8 +86,8 @@ membershipRoutes.delete("/:id/members/:userId", async (c) => {
   if (member === undefined) throw apiError(404, "not_found");
   if (member.role === "owner") throw apiError(400, "owner_not_removable");
 
-  // The invite link goes with them: the coach joined through it, and opening it again would put
-  // them back. The coaches it had not reached yet need the next one.
+  // The invite link goes with them: the user joined through it, and opening it again would put
+  // them back. The users it had not reached yet need the next one.
   await db.batch([
     db
       .delete(memberships)
@@ -104,8 +104,8 @@ membershipRoutes.delete("/:id/members/:userId", async (c) => {
   return c.body(null, 204);
 });
 
-// A coach leaves by themselves. The invite link stays as it is, unlike when the owner removes
-// a coach: the owner decided nothing here, and the link is not the coach's to switch off.
+// A user leaves by themselves. The invite link stays as it is, unlike when the owner removes
+// a user: the owner decided nothing here, and the link is not the user's to switch off.
 membershipRoutes.delete("/:id/membership", async (c) => {
   const db = createDb(c.env.DB);
   const playbookId = c.req.param("id");
@@ -268,7 +268,7 @@ function findMembership(db: Db, playbookId: string, userId: string) {
   });
 }
 
-// Read before joining, so that a coach sees which playbook they are about to be in, and whose.
+// Read before joining, so that a user sees which playbook they are about to be in, and whose.
 // The title and the owner's name are all it tells someone who holds the link.
 joinRoutes.get("/:token", async (c) => {
   const db = createDb(c.env.DB);

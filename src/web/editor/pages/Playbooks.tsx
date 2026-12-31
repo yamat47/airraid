@@ -33,7 +33,7 @@ type ListState =
   | { readonly status: "error" }
   | ({ readonly status: "ready" } & PlaybookListResponse);
 
-// What a playbook is called until the coach names it, which the editor asks for first.
+// What a playbook is called until the user names it, which the editor asks for first.
 const NEW_PLAYBOOK_TITLE = "Untitled playbook";
 
 type PlaybookMenuItem = {
@@ -44,7 +44,7 @@ type PlaybookMenuItem = {
 };
 
 // What can be done with one playbook besides sharing it, behind one button: a row then carries
-// the same two controls whatever the coach's role allows.
+// the same two controls whatever the user's role allows.
 function PlaybookMenu({
   title,
   items,
@@ -145,7 +145,7 @@ export function Playbooks() {
     openNew(createNewPlaybook(NEW_PLAYBOOK_TITLE), "Couldn't create the playbook. Try again.");
   };
 
-  // A playbook to try the editor on: the coach owns it like any other and changes or deletes it
+  // A playbook to try the editor on: the user owns it like any other and changes or deletes it
   // freely.
   const addSamplePlaybook = async () => {
     setFailure(null);
@@ -161,7 +161,7 @@ export function Playbooks() {
     }
   };
 
-  // The copy is the coach's own and opens like a new playbook, its title ready to be changed.
+  // The copy is the user's own and opens like a new playbook, its title ready to be changed.
   const duplicate = (playbook: PlaybookListItem) => {
     openNew(duplicatePlaybook(playbook.id), `Couldn't duplicate "${playbook.title}". Try again.`);
   };
@@ -182,8 +182,8 @@ export function Playbooks() {
     void reload();
   };
 
-  // Deleting can be taken back for 30 days, and still asks: the other coaches lose the playbook
-  // and the players' link stops at once.
+  // Deleting can be taken back for 30 days, and still asks: the other members lose the playbook
+  // and the view link stops at once.
   const removePlaybook = async (playbook: PlaybookListItem) => {
     setFailure(null);
     const isConfirmed = await confirm({
@@ -297,7 +297,7 @@ export function Playbooks() {
               <li key={playbook.id} className="playbook-item playbook-columns">
                 <Link to={`/playbooks/${playbook.id}`} className="playbook-link">
                   <span className="playbook-title">{playbook.title}</span>
-                  {/* Whose the playbook is shows only where it is somebody else's: a coach's own
+                  {/* Whose the playbook is shows only where it is somebody else's: a user's own
                       need no name on them. */}
                   <span className="muted">
                     {[

@@ -34,7 +34,7 @@ function tagsOf(items: readonly PublishedItem[]): PublishedTag[] {
 }
 
 // What is published of a playbook, as a reader goes through it: the overview, one play at a time,
-// or the print layout. The players' page and the editor's View both render this; they differ in
+// or the print layout. The view page and the editor's View both render this; they differ in
 // where the images are read from and in what the address bar does (`links`, `navigation`).
 export function PublishedPlaybook({
   title,

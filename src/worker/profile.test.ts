@@ -43,18 +43,18 @@ async function seedGoogleAccount(userId: string): Promise<void> {
 
 describe("GET /api/me", () => {
   it("answers the caller's user ID, name, email, and the providers they sign in with", async () => {
-    const coach = await signInUser("Coach");
-    await seedGoogleAccount(coach.id);
+    const user = await signInUser("User");
+    await seedGoogleAccount(user.id);
 
-    const response = await callApi("/me", { as: coach });
+    const response = await callApi("/me", { as: user });
 
     expect(response.status).toBe(200);
     expect(await response.json<ProfileResponse>()).toEqual({
       profile: {
-        id: coach.id,
-        handle: coach.handle,
-        name: "Coach",
-        email: `${coach.id}@example.com`,
+        id: user.id,
+        handle: user.handle,
+        name: "User",
+        email: `${user.id}@example.com`,
         providers: ["google"],
       },
     });
@@ -107,13 +107,13 @@ describe("PUT /api/me", () => {
     const response = await callApi("/me", {
       as: newcomer,
       method: "PUT",
-      body: { handle, name: "  Coach Yamaguchi  " },
+      body: { handle, name: "  Taro Yamaguchi  " },
     });
 
     expect(response.status).toBe(200);
     const { profile } = await response.json<ProfileResponse>();
-    expect(profile).toMatchObject({ handle, name: "Coach Yamaguchi" });
-    expect(await readUser(newcomer.id)).toEqual({ handle, name: "Coach Yamaguchi" });
+    expect(profile).toMatchObject({ handle, name: "Taro Yamaguchi" });
+    expect(await readUser(newcomer.id)).toEqual({ handle, name: "Taro Yamaguchi" });
   });
 
   it("answers 409 for a user ID another user took since it was suggested", async () => {
@@ -134,48 +134,48 @@ describe("PUT /api/me", () => {
   });
 
   it("changes the name of a user and leaves their user ID", async () => {
-    const coach = await signInUser("Coach");
+    const user = await signInUser("User");
 
     const response = await callApi("/me", {
-      as: coach,
+      as: user,
       method: "PUT",
-      body: { name: "Head coach" },
+      body: { name: "Hanako Sato" },
     });
 
     expect(response.status).toBe(200);
-    expect(await readUser(coach.id)).toEqual({ handle: coach.handle, name: "Head coach" });
+    expect(await readUser(user.id)).toEqual({ handle: user.handle, name: "Hanako Sato" });
   });
 
   it("takes the user ID the user already holds as no change", async () => {
-    const coach = await signInUser("Coach");
+    const user = await signInUser("User");
 
     const response = await callApi("/me", {
-      as: coach,
+      as: user,
       method: "PUT",
-      body: { handle: coach.handle, name: "Head coach" },
+      body: { handle: user.handle, name: "Hanako Sato" },
     });
 
     expect(response.status).toBe(200);
-    expect(await readUser(coach.id)).toEqual({ handle: coach.handle, name: "Head coach" });
+    expect(await readUser(user.id)).toEqual({ handle: user.handle, name: "Hanako Sato" });
   });
 
   it("answers 409 to a user who has a user ID and asks for another one", async () => {
-    const coach = await signInUser("Coach");
-    const handle = await suggestHandle(coach);
+    const user = await signInUser("User");
+    const handle = await suggestHandle(user);
 
     const response = await callApi("/me", {
-      as: coach,
+      as: user,
       method: "PUT",
-      body: { handle, name: "Head coach" },
+      body: { handle, name: "Hanako Sato" },
     });
 
     expect(response.status).toBe(409);
     expect(await response.json<ApiErrorResponse>()).toEqual({ error: "handle_not_changeable" });
-    expect(await readUser(coach.id)).toEqual({ handle: coach.handle, name: "Coach" });
+    expect(await readUser(user.id)).toEqual({ handle: user.handle, name: "User" });
   });
 
   it.each([
-    ["the user typed", "coach-yamaguchi"],
+    ["the user typed", "taro-yamaguchi"],
     ["without a number", "seattle-mesh"],
     ["with a play that is not offered", "seattle-jet-12"],
     ["with a region of two words", "green-bay-mesh-12"],
@@ -198,33 +198,33 @@ describe("PUT /api/me", () => {
   });
 
   it("answers 400 for a blank name", async () => {
-    const coach = await signInUser("Coach");
+    const user = await signInUser("User");
 
     const response = await callApi("/me", {
-      as: coach,
+      as: user,
       method: "PUT",
       body: { name: "   " },
     });
 
     expect(response.status).toBe(400);
-    expect(await readUser(coach.id)).toEqual({ handle: coach.handle, name: "Coach" });
+    expect(await readUser(user.id)).toEqual({ handle: user.handle, name: "User" });
   });
 });
 
 describe("GET /api/me/owned-playbooks", () => {
-  it("answers the playbooks the caller owns with the other coaches in them, and not the joined ones", async () => {
-    const coach = await signInUser("Coach");
+  it("answers the playbooks the caller owns with the other members in them, and not the joined ones", async () => {
+    const user = await signInUser("User");
     const first = await signInUser("First editor");
     const second = await signInUser("Second editor");
     const sharedId = await seedPlaybook({
-      ownerId: coach.id,
+      ownerId: user.id,
       title: "Shared",
       editorIds: [first.id, second.id],
     });
-    const ownId = await seedPlaybook({ ownerId: coach.id, title: "Mine alone" });
-    await seedPlaybook({ ownerId: first.id, title: "Joined", editorIds: [coach.id] });
+    const ownId = await seedPlaybook({ ownerId: user.id, title: "Mine alone" });
+    await seedPlaybook({ ownerId: first.id, title: "Joined", editorIds: [user.id] });
 
-    const response = await callApi("/me/owned-playbooks", { as: coach });
+    const response = await callApi("/me/owned-playbooks", { as: user });
 
     expect(response.status).toBe(200);
     expect(await response.json<OwnedPlaybooksResponse>()).toEqual({
@@ -254,33 +254,33 @@ describe("GET /api/me/owned-playbooks", () => {
 
 describe("DELETE /api/me", () => {
   it("deletes the user with their sessions and Google account, and ends the session", async () => {
-    const coach = await signInUser("Coach");
-    await seedGoogleAccount(coach.id);
+    const user = await signInUser("User");
+    await seedGoogleAccount(user.id);
 
-    const response = await callApi("/me", { as: coach, method: "DELETE", body: { playbooks: [] } });
+    const response = await callApi("/me", { as: user, method: "DELETE", body: { playbooks: [] } });
 
     expect(response.status).toBe(204);
-    expect(await readUser(coach.id)).toBeNull();
+    expect(await readUser(user.id)).toBeNull();
     const left = await env.DB.prepare(
       "select (select count(*) from session where user_id = ?1) + (select count(*) from account where user_id = ?1) as n",
     )
-      .bind(coach.id)
+      .bind(user.id)
       .first();
     expect(left).toEqual({ n: 0 });
-    expect((await callApi("/me", { as: coach })).status).toBe(401);
+    expect((await callApi("/me", { as: user })).status).toBe(401);
   });
 
-  it("deletes every playbook the user owns, with their images and players' links", async () => {
-    const coach = await signInUser("Coach");
+  it("deletes every playbook the user owns, with their images and view links", async () => {
+    const user = await signInUser("User");
     const editor = await signInUser("Editor");
-    const sharedId = await seedPlaybook({ ownerId: coach.id, editorIds: [editor.id] });
-    const ownId = await seedPlaybook({ ownerId: coach.id });
+    const sharedId = await seedPlaybook({ ownerId: user.id, editorIds: [editor.id] });
+    const ownId = await seedPlaybook({ ownerId: user.id });
     const imageKeys = [sharedId, ownId].map((id) => imageKeyOf(id, crypto.randomUUID(), 1));
     for (const key of imageKeys) await env.SNAPSHOTS.put(key, PNG_BYTES);
-    const { token } = await createViewLink(coach, sharedId);
+    const { token } = await createViewLink(user, sharedId);
 
     const response = await callApi("/me", {
-      as: coach,
+      as: user,
       method: "DELETE",
       body: {
         playbooks: [
@@ -298,12 +298,12 @@ describe("DELETE /api/me", () => {
   });
 
   it("removes a playbook the user deleted earlier with the account, without it being named", async () => {
-    const coach = await signInUser("Coach");
-    const deletedId = await seedPlaybook({ ownerId: coach.id });
+    const user = await signInUser("User");
+    const deletedId = await seedPlaybook({ ownerId: user.id });
     await setDeletedAt(deletedId, Date.now());
 
-    const owned = await callApi("/me/owned-playbooks", { as: coach });
-    const response = await callApi("/me", { as: coach, method: "DELETE", body: { playbooks: [] } });
+    const owned = await callApi("/me/owned-playbooks", { as: user });
+    const response = await callApi("/me", { as: user, method: "DELETE", body: { playbooks: [] } });
 
     expect(await owned.json<OwnedPlaybooksResponse>()).toEqual({ playbooks: [] });
     expect(response.status).toBe(204);
@@ -311,12 +311,12 @@ describe("DELETE /api/me", () => {
   });
 
   it("answers 409 and deletes nothing when a playbook the user owns is not named", async () => {
-    const coach = await signInUser("Coach");
-    const namedId = await seedPlaybook({ ownerId: coach.id });
-    const unnamedId = await seedPlaybook({ ownerId: coach.id });
+    const user = await signInUser("User");
+    const namedId = await seedPlaybook({ ownerId: user.id });
+    const unnamedId = await seedPlaybook({ ownerId: user.id });
 
     const response = await callApi("/me", {
-      as: coach,
+      as: user,
       method: "DELETE",
       body: { playbooks: [{ id: namedId, memberIds: [] }] },
     });
@@ -324,16 +324,16 @@ describe("DELETE /api/me", () => {
     expect(response.status).toBe(409);
     expect(await response.json<ApiErrorResponse>()).toEqual({ error: "playbooks_changed" });
     expect(await countPlaybooks([namedId, unnamedId])).toBe(2);
-    expect(await readUser(coach.id)).not.toBeNull();
+    expect(await readUser(user.id)).not.toBeNull();
   });
 
-  it("answers 409 and deletes nothing when a coach has joined a playbook since the caller saw it", async () => {
-    const coach = await signInUser("Coach");
+  it("answers 409 and deletes nothing when a user has joined a playbook since the caller saw it", async () => {
+    const user = await signInUser("User");
     const joined = await signInUser("Joined");
-    const sharedId = await seedPlaybook({ ownerId: coach.id, editorIds: [joined.id] });
+    const sharedId = await seedPlaybook({ ownerId: user.id, editorIds: [joined.id] });
 
     const response = await callApi("/me", {
-      as: coach,
+      as: user,
       method: "DELETE",
       body: { playbooks: [{ id: sharedId, memberIds: [] }] },
     });
@@ -341,18 +341,18 @@ describe("DELETE /api/me", () => {
     expect(response.status).toBe(409);
     expect(await response.json<ApiErrorResponse>()).toEqual({ error: "playbooks_changed" });
     expect((await callApi(`/playbooks/${sharedId}`, { as: joined })).status).toBe(200);
-    expect(await readUser(coach.id)).not.toBeNull();
+    expect(await readUser(user.id)).not.toBeNull();
   });
 
   it("leaves a joined playbook with its plays and images, and takes the user off its members", async () => {
     const owner = await signInUser("Owner");
-    const coach = await signInUser("Coach");
-    const playbookId = await seedPlaybook({ ownerId: owner.id, editorIds: [coach.id] });
+    const user = await signInUser("User");
+    const playbookId = await seedPlaybook({ ownerId: owner.id, editorIds: [user.id] });
     const playId = await seedPlay({ playbookId, position: 0, title: "Smash" });
     const imageKey = imageKeyOf(playbookId, playId, 1);
     await env.SNAPSHOTS.put(imageKey, PNG_BYTES);
 
-    const response = await callApi("/me", { as: coach, method: "DELETE", body: { playbooks: [] } });
+    const response = await callApi("/me", { as: user, method: "DELETE", body: { playbooks: [] } });
 
     expect(response.status).toBe(204);
     const members = await env.DB.prepare("select user_id from memberships where playbook_id = ?")
@@ -386,14 +386,14 @@ describe("DELETE /api/me", () => {
 
 describe("POST /api/auth/update-user", () => {
   it("is closed, so a name is written by PUT /api/me alone", async () => {
-    const coach = await signInUser("Coach");
+    const user = await signInUser("User");
 
     // With the origin the app's own pages send, which Better Auth asks of a request that changes
     // something: without it the route would refuse for that reason and not for being closed.
     const response = await SELF.fetch("https://airraid.test/api/auth/update-user", {
       method: "POST",
       headers: {
-        cookie: coach.cookie,
+        cookie: user.cookie,
         origin: new URL(env.BETTER_AUTH_URL).origin,
         "content-type": "application/json",
       },
@@ -401,7 +401,7 @@ describe("POST /api/auth/update-user", () => {
     });
 
     expect(response.status).toBe(404);
-    expect(await readUser(coach.id)).toEqual({ handle: coach.handle, name: "Coach" });
+    expect(await readUser(user.id)).toEqual({ handle: user.handle, name: "User" });
   });
 });
 

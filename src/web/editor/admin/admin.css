@@ -1,4 +1,4 @@
-/* The operator's pages (/admin). They load with the pages and not with the editor, so a coach's
+/* The operator's pages (/admin). They load with the pages and not with the editor, so a user's
    browser never fetches them. */
 
 .admin-nav {

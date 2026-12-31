@@ -14,7 +14,7 @@ type HandleChoicesProps = {
 };
 
 // The user ID as a choice among a few the Worker offers, with a way to get other ones. Nothing is
-// chosen to begin with: the ID stays for good, so it is the coach who picks it.
+// chosen to begin with: the ID stays for good, so it is the user who picks it.
 export function HandleChoices({ suggestions, chosen, onChoose, onShuffle }: HandleChoicesProps) {
   const name = useId();
   const labelId = useId();

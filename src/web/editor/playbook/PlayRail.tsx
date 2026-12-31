@@ -41,7 +41,7 @@ function describeRow(title: string, tags: readonly { readonly name: string }[]):
 
 // The plays of the playbook, in order, then its templates and the deleted plays. A row is a title
 // to open and a handle to drag; what is done to a play (its title, its tags, hiding it, deleting
-// it) is on the play itself, next to the diagram. The numbers are the ones the players see, so a
+// it) is on the play itself, next to the diagram. The numbers are the ones the viewers see, so a
 // hidden play, which is not published, has none.
 export function PlayRail({
   plays,

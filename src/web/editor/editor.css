@@ -396,7 +396,7 @@
   cursor: not-allowed;
 }
 
-/* View: the published playbook under the header. It scrolls as a document, like the players'
+/* View: the published playbook under the header. It scrolls as a document, like the view
    page it shares its screens with (src/web/published), so it opts out of the fixed-height root. */
 .published-page {
   flex: none;
@@ -1093,7 +1093,7 @@
   padding-left: 0.25rem;
 }
 
-/* A hidden play is in the playbook for the coaches only: its row steps back. */
+/* A hidden play is in the playbook for its members only: its row steps back. */
 .play-item-hidden .play-item-text {
   color: var(--color-text-muted);
 }
@@ -2014,7 +2014,7 @@
   white-space: nowrap;
 }
 
-/* The role and what the reader can do to the coach go under the name together where they do not
+/* The role and what the reader can do to the member go under the name together where they do not
    fit beside it, so that no button is left on a line of its own. */
 .member-controls {
   display: flex;
@@ -2305,7 +2305,7 @@
 }
 
 /* Over the whole diagram, which shows through blurred: the field is there, and not to draw on
-   until the coach has chosen a template or the empty field. */
+   until the user has chosen a template or the empty field. */
 .template-choices {
   position: absolute;
   inset: 0;
@@ -2430,7 +2430,7 @@
   text-underline-offset: 0.2em;
 }
 
-/* On the empty field once the coach chose to draw: the way back to the templates, in the bottom
+/* On the empty field once the user chose to draw: the way back to the templates, in the bottom
    right corner of the field, where no player is placed. */
 .template-choices-reopen {
   position: absolute;
@@ -2598,7 +2598,7 @@
   box-shadow: none;
 }
 
-/* Something a coach has still to do, such as publishing what was changed. */
+/* Something a user has still to do, such as publishing what was changed. */
 .status-attention::before {
   background: var(--color-attention-mark);
   box-shadow: none;

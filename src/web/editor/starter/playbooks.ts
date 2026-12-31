@@ -17,11 +17,11 @@ async function addStarterTemplates(playbookId: string): Promise<void> {
   try {
     for (const template of STARTER_TEMPLATES) await createTemplate(playbookId, template);
   } catch {
-    // The coach finds an empty list of templates and makes their own.
+    // The user finds an empty list of templates and makes their own.
   }
 }
 
-/** Creates a playbook as a coach starts one: no plays, and the starter templates. */
+/** Creates a playbook as a user starts one: no plays, and the starter templates. */
 export async function createNewPlaybook(title: string): Promise<{ readonly playbook: Playbook }> {
   const created = await createPlaybook({ title });
   await addStarterTemplates(created.playbook.id);

@@ -15,7 +15,7 @@ import { apiError, parseJsonBody } from "./request";
 import { requireSession, type SignedInEnv } from "./session";
 import { isOfferedHandle, suggestHandles } from "./user-handles";
 
-// /api/me: the signed-in user's own profile, the user ID and the name the other coaches see them
+// /api/me: the signed-in user's own profile, the user ID and the name the other members see them
 // under. The one group of routes a user without a user ID can call, since this is where they get it.
 export const profileRoutes = new Hono<SignedInEnv>();
 
@@ -44,7 +44,7 @@ profileRoutes.get("/handle-suggestions", async (c) => {
 });
 
 // The name, and with it the user ID from a user who has none: the screen that asks for the user ID
-// asks for the name next to it. The user ID is chosen once and stays, so that it tells one coach
+// asks for the name next to it. The user ID is chosen once and stays, so that it tells one user
 // from another for good. Sending the one the user holds changes nothing and is no error, which is
 // what a second click on the welcome screen sends.
 profileRoutes.put("/", async (c) => {
@@ -137,7 +137,7 @@ function isUpToDate(request: DeleteAccountRequest, owned: readonly OwnedPlaybook
 // Better Auth's own route for this stays off: it wants a sign-in from the last day or an email, and
 // it knows nothing of the playbooks. They go first, one by one, so that a failure on the way leaves
 // an account whose owner can sign in and delete the rest. The user's row takes the sessions, the
-// Google account, and the memberships in other coaches' playbooks with it by cascade.
+// Google account, and the memberships in other users' playbooks with it by cascade.
 profileRoutes.delete("/", async (c) => {
   const body = await parseJsonBody(c, DeleteAccountRequest);
   const db = createDb(c.env.DB);

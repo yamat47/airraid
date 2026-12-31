@@ -3,7 +3,7 @@ import { useBlocker } from "react-router";
 import { Dialog } from "../ui/Dialog";
 import type { Saver, SettledSaves } from "./useSaver";
 
-// How long a held navigation waits for the saves before it asks the coach. A save that answers
+// How long a held navigation waits for the saves before it asks the user. A save that answers
 // sooner lets the page go without a word.
 const ASK_AFTER_MS = 2000;
 
@@ -11,9 +11,9 @@ type LeaveGuardProps = {
   readonly saver: Saver;
 };
 
-// Holds a navigation that leaves the editor until what the coach changed is saved. Once the page
+// Holds a navigation that leaves the editor until what the user changed is saved. Once the page
 // is gone a save that fails has nobody to tell, and the edit would be lost without a word. Saved,
-// the page goes on its way; otherwise the coach is asked whether to try again, stay, or leave
+// the page goes on its way; otherwise the user is asked whether to try again, stay, or leave
 // without the changes. Closing or reloading the tab is not the router's to hold: useSaver covers
 // it with the browser's own prompt.
 export function LeaveGuard({ saver }: LeaveGuardProps) {
@@ -24,7 +24,7 @@ export function LeaveGuard({ saver }: LeaveGuardProps) {
   );
   const isHeld = blocker.state === "blocked";
   // What the dialog asks about, once it does: a save that failed, or one that takes long. It
-  // stays on the failure through a retry, so the text does not change under the coach's eyes.
+  // stays on the failure through a retry, so the text does not change under the user's eyes.
   const [asking, setAsking] = useState<"nothing" | "slow" | "failed">("nothing");
   // Counts the tries of one held navigation, so that "Try again" runs the wait once more.
   const [attempt, setAttempt] = useState(0);
@@ -36,7 +36,7 @@ export function LeaveGuard({ saver }: LeaveGuardProps) {
       case "saved":
         blocker.proceed();
         return;
-      // This page's version went into a copy, and the workspace's notice says so: the coach stays
+      // This page's version went into a copy, and the workspace's notice says so: the user stays
       // to read it.
       case "displaced":
         setAsking("nothing");
@@ -59,7 +59,7 @@ export function LeaveGuard({ saver }: LeaveGuardProps) {
     void waitForSaves().then((settled) => {
       if (isCurrent) onSettled(settled);
     });
-    // A request that neither answers nor fails would hold the coach on the page with no way out.
+    // A request that neither answers nor fails would hold the user on the page with no way out.
     const timer = setTimeout(
       () => setAsking((current) => (current === "nothing" ? "slow" : current)),
       ASK_AFTER_MS,

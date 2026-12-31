@@ -62,7 +62,7 @@ export async function findCurrentSnapshot(db: Db, playbookId: string) {
 
 /**
  * The snapshot as a page reads it: every item without the key of its image. The fields are named
- * one by one, because the players' route answers this without a session: a field added to a
+ * one by one, because the viewers' route answers this without a session: a field added to a
  * snapshot item reaches them only once it is added here.
  */
 export function toPublished(snapshot: {
@@ -158,7 +158,7 @@ publishingRoutes.get("/:id/publish-plan", async (c) => {
   await authorize(db, { userId: c.var.user.id, playbookId, action: "publish" });
 
   // What gets published: the plays of the playbook that are not hidden. A hidden play is in the
-  // playbook for the coaches only, and a deleted one is not in it.
+  // playbook for its members only, and a deleted one is not in it.
   const [playRows, snapshot, publishedTags] = await Promise.all([
     db.query.plays.findMany({
       where: and(
@@ -230,9 +230,9 @@ publishingRoutes.put("/:id/snapshot-images/:playId", async (c) => {
 
 // Replaces the snapshot. Every key must be the one this playbook's image of that play and version
 // would have, and the object must exist, so a snapshot never points outside the playbook or at an
-// upload that failed. Every play must still be one a plan would name: hiding a play is how a coach
-// keeps it from the players, and a play hidden or deleted while another coach's images rendered
-// must not be published by the plan that coach's browser still holds (409, and the publish starts
+// upload that failed. Every play must still be one a plan would name: hiding a play is how a user
+// keeps it from the viewers, and a play hidden or deleted while another editor's images rendered
+// must not be published by the plan that user's browser still holds (409, and the publish starts
 // over from a new plan). The previous row is deleted in the same batch: viewers see one snapshot,
 // and a history is out of scope (PRD 5). The images only the previous snapshot used go with it.
 publishingRoutes.post("/:id/snapshots", async (c) => {
@@ -324,7 +324,7 @@ publishingRoutes.get("/:id/snapshot", async (c) => {
   });
 });
 
-// The image of a published play, for the coaches of the playbook: View shows them the published
+// The image of a published play, for the members of the playbook: View shows them the published
 // version without a view link, and the membership is what lets them in.
 publishingRoutes.get("/:id/snapshot-images/:playId", async (c) => {
   const playbookId = c.req.param("id");

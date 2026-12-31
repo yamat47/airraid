@@ -41,7 +41,7 @@ export const requireSession = createMiddleware<SignedInEnv>(async (c, next) => {
   await next();
 });
 
-// Everything but the profile itself waits for the user ID: a coach without one would turn up in a
+// Everything but the profile itself waits for the user ID: a user without one would turn up in a
 // member list with no name to tell them by. The pages ask for it right after the first sign-in, so
 // this answers only a request that went around them.
 export const requireProfile = createMiddleware<SignedInEnv>(async (c, next) => {

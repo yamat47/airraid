@@ -524,7 +524,7 @@ describe("GET /api/playbooks/:id/snapshot", () => {
     });
   });
 
-  it("answers the published time, every item as the players see it, and who published, to an editor too", async () => {
+  it("answers the published time, every item as the viewers see it, and who published, to an editor too", async () => {
     const owner = await signInUser("Owner");
     const editor = await signInUser("Editor");
     const playbookId = await seedPlaybook({ ownerId: owner.id, editorIds: [editor.id] });
@@ -572,7 +572,7 @@ describe("GET /api/playbooks/:id/snapshot", () => {
 });
 
 describe("GET /api/playbooks/:id/snapshot-images/:playId", () => {
-  it("answers the published image of a play to a coach of the playbook, to be kept for good", async () => {
+  it("answers the published image of a play to a member of the playbook, to be kept for good", async () => {
     const owner = await signInUser("Owner");
     const editor = await signInUser("Editor");
     const playbookId = await seedPlaybook({ ownerId: owner.id, editorIds: [editor.id] });

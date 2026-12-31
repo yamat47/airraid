@@ -1,6 +1,6 @@
 import { CONTACT_EMAIL } from "../legal/operator";
 
-// On the pages of a playbook the operator suspended. Its coaches still read it, and the Worker
+// On the pages of a playbook the operator suspended. Its members still read it, and the Worker
 // refuses what would change it (403 `playbook_suspended`), so the controls for that are left out.
 export function SuspendedNotice() {
   return (

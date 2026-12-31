@@ -18,7 +18,7 @@ function hashOf(playId: string): string {
 }
 
 // View's side of PlayNavigation: the open play lives in the hash of /playbooks/<id>, as it does on
-// the players' page, and the moves go through the router, which owns the history here.
+// the view page, and the moves go through the router, which owns the history here.
 export function useRouterPlayNavigation(): PlayNavigation {
   const location = useLocation();
   const navigate = useNavigate();

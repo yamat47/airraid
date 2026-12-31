@@ -163,9 +163,9 @@ describe("the play routes", () => {
     ["PATCH", { version: 1, title: "Nobody's" }],
     ["DELETE", undefined],
   ] as const)("answer 404 for a play that does not exist on %s", async (method, body) => {
-    const coach = await signInUser("Coach");
+    const user = await signInUser("User");
 
-    const response = await callApi(`/plays/${crypto.randomUUID()}`, { as: coach, method, body });
+    const response = await callApi(`/plays/${crypto.randomUUID()}`, { as: user, method, body });
 
     expect(response.status).toBe(404);
     expect(await response.json<ApiErrorResponse>()).toEqual({ error: "not_found" });

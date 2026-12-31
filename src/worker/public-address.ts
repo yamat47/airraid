@@ -25,7 +25,7 @@ export const redirectToPublicAddress: MiddlewareHandler<{ Bindings: Env }> = asy
 /**
  * The request with the visitor's address alone in X-Forwarded-For. Behind the relay the header
  * ends in the visitor and then CloudFront, and Better Auth reads no address from a list, which
- * would put every coach in one bucket of its rate limit.
+ * would put every user in one bucket of its rate limit.
  */
 export function withVisitorAddress(request: Request): Request {
   if (!isRelayed(request)) return request;

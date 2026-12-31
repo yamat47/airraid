@@ -42,7 +42,7 @@ function loadSnapshot({ token, controllerRef, setState, isRefresh }: Load) {
 /**
  * The snapshot behind the token. It is fetched when the page opens and again on `reload` (after
  * the password was entered), and refreshed when the page comes back into view and on `refresh`:
- * a phone keeps the tab for days, and meanwhile the coach publishes again, sets a password, or
+ * a phone keeps the tab for days, and meanwhile the user publishes again, sets a password, or
  * revokes the link.
  */
 export function useSnapshot(token: string): {

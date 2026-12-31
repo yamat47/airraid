@@ -31,7 +31,7 @@ Verify the API by sending requests to the Worker running in workerd through `@cl
 
 ## The Playwright flow
 
-- One flow, `e2e/playbook.spec.ts`: a coach builds and publishes a playbook, a player opens it on a phone and on paper. A new screen or step joins that flow; a second spec is not added for it
+- One flow, `e2e/playbook.spec.ts`: a user builds and publishes a playbook, a viewer opens it on a phone and on paper. A new screen or step joins that flow; a second spec is not added for it
 - Sign in with `signInAs` from `e2e/support/session.ts`, which seeds the user and the session into local D1. The flow never writes `.dev.vars`
 - The diagram is a canvas the library creates without a role or a label, so the flow finds it by the library's class (`canvas.playmaker-canvas`). It is the one locator that is by neither
 - Locate by role and by label, wait with web-first assertions (`await expect(locator).toBeVisible()`), and match text with an anchored expression where another text on the page contains it

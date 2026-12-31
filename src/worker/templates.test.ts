@@ -267,10 +267,10 @@ describe("the template routes", () => {
     ["PATCH", { version: 1, title: "Nobody's" }],
     ["DELETE", undefined],
   ] as const)("answer 404 for a template that does not exist on %s", async (method, body) => {
-    const coach = await signInUser("Coach");
+    const user = await signInUser("User");
 
     const response = await callApi(`/templates/${crypto.randomUUID()}`, {
-      as: coach,
+      as: user,
       method,
       body,
     });

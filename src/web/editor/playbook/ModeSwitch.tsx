@@ -8,7 +8,7 @@ type ModeSwitchProps = {
   readonly canView: boolean;
 };
 
-// The two ways a coach has a playbook open: View, which is the published version as the players
+// The two ways a user has a playbook open: View, which is the published version as the viewers
 // see it, and Edit, which is the draft. The same control sits in the header of both.
 export function ModeSwitch({ playbookId, mode, canView }: ModeSwitchProps) {
   const place = usePlaybookPlace();
