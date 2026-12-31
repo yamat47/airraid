@@ -253,6 +253,14 @@ test("a user publishes a playbook and a viewer opens it on a phone and on paper"
     await expect(enlarged).toHaveCount(0);
     await expect(viewerPage.getByRole("heading", { level: 1 })).toContainText(SECOND_PLAY_TITLE);
 
+    // The diagram of the open play is a file for the asking, named after the playbook and the play.
+    await viewerPage.getByRole("button", { name: "Export" }).click();
+    const exported = viewerPage.waitForEvent("download");
+    await viewerPage.getByRole("button", { name: /^PNG/ }).click();
+    expect((await exported).suggestedFilename()).toBe(
+      `${PLAYBOOK_TITLE} 02 ${SECOND_PLAY_TITLE}.png`,
+    );
+
     await viewerPage.getByRole("button", { name: "Previous" }).click();
     await expect(viewerPage.getByRole("heading", { level: 1 })).toContainText(FIRST_PLAY_TITLE);
 
@@ -263,7 +271,10 @@ test("a user publishes a playbook and a viewer opens it on a phone and on paper"
 
     await viewerPage.goBack();
     await expect(viewerPage.getByRole("heading", { name: PLAYBOOK_TITLE })).toBeVisible();
-    await expect(viewerPage.getByRole("link", { name: "PDF" })).toBeVisible();
+    await viewerPage.getByRole("button", { name: "Export" }).click();
+    await expect(viewerPage.getByRole("link", { name: /^PDF/ })).toBeVisible();
+    // Nothing to make a PNG of on the overview: the menu says to open a play.
+    await expect(viewerPage.getByRole("button", { name: /^PNG/ })).toBeDisabled();
   });
 
   await test.step("the user sets a password and the viewer has to enter it", async () => {
@@ -308,7 +319,8 @@ test("a user publishes a playbook and a viewer opens it on a phone and on paper"
 
   await test.step("the user prints the published version without a link", async () => {
     await page.getByRole("button", { name: "Close" }).click();
-    await page.getByRole("link", { name: "PDF" }).click();
+    await page.getByRole("button", { name: "Export" }).click();
+    await page.getByRole("link", { name: /^PDF/ }).click();
     const cover = page.getByRole("region", { name: "Cover", exact: true });
     await expect(cover.getByRole("heading", { name: PLAYBOOK_TITLE })).toBeVisible();
     await expect(page.getByRole("button", { name: "Print or save as PDF" })).toBeVisible();
@@ -429,7 +441,8 @@ test("a user publishes a playbook and a viewer opens it on a phone and on paper"
     ).toHaveJSProperty("naturalWidth", 1600);
     await visitorPage.getByRole("button", { name: "All plays" }).click();
 
-    await visitorPage.getByRole("link", { name: "PDF" }).click();
+    await visitorPage.getByRole("button", { name: "Export" }).click();
+    await visitorPage.getByRole("link", { name: /^PDF/ }).click();
     const cover = visitorPage.getByRole("region", { name: "Cover", exact: true });
     await expect(cover.getByRole("listitem")).toHaveCount(8);
     await visitorPage.getByRole("link", { name: "Back to the playbook" }).click();

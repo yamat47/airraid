@@ -62,9 +62,9 @@
   color: var(--color-text-muted);
 }
 
-/* Outlined and not filled: on this page the plays are what a viewer came for, and the PDF is the
-   other way to have them. */
-.overview-pdf {
+/* Outlined and not filled: on this page the plays are what a viewer came for, and a file of them
+   is the other way to have them. */
+.overview-export {
   display: inline-flex;
   align-items: center;
   min-height: var(--control-touch);
@@ -73,11 +73,12 @@
   border-radius: var(--radius);
   background: var(--color-surface);
   color: var(--color-text);
+  font: inherit;
   font-weight: var(--weight-medium);
-  text-decoration: none;
+  cursor: pointer;
 }
 
-.overview-pdf:hover {
+.overview-export:hover {
   background: var(--color-hover);
 }
 
@@ -221,11 +222,11 @@
   background: var(--color-surface);
 }
 
-.play-back {
+.play-back,
+.play-bar-action {
   display: inline-flex;
   align-items: center;
   min-height: var(--control-touch);
-  margin-left: calc(-1 * var(--space-1));
   padding: 0 var(--space-1);
   border: 0;
   border-radius: var(--radius);
@@ -236,11 +237,22 @@
   cursor: pointer;
 }
 
+/* Each lines its words up with the edge of the page, and its ground reaches past them. */
+.play-back {
+  margin-left: calc(-1 * var(--space-1));
+}
+
 .play-back::before {
   content: "\2039\00a0";
 }
 
+.play-bar-action {
+  margin-right: calc(-1 * var(--space-1));
+}
+
+/* The place among the plays stays at the end of the bar, before the page's control if it has one. */
 .play-position {
+  margin-left: auto;
   font-variant-numeric: tabular-nums;
   color: var(--color-text-muted);
 }
@@ -589,6 +601,7 @@ html:has(.enlarged-diagram[open]) {
 }
 
 .play-back:hover,
+.play-bar-action:hover,
 .print-back:hover {
   color: var(--color-text);
 }

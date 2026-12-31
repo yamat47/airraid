@@ -126,7 +126,10 @@ const QUESTIONS: ReadonlyArray<readonly [question: string, answer: string]> = [
     "Can I bring in my slides?",
     "No. Plays are redrawn here. Save your formations as templates first, and the rest goes quicker.",
   ],
-  ["Can we get our plays out?", "As a PDF, any time. That's the only export."],
+  [
+    "Can we get our plays out?",
+    "Any time. The whole playbook as a PDF, or one play's diagram as a PNG.",
+  ],
   ["Does it handle film?", "No. Playbook only."],
   [
     "What if I delete the wrong play?",

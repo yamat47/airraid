@@ -1,4 +1,11 @@
-import { type PointerEvent, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  type PointerEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { TagChip } from "../tags/TagChip";
 import { EnlargedDiagram } from "./EnlargedDiagram";
 import { Notes } from "./Notes";
@@ -12,6 +19,8 @@ type PlayScreenProps = {
   readonly navigation: PlayNavigation;
   /** The level of the play's title: the page's first heading, or the one under the page's own. */
   readonly titleLevel: "h1" | "h2";
+  /** A control of the page's own at the end of the bar. */
+  readonly action?: ReactNode;
   readonly onImageError: () => void;
 };
 
@@ -44,6 +53,7 @@ export function PlayScreen({
   links,
   navigation,
   titleLevel: Title,
+  action,
   onImageError,
 }: PlayScreenProps) {
   const { move: moveToPlay, close: closePlay } = navigation;
@@ -77,6 +87,8 @@ export function PlayScreen({
         target !== document.body &&
         screenRef.current?.contains(target) !== true;
       if (isElsewhere) return;
+      // A menu open on this screen (the bar's Export) takes the keys: its Escape closes the menu.
+      if (screenRef.current?.querySelector(":popover-open") != null) return;
       if (event.key === "ArrowLeft" && previous !== undefined) moveToPlay(previous.playId);
       if (event.key === "ArrowRight" && next !== undefined) moveToPlay(next.playId);
       // A key held down repeats: the Escape that put the enlarged diagram away must not go on to
@@ -137,6 +149,7 @@ export function PlayScreen({
         <span className="play-position">
           {index + 1} of {items.length}
         </span>
+        {action}
       </nav>
       {/* Previous and next change the play, so they stand with the way back and the place among
           the plays, and not in the play's own title and note. */}

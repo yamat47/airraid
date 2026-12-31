@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { Link, Navigate, useNavigate } from "react-router";
+import { Navigate, useNavigate } from "react-router";
 import type { Person, PlaybookResponse, PublishedSnapshot, ViewLink } from "../../../shared/api";
 import { hasUnpublishedChanges, publishablePlays } from "../../../shared/publishing";
 import { isAllowedIn, isOpenIn } from "../../../shared/roles";
 import { PageLoading } from "../../PageLoading";
+import { ExportMenu } from "../../published/ExportMenu";
 import { describePlayCount, formatDay } from "../../published/format";
 import { PublishedPlaybook } from "../../published/PublishedPlaybook";
 import { useDocumentTitle } from "../../useDocumentTitle";
@@ -225,6 +226,10 @@ function PublishedView({ loaded, snapshot, publishedBy, onRefresh }: PublishedVi
   const canEdit = isAllowedIn(playbook, role, "edit-plays");
   // Whether Edit holds changes the viewers have not got.
   const hasChanges = canEdit && hasUnpublishedChanges(publishablePlays(loaded), snapshot.items);
+  // The play on the screen, with the number it has in the playbook, for the header's Export.
+  const openIndex = snapshot.items.findIndex((item) => item.playId === navigation.openPlayId);
+  const openItem = snapshot.items[openIndex];
+  const openPlay = openItem === undefined ? null : { item: openItem, number: openIndex + 1 };
 
   useEffect(() => {
     if (!canShare) return;
@@ -289,9 +294,13 @@ function PublishedView({ loaded, snapshot, publishedBy, onRefresh }: PublishedVi
             Editors
           </button>
         )}
-        <Link to={place.printPath(playbook.id)} className="button button-small">
-          PDF
-        </Link>
+        <ExportMenu
+          className="button button-small"
+          playbookTitle={title}
+          printHref={place.printPath(playbook.id)}
+          links={links}
+          openPlay={openPlay}
+        />
         <button type="button" className="button button-small" onClick={() => setIsInfoOpen(true)}>
           Details
         </button>

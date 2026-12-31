@@ -1,9 +1,9 @@
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import type { PlaybookListItem } from "../../../shared/api";
+import { usePopover } from "../../usePopover";
 import { getPlaybooks } from "../api";
 import { CheckIcon, ChevronDownIcon } from "../ui/icons";
-import { usePopover } from "../ui/usePopover";
 
 type PlaybookSwitcherProps = {
   readonly currentId: string;

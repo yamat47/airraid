@@ -1,5 +1,6 @@
 import type { PublishedSnapshot } from "../../shared/api";
 import { PageLoading } from "../PageLoading";
+import { ExportMenu } from "../published/ExportMenu";
 import { describePlayCount, formatDay } from "../published/format";
 import { PublishedPlaybook } from "../published/PublishedPlaybook";
 import type { PlayNavigation, PublishedLinks } from "../published/types";
@@ -74,6 +75,7 @@ function SharedPlaybook({ token, title, snapshot, layout, onImageError }: Shared
     imageUrl: (item) => imageUrl(token, item),
     overviewHref: `/v/${token}`,
   };
+  const printHref = `/v/${token}/print`;
   const navigation: PlayNavigation = {
     openPlayId: useOpenPlayId(),
     hrefOf: (playId) => `#${encodeURIComponent(playId)}`,
@@ -96,12 +98,25 @@ function SharedPlaybook({ token, title, snapshot, layout, onImageError }: Shared
           <p className="overview-meta">
             {describePlayCount(snapshot.items.length)}, published {formatDay(snapshot.publishedAt)}
           </p>
-          <a className="overview-pdf" href={`/v/${token}/print`}>
-            PDF
-          </a>
+          <ExportMenu
+            className="overview-export"
+            playbookTitle={title}
+            printHref={printHref}
+            links={links}
+            openPlay={null}
+          />
         </header>
       }
       playTitleLevel="h1"
+      playAction={(play) => (
+        <ExportMenu
+          className="play-bar-action"
+          playbookTitle={title}
+          printHref={printHref}
+          links={links}
+          openPlay={play}
+        />
+      )}
       onImageError={onImageError}
     />
   );
