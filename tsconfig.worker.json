@@ -7,6 +7,6 @@
   },
   // .cloudflare/types/index.d.ts holds the Workers runtime types and the Env bindings; cf workers
   // types generates it from cloudflare.config.ts (pnpm run types), so it is not committed.
-  "include": ["src/worker", "src/shared", "drizzle", ".cloudflare/types/index.d.ts"],
+  "include": ["src/worker", "src/sample", "src/shared", "drizzle", ".cloudflare/types/index.d.ts"],
   "exclude": ["src/**/*.test.ts", "src/worker/test-support"]
 }

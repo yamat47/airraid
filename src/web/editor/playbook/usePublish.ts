@@ -49,73 +49,86 @@ function describe(state: PublishState): string | null {
   }
 }
 
-// Publishing as the browser runs it ("Publishing" in docs/design.md). The plan comes from the
-// Worker and the images are rendered from the rows it returns, so what is published is what is
-// saved. Edit and View both offer it, so the steps live here and not in either screen.
+type Progress =
+  | { readonly status: "planning" }
+  | { readonly status: "rendering"; readonly done: number; readonly total: number }
+  | { readonly status: "saving" };
+
+// One attempt: the plan, the image of every play that needs one, then the snapshot.
+async function publishOnce(
+  playbookId: string,
+  onProgress: (progress: Progress) => void,
+): Promise<PublishedSnapshot> {
+  onProgress({ status: "planning" });
+  const { plays: plan } = await getPublishPlan(playbookId);
+  const total = plan.filter((entry) => entry.needsImage).length;
+  const items: SnapshotItem[] = [];
+  let done = 0;
+  for (const { play, needsImage, imageKey: plannedKey, tags } of plan) {
+    let imageKey = plannedKey;
+    if (needsImage) {
+      onProgress({ status: "rendering", done, total });
+      const png = await renderPlayToPng(migratePlayData(play.data), {
+        width: IMAGE_WIDTH,
+        // The app sets no --playmaker-* variables, so the defaults on the document root are
+        // the colors the editor draws with.
+        themeFrom: document.documentElement,
+      }).catch((error: unknown) => {
+        // The coach is told and can go on, but a play that cannot be drawn is a bug, and the
+        // Worker never hears of it.
+        captureException(error);
+        throw error;
+      });
+      imageKey = (await uploadSnapshotImage(playbookId, play.id, play.version, png)).imageKey;
+      done += 1;
+    }
+    items.push({
+      playId: play.id,
+      title: play.title,
+      notes: play.notes,
+      version: play.version,
+      imageKey,
+      tags: [...tags],
+    });
+  }
+  onProgress({ status: "saving" });
+  const { snapshot } = await createSnapshot(playbookId, { items });
+  if (snapshot === null) throw new Error("the snapshot was not created");
+  return snapshot;
+}
+
+/**
+ * Publishes what is saved of the playbook and answers the new snapshot ("Publishing" in
+ * docs/design.md). The plan comes from the Worker and the images are rendered from the rows it
+ * returns, so what is published is what is saved. It throws when the publish failed.
+ */
+export async function publishPlaybook(
+  playbookId: string,
+  onProgress: (progress: Progress) => void = () => {},
+): Promise<PublishedSnapshot> {
+  try {
+    return await publishOnce(playbookId, onProgress);
+  } catch (error: unknown) {
+    // The plan went stale while the images rendered. An upload answers 409 when a save moved
+    // the play's version, most often this coach's own autosave; the snapshot answers 409 when
+    // a play of the plan was hidden or deleted meanwhile. One fresh plan picks the change up;
+    // a second 409 is reported like any other failure.
+    const isStalePlan =
+      error instanceof ApiError &&
+      (error.code === "version_conflict" || error.code === "play_unavailable");
+    if (!isStalePlan) throw error;
+    return publishOnce(playbookId, onProgress);
+  }
+}
+
+// Publishing as a screen offers it: what to tell the coach while it runs and after it failed.
+// Edit and View both offer it, so it lives here and not in either screen.
 export function usePublish(playbookId: string): Publisher {
   const [state, setState] = useState<PublishState>({ status: "idle" });
 
-  // One attempt: the plan, then the image of every play that needs one.
-  const collectItems = async (): Promise<SnapshotItem[]> => {
-    setState({ status: "planning" });
-    const { plays: plan } = await getPublishPlan(playbookId);
-    const total = plan.filter((entry) => entry.needsImage).length;
-    const items: SnapshotItem[] = [];
-    let done = 0;
-    for (const { play, needsImage, imageKey: plannedKey, tags } of plan) {
-      let imageKey = plannedKey;
-      if (needsImage) {
-        setState({ status: "rendering", done, total });
-        const png = await renderPlayToPng(migratePlayData(play.data), {
-          width: IMAGE_WIDTH,
-          // The app sets no --playmaker-* variables, so the defaults on the document root are
-          // the colors the editor draws with.
-          themeFrom: document.documentElement,
-        }).catch((error: unknown) => {
-          // The coach is told and can go on, but a play that cannot be drawn is a bug, and the
-          // Worker never hears of it.
-          captureException(error);
-          throw error;
-        });
-        imageKey = (await uploadSnapshotImage(playbookId, play.id, play.version, png)).imageKey;
-        done += 1;
-      }
-      items.push({
-        playId: play.id,
-        title: play.title,
-        notes: play.notes,
-        version: play.version,
-        imageKey,
-        tags: [...tags],
-      });
-    }
-    return items;
-  };
-
-  const publishOnce = async (): Promise<PublishedSnapshot> => {
-    const items = await collectItems();
-    setState({ status: "saving" });
-    const { snapshot } = await createSnapshot(playbookId, { items });
-    if (snapshot === null) throw new Error("the snapshot was not created");
-    return snapshot;
-  };
-
   const publish = async (): Promise<PublishedSnapshot | null> => {
     try {
-      let snapshot: PublishedSnapshot;
-      try {
-        snapshot = await publishOnce();
-      } catch (error: unknown) {
-        // The plan went stale while the images rendered. An upload answers 409 when a save moved
-        // the play's version, most often this coach's own autosave; the snapshot answers 409 when
-        // a play of the plan was hidden or deleted meanwhile. One fresh plan picks the change up;
-        // a second 409 is reported like any other failure.
-        const isStalePlan =
-          error instanceof ApiError &&
-          (error.code === "version_conflict" || error.code === "play_unavailable");
-        if (!isStalePlan) throw error;
-        snapshot = await publishOnce();
-      }
+      const snapshot = await publishPlaybook(playbookId, setState);
       setState({ status: "idle" });
       return snapshot;
     } catch (error: unknown) {

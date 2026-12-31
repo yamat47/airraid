@@ -3,6 +3,7 @@ import type { PublishedSnapshot } from "../../shared/api";
 import { TagChip } from "../tags/TagChip";
 import { describePlayCount, formatDayInFull } from "./format";
 import { Notes } from "./Notes";
+import { PageLink } from "./PageLink";
 import type { PublishedLinks } from "./types";
 
 type PrintLayoutProps = {
@@ -35,9 +36,9 @@ export function PrintLayout({ title, snapshot, links, onImageError }: PrintLayou
           rest of the margin (published.css); the title is only known here. */}
       <style>{`@page { @bottom-left { content: ${cssString(title)}; } }`}</style>
       <div className="print-toolbar">
-        <a className="print-back" href={links.overviewHref}>
+        <PageLink className="print-back" href={links.overviewHref} links={links}>
           Back to the playbook
-        </a>
+        </PageLink>
         <button
           type="button"
           className="view-button"
