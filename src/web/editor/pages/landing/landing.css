@@ -111,6 +111,7 @@
 
 .landing-window img,
 .landing-phone img,
+.landing-video img,
 .landing-picture {
   display: block;
   width: 100%;
@@ -202,6 +203,29 @@
   border-radius: var(--radius-large);
   background: var(--color-surface);
   box-shadow: var(--shadow-float);
+}
+
+/* The picture of a play drawn, and over it the video of drawing it, which is clear until it plays.
+   The frame is the picture's. The button stands in the corner, on the margin beside the field at
+   a desk's width and over the field's empty corner on a phone. */
+.landing-video {
+  position: relative;
+  overflow: hidden;
+}
+
+.landing-video video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.landing-video-toggle {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  width: var(--control);
+  padding: 0;
 }
 
 .landing-steps {

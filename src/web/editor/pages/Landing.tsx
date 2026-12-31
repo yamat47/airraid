@@ -4,10 +4,10 @@ import { useDocumentTitle } from "../../useDocumentTitle";
 import { authClient } from "../auth-client";
 import { SiteFooter } from "../SiteFooter";
 import { GoogleSignInButton } from "../ui/GoogleSignInButton";
+import { DrawingVideo } from "./landing/DrawingVideo";
 import drawFormation from "./landing/draw-formation.webp";
 import drawPlay from "./landing/draw-play.webp";
 import drawTemplate from "./landing/draw-template.webp";
-import drawing from "./landing/drawing.webp";
 import editor from "./landing/editor.webp";
 import phoneEnlarged from "./landing/phone-enlarged.webp";
 import phoneFirstPlay from "./landing/phone-first-play.webp";
@@ -220,14 +220,7 @@ export function Landing() {
                 </p>
               </div>
               <div>
-                <img
-                  className="landing-picture"
-                  src={drawing}
-                  alt="A play-action pass on the field in Edit: routes, blocks, and the defense across from them"
-                  width={924}
-                  height={520}
-                  loading="lazy"
-                />
+                <DrawingVideo />
                 <ol className="plain-list landing-steps">
                   {STEPS.map(([src, alt, caption]) => (
                     <li key={caption}>
