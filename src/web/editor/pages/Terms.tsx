@@ -5,7 +5,7 @@ export function Terms() {
   return (
     <LegalPage title="Terms of use" updatedOn="2026-12-30">
       <p>
-        Airraid is a service run by {OPERATOR_NAME} (the operator) for American football coaches to
+        AirRaid is a service run by {OPERATOR_NAME} (the operator) for American football coaches to
         draw plays, keep them in playbooks, and share them with their teams. By signing in or
         opening a view link you accept these terms.
       </p>
@@ -17,9 +17,9 @@ export function Terms() {
         sign-in.
       </p>
 
-      <h2>What Airraid is for</h2>
+      <h2>What AirRaid is for</h2>
       <p>
-        Airraid is for personal use and for the work of a team: your own playbooks, the playbooks of
+        AirRaid is for personal use and for the work of a team: your own playbooks, the playbooks of
         the staff you coach with, and the players you hand them to. Do not use it to store material
         you have no right to, to reach playbooks you were not invited to, or to put a deliberate
         load on the service.
@@ -35,7 +35,7 @@ export function Terms() {
 
       <h2>No warranty</h2>
       <p>
-        Airraid is provided as it is and free of charge. The operator does not promise that it is
+        AirRaid is provided as it is and free of charge. The operator does not promise that it is
         always available, free of faults, or kept in its current form, and may change or close it.
         To the extent the law allows, the operator is not liable for loss that follows from using
         it, including lost data. Keep your own copy of what matters, for example the PDF of a
@@ -60,7 +60,7 @@ export function Terms() {
 
       <h2>Changes</h2>
       <p>
-        These terms may change; the date at the top says when they last did. Using Airraid after a
+        These terms may change; the date at the top says when they last did. Using AirRaid after a
         change means you accept the new terms.
       </p>
 

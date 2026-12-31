@@ -4,7 +4,7 @@ import { Link } from "react-router";
 export function SiteFooter() {
   return (
     <footer className="site-footer">
-      <nav aria-label="About Airraid">
+      <nav aria-label="About AirRaid">
         <ul className="site-footer-links">
           <li>
             <Link to="/privacy">Privacy policy</Link>

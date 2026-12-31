@@ -1,4 +1,4 @@
-# Airraid
+# AirRaid
 
 A web application for American football coaches. A coach gathers play diagrams into a playbook, works on it
 with other coaches, and hands it to players as a link or a PDF. The diagrams are drawn with

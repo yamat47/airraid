@@ -39,7 +39,7 @@ export function PassphraseForm({ onUnlocked }: PassphraseFormProps) {
   return (
     <main className="welcome">
       <div className="welcome-card">
-        <p className="wordmark">Airraid</p>
+        <p className="wordmark">AirRaid</p>
         <h1>Operator</h1>
         <p className="muted">These pages unlock for an hour at a time.</p>
         <form className="form" action={submit}>

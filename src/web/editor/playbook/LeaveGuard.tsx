@@ -89,7 +89,7 @@ export function LeaveGuard({ saver }: LeaveGuardProps) {
     >
       <p>
         {hasFailed
-          ? "Airraid couldn't save them. If you leave now, you'll lose them."
+          ? "AirRaid couldn't save them. If you leave now, you'll lose them."
           : "This is taking longer than usual. If you leave now, you might lose them."}
       </p>
       <div className="form-actions">

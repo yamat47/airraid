@@ -58,7 +58,7 @@ function SignInToJoin({ inviteToken }: { readonly inviteToken: string }) {
   return (
     <main className="field-screen">
       <div>
-        <h1>Airraid</h1>
+        <h1>AirRaid</h1>
         <p>You've been invited to a playbook. Sign in to see the invitation.</p>
         <GoogleSignInButton onClick={signIn} />
       </div>
@@ -109,7 +109,7 @@ function Invitation({ inviteToken }: { readonly inviteToken: string }) {
   return (
     <main className="field-screen">
       <div>
-        <h1>Airraid</h1>
+        <h1>AirRaid</h1>
         {state.status === "loading" && <p>Loading the invitation…</p>}
         {state.status === "invalid" && (
           <>
