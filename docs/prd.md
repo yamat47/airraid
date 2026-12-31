@@ -31,7 +31,7 @@ Viewers open a link on a phone. They need no account. They need to find a play q
 
 ### 2.3 Visitors
 
-A visitor has heard of AirRaid and has no account yet. They want to know what their team would get before they sign in anywhere, and they are as likely to be on a phone as at a desk.
+A visitor has heard of AirRaid, or has come by a search or an advertisement, and has no account yet. They draw plays in some tool already and hand them out somehow, so they want to know what AirRaid does that those do not, and what their team would get, before they sign in anywhere. They are as likely to be on a phone as at a desk.
 
 ### 2.4 The operator
 

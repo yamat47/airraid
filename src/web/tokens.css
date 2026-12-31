@@ -83,11 +83,12 @@
   --space-3: 2rem;
   --space-4: 4rem;
 
-  /* The height of a control in a row of controls, of a button or a field of a form, and of one a
-     finger has to hit. */
+  /* The height of a control in a row of controls, of a button or a field of a form, of one a
+     finger has to hit, and of the action a page is for. */
   --control: 1.75rem;
   --control-form: 2.25rem;
   --control-touch: 2.75rem;
+  --control-large: 3.25rem;
 
   /* A tag and the small things inside a control; a control; a panel, a menu, a dialog; and what is
      round whatever its size, a switch, an avatar. */

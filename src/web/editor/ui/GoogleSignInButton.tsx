@@ -1,7 +1,7 @@
 import signInWithGoogle from "./google-sign-in-light.png";
 
 type GoogleSignInButtonProps = {
-  /** "large" where the button is the one thing the page asks for. */
+  /** "large" beside the action a page is for, which is as tall. */
   readonly size?: "regular" | "large";
   readonly isDisabled?: boolean;
   readonly onClick: () => void;

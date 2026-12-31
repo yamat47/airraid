@@ -376,12 +376,16 @@ test("a user publishes a playbook and a viewer opens it on a phone and on paper"
       route.fulfill({ json: { redirect: false } }),
     );
     await visitorPage.goto(playbookPath);
-    await visitorPage.getByRole("button", { name: "Sign in with Google" }).click();
+    // The landing page offers its two ways on under the headline and again at its foot.
+    await visitorPage
+      .getByRole("banner")
+      .getByRole("button", { name: "Sign in with Google" })
+      .click();
     expect((await signIn).postDataJSON()).toMatchObject({ callbackURL: playbookPath });
     await visitor.close();
   });
 
-  await test.step("a visitor reads the sample playbook, and the Worker hears nothing of it", async () => {
+  await test.step("a visitor goes from the landing page to the sample playbook and reads it, and the Worker hears nothing of it", async () => {
     const visitor = await browser.newContext(devices["iPhone 15"]);
     const visitorPage = await visitor.newPage();
     // The sample's API is in the page. What the page asks the Worker is whether the visitor is
@@ -394,7 +398,12 @@ test("a user publishes a playbook and a viewer opens it on a phone and on paper"
       }
     });
 
-    await visitorPage.goto("/sample");
+    await visitorPage.goto("/");
+    await visitorPage
+      .getByRole("banner")
+      .getByRole("link", { name: "Try the sample playbook" })
+      .click();
+    await expect(visitorPage).toHaveURL("/sample");
     await expect(visitorPage.getByRole("heading", { name: "Sample playbook" })).toBeVisible();
     await expect(visitorPage.getByText("This is a sample playbook.")).toBeVisible();
     // Two of the sample's ten plays are hidden, and what is published leaves them out.
