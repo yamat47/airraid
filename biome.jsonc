@@ -50,13 +50,14 @@
   "overrides": [
     {
       // The view entry must stay light enough for a phone. It shares src/shared, the design tokens,
-      // the published screens, the tag chips, and the loading line with the editor (docs/design.md,
-      // "Routes"), so the rule covers what it shares as well: an import there reaches every player's
-      // phone.
+      // the published screens, the tag chips, the usage records, and the loading line with the
+      // editor (docs/design.md, "Routes"), so the rule covers what it shares as well: an import
+      // there reaches every player's phone.
       "includes": [
         "src/web/view/**",
         "src/web/published/**",
         "src/web/tags/**",
+        "src/web/usage/**",
         "src/web/PageLoading.tsx"
       ],
       "linter": {

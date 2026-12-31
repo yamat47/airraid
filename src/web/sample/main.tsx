@@ -10,12 +10,15 @@ import "../published/published.css";
 import "../editor/editor.css";
 import { PlaybookPrint } from "../editor/pages/PlaybookPrint";
 import { PlaybookView } from "../editor/pages/PlaybookView";
+import { RecordedPages } from "../editor/RecordedPages";
 import { startMonitoring } from "../monitoring";
 import { PageLoading } from "../PageLoading";
+import { startUsage } from "../usage/usage";
 import { SampleFailed, SampleFrame } from "./SampleFrame";
 import { startSample } from "./startSample";
 
 startMonitoring();
+startUsage();
 
 // The sample is under way before the first render, and the page waits for it under Suspense. A
 // failure is thrown where the page reads it and reported there; here it only must not go
@@ -38,18 +41,20 @@ if (container === null) throw new Error("sample.html has no #root element");
 // load, and a load starts it over.
 const router = createBrowserRouter(
   createRoutesFromElements(
-    <Route
-      element={
-        <Suspense fallback={<PageLoading />}>
-          <SampleFrame />
-        </Suspense>
-      }
-      errorElement={<SampleFailed />}
-    >
-      <Route path="/sample" element={<PlaybookView />} />
-      <Route path="/sample/edit" element={<PlaybookEditor />} />
-      <Route path="/sample/print" element={<PlaybookPrint />} />
-      <Route path="*" element={<Navigate to="/sample" replace />} />
+    <Route element={<RecordedPages />}>
+      <Route
+        element={
+          <Suspense fallback={<PageLoading />}>
+            <SampleFrame />
+          </Suspense>
+        }
+        errorElement={<SampleFailed />}
+      >
+        <Route path="/sample" element={<PlaybookView />} />
+        <Route path="/sample/edit" element={<PlaybookEditor />} />
+        <Route path="/sample/print" element={<PlaybookPrint />} />
+        <Route path="*" element={<Navigate to="/sample" replace />} />
+      </Route>
     </Route>,
   ),
 );

@@ -1,9 +1,12 @@
+import { type Control, named } from "../../usage/events";
 import signInWithGoogle from "./google-sign-in-light.png";
 
 type GoogleSignInButtonProps = {
   /** "large" beside the action a page is for, which is as tall. */
   readonly size?: "regular" | "large";
   readonly isDisabled?: boolean;
+  /** The name the usage records know this one by, of the several a page can have. */
+  readonly control?: Control;
   readonly onClick: () => void;
 };
 
@@ -17,6 +20,7 @@ type GoogleSignInButtonProps = {
 export function GoogleSignInButton({
   size = "regular",
   isDisabled = false,
+  control,
   onClick,
 }: GoogleSignInButtonProps) {
   return (
@@ -25,6 +29,7 @@ export function GoogleSignInButton({
       className={size === "large" ? "google-sign-in google-sign-in-large" : "google-sign-in"}
       disabled={isDisabled}
       onClick={onClick}
+      {...(control === undefined ? {} : named(control))}
     >
       <img src={signInWithGoogle} alt="Sign in with Google" width={180} height={40} />
     </button>

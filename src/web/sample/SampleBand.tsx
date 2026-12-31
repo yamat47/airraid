@@ -1,6 +1,7 @@
 import { useMatch } from "react-router";
 import { Band } from "../Band";
 import { authClient } from "../editor/auth-client";
+import { named } from "../usage/events";
 
 // The one thing the sample has that a playbook of one's own does not: a band under the header that
 // says what the page is and where a playbook of one's own starts. In Edit it also says what
@@ -18,11 +19,13 @@ export function SampleBand() {
   };
 
   const action = isPending ? undefined : session === null ? (
-    <button type="button" onClick={signIn}>
+    <button type="button" onClick={signIn} {...named("sample_band_sign_in")}>
       Make your own
     </button>
   ) : (
-    <a href="/playbooks">Go to your playbooks</a>
+    <a href="/playbooks" {...named("sample_band_playbooks")}>
+      Go to your playbooks
+    </a>
   );
 
   return (
