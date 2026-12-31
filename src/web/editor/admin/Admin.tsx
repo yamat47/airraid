@@ -50,7 +50,7 @@ export function Admin() {
       <header className="app-header">
         <nav className="app-header-path" aria-label="Breadcrumb">
           <Link to="/playbooks" className="app-header-brand">
-            Airraid
+            AirRaid
           </Link>
           <span className="app-header-separator" aria-hidden="true">
             /

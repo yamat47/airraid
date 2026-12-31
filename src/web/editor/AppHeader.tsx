@@ -23,8 +23,8 @@ export function AppHeader({ breadcrumb, children, isCrowded = false }: AppHeader
   return (
     <header className={isCrowded ? "app-header app-header-crowded" : "app-header"}>
       <nav className="app-header-path" aria-label="Breadcrumb">
-        <Link to="/playbooks" className="app-header-brand" aria-label="Airraid, all playbooks">
-          Airraid
+        <Link to="/playbooks" className="app-header-brand" aria-label="AirRaid, all playbooks">
+          AirRaid
         </Link>
         {breadcrumb !== undefined && (
           <>

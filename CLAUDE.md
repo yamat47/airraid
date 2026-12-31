@@ -1,4 +1,4 @@
-# Airraid
+# AirRaid
 
 A web application for American football coaches: gather play diagrams into a playbook, work on it with other coaches,
 and hand it to players as a link or a PDF. It is the product built on the `@yamat47/playmaker` library.
@@ -21,7 +21,7 @@ and the test conventions in `.claude/rules/testing.md` (loaded automatically whe
   `review-dependency-bump`, `review-skill-update`, `create-pr`, `grill-me`, `skill-creator`
 - Read the relevant section of `docs/design.md` before changing `src/`. If you change a design decision written in `docs/design.md`
   (routes, data shapes, the API contract, how publishing or the view page works, toolchain workarounds), fix `docs/design.md` in the same PR
-- The library draws and edits one diagram. When Airraid needs something from the diagram layer, change the library
+- The library draws and edits one diagram. When AirRaid needs something from the diagram layer, change the library
   (yamat47/playmaker), not this repository
 
 ## No trace of Claude Code in the output

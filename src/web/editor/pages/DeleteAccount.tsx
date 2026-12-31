@@ -92,7 +92,7 @@ export function DeleteAccount() {
       <main className="field-screen">
         <div>
           <h1>Account deleted</h1>
-          <p role="status">Your account has been deleted. Thanks for using Airraid.</p>
+          <p role="status">Your account has been deleted. Thanks for using AirRaid.</p>
           <button type="button" className="button button-primary" onClick={leave}>
             Done
           </button>
@@ -106,7 +106,7 @@ export function DeleteAccount() {
       <header className="app-header">
         <nav className="app-header-path" aria-label="Breadcrumb">
           <Link to="/playbooks" className="app-header-brand">
-            Airraid
+            AirRaid
           </Link>
           <span className="app-header-separator" aria-hidden="true">
             /
@@ -201,7 +201,7 @@ function DeleteAccountForm({
           </ul>
           {isShared && (
             <p className="notice notice-warn">
-              Coaches in your shared playbooks will lose access too, and Airraid won't notify them.
+              Coaches in your shared playbooks will lose access too, and AirRaid won't notify them.
             </p>
           )}
         </section>

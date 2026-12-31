@@ -1,16 +1,16 @@
-# Airraid - Product Requirements Document
+# AirRaid - Product Requirements Document
 
 ## 1. Background
 
-Airraid is a web application for American football coaches in Japan. A coach gathers play diagrams into a playbook, works on it with other coaches, and hands it to players as a link or a PDF.
+AirRaid is a web application for American football coaches in Japan. A coach gathers play diagrams into a playbook, works on it with other coaches, and hands it to players as a link or a PDF.
 
-It is the "commercial software" that the PRD of [`@yamat47/playmaker`](https://github.com/yamat47/playmaker) refers to. Playmaker draws and edits one diagram and reports `PlayData` on every edit. Airraid owns everything around that: accounts, persistence, playbooks, sharing, and printing. Playmaker stays a component and does not learn about any of them.
+It is the "commercial software" that the PRD of [`@yamat47/playmaker`](https://github.com/yamat47/playmaker) refers to. Playmaker draws and edits one diagram and reports `PlayData` on every edit. AirRaid owns everything around that: accounts, persistence, playbooks, sharing, and printing. Playmaker stays a component and does not learn about any of them.
 
 ### 1.1 Relationship to the library
 
-- Airraid consumes `@yamat47/playmaker` from npm and stores the `PlayData` it receives as is
-- When Airraid needs something from the diagram layer, the library changes, not Airraid. Working around the library here is not done
-- The library's requirements stay decided by Airraid's needs (library PRD 3.1). Airraid does not widen the library for other consumers
+- AirRaid consumes `@yamat47/playmaker` from npm and stores the `PlayData` it receives as is
+- When AirRaid needs something from the diagram layer, the library changes, not AirRaid. Working around the library here is not done
+- The library's requirements stay decided by AirRaid's needs (library PRD 3.1). AirRaid does not widen the library for other consumers
 
 ## 2. Users and jobs
 
@@ -27,7 +27,7 @@ Players open a link on a phone. They have no account. They need to find a play q
 
 ### 2.3 The operator
 
-The person who runs Airraid answers what coaches write to the contact address: a coach who can no longer sign in, a playbook whose owner has left, a link that someone reports. The operator has to find the account or the playbook an inquiry is about, and never has to read a playbook for it.
+The person who runs AirRaid answers what coaches write to the contact address: a coach who can no longer sign in, a playbook whose owner has left, a link that someone reports. The operator has to find the account or the playbook an inquiry is about, and never has to read a playbook for it.
 
 ## 3. Scope
 
@@ -35,7 +35,7 @@ The person who runs Airraid answers what coaches write to the contact address: a
 
 - Sign in with Google only. There is no password and no email sending
 - Authors and editors need an account. Viewers do not
-- A coach has a **user ID**, unique across Airraid, and a **name**. They choose both right after the first sign-in, before anything else. The user ID is not typed: the coach picks one of three that Airraid offers, each a region of an NFL team, the name of a play, and a jersey number (`seattle-mesh-12`), and can ask for three others. It stays for good, so that it tells one coach from another whatever they are called. The name Google gave is only the suggestion the name starts from, and the coach changes the name on their profile page
+- A coach has a **user ID**, unique across AirRaid, and a **name**. They choose both right after the first sign-in, before anything else. The user ID is not typed: the coach picks one of three that AirRaid offers, each a region of an NFL team, the name of a play, and a jersey number (`seattle-mesh-12`), and can ask for three others. It stays for good, so that it tells one coach from another whatever they are called. The name Google gave is only the suggestion the name starts from, and the coach changes the name on their profile page
 - The other coaches of a playbook see a coach by the name and the user ID. The email address belongs to the sign-in and is shown to its owner and, on the operator's pages (3.8), to the operator. Sign-in will not stay Google only, and the user ID and the name do not depend on how a coach signs in
 - A coach **deletes their account** themselves, on the profile page or on the screen that asks for the user ID. It happens at once and cannot be undone. A page of its own shows the playbooks they own, which go with the account, and which of them other coaches are in. It links each one to its sharing, where the coach can make another coach the owner first. They type the user ID to confirm, or the email while there is no user ID. The other coaches are not told, since there is no email. The plays the coach drew in other coaches' playbooks stay
 
@@ -111,7 +111,7 @@ The screens show the things a coach works with (playbooks, plays, templates, tag
 - The published snapshot has a print layout: a cover with the playbook title and every play as a small diagram under its number, then one play per upright page with the title, the tags, the diagram, and the note under it. The note is set as paragraphs, an empty line between two, with the label a line starts with ("QB:") in the heavy weight
 - From the second page on, a page carries the playbook title and its number over the number of pages
 - A coach of the playbook prints it from View, without a link. A player prints it from the view page
-- PDF is produced by the browser's print dialog. Airraid does not generate PDF files itself
+- PDF is produced by the browser's print dialog. AirRaid does not generate PDF files itself
 
 ### 3.8 The operator's pages
 

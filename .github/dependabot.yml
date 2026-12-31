@@ -23,7 +23,7 @@ updates:
     cooldown:
       default-days: 7
       # The author publishes @yamat47/playmaker, and pnpm-workspace.yaml excludes it from
-      # minimumReleaseAge for the same reason, so Airraid follows each library release on its day
+      # minimumReleaseAge for the same reason, so AirRaid follows each library release on its day
       exclude:
         - "@yamat47/playmaker"
     commit-message:

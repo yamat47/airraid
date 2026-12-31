@@ -45,7 +45,7 @@ export function Landing() {
       <header className="home-hero">
         <div className="home-hero-inner">
           <div className="home-topbar">
-            <span className="wordmark">Airraid</span>
+            <span className="wordmark">AirRaid</span>
             <button
               type="button"
               className="button button-small"
@@ -63,7 +63,7 @@ export function Landing() {
                 Hand them to the whole team.
               </h1>
               <p className="home-lede">
-                Airraid is a playbook app for American football coaches. Draw your plays, build the
+                AirRaid is a playbook app for American football coaches. Draw your plays, build the
                 playbook with your staff, and send it to your players as a link or a PDF.
               </p>
               <div className="home-cta">
@@ -92,7 +92,7 @@ export function Landing() {
           <p>
             Invite your coaches with a link and work in the same playbook. The coordinator drafts
             the week's plays, and each position coach cleans up the ones for their group. If two
-            coaches change the same play at once, Airraid keeps both versions.
+            coaches change the same play at once, AirRaid keeps both versions.
           </p>
         </section>
         <section>
