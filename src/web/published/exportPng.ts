@@ -10,14 +10,17 @@ const MARK_CORNER = 7;
 const MARK_STROKE = "M9 23 16 9l7 14M12.2 18h7.6";
 const MARK_STROKE_WIDTH = 2.75;
 
+const LEAD = "Made with";
 const NAME = "AirRaid";
 
 function tokenOf(style: CSSStyleDeclaration, name: string): string {
   return style.getPropertyValue(name).trim();
 }
 
-// The mark and the name on a plate in the lower right corner. The plate is nearly opaque, since a
-// yard line or a route that ran through the name would make both hard to read.
+// "Made with", the mark, and the name on a plate in the lower right corner. The mark and the name
+// alone read as a label of the picture to someone who does not know the service; the words say
+// that it is the tool the play was drawn in. The plate is nearly opaque, since a yard line or a
+// route that ran through the words would make both hard to read.
 async function drawMark(context: CanvasRenderingContext2D, width: number, height: number) {
   const style = getComputedStyle(document.documentElement);
   const unit = width / REFERENCE_WIDTH;
@@ -27,17 +30,27 @@ async function drawMark(context: CanvasRenderingContext2D, width: number, height
   const padY = 12 * unit;
   const margin = 20 * unit;
 
-  const font = `600 ${34 * unit}px ${tokenOf(style, "--font-sans")}`;
+  const family = tokenOf(style, "--font-sans");
+  const leadFont = `500 ${28 * unit}px ${family}`;
+  const nameFont = `600 ${34 * unit}px ${family}`;
   // A typeface is fetched when a text on the page first needs it, and the canvas draws in the
   // next one of the list until then.
-  await document.fonts.load(font, NAME).catch(() => {});
-  context.font = font;
+  await Promise.all([
+    document.fonts.load(leadFont, LEAD),
+    document.fonts.load(nameFont, NAME),
+  ]).catch(() => {});
+  context.font = leadFont;
+  const leadWidth = context.measureText(LEAD).width;
+  context.font = nameFont;
   const nameWidth = context.measureText(NAME).width;
 
-  const plateWidth = padX + markSide + gap + nameWidth + padX;
+  const plateWidth = padX + leadWidth + gap + markSide + gap + nameWidth + padX;
   const plateHeight = markSide + 2 * padY;
   const plateX = width - margin - plateWidth;
   const plateY = height - margin - plateHeight;
+  // The middle of the em box sits above the middle of the letters.
+  const textY = plateY + plateHeight / 2 + 2 * unit;
+  const markX = plateX + padX + leadWidth + gap;
 
   context.globalAlpha = 0.92;
   context.fillStyle = tokenOf(style, "--color-surface");
@@ -46,8 +59,13 @@ async function drawMark(context: CanvasRenderingContext2D, width: number, height
   context.fill();
   context.globalAlpha = 1;
 
+  context.textBaseline = "middle";
+  context.font = leadFont;
+  context.fillStyle = tokenOf(style, "--color-text-muted");
+  context.fillText(LEAD, plateX + padX, textY);
+
   context.save();
-  context.translate(plateX + padX, plateY + padY);
+  context.translate(markX, plateY + padY);
   context.scale(markSide / MARK_SIZE, markSide / MARK_SIZE);
   context.fillStyle = tokenOf(style, "--color-accent");
   context.beginPath();
@@ -60,10 +78,9 @@ async function drawMark(context: CanvasRenderingContext2D, width: number, height
   context.stroke(new Path2D(MARK_STROKE));
   context.restore();
 
+  context.font = nameFont;
   context.fillStyle = tokenOf(style, "--color-text");
-  context.textBaseline = "middle";
-  // The middle of the em box sits above the middle of the capitals.
-  context.fillText(NAME, plateX + padX + markSide + gap, plateY + plateHeight / 2 + 2 * unit);
+  context.fillText(NAME, markX + markSide + gap, textY);
 }
 
 async function markDiagram(diagram: Blob): Promise<Blob> {
