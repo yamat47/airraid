@@ -15,13 +15,11 @@ export function SampleBand() {
   };
 
   const action = isPending ? undefined : session === null ? (
-    <button type="button" className="button button-small" onClick={signIn}>
+    <button type="button" onClick={signIn}>
       Make your own
     </button>
   ) : (
-    <a className="button button-small" href="/playbooks">
-      Go to your playbooks
-    </a>
+    <a href="/playbooks">Go to your playbooks</a>
   );
 
   return <Band action={action}>This is a sample playbook.</Band>;

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 type BandProps = {
   /** What the page says, in a sentence. */
   readonly children: ReactNode;
-  /** The one thing to do about it, if there is one: a button or a link. */
+  /** The one thing to do about it, if there is one: a bare button or link, which the band styles. */
   readonly action?: ReactNode;
 };
 
@@ -16,8 +16,8 @@ export function Band({ children, action }: BandProps) {
       <svg
         className="band-mark"
         viewBox="0 0 16 16"
-        width="16"
-        height="16"
+        width="14"
+        height="14"
         fill="none"
         stroke="currentColor"
         strokeWidth="1.5"
