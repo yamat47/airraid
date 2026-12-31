@@ -1,12 +1,11 @@
 import { useEffect, useState } from "react";
-import { Link, Navigate, useNavigate, useParams } from "react-router";
+import { Link, Navigate, useNavigate } from "react-router";
 import type { Person, PlaybookResponse, PublishedSnapshot, ViewLink } from "../../../shared/api";
 import { hasUnpublishedChanges, publishablePlays } from "../../../shared/publishing";
-import { isAllowedIn } from "../../../shared/roles";
+import { isAllowedIn, isOpenIn } from "../../../shared/roles";
 import { PageLoading } from "../../PageLoading";
 import { describePlayCount, formatDay } from "../../published/format";
 import { PublishedPlaybook } from "../../published/PublishedPlaybook";
-import type { PublishedLinks } from "../../published/types";
 import { useDocumentTitle } from "../../useDocumentTitle";
 import { AppHeader } from "../AppHeader";
 import { ApiError, getPlaybook, getSnapshot, getViewLink, renamePlaybook } from "../api";
@@ -16,9 +15,11 @@ import { ModeSwitch } from "../playbook/ModeSwitch";
 import { PlaybookSwitcher } from "../playbook/PlaybookSwitcher";
 import { PlaybookTitle } from "../playbook/PlaybookTitle";
 import { PlaybookUnavailable } from "../playbook/PlaybookUnavailable";
+import { useOpenPlaybookId, usePlaybookPlace } from "../playbook/place";
 import { copyToClipboard, ShareDialog, viewUrl } from "../playbook/ShareDialog";
 import { SuspendedNotice } from "../playbook/SuspendedNotice";
 import { usePublish } from "../playbook/usePublish";
+import { usePublishedLinks } from "../playbook/usePublishedLinks";
 import { useRouterPlayNavigation } from "../playbook/useRouterPlayNavigation";
 import { useOneTimeFlag } from "../ui/useOneTimeFlag";
 
@@ -41,15 +42,6 @@ type Outcome = {
   readonly view: ViewState;
 };
 
-/** Where a member of the playbook reads its published version: the images behind the session. */
-export function publishedLinks(playbookId: string): PublishedLinks {
-  return {
-    imageUrl: (item) =>
-      `/api/playbooks/${encodeURIComponent(playbookId)}/snapshot-images/${encodeURIComponent(item.playId)}?v=${item.version}`,
-    overviewHref: `/playbooks/${playbookId}`,
-  };
-}
-
 async function load(playbookId: string, signal?: AbortSignal): Promise<Loaded> {
   const [playbook, { snapshot, publishedBy }] = await Promise.all([
     getPlaybook(playbookId, signal),
@@ -58,12 +50,12 @@ async function load(playbookId: string, signal?: AbortSignal): Promise<Loaded> {
   return { playbook, snapshot, publishedBy };
 }
 
-// /playbooks/<id>: View, the published version of a playbook as the viewers see it. It is what a
-// user opens a playbook to, and where the playbook is shared and printed. A playbook that was
+// View, at /playbooks/<id>: the published version of a playbook as the viewers see it. It is what
+// a member opens a playbook to, and where the playbook is shared and printed. A playbook that was
 // never published has nothing to show here and opens in Edit.
 export function PlaybookView() {
-  const { id } = useParams();
-  const playbookId = id ?? "";
+  const place = usePlaybookPlace();
+  const playbookId = useOpenPlaybookId();
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   // Until the playbook in the address has answered, the page is loading, whatever it showed before.
   const state: ViewState =
@@ -113,7 +105,7 @@ export function PlaybookView() {
       if (state.snapshot === null) {
         // Edit is where an unpublished playbook is worked on. A suspended playbook has no Edit.
         return isAllowedIn(state.playbook.playbook, state.playbook.role, "edit-plays") ? (
-          <Navigate to={`/playbooks/${playbookId}/edit`} replace />
+          <Navigate to={place.editPath(playbookId)} replace />
         ) : (
           <NothingPublished key={playbookId} loaded={state.playbook} />
         );
@@ -143,6 +135,7 @@ type NothingPublishedProps = {
 function NothingPublished({ loaded }: NothingPublishedProps) {
   const { playbook, role } = loaded;
   useDocumentTitle(playbook.title);
+  const place = usePlaybookPlace();
   const navigate = useNavigate();
   const [isEditorsOpen, setIsEditorsOpen] = useState(false);
   const [isInfoOpen, setIsInfoOpen] = useState(false);
@@ -153,7 +146,7 @@ function NothingPublished({ loaded }: NothingPublishedProps) {
         breadcrumb={
           <>
             <PlaybookTitle title={playbook.title} canRename={false} onRename={() => {}} />
-            <PlaybookSwitcher currentId={playbook.id} />
+            {place.isSignedIn && <PlaybookSwitcher currentId={playbook.id} />}
           </>
         }
       >
@@ -202,8 +195,10 @@ type PublishedViewProps = {
 
 function PublishedView({ loaded, snapshot, publishedBy, onRefresh }: PublishedViewProps) {
   const { playbook, role } = loaded;
+  const place = usePlaybookPlace();
   const navigate = useNavigate();
   const navigation = useRouterPlayNavigation();
+  const links = usePublishedLinks(playbook.id, snapshot);
   const publisher = usePublish(playbook.id);
   const [title, setTitle] = useState(playbook.title);
   useDocumentTitle(title);
@@ -220,6 +215,9 @@ function PublishedView({ loaded, snapshot, publishedBy, onRefresh }: PublishedVi
   const cameFromPublish = useOneTimeFlag("justPublished");
   const [wasJustPublished, setWasJustPublished] = useState(cameFromPublish);
   const canShare = isAllowedIn(playbook, role, "manage-view-link");
+  // Share opens wherever the owner has it. Where the place has no links to turn on (the sample),
+  // the page does not point to them either.
+  const canTurnOnLink = canShare && isOpenIn(place.kind, "manage-view-link");
   // The editor's counterpart of Share: who is in the playbook, and leaving it.
   const canLeave = isAllowedIn(playbook, role, "leave-playbook");
   // A suspended playbook has this page only: no Edit to switch to, and no word of what is not
@@ -262,10 +260,13 @@ function PublishedView({ loaded, snapshot, publishedBy, onRefresh }: PublishedVi
           <>
             <PlaybookTitle
               title={title}
-              canRename={isAllowedIn(playbook, role, "rename-playbook")}
+              canRename={
+                isAllowedIn(playbook, role, "rename-playbook") &&
+                isOpenIn(place.kind, "rename-playbook")
+              }
               onRename={renameTo}
             />
-            <PlaybookSwitcher currentId={playbook.id} />
+            {place.isSignedIn && <PlaybookSwitcher currentId={playbook.id} />}
           </>
         }
       >
@@ -288,7 +289,7 @@ function PublishedView({ loaded, snapshot, publishedBy, onRefresh }: PublishedVi
             Editors
           </button>
         )}
-        <Link to={`/playbooks/${playbook.id}/print`} className="button button-small">
+        <Link to={place.printPath(playbook.id)} className="button button-small">
           PDF
         </Link>
         <button type="button" className="button button-small" onClick={() => setIsInfoOpen(true)}>
@@ -324,9 +325,10 @@ function PublishedView({ loaded, snapshot, publishedBy, onRefresh }: PublishedVi
                 <>
                   <span>
                     Published.
-                    {canShare && " Turn on the view link so anyone with it can see the playbook."}
+                    {canTurnOnLink &&
+                      " Turn on the view link so anyone with it can see the playbook."}
                   </span>
-                  {canShare && (
+                  {canTurnOnLink && (
                     <button
                       type="button"
                       className="button button-small"
@@ -362,22 +364,26 @@ function PublishedView({ loaded, snapshot, publishedBy, onRefresh }: PublishedVi
             </div>
           )
         )}
-        <PublishedPlaybook
-          title={title}
-          snapshot={snapshot}
-          layout="screen"
-          links={publishedLinks(playbook.id)}
-          navigation={navigation}
-          overviewHeader={
-            <p className="published-meta">
-              {describePlayCount(snapshot.items.length)}, published{" "}
-              {formatDay(snapshot.publishedAt)}
-              {publishedBy !== null && ` by ${publishedBy.name}`}
-            </p>
-          }
-          playTitleLevel="h2"
-          onImageError={() => void onRefresh()}
-        />
+        {/* Null only for the moment a page with the API in it takes to read the images. */}
+        {links !== null && (
+          <PublishedPlaybook
+            title={title}
+            snapshot={snapshot}
+            layout="screen"
+            links={links}
+            navigation={navigation}
+            overviewHeader={
+              <p className="published-meta">
+                {describePlayCount(snapshot.items.length)}, published{" "}
+                {formatDay(snapshot.publishedAt)}
+                {/* Where nobody is signed in there is nobody to name. */}
+                {place.isSignedIn && publishedBy !== null && ` by ${publishedBy.name}`}
+              </p>
+            }
+            playTitleLevel="h2"
+            onImageError={() => void onRefresh()}
+          />
+        )}
       </div>
       <InfoDialog
         playbook={playbook}

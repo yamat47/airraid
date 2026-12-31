@@ -11,22 +11,18 @@ import { formatDay } from "../../published/format";
 import { useDocumentTitle } from "../../useDocumentTitle";
 import { AppSidebar } from "../AppSidebar";
 import {
-  createPlay,
-  createPlaybook,
-  createTemplate,
   deletePlaybook,
   duplicatePlaybook,
   getPlaybooks,
   removeDeletedPlaybook,
   restorePlaybook,
-  setPlayHidden,
 } from "../api";
 import { DeletedPlaybooks } from "../playbook/DeletedPlaybooks";
 import { EditorsDialog } from "../playbook/EditorsDialog";
 import { PlaybookSharing } from "../playbook/PlaybookSharing";
 import { ROLE_NAMES } from "../playbook/roleNames";
+import { createNewPlaybook, createSamplePlaybook } from "../starter/playbooks";
 import { SAMPLE_PLAYS } from "../starter/plays";
-import { STARTER_TEMPLATES } from "../starter/templates";
 import { useConfirm } from "../ui/Confirm";
 import { FailureNotice } from "../ui/FailureNotice";
 import { MoreIcon, PlusIcon } from "../ui/icons";
@@ -39,16 +35,6 @@ type ListState =
 
 // What a playbook is called until the user names it, which the editor asks for first.
 const NEW_PLAYBOOK_TITLE = "Untitled playbook";
-
-// The templates a new playbook starts with, one after the other: they are listed in the order
-// they were made. A playbook without them is still a playbook, so a failure here stops nothing.
-async function addStarterTemplates(playbookId: string): Promise<void> {
-  try {
-    for (const template of STARTER_TEMPLATES) await createTemplate(playbookId, template);
-  } catch {
-    // The user finds an empty list of templates and makes their own.
-  }
-}
 
 type PlaybookMenuItem = {
   readonly label: string;
@@ -156,40 +142,19 @@ export function Playbooks() {
   // The playbook exists before it has a name: it is created as it is and opened, and its title is
   // the first thing the editor offers to type.
   const addPlaybook = () => {
-    openNew(
-      createPlaybook({ title: NEW_PLAYBOOK_TITLE }).then(async (created) => {
-        await addStarterTemplates(created.playbook.id);
-        return created;
-      }),
-      "Couldn't create the playbook. Try again.",
-    );
+    openNew(createNewPlaybook(NEW_PLAYBOOK_TITLE), "Couldn't create the playbook. Try again.");
   };
 
   // A playbook to try the editor on: the user owns it like any other and changes or deletes it
-  // freely. The plays go in one after the other, since the Worker puts each after the last one.
+  // freely.
   const addSamplePlaybook = async () => {
     setFailure(null);
     setIsCreating(true);
-    let playbookId: string | undefined;
     try {
-      const { playbook } = await createPlaybook({ title: "Sample playbook" });
-      playbookId = playbook.id;
-      await addStarterTemplates(playbook.id);
-      for (const { title, notes, data, hidden } of SAMPLE_PLAYS) {
-        const { play } = await createPlay(playbook.id, { title, notes, data });
-        // A play is created shown, and hiding it is a request of its own.
-        if (hidden) await setPlayHidden(play.id, { hidden: true });
-      }
+      const playbook = await createSamplePlaybook();
       await navigate(`/playbooks/${playbook.id}/edit`);
     } catch {
-      // A playbook with some of the plays is not the sample: it is taken away again, for good and
-      // not into the deleted playbooks, and the list is read again in case that failed too.
-      if (playbookId !== undefined) {
-        const id = playbookId;
-        await deletePlaybook(id)
-          .then(() => removeDeletedPlaybook(id))
-          .catch(() => {});
-      }
+      // The list is read again, in case taking the unfinished playbook away failed too.
       await reload();
       setIsCreating(false);
       setFailure("Couldn't create the sample playbook. Try again.");

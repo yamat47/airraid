@@ -29,7 +29,11 @@ Editors create and edit on a PC. One user owns a playbook; others join it as edi
 
 Viewers open a link on a phone. They need no account. They need to find a play quickly, see it large, read the note under it, and move to the next one.
 
-### 2.3 The operator
+### 2.3 Visitors
+
+A visitor has heard of AirRaid and has no account yet. They want to know what their team would get before they sign in anywhere, and they are as likely to be on a phone as at a desk.
+
+### 2.4 The operator
 
 The person who runs AirRaid answers what users write to the contact address: a user who can no longer sign in, a playbook whose owner has left, a link that someone reports. The operator has to find the account or the playbook an inquiry is about, and never has to read a playbook for it.
 
@@ -49,7 +53,7 @@ The screens show the things a user works with (playbooks, plays, templates, tags
 
 - A thing is created as it is and then edited. Adding a playbook, a play, or a template asks nothing: it appears, untitled, with its title ready to type
 - An action sits on the object it acts on and is named without repeating the object: "Add" in the list of plays, not "Add play". Where a picture says it, there is no word
-- Nothing explains the gestures in text on the screen. An empty list of playbooks offers a sample playbook to try the editor on: ten plays as a team would install them, each with its notes, two of them hidden
+- Nothing explains the gestures in text on the screen. An empty list of playbooks offers a sample playbook to try the editor on: ten plays as a team would install them, each with its notes and its tags, two of them hidden
 
 ### 3.3 Playbooks and plays
 
@@ -125,11 +129,21 @@ The screens show the things a user works with (playbooks, plays, templates, tags
 - Every one of these asks for the reason and is written to a record with who did it, when, and to what. The record is on the page of the account, on the page of the playbook, and in a log of everything, and cannot be changed
 - The operator can **suspend** an account or a playbook that breaks the terms, and lift the suspension. A suspended account signs in to a page that says so and gives the contact address; it opens nothing and cannot delete itself. Its playbooks stay as they are for their other members and for viewers. A suspended playbook is read by its members and changed by none: no editing, publishing, sharing, handing over, or duplicating, and its view link and invite link do not open. A member can leave it and its owner can delete it. Its members are told on its pages that it is suspended
 
+### 3.9 The sample
+
+- Anyone opens the sample playbook (3.2) at a fixed address, without an account: its published version (3.6), with the print layout (3.7)
+- It is the application itself over the sample's plays, not a picture of it, so what a visitor sees there is what their team would open from a link
+- A visitor on a PC also edits it as its owner would (3.3): draws, names, tags, orders, hides, and publishes, and then sees the published version as they left it
+- Nothing of a visit is stored, and no visitor sees what another did. What a visitor changes is in their own browser and is gone when they reload or leave
+- The sample is not shared. The sharing dialog opens and shows what sharing is, and neither link can be turned on. The sample is not renamed, duplicated, or deleted
+- The page says that it is a sample and offers the sign-in, which leads to a playbook of one's own
+
 ## 4. Non-functional requirements
 
 - **Edit**: PC browsers, the latest 2 versions of Chrome / Firefox / Safari / Edge, mouse input. This follows the library, which is desktop only
 - **The other pages behind the sign-in** (the list of playbooks, View, sharing, the profile, the invite page): the same desktop browsers plus Safari on iOS and Chrome on Android, so that a member can read a playbook and hand out its link from a phone
 - **View page**: the same desktop browsers plus Safari on iOS and Chrome on Android. The view page does not load the library, so the library's desktop restriction does not apply
+- **The sample**: the browsers of the view page, and for its Edit those of Edit
 - **Language**: the UI is English only
 - **Data**: a playbook disappears only when its owner deletes it or their own account. The things removed without anyone asking are a deleted play and a deleted playbook, 30 days after they were deleted, and an entry of a playbook's record, a year after it was written
 - **Hosting**: everything runs on Cloudflare (Workers, D1, R2) except Google sign-in

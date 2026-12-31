@@ -7,7 +7,7 @@ export default defineConfig({
   // local D1 and R2, and builds the Worker and the client bundle into .cloudflare/output.
   plugins: [react(), cloudflare()],
   environments: {
-    // Two entries: the editor (everything but /v/*) and the view page (/v/*), see docs/design.md.
+    // Three entries: the editor, the view page (/v/*), and the sample (/sample), see docs/design.md.
     // They are set on the client environment only; a top-level input would also become the Worker's.
     client: {
       build: {
@@ -15,6 +15,7 @@ export default defineConfig({
           input: {
             editor: "index.html",
             view: "v.html",
+            sample: "sample.html",
           },
         },
       },

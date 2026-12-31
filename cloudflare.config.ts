@@ -16,7 +16,8 @@ export default defineConfig(({ mode }) => ({
       runWorkerFirst: ["/*", "!/assets/*", "!/favicon.svg", "!/apple-touch-icon.png", "!/og.png"],
       notFoundHandling: "single-page-application",
       // With the default handling, a request for /v.html is redirected to /v. The Worker fetches /v.html
-      // through the binding to serve the view entry, so the rewrite is turned off.
+      // and /sample.html through the binding to serve the view and the sample entries, so the rewrite
+      // is turned off.
       htmlHandling: "none",
     },
     observability: { enabled: true },

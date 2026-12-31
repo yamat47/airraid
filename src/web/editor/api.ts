@@ -1,6 +1,6 @@
-// The editor's side of the JSON API in src/shared/api.ts. Every function sends one request on the
-// page's own origin with the session cookie, and throws ApiError for an answer that is not the
-// success shape, so a page handles failures in one place.
+// The editor's side of the JSON API in src/shared/api.ts. Every function sends one request and
+// throws ApiError for an answer that is not the success shape, so a page handles failures in one
+// place.
 
 import type {
   ApiErrorCode,
@@ -79,11 +79,33 @@ export function apiPath(
   return String.raw({ raw: parts }, ...params.map((param) => encodeURIComponent(param)));
 }
 
+/** Carries one request to the API and answers what came back. `path` is the part after /api. */
+export type ApiTransport = (path: string, init: RequestInit) => Promise<Response>;
+
+// The API is the Worker's, on the page's own origin with the session cookie. The sample has its
+// own in the page and puts it here before the first request (src/web/sample/startSample.ts).
+let transport: ApiTransport = (path, init) => fetch(`/api${path}`, init);
+let isInPage = false;
+
+/** Sends every request after this one through `next`. For an entry to call before it renders. */
+export function setApiTransport(next: ApiTransport): void {
+  transport = next;
+  isInPage = true;
+}
+
+/**
+ * Whether the API answers in the page and not on the page's origin. A path under /api is then
+ * no address: an `img` cannot be given one, and what it shows has to be read through the client.
+ */
+export function isApiInPage(): boolean {
+  return isInPage;
+}
+
 async function send(
   path: string,
   { method = "GET", body, signal, keepalive = false }: SendOptions = {},
 ) {
-  return fetch(`/api${path}`, {
+  return transport(path, {
     method,
     signal: signal ?? null,
     keepalive,
@@ -363,7 +385,7 @@ export async function uploadSnapshotImage(
   png: Blob,
 ): Promise<SnapshotImageResponse> {
   const path = apiPath`/playbooks/${playbookId}/snapshot-images/${playId}?version=${version}`;
-  const response = await fetch(`/api${path}`, {
+  const response = await transport(path, {
     method: "PUT",
     headers: { "content-type": "image/png" },
     body: png,
@@ -381,6 +403,26 @@ export function createSnapshot(
 
 export function getSnapshot(playbookId: string, signal?: AbortSignal): Promise<SnapshotResponse> {
   return requestJson(apiPath`/playbooks/${playbookId}/snapshot`, { signal });
+}
+
+/** Where the image of a published play is, after /api. A version makes it one picture for good. */
+export function snapshotImagePath(playbookId: string, playId: string, version: number): string {
+  return apiPath`/playbooks/${playbookId}/snapshot-images/${playId}?v=${version}`;
+}
+
+/**
+ * The image of a published play itself. A page whose API answers on its own origin gives the
+ * address to an `img` and never calls this; the sample has no address a browser could ask.
+ */
+export async function getSnapshotImage(
+  playbookId: string,
+  playId: string,
+  version: number,
+  signal?: AbortSignal,
+): Promise<Blob> {
+  const response = await send(snapshotImagePath(playbookId, playId, version), { signal });
+  if (!response.ok) throw await toApiError(response);
+  return response.blob();
 }
 
 /** A page of the record of a playbook, the newest first; `before` is the `earlier` of the page before. */
