@@ -69,3 +69,34 @@ export function isAllowedIn(
     (playbook.suspendedAt === null || isOpenInSuspendedPlaybook(action))
   );
 }
+
+// Where a playbook is open. In the service it is a row in D1 with members and links. The sample
+// (docs/design.md, "The sample") is a playbook in the memory of a visitor's page, which nobody
+// else can reach: there is nobody to share it with, and a link to it would lead nowhere.
+export const PLACES = ["service", "sample"] as const;
+export type Place = (typeof PLACES)[number];
+
+// What the sample leaves open of what its owner may do. A row per action, so that a new action
+// does not compile until it is decided for the sample too. What is closed is everything that
+// reaches someone else or outlives the page: sharing, the members, and the playbook as an entry
+// of a list (its name, a copy, its deletion). Drawing and publishing are open, and happen in the
+// visitor's page alone. The screens read this table (`usePlaybookPlace`); the sample's API is the
+// visitor's own and has nothing to refuse.
+const OPEN_IN_SAMPLE: Readonly<Record<Action, boolean>> = {
+  "view-playbook": true,
+  "edit-plays": true,
+  publish: true,
+  "manage-view-link": false,
+  "manage-members": false,
+  "transfer-playbook": false,
+  "rename-playbook": false,
+  "delete-playbook": false,
+  "duplicate-playbook": false,
+  "leave-playbook": false,
+  "read-record": true,
+};
+
+/** Whether `action` can be done at all where the playbook is open, whatever the role. */
+export function isOpenIn(place: Place, action: Action): boolean {
+  return place === "service" || OPEN_IN_SAMPLE[action];
+}

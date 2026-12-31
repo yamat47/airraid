@@ -434,6 +434,48 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await visitor.close();
   });
 
+  await test.step("a visitor edits the sample and publishes it, in their own page alone", async () => {
+    const visitor = await browser.newContext();
+    const visitorPage = await visitor.newPage();
+    const requestsToTheApi: string[] = [];
+    visitorPage.on("request", (request) => {
+      const { pathname } = new URL(request.url());
+      if (pathname.startsWith("/api/") && !pathname.startsWith("/api/auth/")) {
+        requestsToTheApi.push(`${request.method()} ${pathname}`);
+      }
+    });
+
+    // The pages are the application's own View and Edit, at the sample's addresses.
+    await visitorPage.goto("/sample");
+    await visitorPage
+      .getByRole("navigation", { name: "Mode" })
+      .getByRole("link", { name: "Edit" })
+      .click();
+    await expect(visitorPage).toHaveURL("/sample/edit");
+    await expect(visitorPage.getByText("Your changes won't be kept.")).toBeVisible();
+    await expect(visitorPage.getByRole("button", { name: "Publish" })).toBeDisabled();
+
+    await visitorPage.getByLabel("Play title").fill("Zone Read, renamed by a visitor");
+    await expect(visitorPage.getByText("Unpublished changes")).toBeVisible();
+    await visitorPage.getByRole("button", { name: "Publish" }).click();
+
+    // Publishing lands in View, as it does for a member, with the play as the visitor left it.
+    await expect(visitorPage).toHaveURL("/sample");
+    await expect(visitorPage.getByText("Published.")).toBeVisible();
+    await expect(visitorPage.getByRole("listitem").first()).toHaveText(
+      /^1\s*Zone Read, renamed by a visitor/,
+    );
+
+    // The sample has nobody to share with: Share shows what sharing is, and its switches stay off.
+    await visitorPage.getByRole("button", { name: "Share" }).click();
+    await expect(visitorPage.getByText("Sharing is off in the sample playbook.")).toBeVisible();
+    await expect(visitorPage.getByRole("switch", { name: "View link" })).toBeDisabled();
+    await expect(visitorPage.getByRole("switch", { name: "Invite link" })).toBeDisabled();
+
+    expect(requestsToTheApi).toEqual([]);
+    await visitor.close();
+  });
+
   await test.step("a play is duplicated with its tags, right after the original", async () => {
     await page
       .getByRole("navigation", { name: "Mode" })

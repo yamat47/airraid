@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import { useDocumentTitle } from "../../useDocumentTitle";
 import { AppHeader } from "../AppHeader";
+import { usePlaybookPlace } from "./place";
 
 type PlaybookUnavailableProps = {
   /** The playbook is not there for this user, or the request for it failed. */
@@ -10,6 +11,7 @@ type PlaybookUnavailableProps = {
 // What View and Edit show in place of a playbook they could not load.
 export function PlaybookUnavailable({ reason }: PlaybookUnavailableProps) {
   useDocumentTitle(reason === "not-found" ? "Playbook not found" : "Playbook not available");
+  const place = usePlaybookPlace();
   return (
     <>
       <AppHeader />
@@ -18,8 +20,13 @@ export function PlaybookUnavailable({ reason }: PlaybookUnavailableProps) {
           <>
             <h1>Playbook not found</h1>
             <p>
-              It may have been deleted, or you may not have access to it.{" "}
-              <Link to="/playbooks">Back to your playbooks</Link>.
+              It may have been deleted, or you may not have access to it.
+              {place.isSignedIn && (
+                <>
+                  {" "}
+                  <Link to="/playbooks">Back to your playbooks</Link>.
+                </>
+              )}
             </p>
           </>
         ) : (

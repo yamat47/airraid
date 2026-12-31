@@ -85,10 +85,20 @@ export type ApiTransport = (path: string, init: RequestInit) => Promise<Response
 // The API is the Worker's, on the page's own origin with the session cookie. The sample has its
 // own in the page and puts it here before the first request (src/web/sample/startSample.ts).
 let transport: ApiTransport = (path, init) => fetch(`/api${path}`, init);
+let isInPage = false;
 
 /** Sends every request after this one through `next`. For an entry to call before it renders. */
 export function setApiTransport(next: ApiTransport): void {
   transport = next;
+  isInPage = true;
+}
+
+/**
+ * Whether the API answers in the page and not on the page's origin. A path under /api is then
+ * no address: an `img` cannot be given one, and what it shows has to be read through the client.
+ */
+export function isApiInPage(): boolean {
+  return isInPage;
 }
 
 async function send(

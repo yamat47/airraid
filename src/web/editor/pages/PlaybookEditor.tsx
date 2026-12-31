@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Navigate, useParams } from "react-router";
+import { Navigate } from "react-router";
 import type { PlaybookResponse } from "../../../shared/api";
 import { isAllowedIn } from "../../../shared/roles";
 import { PageLoading } from "../../PageLoading";
@@ -7,6 +7,7 @@ import { AppHeader } from "../AppHeader";
 import { ApiError, getPlaybook } from "../api";
 import { PlaybookUnavailable } from "../playbook/PlaybookUnavailable";
 import { PlaybookWorkspace } from "../playbook/PlaybookWorkspace";
+import { useOpenPlaybookId, usePlaybookPlace } from "../playbook/place";
 import { useOneTimeFlag } from "../ui/useOneTimeFlag";
 
 type EditorState =
@@ -15,10 +16,10 @@ type EditorState =
   | { readonly status: "error" }
   | { readonly status: "ready"; readonly response: PlaybookResponse };
 
-// /playbooks/<id>/edit: loads the playbook, then hands it to the workspace, which owns it from there.
+// Edit, at /playbooks/<id>/edit: loads the playbook, then hands it to the workspace, which owns it from there.
 export function PlaybookEditor() {
-  const { id } = useParams();
-  const playbookId = id ?? "";
+  const place = usePlaybookPlace();
+  const playbookId = useOpenPlaybookId();
   // Set by the list page on the navigation that follows "Add" (Playbooks.tsx).
   const isNew = useOneTimeFlag("isNew");
   const [state, setState] = useState<EditorState>({ status: "loading" });
@@ -50,7 +51,7 @@ export function PlaybookEditor() {
     case "ready":
       // A suspended playbook, which nobody changes, has View and nothing here.
       if (!isAllowedIn(state.response.playbook, state.response.role, "edit-plays")) {
-        return <Navigate to={`/playbooks/${playbookId}`} replace />;
+        return <Navigate to={place.viewPath(playbookId)} replace />;
       }
       return (
         <PlaybookWorkspace

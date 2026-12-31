@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import initSqlJs from "sql.js";
 import { user } from "../../drizzle/schema";
-import type { StartSampleApi } from "../shared/sample";
+import { SAMPLE_USER, type StartSampleApi } from "../shared/sample";
 import type { SessionUser } from "../worker/auth";
 import { createDb } from "../worker/db";
 import { playbookApi } from "../worker/playbook-api";
@@ -25,13 +25,10 @@ const migrations = import.meta.glob<string>("../../drizzle/migrations/*.sql", {
 
 // Whoever opened the sample. The playbook is theirs, so every route answers as it does for an
 // owner.
-const SAMPLE_USER: SessionUser = {
-  id: "sample-user",
-  name: "You",
-  email: "you@sample.invalid",
+const SAMPLE_SESSION_USER: SessionUser = {
+  ...SAMPLE_USER,
   emailVerified: true,
   image: null,
-  handle: "you",
   suspendedAt: null,
   createdAt: new Date(0),
   updatedAt: new Date(0),
@@ -60,12 +57,12 @@ export const startSampleApi: StartSampleApi = async ({ wasmUrl }) => {
     DB: createSampleDatabase(sqlite),
     SNAPSHOTS: createSampleBucket(),
   };
-  const { createdAt: _, updatedAt: __, ...row } = SAMPLE_USER;
+  const { createdAt: _, updatedAt: __, ...row } = SAMPLE_SESSION_USER;
   await createDb(env.DB).insert(user).values(row);
 
   const app = new Hono<SessionSourceEnv>();
   app.use(async (c, next) => {
-    c.set("readSession", async () => SAMPLE_USER);
+    c.set("readSession", async () => SAMPLE_SESSION_USER);
     await next();
   });
   app.route("/api", playbookApi);
