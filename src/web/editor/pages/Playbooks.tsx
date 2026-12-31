@@ -7,9 +7,9 @@ import type {
   PlaybookListResponse,
 } from "../../../shared/api";
 import { isAllowedIn } from "../../../shared/roles";
-import { describePlayCount, formatDay } from "../../published/format";
+import { formatDay } from "../../published/format";
 import { useDocumentTitle } from "../../useDocumentTitle";
-import { AppHeader } from "../AppHeader";
+import { AppSidebar } from "../AppSidebar";
 import {
   createPlay,
   createPlaybook,
@@ -24,11 +24,13 @@ import {
 import { CoachesDialog } from "../playbook/CoachesDialog";
 import { DeletedPlaybooks } from "../playbook/DeletedPlaybooks";
 import { PlaybookSharing } from "../playbook/PlaybookSharing";
+import { ROLE_NAMES } from "../playbook/roleNames";
 import { SAMPLE_PLAYS } from "../starter/plays";
 import { STARTER_TEMPLATES } from "../starter/templates";
 import { useConfirm } from "../ui/Confirm";
 import { FailureNotice } from "../ui/FailureNotice";
-import { PlusIcon } from "../ui/icons";
+import { MoreIcon, PlusIcon } from "../ui/icons";
+import { usePopover } from "../ui/usePopover";
 
 type ListState =
   | { readonly status: "loading" }
@@ -46,6 +48,53 @@ async function addStarterTemplates(playbookId: string): Promise<void> {
   } catch {
     // The coach finds an empty list of templates and makes their own.
   }
+}
+
+type PlaybookMenuItem = {
+  readonly label: string;
+  readonly isDestructive?: boolean;
+  readonly isDisabled?: boolean;
+  readonly run: () => void;
+};
+
+// What can be done with one playbook besides sharing it, behind one button: a row then carries
+// the same two controls whatever the coach's role allows.
+function PlaybookMenu({
+  title,
+  items,
+}: {
+  readonly title: string;
+  readonly items: readonly PlaybookMenuItem[];
+}) {
+  const menu = usePopover({ align: "end" });
+  return (
+    <>
+      <button
+        type="button"
+        className="icon-button"
+        aria-label={`More actions for ${title}`}
+        {...menu.triggerProps}
+      >
+        <MoreIcon />
+      </button>
+      <div className="popover menu" {...menu.popoverProps}>
+        {items.map((item) => (
+          <button
+            key={item.label}
+            type="button"
+            className={item.isDestructive === true ? "menu-item menu-item-danger" : "menu-item"}
+            disabled={item.isDisabled === true}
+            onClick={() => {
+              menu.close();
+              item.run();
+            }}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+    </>
+  );
 }
 
 export function Playbooks() {
@@ -175,7 +224,7 @@ export function Playbooks() {
     const isConfirmed = await confirm({
       title: `Delete "${playbook.title}"?`,
       consequence:
-        "Its coaches will lose access and its links will stop working. You can restore it within 30 days.",
+        "Its coaches will lose access and its links will stop working. You can restore it from the trash within 30 days.",
       action: "Delete",
       isDestructive: true,
     });
@@ -210,18 +259,17 @@ export function Playbooks() {
     <button
       type="button"
       className="button button-small button-primary button-with-icon"
-      aria-label="Add playbook"
       disabled={isCreating}
       onClick={addPlaybook}
     >
       <PlusIcon />
-      Add
+      New playbook
     </button>
   );
 
   return (
     <>
-      <AppHeader />
+      <AppSidebar />
       <main className="page">
         <div className="page-title-row">
           <h1>Playbooks</h1>
@@ -251,10 +299,10 @@ export function Playbooks() {
         )}
         {state.status === "ready" && state.playbooks.length === 0 && (
           <div className="empty">
-            <p>No playbooks yet.</p>
+            <h2>No playbooks yet</h2>
+            <p>Create your first playbook, or start with the sample.</p>
             <div className="empty-actions">
               {addButton}
-              <span>or</span>
               <button
                 type="button"
                 className="button button-small"
@@ -272,67 +320,90 @@ export function Playbooks() {
         )}
         {state.status === "ready" && state.playbooks.length > 0 && (
           <ul className="playbook-list">
+            {/* The names of the columns are for the eye: a screen reader gets them with each
+                value, in the row. */}
+            <li className="playbook-item playbook-columns playbook-list-head" aria-hidden="true">
+              <span>Title</span>
+              <span>Status</span>
+              <span>Plays</span>
+              <span>Updated</span>
+            </li>
             {state.playbooks.map((playbook) => (
-              <li key={playbook.id} className="playbook-item">
+              <li key={playbook.id} className="playbook-item playbook-columns">
                 <Link to={`/playbooks/${playbook.id}`} className="playbook-link">
                   <span className="playbook-title">{playbook.title}</span>
-                  {/* A viewer's row leaves out the count and the date of the draft, which is not
-                      theirs to know of: beside the date it was published, a later "Updated"
-                      would say that the editors have moved on. Whose the playbook is shows only
-                      where it is somebody else's: a coach's own need no name on them. */}
+                  {/* Whose the playbook is shows only where it is somebody else's: a coach's own
+                      need no name on them. */}
                   <span className="muted">
-                    {playbook.role !== "viewer" &&
-                      `${describePlayCount(playbook.playCount)} · Updated ${formatDay(playbook.updatedAt)} · `}
-                    {playbook.publishedAt === null
-                      ? "Not published"
-                      : `Published ${formatDay(playbook.publishedAt)}`}
-                    {playbook.role !== "owner" && ` · Owned by ${playbook.owner.name}`}
-                    {playbook.code !== null && ` · Code ${playbook.code}`}
+                    {[
+                      playbook.role !== "owner" && `Owned by ${playbook.owner.name}`,
+                      playbook.code !== null && `Code ${playbook.code}`,
+                    ]
+                      .filter((part) => part !== false)
+                      .join(" · ")}
                   </span>
                 </Link>
-                {playbook.suspendedAt !== null && (
-                  <span className="tag" data-tag-color="red">
-                    Suspended
-                  </span>
-                )}
-                <span className="member-role">{playbook.role}</span>
-                {isAllowedIn(playbook, playbook.role, "manage-members") && (
-                  <button
-                    type="button"
-                    className="button button-small button-quiet"
-                    onClick={() => setSearchParams({ share: playbook.id })}
-                  >
-                    Share
-                  </button>
-                )}
-                {isAllowedIn(playbook, playbook.role, "leave-playbook") && (
-                  <button
-                    type="button"
-                    className="button button-small button-quiet"
-                    onClick={() => setCoachesOfId(playbook.id)}
-                  >
-                    Coaches
-                  </button>
-                )}
-                {isAllowedIn(playbook, playbook.role, "duplicate-playbook") && (
-                  <button
-                    type="button"
-                    className="button button-small button-quiet"
-                    disabled={isCreating}
-                    onClick={() => duplicate(playbook)}
-                  >
-                    Duplicate
-                  </button>
-                )}
-                {isAllowedIn(playbook, playbook.role, "delete-playbook") && (
-                  <button
-                    type="button"
-                    className="button button-small button-quiet"
-                    onClick={() => void removePlaybook(playbook)}
-                  >
-                    Delete
-                  </button>
-                )}
+                <span className="playbook-cell">
+                  {playbook.suspendedAt !== null ? (
+                    <span className="status status-stopped">Suspended</span>
+                  ) : playbook.publishedAt === null ? (
+                    <span className="status">Draft</span>
+                  ) : (
+                    <span className="status status-live">Published</span>
+                  )}
+                </span>
+                {/* A viewer's row leaves out the count and the date of the draft, which is not
+                    theirs to know of: beside the date it was published, a later "Updated"
+                    would say that the editors have moved on. */}
+                <span className="playbook-cell muted">
+                  {playbook.role !== "viewer" && (
+                    <>
+                      <span className="visually-hidden">Plays: </span>
+                      {playbook.playCount}
+                    </>
+                  )}
+                </span>
+                <span className="playbook-cell muted">
+                  {playbook.role !== "viewer" && (
+                    <>
+                      <span className="visually-hidden">Updated </span>
+                      {formatDay(playbook.updatedAt)}
+                    </>
+                  )}
+                </span>
+                <span className="playbook-actions">
+                  {playbook.role !== "owner" && (
+                    <span className="member-role">{ROLE_NAMES[playbook.role]}</span>
+                  )}
+                  {isAllowedIn(playbook, playbook.role, "manage-members") && (
+                    <button
+                      type="button"
+                      className="button button-small"
+                      onClick={() => setSearchParams({ share: playbook.id })}
+                    >
+                      Share
+                    </button>
+                  )}
+                  <PlaybookMenu
+                    title={playbook.title}
+                    items={[
+                      isAllowedIn(playbook, playbook.role, "leave-playbook") && {
+                        label: "Coaches",
+                        run: () => setCoachesOfId(playbook.id),
+                      },
+                      isAllowedIn(playbook, playbook.role, "duplicate-playbook") && {
+                        label: "Duplicate",
+                        isDisabled: isCreating,
+                        run: () => duplicate(playbook),
+                      },
+                      isAllowedIn(playbook, playbook.role, "delete-playbook") && {
+                        label: "Delete",
+                        isDestructive: true,
+                        run: () => void removePlaybook(playbook),
+                      },
+                    ].filter((item) => item !== false)}
+                  />
+                </span>
               </li>
             ))}
           </ul>

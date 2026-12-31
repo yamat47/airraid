@@ -188,9 +188,12 @@ importers:
 
   .:
     dependencies:
-      '@fontsource/archivo':
-        specifier: ^5.3.1
-        version: 5.3.1
+      '@fontsource-variable/inter':
+        specifier: ^5.3.2
+        version: 5.3.2
+      '@fontsource-variable/noto-sans-jp':
+        specifier: ^5.3.2
+        version: 5.3.2
       '@sentry/browser':
         specifier: ^11.29.0
         version: 11.29.0
@@ -858,8 +861,11 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@fontsource/archivo@5.3.1':
-    resolution: {integrity: sha512-SLs+3vQMMo7NFsXwt+gP+ufJnpuCQHRetBGzPqMyIalxUIkb9s2R6KZXIv8SwON8ujPYT4qBAPh3SO8wKm0ffw==}
+  '@fontsource-variable/inter@5.3.2':
+    resolution: {integrity: sha512-uCZvVMkXSHx/ZIfx4ahVFFH1iyI+Lm2utPI5X12NXXfoAjWBm50tC6N9clm5vBrAl0Fm0sa5Vrnr1qYGcEs67A==}
+
+  '@fontsource-variable/noto-sans-jp@5.3.2':
+    resolution: {integrity: sha512-cTSTDvPrhRmsn1Ks55chkQ364Tem6a0MVrFhgscMPf62CP6+vK27s3mLSZMyB0hwte7HafZ+g1EBtltPZGaJIA==}
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -2648,7 +2654,9 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
-  '@fontsource/archivo@5.3.1': {}
+  '@fontsource-variable/inter@5.3.2': {}
+
+  '@fontsource-variable/noto-sans-jp@5.3.2': {}
 
   '@img/colour@1.1.0': {}
 

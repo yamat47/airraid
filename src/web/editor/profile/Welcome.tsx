@@ -118,7 +118,7 @@ export function Welcome({ profile, onSaved }: WelcomeProps) {
           </div>
           <NameField
             value={name}
-            hint="You can change your name later in your profile."
+            hint="You can change your name later in Settings."
             onChange={(next) => {
               setName(next);
               setState({ status: "idle" });

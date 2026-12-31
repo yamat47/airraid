@@ -105,23 +105,23 @@ export function ConfirmProvider({ children }: { readonly children: ReactNode }) 
             )}
             <div className="form-actions">
               <button
-                type="button"
-                className={
-                  pending.confirmation.isDestructive === true
-                    ? "button button-small button-danger"
-                    : "button button-small button-primary"
-                }
-                onClick={() => answer(true)}
-              >
-                {pending.confirmation.action}
-              </button>
-              <button
                 ref={cancelRef}
                 type="button"
                 className="button button-small button-quiet"
                 onClick={() => answer(false)}
               >
                 Cancel
+              </button>
+              <button
+                type="button"
+                className={
+                  pending.confirmation.isDestructive === true
+                    ? "button button-small button-primary button-danger"
+                    : "button button-small button-primary"
+                }
+                onClick={() => answer(true)}
+              >
+                {pending.confirmation.action}
               </button>
             </div>
           </>

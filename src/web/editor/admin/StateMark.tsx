@@ -67,7 +67,7 @@ export function PublishedMark({
   readonly at: number | null;
   readonly format: (at: number) => string;
 }) {
-  if (at === null) return <StateMark state="off">Not published</StateMark>;
+  if (at === null) return <StateMark state="off">Draft</StateMark>;
   return (
     <span className="admin-state-with-time">
       <StateMark state="on">Published</StateMark>

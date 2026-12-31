@@ -24,7 +24,7 @@
 
 .view-notice p {
   margin: 0;
-  color: var(--color-muted);
+  color: var(--color-text-muted);
 }
 
 /* The password screen */
@@ -51,20 +51,22 @@
 
 .view-gate-form p {
   margin: 0 0 var(--space-1);
-  color: var(--color-muted);
+  color: var(--color-text-muted);
 }
 
 .view-gate-form label {
-  font-weight: var(--weight-strong);
+  font-weight: var(--weight-medium);
 }
 
 .view-gate-form input {
-  min-height: var(--control-touch);
+  min-height: var(--control-form);
   padding: 0.5rem 0.75rem;
   font: inherit;
   font-size: var(--text-4);
-  border: var(--rule-heavy);
-  background: var(--color-paper);
+  border: var(--border-field);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-field);
 }
 
 /* The page's focus ring stays on the field: after a wrong password the border is the color of an

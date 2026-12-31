@@ -51,7 +51,7 @@ const eventTimeFormat = new Intl.DateTimeFormat("en", { dateStyle: "medium", tim
 // was created and published and by whom, what it holds, and, for its owner, what was done to it.
 export function InfoDialog({ playbook, title, role, draft, isOpen, onClose }: InfoDialogProps) {
   return (
-    <Dialog title={`About "${title}"`} isOpen={isOpen} onClose={onClose}>
+    <Dialog title={`Details of "${title}"`} isOpen={isOpen} onClose={onClose}>
       {/* Mounted while open only, so every opening reads the playbook as it is then. */}
       {isOpen && <Info playbook={playbook} role={role} draft={draft} />}
     </Dialog>

@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { createBrowserRouter, createRoutesFromElements, Outlet, Route } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import "../tokens.css";
+import "../typeface";
 import "../tags/tags.css";
 import "../published/published.css";
 import "./editor.css";

@@ -16,7 +16,7 @@ function describeStatus(
     case "saving":
       return { text: "Saving…", className: "" };
     case "saved":
-      return { text: "Saved", className: "save-status-ok" };
+      return { text: "Saved", className: "" };
     case "conflict":
       return { text: "Saved after a conflict", className: "save-status-warn" };
     case "error":

@@ -4,7 +4,7 @@ Which way back depends on what happened. Why there are two kinds of backup is in
 
 | What happened | Way back |
 |---|---|
-| A coach deleted a play, up to 30 days ago | "Deleted" in the rail of the playbook. The database is not touched |
+| A coach deleted a play, up to 30 days ago | "Trash" in the rail of the playbook. The database is not touched |
 | A bug or a migration damaged data, up to 7 days ago | [A. Go back in time](#a-go-back-in-time) |
 | The D1 database was deleted, up to 7 days ago | [B. Undelete the database](#b-undelete-the-database) |
 | The damage is older than 7 days, or the Cloudflare account is gone | [C. Rebuild from a dump](#c-rebuild-from-a-dump), up to 28 days back |

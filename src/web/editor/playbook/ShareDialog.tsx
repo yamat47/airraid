@@ -111,9 +111,8 @@ export function ShareDialog({
 }
 
 type SwitchProps = {
+  /** What the switch turns on and off: "Player link", "Invite link". */
   readonly label: string;
-  /** What the switch is on or off for, as the words beside it name it: "Link", "Invite link". */
-  readonly subject: string;
   /** Null until it is known, which a switch that is read with its coaches is not at first. */
   readonly isOn: boolean | null;
   readonly isDisabled: boolean;
@@ -124,12 +123,12 @@ type SwitchProps = {
 // two colors say. The words are for the eye: the switch itself tells a screen reader its state.
 // While the state is not known there are no words, so that the dialog never says "off" of a link
 // that is on.
-function Switch({ label, subject, isOn, isDisabled, onChange }: SwitchProps) {
+function Switch({ label, isOn, isDisabled, onChange }: SwitchProps) {
   return (
     <>
       {isOn !== null && (
         <span className="switch-state" aria-hidden="true">
-          {subject} {isOn ? "on" : "off"}
+          {label} {isOn ? "on" : "off"}
         </span>
       )}
       <button
@@ -273,8 +272,7 @@ function PlayersSection({ playbookId, viewLink, initialFailure, onChange }: Play
       <div className="dialog-section-header">
         <h3>Players</h3>
         <Switch
-          label="Players can view"
-          subject="Link"
+          label="Player link"
           isOn={viewLink !== null}
           isDisabled={pending === "switch"}
           onChange={(isOn) => void switchTo(isOn)}
@@ -292,7 +290,7 @@ function PlayersSection({ playbookId, viewLink, initialFailure, onChange }: Play
               className="link-url"
               readOnly
               value={viewUrl(viewLink)}
-              aria-label="Player link"
+              aria-label="Player link URL"
               onFocus={(event) => event.target.select()}
             />
             <button
@@ -508,8 +506,7 @@ function CoachesSection({ playbookId, title, onTransferred }: CoachesSectionProp
       <div className="dialog-section-header">
         <h3>Coaches</h3>
         <Switch
-          label="Coaches can join"
-          subject="Invite link"
+          label="Invite link"
           isOn={state.status === "ready" ? inviteLink !== null : null}
           isDisabled={isSwitching}
           onChange={(isOn) => void switchTo(isOn)}
@@ -533,7 +530,7 @@ function CoachesSection({ playbookId, title, onTransferred }: CoachesSectionProp
             className="link-url"
             readOnly
             value={inviteUrl(inviteLink)}
-            aria-label="Invite link"
+            aria-label="Invite link URL"
             onFocus={(event) => event.target.select()}
           />
           <button
@@ -556,7 +553,7 @@ function CoachesSection({ playbookId, title, onTransferred }: CoachesSectionProp
       )}
       {inviteLink !== null && (
         <div className="link-option">
-          <label htmlFor={joinRoleId}>New coaches join as</label>
+          <label htmlFor={joinRoleId}>Default role</label>
           <RoleSelect
             id={joinRoleId}
             role={inviteLink.role}

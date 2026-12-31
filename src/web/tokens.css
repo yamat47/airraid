@@ -1,75 +1,134 @@
-/* The typeface, served with the application: no request leaves for a font. Three weights carry the
-   whole hierarchy. A character Archivo does not have, Japanese above all, falls to the device's own
-   typeface further down the stack. */
-@import "@fontsource/archivo/latin-400.css";
-@import "@fontsource/archivo/latin-600.css";
-@import "@fontsource/archivo/latin-800.css";
+/* The typefaces, served with the application: no request leaves for a font. Each is cut into one
+   variable file per script or block of characters, and the browser fetches only the ones a page
+   has characters for. Inter draws the Latin, and a character it does not have falls to Noto Sans
+   JP, so a Japanese title looks the same on every device. The rules of Noto Sans JP are not
+   here: they are several times this stylesheet and load beside the page (typeface.ts). */
+@import "@fontsource-variable/inter/wght.css";
 
 /* Design tokens and the base rules shared by the editor and the view entry. Each entry adds its own
    layout styles.
 
-   The look is a call sheet, the printed sheet a coach calls plays from: black ink on white paper,
-   ruled like a form, square corners. Color belongs to the tags, as highlighter over print
-   (tags/tags.css), to the states the operator's lists mark in the same highlighter, and to the one
-   yellow that marks what a coach should read. A screen and the page it prints are then the same
-   thing. */
+   The look is that of the tools a coach works in all day: neutral grays, small text, hairlines
+   that are felt more than seen, and one color that is kept for meaning. The accent fills the one
+   main action of a screen and marks what is on (a switch, the keyboard's place, a published
+   playbook), and nothing else carries it: what is selected is a shade of gray, and a link is the
+   text color. A diagram is black on white, and the screen around it stays quiet enough for it to
+   be the darkest thing there. */
 :root {
-  /* Text, the rules that give a page its structure, the edge of a control, and the control that is
-     filled: the main action, the open play, the mode that is on. */
-  --color-ink: #0b0b0b;
-  /* A filled control under the pointer. */
-  --color-ink-soft: #333333;
-  /* Every ground. A diagram is drawn on this white too, so a frame around one continues its margin. */
-  --color-paper: #ffffff;
-  /* Secondary text: 6.7:1 on the paper, 5.8:1 on the wash and on the highlight. */
-  --color-muted: #5c5c5c;
-  /* The fine rule between the rows of a list. Never the edge of a control, which is ink. */
-  --color-rule: #cfcfcf;
-  /* A ground that answers the pointer, and the ground of a field that is read and not typed in. */
-  --color-wash: #f0f0f0;
-  /* The highlighter: something the coach should read, and nothing is broken. */
-  --color-highlight: #fff27a;
-  /* An error, and the action that destroys: 5.8:1 on the paper. */
-  --color-danger: #c4231a;
-  /* A ticked box and the like are ink too: the browser's own blue would be the one accent on a page. */
-  accent-color: var(--color-ink);
+  /* Text: 17.2:1 on the surface. */
+  --color-text: #1b1b1f;
+  /* Secondary text and a placeholder: 6.0:1 on the surface, 5.6:1 on the ground. */
+  --color-text-muted: #62626d;
+  /* A mark that only decorates: 3.4:1 on the surface, which text may not be. */
+  --color-text-faint: #8a8a94;
+  /* What the work is on: the panel of a page, a card, a field, a dialog. A diagram is drawn on
+     this white too, so a frame around one continues its margin. */
+  --color-surface: #ffffff;
+  /* What is around the work: the sidebar, the rail of plays, the window behind a panel. */
+  --color-ground: #f6f6f7;
+  /* A ground that answers the pointer. Black at a few percent, so it darkens the surface and the
+     ground alike. */
+  --color-hover: rgb(0 0 0 / 0.045);
+  /* The ground of what is selected: the open play, the page the coach is on, a pressed toggle. */
+  --color-selected: rgb(0 0 0 / 0.07);
+  /* The line between two things and the edge of a panel or a button. */
+  --color-border: #e5e5e9;
+  /* The edge of a field, a step darker than a button's: a field has no shade to stand out by. */
+  --color-border-field: #b4b4bd;
+  /* The edge of a button, and the darker one under it that gives the button a foot. */
+  --color-border-control: #d6d6dc;
+  --color-border-control-foot: #c4c4cc;
+  /* The lower end of a button's shade under the pointer. */
+  --color-control-pressed: #ededf0;
+  /* The one color: the main action, a switch that is on, the keyboard's place. 5.5:1 on the
+     surface under white text. */
+  --color-accent: #0e7480;
+  /* The main action under the pointer. */
+  --color-accent-hover: #0c646e;
+  /* Text on the accent. */
+  --color-on-accent: #ffffff;
+  /* Something the coach should read, and nothing is broken. */
+  --color-attention: #fdf6dc;
+  --color-attention-border: #ecd78f;
+  --color-attention-mark: #c98a04;
+  /* An error, and the action that destroys: 5.6:1 on the surface. */
+  --color-danger: #c62a2f;
+  --color-danger-soft: #fdecec;
+  /* A ticked box and the like take the accent, not the browser's own blue beside it. */
+  accent-color: var(--color-accent);
 
   --font-sans:
-    "Archivo", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", system-ui,
-    sans-serif;
+    "Inter Variable", "Noto Sans JP Variable", "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
+  /* A control, a label, a title in a list. */
+  --weight-medium: 500;
+  /* A heading, and the title of the thing on the screen. */
   --weight-strong: 600;
-  --weight-heavy: 800;
 
   /* Six sizes and one for display. A size outside them is a sign that a part has gone its own way. */
-  --text-1: 0.75rem; /* 12: a label over a group, a number in a list */
-  --text-2: 0.8125rem; /* 13: a tag, a note under a control */
-  --text-3: 0.875rem; /* 14: a control, a list of secondary things */
-  --text-4: 1rem; /* 16: body text, a row */
-  --text-5: 1.25rem; /* 20: the title of the thing on the screen */
-  --text-6: 1.75rem; /* 28: the heading of a page */
-  --text-display: clamp(2rem, 1.25rem + 3vw, 3.5rem);
+  --text-1: 0.6875rem; /* 11: a label over a column */
+  --text-2: 0.75rem; /* 12: a tag, a note under a control */
+  --text-3: 0.8125rem; /* 13: a control, a label, a list of secondary things */
+  --text-4: 0.875rem; /* 14: body text, a row */
+  --text-5: 1rem; /* 16: the title of the thing on the screen */
+  --text-6: 1.25rem; /* 20: the heading of a page */
+  --text-display: clamp(2rem, 1.25rem + 2.6vw, 3.25rem);
 
   --space-1: 0.5rem;
   --space-2: 1rem;
   --space-3: 2rem;
   --space-4: 4rem;
 
-  /* The height of a control in a row of controls, and of one a finger has to hit. */
-  --control: 2rem;
+  /* The height of a control in a row of controls, of a button or a field of a form, and of one a
+     finger has to hit. */
+  --control: 1.75rem;
+  --control-form: 2.25rem;
   --control-touch: 2.75rem;
 
-  --rule: 1px solid var(--color-ink);
-  --rule-heavy: 2px solid var(--color-ink);
-  --rule-fine: 1px solid var(--color-rule);
+  /* A tag and the small things inside a control; a control; a panel, a menu, a dialog; and what is
+     round whatever its size, a switch, an avatar. */
+  --radius-small: 0.25rem;
+  --radius: 0.375rem;
+  --radius-large: 0.625rem;
+  --radius-full: 999px;
 
-  /* What floats over the page: a menu, a dialog, a row being dragged. */
-  --shadow-float: 0 6px 16px rgb(11 11 11 / 0.16);
+  --border: 1px solid var(--color-border);
+  --border-field: 1px solid var(--color-border-field);
+
+  /* What lies on the ground, what floats over the page (a menu, a row being dragged), and what
+     stops the page (a dialog). A floating thing has its edge in its shadow, as a ring. */
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.05);
+  /* The half of a switch that is on, raised from the ground of the switch. */
+  --shadow-raised: 0 0 0 1px rgb(0 0 0 / 0.04), 0 1px 2px rgb(0 0 0 / 0.1);
+  --shadow-float:
+    0 0 0 1px rgb(0 0 0 / 0.06), 0 1px 2px rgb(0 0 0 / 0.06), 0 6px 16px rgb(0 0 0 / 0.1);
+  --shadow-dialog:
+    0 0 0 1px rgb(0 0 0 / 0.06), 0 4px 8px rgb(0 0 0 / 0.06), 0 20px 48px rgb(0 0 0 / 0.18);
+  /* Under a field: enough to lift its white off the surface. */
+  --shadow-field: 0 1px 1px rgb(0 0 0 / 0.03);
+  /* A button is a thing to press: shaded from a lit upper edge to a foot, with a short shadow under
+     it. A flat fill reads as a label. These are the shade and the shadow of one in a frame, its
+     shade under the pointer, and the shadow of one that is filled. */
+  --shade-control: linear-gradient(180deg, var(--color-surface), var(--color-ground));
+  --shade-control-pressed: linear-gradient(
+    180deg,
+    var(--color-ground),
+    var(--color-control-pressed)
+  );
+  --shadow-control: 0 1px 1.5px rgb(0 0 0 / 0.08), inset 0 1px 0 #fff;
+  --shadow-filled: inset 0 1px 0 rgb(255 255 255 / 0.26), 0 1px 2px rgb(0 0 0 / 0.2);
 }
 
-/* On a phone every button is one a finger has to hit, the ones in a row of controls too. */
+/* On a phone a control is one a finger has to hit, and text is a size up: the small sizes are for
+   a screen at arm's length, and a field under 16px makes Safari zoom in on it. */
 @media (width < 40rem) {
   :root {
     --control: var(--control-touch);
+    --control-form: var(--control-touch);
+    --text-2: 0.8125rem;
+    --text-3: 0.875rem;
+    --text-4: 1rem;
+    --text-5: 1.125rem;
+    --text-6: 1.375rem;
   }
 }
 
@@ -79,19 +138,23 @@
   box-sizing: border-box;
 }
 
+/* A page is the work itself, on the surface; the ground is for what is around the work (the
+   sidebar, the rail of plays). */
 body {
   margin: 0;
   font-family: var(--font-sans);
-  color: var(--color-ink);
-  background: var(--color-paper);
+  color: var(--color-text);
+  background: var(--color-surface);
+  font-size: var(--text-4);
   line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
 }
 
 h1,
 h2,
 h3 {
-  font-weight: var(--weight-heavy);
-  letter-spacing: -0.015em;
+  font-weight: var(--weight-strong);
+  letter-spacing: -0.012em;
 }
 
 b,
@@ -99,18 +162,18 @@ strong {
   font-weight: var(--weight-strong);
 }
 
-/* One ring for the keyboard's place, everywhere: ink, clear of the control by the width of the
-   paper it sits on. On an ink ground the ring is paper (set where such a ground is). */
+/* One ring for the keyboard's place, everywhere: the accent, clear of the control by 2px. */
 :focus-visible {
-  outline: 2px solid var(--color-ink);
+  outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
 
-/* On a field the ring sits on the edge and thickens it: clear of it, the field would wear two frames. */
+/* On a field the ring sits on the edge and takes its place: clear of it, the field would wear two
+   frames. */
 input:focus-visible,
 textarea:focus-visible,
 select:focus-visible {
-  outline-offset: 0;
+  outline-offset: -1px;
 }
 
 /* Read by a screen reader and not drawn: the text of a live region, the legend of a group. */
@@ -129,7 +192,7 @@ select:focus-visible {
 .page-loading {
   margin: 0;
   padding: var(--space-4) var(--space-2);
-  color: var(--color-muted);
+  color: var(--color-text-muted);
   text-align: center;
   opacity: 0;
   animation: page-loading-appear 150ms ease-out 400ms forwards;
@@ -139,4 +202,21 @@ select:focus-visible {
   to {
     opacity: 1;
   }
+}
+
+/* The shade of a filled button, for the two that carry one: .button-primary of the editor and
+   .view-button of the published playbook, which the view entry draws without the editor's
+   stylesheet. --button-fill is the one color the three stops and the edge are mixed from, so the
+   state under the pointer and the button that destroys only name another fill. White text is
+   4.7:1 on the lightest stop of the accent. */
+.button-primary,
+.view-button {
+  --button-fill: var(--color-accent);
+  --button-shade: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--button-fill) 92%, white) 0%,
+    var(--button-fill) 55%,
+    color-mix(in srgb, var(--button-fill) 90%, black) 100%
+  );
+  --button-edge: color-mix(in srgb, var(--button-fill) 72%, black);
 }

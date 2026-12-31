@@ -17,7 +17,7 @@ function describeTimeLeft(playbook: DeletedPlaybook, now: number): string {
   return days === 1 ? "1 day left" : `${days} days left`;
 }
 
-// The playbooks the user deleted, under the list, folded until asked for. A playbook stays here
+// The playbooks the user deleted, under the list, folded until asked for: the trash. A playbook stays here
 // for 30 days and can be put back as it was, or removed for good before that.
 export function DeletedPlaybooks({
   deletedPlaybooks,
@@ -29,10 +29,10 @@ export function DeletedPlaybooks({
 
   return (
     <details className="deleted-playbooks">
-      <summary className="deleted-playbooks-summary">Deleted ({deletedPlaybooks.length})</summary>
+      <summary className="deleted-playbooks-summary">Trash ({deletedPlaybooks.length})</summary>
       <p className="muted">
-        Deleted playbooks are kept for 30 days, then deleted permanently. Until then, only you can
-        see them, and their links don't work.
+        Playbooks in the trash are kept for 30 days, then deleted permanently. Until then, only you
+        can see them, and their links don't work.
       </p>
       <ul className="playbook-list">
         {deletedPlaybooks.map((playbook) => (

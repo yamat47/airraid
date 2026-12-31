@@ -11,7 +11,6 @@
   margin: 0 0 var(--space-1);
   font-size: var(--text-display);
   letter-spacing: -0.03em;
-  text-transform: uppercase;
 }
 
 .field-screen h2 {
@@ -31,17 +30,25 @@
   font-size: var(--text-4);
 }
 
+/* A button is one of three. The main action of a screen is filled with the accent
+   (.button-primary), and a screen has one. An action beside it stands in a frame, which is this
+   rule alone. An action among others in a row, or at the end of a line, is words alone
+   (.button-quiet). */
 .button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: var(--control-touch);
-  padding: 0 1.25rem;
-  border: var(--rule);
-  background: var(--color-paper);
-  color: var(--color-ink);
+  min-height: var(--control-form);
+  padding: 0 0.875rem;
+  border: 1px solid var(--color-border-control);
+  border-bottom-color: var(--color-border-control-foot);
+  border-radius: var(--radius);
+  background: var(--shade-control);
+  box-shadow: var(--shadow-control);
+  color: var(--color-text);
   font: inherit;
-  font-weight: var(--weight-strong);
+  font-size: var(--text-4);
+  font-weight: var(--weight-medium);
   line-height: 1.2;
   text-decoration: none;
   cursor: pointer;
@@ -66,6 +73,8 @@
 
 .page h1 {
   margin: 0 0 var(--space-2);
+  font-size: var(--text-6);
+  letter-spacing: -0.015em;
 }
 
 .page h2 {
@@ -76,13 +85,13 @@
 /* A page that is a form: in the same frame, with what it holds narrow enough that the fields are
    not stretched across the screen. */
 .page-narrow > * {
-  max-width: 30rem;
+  max-width: 32rem;
 }
 
 .page-section {
   margin-top: var(--space-3);
   padding-top: var(--space-2);
-  border-top: var(--rule-fine);
+  border-top: var(--border);
 }
 
 .plain-list {
@@ -93,9 +102,17 @@
 
 .empty {
   padding: var(--space-4) var(--space-2);
-  border: 1px dashed var(--color-muted);
-  color: var(--color-muted);
+  border: 1px dashed var(--color-border-field);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
   text-align: center;
+}
+
+.empty h2 {
+  margin: 0 0 0.25rem;
+  font-size: var(--text-5);
+  color: var(--color-text);
 }
 
 .empty p {
@@ -124,8 +141,8 @@
   background: none;
   /* For the words that stand in while the picture has not come. */
   font: inherit;
-  font-weight: var(--weight-strong);
-  color: var(--color-ink);
+  font-weight: var(--weight-medium);
+  color: var(--color-text);
   cursor: pointer;
 }
 
@@ -152,13 +169,13 @@
 
 .button-small {
   min-height: var(--control);
-  padding: 0 0.875rem;
+  padding: 0 0.625rem;
   font-size: var(--text-3);
 }
 
 /* A button inside a row of a list. */
 .button-tiny {
-  min-height: 1.5rem;
+  min-height: 1.375rem;
   padding: 0 0.5rem;
   font-size: var(--text-2);
 }
@@ -168,7 +185,7 @@
 }
 
 .button:hover:not(:disabled) {
-  background: var(--color-wash);
+  background: var(--shade-control-pressed);
 }
 
 /* The one row above every signed-in page (AppHeader): the wordmark and the open playbook on the
@@ -182,11 +199,11 @@
   flex: none;
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  min-height: 3.25rem;
-  padding: 0 var(--space-2);
-  border-bottom: var(--rule-heavy);
-  background: var(--color-paper);
+  gap: var(--space-1);
+  min-height: 3rem;
+  padding: 0 0.75rem;
+  border-bottom: var(--border);
+  background: var(--color-surface);
 }
 
 .app-header-path {
@@ -197,22 +214,49 @@
   gap: 0.375rem;
 }
 
+/* The wordmark, after the mark the tab of the browser shows (public/favicon.svg). */
 .app-header-brand,
 .wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
   color: inherit;
-  font-weight: var(--weight-heavy);
-  letter-spacing: -0.01em;
-  text-transform: uppercase;
+  font-size: var(--text-5);
+  font-weight: var(--weight-strong);
+  letter-spacing: -0.02em;
   text-decoration: none;
 }
 
+.app-header-brand::before,
+.wordmark::before {
+  content: "";
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: var(--radius);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M9 23 16 9l7 14M12.2 18h7.6' fill='none' stroke='%23fff' stroke-width='2.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / contain no-repeat,
+    var(--color-accent);
+}
+
+/* In the application the wordmark is the size of the text beside it, and its mark a step smaller. */
 .app-header-brand {
   flex: none;
+  font-size: var(--text-4);
+  letter-spacing: -0.01em;
+}
+
+.app-header-brand::before {
+  width: 1.375rem;
+  height: 1.375rem;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2);
 }
 
 .app-header-separator {
   font-size: var(--text-5);
   font-weight: 400;
+  color: var(--color-border-field);
 }
 
 /* The playbook's title gives way first when the row runs out of room. */
@@ -220,7 +264,7 @@
   min-width: 0;
   margin: 0;
   font-size: var(--text-4);
-  font-weight: var(--weight-strong);
+  font-weight: var(--weight-medium);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -230,6 +274,7 @@
   max-width: 100%;
   padding: 0.25rem 0.375rem;
   border: 0;
+  border-radius: var(--radius);
   background: none;
   font: inherit;
   color: inherit;
@@ -239,7 +284,7 @@
 }
 
 .header-title-button:hover {
-  background: var(--color-wash);
+  background: var(--color-hover);
 }
 
 .header-title-rename {
@@ -248,8 +293,9 @@
   max-width: 28rem;
   padding: 0.25rem 0.375rem;
   font: inherit;
-  font-weight: var(--weight-strong);
-  border: var(--rule);
+  font-weight: var(--weight-medium);
+  border: var(--border-field);
+  border-radius: var(--radius);
 }
 
 .app-header-actions {
@@ -280,6 +326,13 @@
   }
 }
 
+/* In a bar the mark alone is the way back to the list: over a playbook the title has the room,
+   and the operator's pages and the account's own have a title of their own beside it. */
+.app-header:not(.app-sidebar) .app-header-brand {
+  gap: 0;
+  font-size: 0;
+}
+
 /* Edit has the most actions of any page, and they leave the title no room in a window well wider
    than a phone, so there they take their own row sooner. */
 @media (width < 60rem) {
@@ -296,41 +349,41 @@
   }
 }
 
-/* View | Edit, the two ways a playbook is open: one control of two joined halves, with the half
-   the page is in filled. */
+/* View | Edit, the two ways a playbook is open: one control of two halves on a quiet ground, with
+   the half the page is in raised from it. */
 .mode-switch {
   display: inline-flex;
-  border: var(--rule);
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius);
+  background: var(--color-selected);
 }
 
 .mode-switch-option {
   display: inline-flex;
   align-items: center;
-  min-height: calc(var(--control) - 2px);
-  padding: 0 0.875rem;
+  min-height: calc(var(--control) - 4px);
+  padding: 0 0.75rem;
+  border-radius: var(--radius-small);
   font-size: var(--text-3);
-  color: var(--color-ink);
+  font-weight: var(--weight-medium);
+  color: var(--color-text-muted);
   text-decoration: none;
 }
 
-.mode-switch-option + .mode-switch-option {
-  border-left: var(--rule);
-}
-
 .mode-switch-option:hover {
-  background: var(--color-wash);
+  color: var(--color-text);
 }
 
 .mode-switch-option[aria-current="page"] {
-  background: var(--color-ink);
-  color: var(--color-paper);
-  font-weight: var(--weight-strong);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-raised);
 }
 
 .mode-switch-option-off,
 .mode-switch-option-off:hover {
-  background: none;
-  color: var(--color-muted);
+  color: var(--color-text-muted);
   opacity: 0.55;
   cursor: not-allowed;
 }
@@ -375,7 +428,7 @@
   max-width: 72rem;
   margin: 0 auto;
   padding: var(--space-2) var(--space-2) 0;
-  color: var(--color-muted);
+  color: var(--color-text-muted);
 }
 
 .avatar-button {
@@ -388,17 +441,19 @@
 .avatar {
   display: grid;
   place-items: center;
-  width: var(--control);
-  height: var(--control);
-  background: var(--color-ink);
-  color: var(--color-paper);
-  font-size: var(--text-3);
-  font-weight: var(--weight-heavy);
+  width: 1.625rem;
+  height: 1.625rem;
+  border-radius: var(--radius-full);
+  background: var(--color-selected);
+  color: var(--color-text);
+  font-size: var(--text-2);
+  font-weight: var(--weight-strong);
 }
 
-/* A popover under its button (ui/usePopover.ts). The browser shows and hides it and keeps it in the
-   top layer; the hook writes where the button is. `display` is set only on :popover-open, since a
-   class that set it always would show the closed popover too. */
+/* A popover at its button (ui/usePopover.ts). The browser shows and hides it and keeps it in the
+   top layer; the hook writes where the button is: the popover's top under the button, or its
+   bottom over a button that has no room under it. `display` is set only on :popover-open, since
+   a class that set it always would show the closed popover too. */
 .popover {
   position: fixed;
   inset: auto;
@@ -408,56 +463,78 @@
   margin: 0;
   padding: 0;
   overflow: auto;
-  border: var(--rule);
-  background: var(--color-paper);
-  color: var(--color-ink);
+  border: 0;
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+  color: var(--color-text);
   box-shadow: var(--shadow-float);
+}
+
+.popover[data-opens="over"] {
+  top: auto;
+  bottom: var(--popover-bottom);
+  max-height: calc(100dvh - var(--popover-bottom) - var(--space-1));
 }
 
 .menu:popover-open {
   display: flex;
   flex-direction: column;
   min-width: 12rem;
+  padding: 0.25rem;
 }
 
 .menu-heading {
   display: flex;
   flex-direction: column;
   margin: 0;
-  padding: 0.5rem 0.75rem;
-  border-bottom: var(--rule);
+  padding: 0.375rem 0.5rem 0.5rem;
+  border-bottom: var(--border);
+  margin-bottom: 0.25rem;
+  font-size: var(--text-3);
 }
 
 .menu-name {
-  font-weight: var(--weight-strong);
+  font-weight: var(--weight-medium);
 }
 
 .menu-item {
   display: block;
-  padding: 0.5rem 0.75rem;
+  padding: 0.375rem 0.5rem;
   border: 0;
   background: none;
   font: inherit;
+  font-size: var(--text-3);
   color: inherit;
   text-align: left;
   text-decoration: none;
   cursor: pointer;
+  border-radius: var(--radius-small);
 }
 
 .menu-item:hover,
 .menu-item:focus-visible {
-  background: var(--color-wash);
+  background: var(--color-hover);
+}
+
+.menu-item-danger {
+  color: var(--color-danger);
+}
+
+.menu-item-danger:hover,
+.menu-item-danger:focus-visible {
+  background: var(--color-danger-soft);
 }
 
 /* The first item of a group, under a rule that sets the group off from the one above. */
 .menu-item-first {
-  border-top: var(--rule-fine);
+  margin-top: 0.25rem;
+  box-shadow: 0 -0.3125rem 0 -0.25rem var(--color-border);
 }
 
 .menu-item-note {
   display: block;
   font-size: var(--text-2);
-  color: var(--color-muted);
+  color: var(--color-text-muted);
 }
 
 /* The playbook switcher: a search field over a list of links. */
@@ -472,14 +549,15 @@
   margin: 0;
   padding: 0.625rem 0.75rem 0.375rem;
   font-size: var(--text-3);
-  font-weight: var(--weight-strong);
+  font-weight: var(--weight-medium);
 }
 
 .switcher-search {
   margin: 0 0.75rem 0.5rem;
   padding: 0.375rem 0.5rem;
-  border: var(--rule);
-  background: var(--color-paper);
+  border: var(--border-field);
+  border-radius: var(--radius);
+  background: var(--color-surface);
   font: inherit;
   font-size: var(--text-3);
 }
@@ -495,7 +573,7 @@
   margin: 0;
   padding: 0;
   overflow: auto;
-  border-top: var(--rule);
+  border-top: var(--border);
   list-style: none;
 }
 
@@ -514,7 +592,7 @@
 
 .switcher-item:hover,
 .switcher-item:focus-visible {
-  background: var(--color-wash);
+  background: var(--color-hover);
 }
 
 .switcher-check {
@@ -550,7 +628,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  margin-bottom: var(--space-2);
+  margin-bottom: 1.25rem;
 }
 
 .page-title-row h1 {
@@ -558,7 +636,7 @@
 }
 
 .muted {
-  color: var(--color-muted);
+  color: var(--color-text-muted);
 }
 
 .notice {
@@ -568,7 +646,10 @@
   gap: var(--space-2);
   margin: 0;
   padding: var(--space-1) var(--space-2);
-  border: var(--rule);
+  border: var(--border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  font-size: var(--text-4);
 }
 
 /* A notice that quotes a title: one without a place to break must not push the buttons out. */
@@ -587,99 +668,196 @@
 
 .notice-error {
   border-color: var(--color-danger);
+  background: var(--color-danger-soft);
   color: var(--color-danger);
 }
 
 .notice-warn {
-  background: var(--color-highlight);
+  border-color: var(--color-attention-border);
+  background: var(--color-attention);
 }
 
+/* The main action carries the accent, in the shade tokens.css mixes for a filled button. The
+   state under the pointer names its shade again, over the one a button in a frame takes there. */
 .button-primary {
-  background: var(--color-ink);
-  color: var(--color-paper);
+  border-color: var(--button-edge);
+  background: var(--button-shade);
+  box-shadow: var(--shadow-filled);
+  color: var(--color-on-accent);
+  text-shadow: 0 1px 0 rgb(0 0 0 / 0.18);
 }
 
-/* An action said in words alone. It has no box, so it takes no room at its sides either: its
-   words start and end where the text around it does, and the gap of its row sets it apart. */
+.button-primary:hover:not(:disabled) {
+  --button-fill: var(--color-accent-hover);
+  background: var(--button-shade);
+}
+
+/* An action said in words alone: the muted text, and a ground under the pointer. It keeps the room
+   of a button at its sides, so that ground has the shape of one. */
 .button-quiet {
-  padding-inline: 0;
+  padding-inline: 0.625rem;
   border-color: transparent;
   background: none;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
+  box-shadow: none;
+  color: var(--color-text-muted);
 }
 
-/* The ring of the keyboard's place stands off the words, since there is no box for it to clear, and
-   short of the button beside it, which is var(--space-1) away. */
-.button-quiet:focus-visible {
-  outline-offset: 0.25rem;
+/* Where a quiet button ends a row that ends at the edge of its box (the dialog's "Close", the
+   action of a notice or of a line in Share), its words end at that edge, not its room. */
+.dialog-header > .button-quiet,
+.notice > .button-quiet,
+.notice-actions > .button-quiet:last-child,
+.link-option > .button-quiet:last-child,
+.tag-editor-actions > .button-quiet:last-child {
+  margin-right: -0.625rem;
 }
 
-/* Under the pointer the line thickens: a ground behind bare words would be a box after all. */
 .button-quiet:hover:not(:disabled) {
-  background: none;
-  text-decoration-thickness: 2px;
+  border-color: transparent;
+  background: var(--color-hover);
+  color: var(--color-text);
 }
 
 .button-danger {
-  border-color: var(--color-danger);
   color: var(--color-danger);
 }
 
 .button-danger:hover:not(:disabled) {
-  background: var(--color-danger);
-  color: var(--color-paper);
+  border-color: var(--color-danger);
+  background: var(--color-danger-soft);
 }
 
-.button-primary:hover:not(:disabled) {
-  border-color: var(--color-ink-soft);
-  background: var(--color-ink-soft);
+.button-quiet.button-danger:hover:not(:disabled) {
+  border-color: transparent;
 }
 
+/* The answer that goes ahead with an action that destroys: the one filled control of its dialog. */
+.button-primary.button-danger {
+  --button-fill: var(--color-danger);
+  color: var(--color-on-accent);
+}
+
+.button-primary.button-danger:hover:not(:disabled) {
+  --button-fill: color-mix(in srgb, var(--color-danger) 86%, black);
+  border-color: var(--button-edge);
+  background: var(--button-shade);
+}
+
+/* The playbooks as a table without a frame: the panel is the frame. A row is a line of the list
+   (.playbook-item), and the rows of the list proper share five columns (.playbook-columns). The
+   deleted playbooks under them are rows without columns. */
 .playbook-list {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  border-top: var(--rule-heavy);
+  container-type: inline-size;
 }
 
 .playbook-item {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  padding: 0.75rem 0;
-  border-bottom: var(--rule-fine);
+  gap: var(--space-1) var(--space-2);
+  min-height: 3.25rem;
+  padding: 0.375rem 0.5rem;
+  border-bottom: var(--border);
 }
 
-.playbook-link {
+.playbook-item:last-child {
+  border-bottom: 0;
+}
+
+.playbook-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6.5rem 3.5rem 7rem 10rem;
+  gap: 0 var(--space-2);
+}
+
+.playbook-list-head {
+  min-height: 2rem;
+  font-size: var(--text-2);
+  font-weight: var(--weight-medium);
+  color: var(--color-text-muted);
+}
+
+.playbook-link,
+.deleted-playbook {
   flex: 1;
   display: flex;
   flex-direction: column;
   min-width: 0;
+}
+
+.playbook-link {
   color: inherit;
   text-decoration: none;
 }
 
-.playbook-title {
-  font-weight: var(--weight-heavy);
+.playbook-link .muted {
+  font-size: var(--text-2);
 }
 
-/* On a phone the title takes the row and what can be done with the playbook the next one. Beside
-   the actions it would be left a column one word wide. */
-@media (width < 40rem) {
-  .playbook-item {
-    flex-wrap: wrap;
-    gap: 0.25rem var(--space-2);
-  }
-
-  .playbook-link {
-    flex-basis: 100%;
-  }
+.playbook-title {
+  font-weight: var(--weight-medium);
+  font-size: var(--text-4);
 }
 
 .playbook-link:hover .playbook-title {
   text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.playbook-cell {
+  font-size: var(--text-3);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.playbook-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}
+
+/* The columns go by the room the list has, which the sidebar and the panel take from the window,
+   so the list asks for its own width. Where the five columns would leave the title a few
+   characters, the count and the day go, with their names. */
+@container (width < 48rem) {
+  .playbook-columns {
+    grid-template-columns: minmax(0, 1fr) 6.5rem 10rem;
+  }
+
+  .playbook-list-head > :nth-child(n + 3),
+  .playbook-columns > .playbook-cell.muted {
+    display: none;
+  }
+}
+
+/* On a phone a row keeps the title and the state, and what can be done with the playbook takes
+   the next line: beside the title it would leave a column one word wide. */
+@container (width < 32rem) {
+  .playbook-item {
+    padding: 0.75rem 0;
+  }
+
+  .playbook-columns {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.25rem var(--space-1);
+  }
+
+  .playbook-list-head {
+    display: none;
+  }
+
+  .playbook-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+
+  .playbook-actions > .icon-button {
+    margin-left: auto;
+  }
 }
 
 /* The deleted playbooks under the list. The rows are the list's own, without a link. */
@@ -688,22 +866,20 @@
 }
 
 .deleted-playbooks-summary {
-  color: var(--color-muted);
+  color: var(--color-text-muted);
   cursor: pointer;
 }
 
 .deleted-playbooks-summary:hover {
-  color: var(--color-ink);
+  color: var(--color-text);
 }
 
-.deleted-playbook {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
+/* On a phone the title of a deleted playbook takes the row, and its two buttons the next one. */
 @media (width < 40rem) {
+  .playbook-item {
+    flex-wrap: wrap;
+  }
+
   .deleted-playbook {
     flex-basis: 100%;
   }
@@ -732,7 +908,7 @@
 /* Under a notice the rule between the rail and the play would start in mid-air: a rule across
    the page gives it the edge the header's rule is otherwise. */
 .editor-notice + .editor-body {
-  border-top: var(--rule);
+  border-top: var(--border);
 }
 
 .editor-empty {
@@ -748,29 +924,28 @@
   align-items: center;
   gap: var(--space-1);
   font-size: var(--text-3);
-  color: var(--color-muted);
-}
-
-.save-status-ok {
-  color: var(--color-ink);
+  color: var(--color-text-muted);
 }
 
 .save-status-warn {
-  padding: 0.125rem 0.375rem;
-  background: var(--color-highlight);
-  color: var(--color-ink);
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-full);
+  background: var(--color-attention);
+  color: var(--color-text);
 }
 
 .save-status-error {
   color: var(--color-danger);
 }
 
+/* The rail is of the ground, and the play beside it stands on the surface, so the rail reads as the
+   list the play was picked from. */
 .play-rail {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  border-right: var(--rule);
-  background: var(--color-paper);
+  border-right: var(--border);
+  background: var(--color-ground);
 }
 
 .play-rail-header {
@@ -778,17 +953,15 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-1);
-  padding: var(--space-1) var(--space-2);
-  border-bottom: var(--rule);
+  padding: 0.75rem var(--space-2) 0.25rem;
 }
 
 .play-rail-header h2 {
   flex: 1;
   margin: 0;
-  font-size: var(--text-1);
-  font-weight: var(--weight-heavy);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: var(--text-2);
+  font-weight: var(--weight-strong);
+  color: var(--color-text-muted);
 }
 
 /* The filter that is on, under the header: what the list is narrowed to and how to undo it. */
@@ -798,7 +971,7 @@
   align-items: center;
   gap: 0.375rem;
   padding: var(--space-1) var(--space-2);
-  border-bottom: var(--rule-fine);
+  border-bottom: var(--border);
   font-size: var(--text-2);
 }
 
@@ -813,7 +986,7 @@
   min-height: 0;
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: 0 0.375rem;
   overflow: auto;
 }
 
@@ -822,7 +995,7 @@
    the same template is still under the pointer. */
 .template-rail-header {
   flex: none;
-  border-top: var(--rule);
+  border-top: var(--border);
 }
 
 /* As tall as its rows, up to a share of the rail, where the list of plays takes what is left. */
@@ -835,20 +1008,24 @@
 .play-item {
   display: flex;
   align-items: center;
-  border-bottom: var(--rule-fine);
+  margin-bottom: 1px;
+  border-radius: var(--radius);
 }
 
-.play-item-selected {
-  background: var(--color-ink);
-  color: var(--color-paper);
+.play-item:hover {
+  background: var(--color-hover);
+}
+
+.play-item-selected,
+.play-item-selected:hover {
+  background: var(--color-selected);
+  color: var(--color-text);
 }
 
 /* The row that is being dragged, in the place it would take if it were dropped now. */
 .play-item-dragging {
-  background: var(--color-paper);
-  box-shadow:
-    0 0 0 1px var(--color-ink),
-    var(--shadow-float);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-float);
 }
 
 .play-item-title {
@@ -857,21 +1034,30 @@
   align-items: baseline;
   gap: var(--space-1);
   min-width: 0;
-  padding: 0.5rem 0.25rem 0.5rem 1rem;
+  padding: 0.5rem 0.25rem 0.5rem 0.625rem;
   border: 0;
   background: none;
   font: inherit;
+  font-size: var(--text-3);
   color: inherit;
   text-align: left;
   cursor: pointer;
+}
+
+.play-item-selected .play-item-title {
+  font-weight: var(--weight-medium);
 }
 
 .play-item-number {
   flex: none;
   min-width: 1.25rem;
   font-size: var(--text-2);
-  font-weight: var(--weight-heavy);
   font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+
+.play-item-selected .play-item-number {
+  color: inherit;
 }
 
 /* A title takes a second line before it is cut off: a play is named by its formation and then
@@ -901,7 +1087,7 @@
 
 /* A hidden play is in the playbook for the coaches only: its row steps back. */
 .play-item-hidden .play-item-text {
-  color: var(--color-muted);
+  color: var(--color-text-muted);
 }
 
 /* touch-action: a finger on the handle drags the row and does not scroll the list. */
@@ -914,14 +1100,14 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--color-muted);
+  color: var(--color-border-field);
   cursor: grab;
   touch-action: none;
 }
 
 .play-item-handle:focus-visible,
 .play-item:hover .play-item-handle {
-  color: var(--color-ink);
+  color: var(--color-text);
 }
 
 /* Where a parent clips what reaches outside a control (the title in the header, a row of the rail,
@@ -933,22 +1119,8 @@
   outline-offset: -2px;
 }
 
-/* On the ink of the open play, what was ink is paper: the handle, a dimmed title, the ring. */
-.play-item.play-item-selected .play-item-handle {
-  color: var(--color-paper);
-}
-
-.play-item-selected.play-item-hidden .play-item-text {
-  color: var(--color-rule);
-}
-
 .play-item-selected.play-item-dragging {
-  background: var(--color-ink);
-}
-
-.play-item-selected :focus-visible {
-  outline-color: var(--color-paper);
-  outline-offset: -4px;
+  background: var(--color-selected);
 }
 
 .icon-button {
@@ -958,31 +1130,38 @@
   height: var(--control);
   padding: 0;
   border: 0;
+  border-radius: var(--radius);
   background: none;
-  color: var(--color-ink);
+  color: var(--color-text-muted);
   cursor: pointer;
 }
 
-/* On the ink of the open template, the button of its row is paper, like the handle of a play. */
 .play-item-selected .icon-button {
-  color: var(--color-paper);
+  color: var(--color-text);
 }
 
 .icon-button:disabled {
-  opacity: 0.3;
+  opacity: 0.4;
   cursor: default;
 }
 
 .icon-button:hover:not(:disabled) {
-  background: var(--color-wash);
+  background: var(--color-hover);
+  color: var(--color-text);
 }
 
 .icon-button-danger:hover:not(:disabled) {
   color: var(--color-danger);
 }
 
+/* On the selected ground the ground of the pointer would not show, so there it is the surface. */
 .play-item-selected .icon-button:hover:not(:disabled) {
-  background: var(--color-ink-soft);
+  background: var(--color-surface);
+}
+
+/* In the selected row the handle is as dark as the title, like the button. */
+.play-item.play-item-selected .play-item-handle {
+  color: var(--color-text);
 }
 
 /* The play takes everything the rail leaves: its title, the diagram, and the notes, which stand
@@ -1026,7 +1205,7 @@
   .play-notes[data-place="beside"] {
     padding-top: 0;
     border-top: 0;
-    border-left: var(--rule);
+    border-left: var(--border);
   }
 }
 
@@ -1049,11 +1228,12 @@
   padding: 0.25rem 0.375rem;
   margin-left: -0.375rem;
   border: 1px solid transparent;
+  border-radius: var(--radius);
   background: none;
   font: inherit;
   font-size: var(--text-5);
   letter-spacing: -0.015em;
-  font-weight: var(--weight-heavy);
+  font-weight: var(--weight-strong);
   color: inherit;
   text-overflow: ellipsis;
 }
@@ -1061,10 +1241,12 @@
 /* The word that tells the open template from a play, before its title. */
 .play-kind {
   flex: none;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-full);
+  background: var(--color-hover);
   font-size: var(--text-1);
-  font-weight: var(--weight-heavy);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-weight: var(--weight-medium);
+  color: var(--color-text-muted);
 }
 
 .play-kind + .play-title {
@@ -1072,11 +1254,11 @@
 }
 
 .play-title:hover {
-  border-color: var(--color-muted);
+  border-color: var(--color-border-field);
 }
 
 .play-title:focus {
-  border-color: var(--color-ink);
+  border-color: var(--color-accent);
 }
 
 .play-tags {
@@ -1110,8 +1292,9 @@
 .tag-picker-search {
   width: 100%;
   padding: 0.375rem 0.5rem;
-  border: var(--rule);
-  background: var(--color-paper);
+  border: var(--border-field);
+  border-radius: var(--radius);
+  background: var(--color-surface);
   font: inherit;
   font-size: var(--text-3);
 }
@@ -1131,10 +1314,11 @@
 .tag-picker-item {
   display: flex;
   align-items: center;
+  border-radius: var(--radius-small);
 }
 
 .tag-picker-item:hover {
-  background: var(--color-wash);
+  background: var(--color-hover);
 }
 
 .tag-picker-choice {
@@ -1163,17 +1347,18 @@
   margin-top: 0.25rem;
   padding: 0.375rem 0.5rem;
   border: 0;
+  border-radius: var(--radius-small);
   background: none;
   font: inherit;
   font-size: var(--text-3);
-  color: var(--color-ink);
-  font-weight: var(--weight-strong);
+  color: var(--color-text);
+  font-weight: var(--weight-medium);
   text-align: left;
   cursor: pointer;
 }
 
 .tag-picker-create:hover:not(:disabled) {
-  background: var(--color-wash);
+  background: var(--color-selected);
 }
 
 /* A tag opened for a change, in the place of its row. */
@@ -1182,7 +1367,8 @@
   gap: 0.5rem;
   margin: 0.25rem 0;
   padding: 0.5rem;
-  border: var(--rule);
+  border: var(--border);
+  border-radius: var(--radius);
 }
 
 .tag-colors {
@@ -1193,17 +1379,21 @@
   border: 0;
 }
 
+/* The edge is a shade of the color itself: the lightest of them is lost on the surface without one. */
 .tag-color {
   width: 1.25rem;
   height: 1.25rem;
   padding: 0;
-  border: var(--rule);
+  border: 1px solid rgb(0 0 0 / 0.15);
+  border-radius: var(--radius-full);
   background: var(--tag-bg);
   cursor: pointer;
 }
 
 .tag-color[aria-pressed="true"] {
-  box-shadow: inset 0 0 0 2px var(--color-ink);
+  box-shadow:
+    0 0 0 2px var(--color-surface),
+    0 0 0 4px var(--color-accent);
 }
 
 .tag-editor-actions {
@@ -1215,17 +1405,14 @@
 .play-hidden-note {
   margin-right: 0.375rem;
   font-size: var(--text-3);
-  color: var(--color-muted);
+  color: var(--color-text-muted);
 }
 
 /* The pressed state of a button that is a switch, such as "Hidden". */
-.icon-button[aria-pressed="true"] {
-  background: var(--color-ink);
-  color: var(--color-paper);
-}
-
+.icon-button[aria-pressed="true"],
 .icon-button[aria-pressed="true"]:hover:not(:disabled) {
-  background: var(--color-ink-soft);
+  background: var(--color-selected);
+  color: var(--color-text);
 }
 
 /* The deleted plays, folded at the foot of the rail. Open, they take up to half of it. */
@@ -1233,18 +1420,18 @@
   flex: none;
   max-height: 50%;
   overflow: auto;
-  border-top: var(--rule);
+  border-top: var(--border);
   font-size: var(--text-3);
 }
 
 .deleted-plays summary {
   padding: 0.625rem var(--space-2);
-  color: var(--color-muted);
+  color: var(--color-text-muted);
   cursor: pointer;
 }
 
 .deleted-plays summary:hover {
-  color: var(--color-ink);
+  color: var(--color-text);
 }
 
 /* The rail clips the ring here as it does on its rows. */
@@ -1296,15 +1483,16 @@
   --diagram-chrome-x: calc(2 * var(--space-2));
   --diagram-chrome-y: calc(var(--space-2) + 58px);
 
-  /* The library's toolbar in the same ink and paper, through its public variables. */
+  /* The library's toolbar in the same colors and corners, through its public variables. The tool
+     that is on is filled with the accent, as the library draws it. */
   --playmaker-ui-font: var(--font-sans);
-  --playmaker-ui-surface: var(--color-paper);
-  --playmaker-ui-text: var(--color-ink);
-  --playmaker-ui-border: var(--color-ink);
-  --playmaker-ui-accent: var(--color-ink);
-  --playmaker-ui-accent-text: var(--color-paper);
-  --playmaker-ui-divider: var(--color-ink);
-  --playmaker-ui-radius: 0px;
+  --playmaker-ui-surface: var(--color-surface);
+  --playmaker-ui-text: var(--color-text);
+  --playmaker-ui-border: var(--color-border);
+  --playmaker-ui-accent: var(--color-accent);
+  --playmaker-ui-accent-text: var(--color-on-accent);
+  --playmaker-ui-divider: var(--color-border);
+  --playmaker-ui-radius: var(--radius);
   --playmaker-ui-shadow: none;
 
   height: min(
@@ -1344,8 +1532,8 @@
   flex: 1;
   min-height: var(--notes-min-height);
   padding: var(--space-1) var(--space-2) var(--space-2);
-  border-top: var(--rule);
-  background: var(--color-paper);
+  border-top: var(--border);
+  background: var(--color-surface);
 }
 
 /* The caption of the notes and, at the end of its row, the two buttons that place them. */
@@ -1391,24 +1579,28 @@
    one keeps its own look. */
 .field > label,
 .field-label {
-  font-size: var(--text-1);
-  font-weight: var(--weight-heavy);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: var(--text-3);
+  font-weight: var(--weight-medium);
+}
+
+.field-label {
+  color: var(--color-text);
 }
 
 .field > input,
 .field > textarea {
   font: inherit;
   padding: 0.5rem 0.625rem;
-  border: var(--rule);
-  background: var(--color-paper);
+  border: var(--border-field);
+  border-radius: var(--radius);
+  background: var(--color-surface);
   color: inherit;
+  box-shadow: var(--shadow-field);
 }
 
 /* A field of one line is as tall as the button that sends its form. */
 .field > input {
-  min-height: var(--control-touch);
+  min-height: var(--control-form);
   padding-block: 0;
 }
 
@@ -1426,16 +1618,16 @@
 }
 
 .field-hint {
-  color: var(--color-muted);
+  color: var(--color-text-muted);
 }
 
 .field-error {
   color: var(--color-danger);
 }
 
-/* The user ID as a choice: the offered IDs as one framed list, the chosen row inverted like the
-   current side of the mode switch. The button that asks for other IDs sits over the list, across
-   from the caption. The list keeps the height of three rows while other IDs load. */
+/* The user ID as a choice: the offered IDs as one framed list, the chosen row on the selected
+   ground. The button that asks for other IDs sits over the list, across from the caption. The list
+   keeps the height of three rows while other IDs load. */
 .handle-choices {
   display: flex;
   flex-direction: column;
@@ -1454,7 +1646,7 @@
 }
 
 .handle-choices-shuffle:disabled {
-  color: var(--color-muted);
+  color: var(--color-text-muted);
   cursor: default;
 }
 
@@ -1462,7 +1654,9 @@
   display: grid;
   align-content: start;
   min-height: calc(3 * var(--control-touch) + 2px);
-  border: var(--rule);
+  border: var(--border-field);
+  border-radius: var(--radius);
+  overflow: hidden;
 }
 
 .handle-choices-list > p {
@@ -1478,43 +1672,33 @@
   min-height: var(--control-touch);
   padding: 0 0.75rem;
   font-size: var(--text-4);
-  font-weight: var(--weight-strong);
+  font-weight: var(--weight-medium);
   cursor: pointer;
 }
 
 .handle-choice + .handle-choice {
-  border-top: var(--rule);
+  border-top: var(--border);
 }
 
 .handle-choice:hover {
-  background: var(--color-wash);
+  background: var(--color-hover);
 }
 
 .handle-choice:has(:checked) {
-  background: var(--color-ink);
-  color: var(--color-paper);
+  background: var(--color-selected);
 }
 
+/* The list clips what reaches outside a row, so the ring of the keyboard's place is inside it. */
 .handle-choice:has(:focus-visible) {
-  outline: 2px solid var(--color-ink);
-  outline-offset: 2px;
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
 }
 
-/* Drawn here and not by the browser, whose radio button has no color that reads on both grounds. */
 .handle-choice input {
-  appearance: none;
-  color: inherit;
   flex: none;
   width: 1rem;
   height: 1rem;
   margin: 0;
-  border: 1px solid currentcolor;
-  border-radius: 50%;
-}
-
-.handle-choice input:checked {
-  background: currentcolor;
-  box-shadow: inset 0 0 0 3px var(--color-ink);
 }
 
 .handle-choice input:focus-visible {
@@ -1536,18 +1720,24 @@
   font-size: var(--text-3);
 }
 
-/* A button that reads as a link, for an action inside a sentence, and a link in the text's color. */
+/* A button that reads as a link, for an action inside a sentence. */
 .link-button {
   padding: 0;
   border: 0;
   background: none;
   font: inherit;
-  color: inherit;
+  color: var(--color-text);
   text-decoration: underline;
+  text-underline-offset: 3px;
   cursor: pointer;
+  text-decoration-color: var(--color-border-field);
 }
 
-/* The screen after the first sign-in: one framed card in the middle of the page. */
+.link-button:hover {
+  text-decoration-color: currentColor;
+}
+
+/* The screen after the first sign-in: one card in the middle of the page. */
 .welcome {
   flex: 1;
   display: grid;
@@ -1559,8 +1749,10 @@
 .welcome-card {
   width: min(28rem, 100%);
   padding: var(--space-3);
-  border: var(--rule);
-  background: var(--color-paper);
+  border: var(--border);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
 }
 
 .welcome-card h1 {
@@ -1585,14 +1777,15 @@
 .dialog {
   width: min(36rem, calc(100vw - 2 * var(--space-2)));
   padding: var(--space-2) var(--space-3) var(--space-3);
-  border: var(--rule-heavy);
-  color: var(--color-ink);
-  background: var(--color-paper);
-  box-shadow: var(--shadow-float);
+  border: 0;
+  border-radius: var(--radius-large);
+  color: var(--color-text);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-dialog);
 }
 
 .dialog::backdrop {
-  background: rgb(11 11 11 / 0.5);
+  background: rgb(20 20 24 / 0.4);
 }
 
 .dialog-header {
@@ -1610,8 +1803,8 @@
 /* The question asked before an action that cannot simply be taken back (ConfirmProvider): the
    question, what follows from it, and the two answers. Narrower than a dialog that holds a form. */
 .confirm {
-  width: min(28rem, calc(100vw - 2 * var(--space-2)));
-  padding: var(--space-3);
+  width: min(26rem, calc(100vw - 2 * var(--space-2)));
+  padding: 1.25rem;
 }
 
 .confirm h2 {
@@ -1623,10 +1816,14 @@
 
 .confirm p {
   margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
 }
 
+/* The answers sit at the dialog's far corner, the one that goes ahead last. */
 .confirm .form-actions {
-  margin-top: var(--space-2);
+  justify-content: flex-end;
+  gap: var(--space-1);
+  margin-top: 1.25rem;
 }
 
 /* Something that was not done, said where it was asked for (FailureNotice). */
@@ -1641,7 +1838,7 @@
 .dialog-section {
   margin-top: var(--space-2);
   padding-top: var(--space-2);
-  border-top: var(--rule);
+  border-top: var(--border);
 }
 
 /* A group the playbook is shared with: its name, and the switch of its link with the state of the
@@ -1656,11 +1853,12 @@
 .switch {
   position: relative;
   flex: none;
-  width: 2.5rem;
-  height: 1.5rem;
+  width: 2.25rem;
+  height: 1.25rem;
   padding: 0;
-  border: var(--rule);
-  background: var(--color-paper);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-border-field);
   cursor: pointer;
   transition: background-color 0.15s;
 }
@@ -1670,20 +1868,18 @@
   position: absolute;
   top: 2px;
   left: 2px;
-  width: calc(1.5rem - 6px);
-  height: calc(1.5rem - 6px);
-  background: var(--color-ink);
-  transition:
-    transform 0.15s,
-    background-color 0.15s;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: var(--color-surface);
+  transition: transform 0.15s;
 }
 
 .switch[aria-checked="true"] {
-  background: var(--color-ink);
+  background: var(--color-accent);
 }
 
 .switch[aria-checked="true"]::after {
-  background: var(--color-paper);
   transform: translateX(1rem);
 }
 
@@ -1694,25 +1890,26 @@
 
 .switch-state {
   font-size: var(--text-3);
-  color: var(--color-muted);
+  color: var(--color-text-muted);
 }
 
 /* A choice among a few named values, as the browser draws its list: the frame of a small button
    with the arrow that says there is more than one. The arrow is an image, which cannot read a
-   custom property, so its color repeats --color-ink. */
+   custom property, so its color repeats --color-text-muted. */
 .select {
   min-height: var(--control);
   padding: 0 1.75rem 0 0.625rem;
-  border: var(--rule);
-  border-radius: 0;
+  border: var(--border-field);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-field);
   background:
-    var(--color-paper)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%230b0b0b' stroke-width='1.5'/%3E%3C/svg%3E")
+    var(--color-surface)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2362626d' stroke-width='1.5'/%3E%3C/svg%3E")
     no-repeat right 0.625rem center / 0.625rem;
-  color: var(--color-ink);
+  color: var(--color-text);
   font: inherit;
   font-size: var(--text-3);
-  font-weight: var(--weight-strong);
+  font-weight: var(--weight-medium);
   appearance: none;
   cursor: pointer;
 }
@@ -1723,7 +1920,7 @@
 }
 
 .select:hover:not(:disabled) {
-  background-color: var(--color-wash);
+  background-color: var(--color-hover);
 }
 
 .dialog-section h3 {
@@ -1745,7 +1942,8 @@
   gap: var(--space-1);
 }
 
-/* As tall as the button beside it, like the password under it. */
+/* As tall as the button beside it, like the password under it. Its ground is the one of what is
+   read: the link is copied, not typed. */
 .link-url {
   flex: 1;
   min-width: 0;
@@ -1753,8 +1951,10 @@
   padding: 0 0.5rem;
   font: inherit;
   font-size: var(--text-3);
-  border: var(--rule);
-  background: var(--color-wash);
+  border: var(--border-field);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-field);
+  background: var(--color-hover);
 }
 
 /* The facts of a playbook, a name and its value on a line. */
@@ -1766,7 +1966,7 @@
 }
 
 .info-list dt {
-  color: var(--color-muted);
+  color: var(--color-text-muted);
 }
 
 .info-list dd {
@@ -1788,7 +1988,7 @@
   display: flex;
   flex-direction: column;
   padding: 0.375rem 0;
-  border-bottom: var(--rule-fine);
+  border-bottom: var(--border);
   font-size: var(--text-3);
 }
 
@@ -1806,7 +2006,7 @@
    ones in its rows: a rule and some air say where the people start. */
 .dialog-section > .member-list {
   margin-top: var(--space-2);
-  border-top: var(--rule-fine);
+  border-top: var(--border);
 }
 
 /* What does not fit beside the name goes under it: on a phone the buttons left it no room, and an
@@ -1817,7 +2017,7 @@
   flex-wrap: wrap;
   gap: 0.25rem var(--space-2);
   padding: var(--space-1) 0;
-  border-bottom: var(--rule-fine);
+  border-bottom: var(--border);
 }
 
 .member-list + .notice {
@@ -1854,23 +2054,18 @@
   }
 }
 
+/* A role, and the like: a word in a fine frame. */
 .member-role {
+  padding: 0.0625rem 0.375rem;
+  border: var(--border);
+  border-radius: var(--radius-small);
   font-size: var(--text-1);
-  font-weight: var(--weight-strong);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-muted);
+  font-weight: var(--weight-medium);
+  color: var(--color-text-muted);
 }
 
 .publish-status-error {
   color: var(--color-danger);
-}
-
-.publish-badge {
-  padding: 0.125rem 0.375rem;
-  background: var(--color-highlight);
-  font-size: var(--text-2);
-  font-weight: var(--weight-strong);
 }
 
 /* One setting of a link, on a line of its own under the link: the password, replacing the link. */
@@ -1884,7 +2079,7 @@
 }
 
 .link-option label {
-  font-weight: var(--weight-strong);
+  font-weight: var(--weight-medium);
 }
 
 .link-option input[type="password"] {
@@ -1894,7 +2089,8 @@
   padding: 0 0.5rem;
   font: inherit;
   font-size: var(--text-3);
-  border: var(--rule);
+  border: var(--border-field);
+  border-radius: var(--radius);
 }
 
 /* Safari on a phone zooms the page in on a field or a select whose text is under 16px and leaves
@@ -1932,7 +2128,7 @@
   max-width: 72rem;
   margin: 0 auto;
   padding: 0 var(--space-2) var(--space-4);
-  color: var(--color-muted);
+  color: var(--color-text-muted);
   font-size: var(--text-3);
 }
 
@@ -1940,7 +2136,7 @@
   content: "";
   display: block;
   margin-bottom: var(--space-3);
-  border-top: var(--rule);
+  border-top: var(--border);
 }
 
 .site-footer-links {
@@ -1953,7 +2149,7 @@
 }
 
 .site-footer-links a {
-  color: var(--color-ink);
+  color: var(--color-text);
 }
 
 .site-footer-note {
@@ -1968,7 +2164,7 @@
 
 .legal-header {
   padding: var(--space-1) var(--space-2);
-  border-bottom: var(--rule-heavy);
+  border-bottom: var(--border);
 }
 
 .legal-body {
@@ -1988,7 +2184,7 @@
 
 .legal-updated {
   margin: 0 0 var(--space-3);
-  color: var(--color-muted);
+  color: var(--color-text-muted);
 }
 
 .legal-body h2 {
@@ -2001,14 +2197,17 @@
   margin: 0 0 var(--space-2);
 }
 
-/* The landing page. The hero is the headline beside a play drawn in ink and framed like a diagram in
-   a playbook, over a heavy rule; the four points below are ruled off like the sections of a form. */
+/* The landing page. The hero is the headline beside a play, on the surface; the four points below
+   are cards on the ground. */
 .home {
   flex: none;
+  min-height: 100dvh;
+  background: var(--color-ground);
 }
 
 .home-hero {
-  border-bottom: var(--rule-heavy);
+  border-bottom: var(--border);
+  background: var(--color-surface);
 }
 
 .home-hero-inner {
@@ -2043,7 +2242,8 @@
   max-width: 34rem;
   margin: var(--space-2) 0 0;
   font-size: var(--text-5);
-  line-height: 1.45;
+  line-height: 1.55;
+  color: var(--color-text-muted);
 }
 
 .home-cta {
@@ -2060,14 +2260,17 @@
   margin: 0;
   font-size: var(--text-3);
   line-height: 1.4;
-  color: var(--color-muted);
+  color: var(--color-text-muted);
 }
 
 .home-diagram {
   display: block;
   width: 100%;
   height: auto;
-  border: var(--rule);
+  border: var(--border);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-float);
 }
 
 @media (min-width: 56rem) {
@@ -2085,15 +2288,17 @@
 
 .home-points {
   display: grid;
-  gap: var(--space-3) var(--space-4);
+  gap: var(--space-2);
   max-width: 72rem;
   margin: 0 auto;
   padding: var(--space-4) var(--space-2);
 }
 
 .home-points section {
-  padding-top: var(--space-2);
-  border-top: var(--rule);
+  padding: 1.5rem;
+  border: var(--border);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
 }
 
 .home-points h2 {
@@ -2108,6 +2313,7 @@
   margin: 0;
   font-size: var(--text-4);
   line-height: 1.6;
+  color: var(--color-text-muted);
 }
 
 @media (min-width: 48rem) {
@@ -2141,7 +2347,7 @@
   align-items: center;
   justify-content: center;
   padding: var(--space-2);
-  background: color-mix(in srgb, var(--color-paper) 55%, transparent);
+  background: color-mix(in srgb, var(--color-surface) 55%, transparent);
   backdrop-filter: blur(5px);
 }
 
@@ -2156,9 +2362,10 @@
   max-width: min(100%, 47rem);
   max-height: 100%;
   padding: var(--space-2);
-  border: var(--rule-heavy);
-  background: var(--color-paper);
-  box-shadow: 6px 6px 0 var(--color-ink);
+  border: var(--border);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-dialog);
 }
 
 .template-choices-header {
@@ -2171,19 +2378,17 @@
 
 .template-choices h3 {
   margin: 0;
-  font-size: var(--text-3);
-  font-weight: var(--weight-heavy);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: var(--text-4);
 }
 
 .template-choices-filter {
   width: 14rem;
   min-height: var(--control);
   padding: 0 0.5rem;
-  border: var(--rule);
-  background: var(--color-paper);
-  color: var(--color-ink);
+  border: var(--border-field);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text);
   font: inherit;
 }
 
@@ -2193,8 +2398,8 @@
   justify-content: center;
   gap: var(--space-1);
   margin: 0;
-  /* Room for the shadow of the hovered card inside the scrolling box. */
-  padding: 0 4px 4px 0;
+  /* Room for the ring of the keyboard's place inside the scrolling box. */
+  padding: 4px;
   overflow-y: auto;
   list-style: none;
 }
@@ -2204,23 +2409,25 @@
   flex-direction: column;
   width: 10.5rem;
   padding: 0;
-  border: var(--rule);
-  background: var(--color-paper);
-  color: var(--color-ink);
+  border: var(--border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text);
   font: inherit;
   text-align: left;
+  overflow: hidden;
   cursor: pointer;
 }
 
 .template-choice:hover {
-  background: var(--color-wash);
-  box-shadow: 3px 3px 0 var(--color-ink);
+  border-color: var(--color-border-field);
+  background: var(--color-selected);
 }
 
 .template-choice-picture {
   width: 100%;
   aspect-ratio: 53 / 30;
-  border-bottom: var(--rule-fine);
+  border-bottom: var(--border);
   object-fit: cover;
 }
 
@@ -2228,7 +2435,7 @@
   padding: 0.25rem 0.5rem;
   overflow: hidden;
   font-size: var(--text-2);
-  font-weight: var(--weight-strong);
+  font-weight: var(--weight-medium);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -2248,7 +2455,7 @@
 /* The other way to start reads as the end of the sentence the heading began, not as a second
    control beside the templates: words, which take their underline under the pointer. */
 .template-choices-draw {
-  font-weight: var(--weight-strong);
+  font-weight: var(--weight-medium);
   text-decoration: none;
 }
 
@@ -2263,4 +2470,185 @@
   position: absolute;
   right: calc(var(--space-2) + 0.5rem);
   bottom: calc(var(--space-2) + 0.5rem);
+}
+
+/* A page that is not about one playbook (the list, Settings) has a sidebar on the ground, and what
+   the page holds is a panel beside it. The sidebar is the header (AppHeader) stood on its side:
+   in a narrow window it lies down again as a bar. These rules stand after the ones of the header
+   and of the account's button, which they change. */
+@media (width >= 48rem) {
+  #root:has(> .app-sidebar) {
+    display: grid;
+    grid-template-columns: 14rem minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    background: var(--color-ground);
+  }
+
+  .app-sidebar {
+    position: static;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    height: 100dvh;
+    min-height: 0;
+    padding: 0.75rem 0.5rem 0.5rem 0.75rem;
+    border-bottom: 0;
+    background: none;
+  }
+
+  .app-sidebar .app-header-brand {
+    min-height: 2rem;
+    padding: 0 0.375rem;
+    margin-bottom: 0.75rem;
+  }
+
+  #root:has(> .app-sidebar) > main.page {
+    max-width: none;
+    margin: 0.5rem 0.5rem 0.5rem 0;
+    padding: 1.75rem max(2rem, calc((100% - 60rem) / 2)) 3rem;
+    border: var(--border);
+    border-radius: var(--radius-large);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-card);
+  }
+
+  .sidebar-nav {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .sidebar-account {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    min-height: 2.25rem;
+    padding: 0 0.375rem;
+    border: 0;
+    border-radius: var(--radius);
+    background: none;
+    font: inherit;
+    font-size: var(--text-3);
+    font-weight: var(--weight-medium);
+    color: var(--color-text);
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .sidebar-account:hover {
+    background: var(--color-hover);
+  }
+
+  .sidebar-account svg {
+    color: var(--color-text-faint);
+  }
+
+  .sidebar-account-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+@media (width < 48rem) {
+  .app-sidebar {
+    justify-content: space-between;
+  }
+
+  .sidebar-nav,
+  .sidebar-account-name,
+  .sidebar-account svg {
+    display: none;
+  }
+
+  .sidebar-account {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+}
+
+.sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 1.875rem;
+  padding: 0 0.5rem;
+  border-radius: var(--radius);
+  font-size: var(--text-3);
+  font-weight: var(--weight-medium);
+  color: var(--color-text-muted);
+  text-decoration: none;
+}
+
+.sidebar-link:hover {
+  background: var(--color-hover);
+  color: var(--color-text);
+}
+
+.sidebar-link.active {
+  background: var(--color-selected);
+  color: var(--color-text);
+}
+
+/* A state as a dot and a word: the dot is hollow for a draft, the accent for what is live, red
+   for what is stopped. */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4375rem;
+  font-size: var(--text-3);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.status::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--color-text-faint);
+}
+
+.status-live {
+  color: var(--color-text);
+}
+
+.status-live::before {
+  background: var(--color-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 16%, transparent);
+}
+
+.status-stopped {
+  color: var(--color-danger);
+}
+
+.status-stopped::before {
+  background: var(--color-danger);
+  box-shadow: none;
+}
+
+/* Something a coach has still to do, such as publishing what was changed. */
+.status-attention::before {
+  background: var(--color-attention-mark);
+  box-shadow: none;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--color-text-muted);
+}
+
+/* On a page that is a form (Settings) the groups stand further apart than the sections of a page
+   that is read, and the form sits close under the heading of the page. */
+.page-narrow > .form {
+  padding-top: var(--space-1);
+}
+
+.page-narrow > .page-section {
+  padding-top: var(--space-3);
 }

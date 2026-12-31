@@ -739,8 +739,8 @@ export function PlaybookWorkspace({
           {/* A playbook that was never published has no changes to speak of: the badge says what
               it is, which is also why View cannot be opened. */}
           {hasChanges && !publisher.isBusy && (
-            <span className="publish-badge">
-              {snapshot === null ? "Not published yet" : "Unpublished changes"}
+            <span className="status status-attention">
+              {snapshot === null ? "Draft" : "Unpublished changes"}
             </span>
           )}
         </span>
@@ -764,7 +764,7 @@ export function PlaybookWorkspace({
           </button>
         )}
         <button type="button" className="button button-small" onClick={() => setIsInfoOpen(true)}>
-          Info
+          Details
         </button>
         <button
           type="button"
