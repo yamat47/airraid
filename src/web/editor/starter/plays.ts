@@ -1,9 +1,24 @@
 import type { PlayDataInput } from "@yamat47/playmaker";
+import type { TagColor } from "../../../shared/tags";
 import { BLUE, diagram, GREEN, LINE, RED } from "./diagram";
 import { GUN_DOUBLES_RT, GUN_TREY_RT, GUN_TRIPS_RT, I_PRO_RT } from "./formations";
 
+// The tags of the sample playbook, in the order they are made. Every play is a run or a pass, and
+// some say which kind besides: the list of plays narrows to the plays that carry every chosen tag,
+// and with one tag a play there would be no second tag to choose.
+export const SAMPLE_TAGS = [
+  { name: "Run", color: "green" },
+  { name: "Pass", color: "blue" },
+  { name: "RPO", color: "purple" },
+  { name: "Play action", color: "orange" },
+  { name: "Screen", color: "teal" },
+] as const satisfies readonly { readonly name: string; readonly color: TagColor }[];
+
+type SampleTagName = (typeof SAMPLE_TAGS)[number]["name"];
+
 type SamplePlay = {
   readonly title: string;
+  readonly tags: readonly SampleTagName[];
   /** What the players read under the diagram. */
   readonly notes: string;
   /** Kept from the players: the sample shows that a playbook can hold such a play. */
@@ -23,6 +38,7 @@ const HIDDEN_NOTE =
 export const SAMPLE_PLAYS: readonly SamplePlay[] = [
   {
     title: "Gun Trey Rt - Zone Read Slant",
+    tags: ["Run", "RPO"],
     notes: [
       "Inside zone right with two reads for the QB.",
       "Red E: if he crashes on the RB, pull it and run the red path. If he stays, give.",
@@ -71,6 +87,7 @@ export const SAMPLE_PLAYS: readonly SamplePlay[] = [
   },
   {
     title: "Ace Rt - Wide Zone Keeper Rt",
+    tags: ["Pass", "Play action"],
     notes: [
       "It starts as wide zone left: the line and the RB all go left on the snap. The QB keeps the ball and boots right.",
       "Line: everyone reach step to the left. It has to look like the run.",
@@ -146,6 +163,7 @@ export const SAMPLE_PLAYS: readonly SamplePlay[] = [
   },
   {
     title: "Gun Trey Rt - GT Counter Bash",
+    tags: ["Run"],
     notes: [
       HIDDEN_NOTE,
       "GT counter left with the backs swapped: the RB sweeps right, the QB carries the counter. Either back can end up with the ball, so both paths are red.",
@@ -233,6 +251,7 @@ export const SAMPLE_PLAYS: readonly SamplePlay[] = [
   },
   {
     title: "Gun Trips Rt - Tunnel Screen",
+    tags: ["Pass", "Screen"],
     notes: [
       "Tunnel screen to Z.",
       "Z: one hard step up the field, then back down the line behind H and Y. Catch it and get vertical inside H's block.",
@@ -280,6 +299,7 @@ export const SAMPLE_PLAYS: readonly SamplePlay[] = [
   },
   {
     title: "Gun Doubles Rt - Hook & Lateral",
+    tags: ["Pass"],
     notes: [
       HIDDEN_NOTE,
       "Hook and lateral, for the last play of a half.",
@@ -329,6 +349,7 @@ export const SAMPLE_PLAYS: readonly SamplePlay[] = [
   },
   {
     title: "Gun Doubles Wing Rt - Split Zone Bubble",
+    tags: ["Run", "RPO"],
     notes: [
       "Inside zone right, with Y coming across the formation for the backside end.",
       "Red NB: if he comes inside for the run, throw the bubble to H now (red). If he stays over H, hand it off.",
@@ -394,6 +415,7 @@ export const SAMPLE_PLAYS: readonly SamplePlay[] = [
   },
   {
     title: "Gun Doubles Lt Jet - Power Read",
+    tags: ["Run"],
     notes: [
       "Power read, the inverted veer, to the right: the RB runs the sweep and the QB is the inside runner behind the pulling LG. Either back can end up with the ball, so both paths are red.",
       "Red E: nobody blocks him. If he widens with the sweep, pull it and run downhill inside him behind the LG. If he squeezes, give the sweep.",
@@ -470,6 +492,7 @@ export const SAMPLE_PLAYS: readonly SamplePlay[] = [
   },
   {
     title: "Gun Doubles Rt - Mesh Wheel",
+    tags: ["Pass"],
     notes: [
       "Mesh, with the RB on the wheel.",
       "H and Y: cross at 6, H over the top and Y underneath, close enough to touch hands. Against zone, sit in the first window past the mesh.",
@@ -536,6 +559,7 @@ export const SAMPLE_PLAYS: readonly SamplePlay[] = [
   },
   {
     title: "Gun Trips Rt - Switch Verts",
+    tags: ["Pass"],
     notes: [
       "Four verticals out of trips, with a switch release.",
       "Z: release inside H, to the hash. H: release outside Z and take the sideline. Y: cross the field to the far hash.",
@@ -602,6 +626,7 @@ export const SAMPLE_PLAYS: readonly SamplePlay[] = [
   },
   {
     title: "I Pro Rt - Power Pass Y-Cross",
+    tags: ["Pass", "Play action"],
     notes: [
       "Play action off power right. The LG pulls and the TB takes the fake, as on the run.",
       "Y: inside release, cross the field and gain depth to 10 behind the linebackers.",

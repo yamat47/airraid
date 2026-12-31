@@ -49,7 +49,7 @@ The screens show the things a user works with (playbooks, plays, templates, tags
 
 - A thing is created as it is and then edited. Adding a playbook, a play, or a template asks nothing: it appears, untitled, with its title ready to type
 - An action sits on the object it acts on and is named without repeating the object: "Add" in the list of plays, not "Add play". Where a picture says it, there is no word
-- Nothing explains the gestures in text on the screen. An empty list of playbooks offers a sample playbook to try the editor on: ten plays as a team would install them, each with its notes, two of them hidden
+- Nothing explains the gestures in text on the screen. An empty list of playbooks offers a sample playbook to try the editor on: ten plays as a team would install them, each with its notes and its tags, two of them hidden
 
 ### 3.3 Playbooks and plays
 
