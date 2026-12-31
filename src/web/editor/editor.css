@@ -396,9 +396,10 @@
   font-weight: var(--weight-heavy);
 }
 
-/* A popover under its button (ui/usePopover.ts). The browser shows and hides it and keeps it in the
-   top layer; the hook writes where the button is. `display` is set only on :popover-open, since a
-   class that set it always would show the closed popover too. */
+/* A popover at its button (ui/usePopover.ts). The browser shows and hides it and keeps it in the
+   top layer; the hook writes where the button is: the popover's top under the button, or its
+   bottom over a button that has no room under it. `display` is set only on :popover-open, since
+   a class that set it always would show the closed popover too. */
 .popover {
   position: fixed;
   inset: auto;
@@ -412,6 +413,12 @@
   background: var(--color-paper);
   color: var(--color-ink);
   box-shadow: var(--shadow-float);
+}
+
+.popover[data-opens="over"] {
+  top: auto;
+  bottom: var(--popover-bottom);
+  max-height: calc(100dvh - var(--popover-bottom) - var(--space-1));
 }
 
 .menu:popover-open {
