@@ -201,8 +201,8 @@ importers:
         specifier: ^11.29.0
         version: 11.29.0(@cloudflare/config@1.3.0)(@cloudflare/workers-types@5.20261216.1)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.15))(wrangler@4.177.0(@types/node@26.6.12)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.15))))
       '@yamat47/playmaker':
-        specifier: ^0.6.0
-        version: 0.6.0
+        specifier: ^0.7.0
+        version: 0.7.0
       better-auth:
         specifier: ^1.7.31
         version: 1.7.31(@opentelemetry/api@1.10.0)(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261216.1)(@opentelemetry/api@1.10.0)(@types/sql.js@1.16.1)(kysely@0.29.8)(sql.js@1.17.0))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.15)))
@@ -1581,8 +1581,8 @@ packages:
   '@vitest/spy@5.1.2':
     resolution: {integrity: sha512-PQl0/3+p9GaY71+MHywN6oyHfLhVDD5kcbm7oNRldA2F0ExMU3S8RQdnpteJ9gFAdK5P6KCgE6LqCpUgy57KzA==}
 
-  '@yamat47/playmaker@0.6.0':
-    resolution: {integrity: sha512-bgZdXBoKg8uIFD1tzH5aq0nDzXgtMuGTs+flv7j3+Oy3G/eqDobvUF5Ja/UJqCy3ZSGjM1fUgZNmH35sj7K1mQ==}
+  '@yamat47/playmaker@0.7.0':
+    resolution: {integrity: sha512-SJoo6hOMdmV7YK8UJDeM8ueNtkXpocYIva1uwV18RyYRAtrD/0cA/Qm8bJi4LY8afg7OCZkpZ3NHidZJR0RJTw==}
 
   assertion-error@2.0.1:
     resolution: {integrity: sha512-Izi8RQcffqCeNVgFigKli1ssklIbpHnCYc6AknXGYoB6grJqyeby7jv12JUQgmTAnIDnbck1uxksT4dzN3PWBA==}
@@ -3129,7 +3129,7 @@ snapshots:
 
   '@vitest/spy@5.1.2': {}
 
-  '@yamat47/playmaker@0.6.0': {}
+  '@yamat47/playmaker@0.7.0': {}
 
   assertion-error@2.0.1: {}
 
