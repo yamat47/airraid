@@ -1,22 +1,32 @@
 /* The published playbook as a reader sees it: the overview, one play, and the print layout. Shared
    by the view entry, where players read it on a phone, and by the editor's View, where a coach
    sees the same thing. The screen is one column but for a play on a wide screen, and each diagram
-   sits in a frame of ink. */
+   sits on the surface in a fine frame. */
 
+/* The main action of one of these screens: the password's "Open", and the print layout's button.
+   It is the filled button of the editor (.button-primary in editor.css) at the size a finger
+   hits, in the shade tokens.css mixes for both. */
 .view-button {
   min-height: var(--control-touch);
   padding: 0 1.25rem;
-  border: var(--rule);
-  background: var(--color-ink);
-  color: var(--color-paper);
+  border: 1px solid var(--button-edge);
+  border-radius: var(--radius);
+  background: var(--button-shade);
+  box-shadow: var(--shadow-filled);
+  color: var(--color-on-accent);
   font: inherit;
-  font-weight: var(--weight-strong);
+  font-weight: var(--weight-medium);
+  text-shadow: 0 1px 0 rgb(0 0 0 / 0.18);
   cursor: pointer;
 }
 
 .view-button:disabled {
-  opacity: 0.35;
+  opacity: 0.4;
   cursor: default;
+}
+
+.view-button:hover:not(:disabled) {
+  --button-fill: var(--color-accent-hover);
 }
 
 .play-number {
@@ -24,7 +34,7 @@
   min-width: 1.5em;
   margin-right: 0.5em;
   font-variant-numeric: tabular-nums;
-  font-weight: var(--weight-heavy);
+  color: var(--color-text-muted);
 }
 
 /* The overview */
@@ -35,21 +45,21 @@
   gap: 0 var(--space-2);
   align-items: end;
   padding: var(--space-3) var(--space-2) var(--space-2);
-  border-bottom: var(--rule-heavy);
+  border-bottom: var(--border);
 }
 
 .overview-header h1 {
   grid-column: 1 / -1;
   margin: 0;
-  font-size: var(--text-display);
-  line-height: 1.05;
-  letter-spacing: -0.03em;
+  font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2.25rem);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }
 
 .overview-meta {
   margin: var(--space-1) 0 0;
-  color: var(--color-muted);
+  color: var(--color-text-muted);
 }
 
 /* Outlined and not filled: on this page the plays are what a player came for, and the PDF is the
@@ -59,14 +69,16 @@
   align-items: center;
   min-height: var(--control-touch);
   padding: 0 1.25rem;
-  border: var(--rule);
-  color: var(--color-ink);
-  font-weight: var(--weight-strong);
+  border: var(--border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-weight: var(--weight-medium);
   text-decoration: none;
 }
 
 .overview-pdf:hover {
-  background: var(--color-wash);
+  background: var(--color-hover);
 }
 
 /* The tags to narrow the grid by: a chip that is pressed is in the filter. A chip is as tall as a
@@ -85,36 +97,41 @@
 .tag-toggle {
   min-height: 2.25rem;
   padding: 0.25rem 0.75rem;
-  border: var(--rule);
+  border: var(--border);
+  border-radius: var(--radius-full);
   font-family: inherit;
   font-size: var(--text-3);
+  color: var(--color-text);
   cursor: pointer;
 }
 
 .tag-toggle[aria-pressed="false"] {
-  background: var(--color-paper);
+  background: var(--color-surface);
 }
 
+/* A pressed chip shows its color, in the ring that says it is on. */
 .tag-toggle[aria-pressed="true"] {
-  box-shadow: inset 0 0 0 1px var(--color-ink);
+  border-color: var(--color-text);
+  box-shadow: inset 0 0 0 1px var(--color-text);
 }
 
 .overview-filter-clear {
   min-height: 2.25rem;
   padding: 0 0.5rem;
   border: 0;
+  border-radius: var(--radius);
   background: none;
   font: inherit;
   font-size: var(--text-3);
-  color: var(--color-ink);
-  text-decoration: underline;
+  font-weight: var(--weight-medium);
+  color: var(--color-text);
   cursor: pointer;
 }
 
 .overview-empty {
   margin: 0;
   padding: var(--space-4) var(--space-2);
-  color: var(--color-muted);
+  color: var(--color-text-muted);
   text-align: center;
 }
 
@@ -148,9 +165,15 @@
 .play-thumb {
   display: block;
   aspect-ratio: 53 / 30;
-  border: var(--rule);
-  background: var(--color-paper);
+  border: var(--border);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
   overflow: hidden;
+}
+
+.play-card:hover .play-thumb {
+  border-color: var(--color-border-field);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.06);
 }
 
 .play-thumb img {
@@ -164,7 +187,8 @@
   display: flex;
   align-items: baseline;
   padding: var(--space-1) 0.25rem 0;
-  font-weight: var(--weight-strong);
+  font-size: var(--text-3);
+  font-weight: var(--weight-medium);
   line-height: 1.3;
 }
 
@@ -177,10 +201,6 @@
 
 .play-card-title {
   overflow-wrap: anywhere;
-}
-
-.play-card:hover .play-card-title {
-  text-decoration: underline;
 }
 
 /* One play */
@@ -197,7 +217,8 @@
   justify-content: space-between;
   gap: var(--space-2);
   padding: 0 var(--space-2);
-  border-bottom: var(--rule-heavy);
+  border-bottom: var(--border);
+  background: var(--color-surface);
 }
 
 .play-back {
@@ -207,10 +228,11 @@
   margin-left: calc(-1 * var(--space-1));
   padding: 0 var(--space-1);
   border: 0;
+  border-radius: var(--radius);
   background: none;
   font: inherit;
-  font-weight: var(--weight-strong);
-  color: inherit;
+  font-weight: var(--weight-medium);
+  color: var(--color-text-muted);
   cursor: pointer;
 }
 
@@ -220,7 +242,7 @@
 
 .play-position {
   font-variant-numeric: tabular-nums;
-  color: var(--color-muted);
+  color: var(--color-text-muted);
 }
 
 /* Horizontal moves are the swipe; the browser keeps vertical scrolling and the pinch, so a player
@@ -239,7 +261,7 @@
 
 /* The white of the diagram, which is narrower than a wide screen and continues to its edges. */
 .play-stage {
-  background: var(--color-paper);
+  background: var(--color-surface);
 }
 
 /* Until the image arrives it holds the height of the default field window, so the title and the
@@ -278,8 +300,10 @@
   place-items: center;
   width: 2rem;
   height: 2rem;
-  border: var(--rule);
-  background: var(--color-paper);
+  border: var(--border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
 }
 
 /* The enlarged diagram: the window and nothing else. The page under it keeps still, or a finger
@@ -299,7 +323,7 @@ html:has(.enlarged-diagram[open]) {
   padding: 0;
   overflow: hidden;
   border: 0;
-  background: var(--color-paper);
+  background: var(--color-surface);
 }
 
 .enlarged-diagram-sheet {
@@ -349,9 +373,10 @@ html:has(.enlarged-diagram[open]) {
   min-width: var(--control-touch);
   min-height: var(--control-touch);
   padding: 0 var(--space-2);
-  border: var(--rule);
-  background: var(--color-paper);
-  font-weight: var(--weight-strong);
+  border: var(--border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  font-weight: var(--weight-medium);
 }
 
 /* What is read beside the diagram: the title, the tags, and the note, over previous and next. It
@@ -400,7 +425,7 @@ html:has(.enlarged-diagram[open]) {
 }
 
 .play-text-notes-empty {
-  color: var(--color-muted);
+  color: var(--color-text-muted);
 }
 
 .play-nav {
@@ -411,8 +436,23 @@ html:has(.enlarged-diagram[open]) {
   gap: var(--space-1);
   padding: var(--space-1) var(--space-2);
   padding-bottom: max(var(--space-1), env(safe-area-inset-bottom));
-  border-top: var(--rule);
-  background: var(--color-paper);
+  border-top: var(--border);
+  background: var(--color-surface);
+}
+
+/* Previous and next are two equal ways on, so neither is the filled one: both are the framed
+   button of the editor (.button in editor.css). */
+.view-button-framed {
+  border-color: var(--color-border-control);
+  border-bottom-color: var(--color-border-control-foot);
+  background: var(--shade-control);
+  box-shadow: var(--shadow-control);
+  color: var(--color-text);
+  text-shadow: none;
+}
+
+.view-button-framed:hover:not(:disabled) {
+  background: var(--shade-control-pressed);
 }
 
 /* On a wide screen the buttons can sit under the note; stuck to the bottom they would cover it. */
@@ -480,7 +520,7 @@ html:has(.enlarged-diagram[open]) {
 }
 
 .notes strong {
-  font-weight: var(--weight-heavy);
+  font-weight: var(--weight-strong);
 }
 
 /* The print layout: A4 pages, previewed on screen as sheets of the same proportions. Every length
@@ -507,11 +547,18 @@ html:has(.enlarged-diagram[open]) {
   display: inline-flex;
   align-items: center;
   min-height: var(--control-touch);
-  color: var(--color-ink);
+  color: var(--color-text-muted);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
 }
 
 .print-back::before {
   content: "\2039\00a0";
+}
+
+.play-back:hover,
+.print-back:hover {
+  color: var(--color-text);
 }
 
 /* A sheet is at least as tall as the paper is and grows with what it holds: cutting it at the
@@ -522,28 +569,28 @@ html:has(.enlarged-diagram[open]) {
   aspect-ratio: 210 / 297;
   margin-bottom: var(--space-2);
   padding: calc(13 * var(--u)) calc(14 * var(--u)) calc(16 * var(--u));
-  border: var(--rule);
-  background: var(--color-paper);
+  border: var(--border);
+  background: var(--color-surface);
   font-size: calc(3.7 * var(--u));
   line-height: 1.5;
 }
 
-/* The cover: the title in a block of ink, then every play as a small diagram under its number, so
-   the first page shows what the playbook holds. */
+/* The cover: the title on a block of the ground, then every play as a small diagram under
+   its number, so the first page shows what the playbook holds. The block is a tint and not a fill:
+   it prints as a light gray on a printer without color and takes little of its ink. */
 .sheet-cover-head {
   margin-bottom: calc(9 * var(--u));
   padding: calc(9 * var(--u)) calc(9 * var(--u)) calc(8 * var(--u));
-  background: var(--color-ink);
-  color: var(--color-paper);
+  border-radius: calc(3 * var(--u));
+  background: var(--color-ground);
   print-color-adjust: exact;
 }
 
 .sheet-kicker {
   margin: 0 0 calc(3 * var(--u));
-  font-size: calc(2.9 * var(--u));
-  font-weight: var(--weight-heavy);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: calc(3.1 * var(--u));
+  font-weight: var(--weight-strong);
+  color: var(--color-text-muted);
 }
 
 .sheet-cover h1 {
@@ -557,7 +604,8 @@ html:has(.enlarged-diagram[open]) {
 .sheet-cover-meta {
   margin: calc(5 * var(--u)) 0 0;
   font-size: calc(3.4 * var(--u));
-  font-weight: var(--weight-strong);
+  color: var(--color-text-muted);
+  font-weight: var(--weight-medium);
 }
 
 .sheet-index {
@@ -576,7 +624,8 @@ html:has(.enlarged-diagram[open]) {
 .sheet-index-thumb {
   display: block;
   aspect-ratio: 53 / 30;
-  border: var(--rule-fine);
+  border: var(--border);
+  border-radius: calc(1.5 * var(--u));
   overflow: hidden;
 }
 
@@ -599,7 +648,7 @@ html:has(.enlarged-diagram[open]) {
 .sheet-index-number {
   flex: none;
   font-variant-numeric: tabular-nums;
-  font-weight: var(--weight-heavy);
+  color: var(--color-text-muted);
 }
 
 .sheet-index-title {
@@ -607,8 +656,8 @@ html:has(.enlarged-diagram[open]) {
   overflow-wrap: anywhere;
 }
 
-/* A play: its number in a square of ink, the title, and the tags over a heavy rule, then the
-   diagram across the page and the note under it in two columns. The field is wider than it is
+/* A play: its number in a badge of the ground, the title, and the tags over a rule, then
+   the diagram across the page and the note under it in two columns. The field is wider than it is
    deep, so across an upright page it is as large as it gets on the paper and leaves the note more
    than half of the page. */
 .sheet-play-head {
@@ -617,7 +666,7 @@ html:has(.enlarged-diagram[open]) {
   gap: calc(3.5 * var(--u));
   margin-bottom: calc(5 * var(--u));
   padding-bottom: calc(3 * var(--u));
-  border-bottom: calc(0.7 * var(--u)) solid var(--color-ink);
+  border-bottom: calc(0.35 * var(--u)) solid var(--color-border-field);
 }
 
 .sheet-play-number {
@@ -627,11 +676,12 @@ html:has(.enlarged-diagram[open]) {
   min-width: calc(9 * var(--u));
   height: calc(9 * var(--u));
   padding: 0 calc(2 * var(--u));
-  background: var(--color-ink);
-  color: var(--color-paper);
+  border-radius: calc(2 * var(--u));
+  background: var(--color-ground);
+  color: var(--color-text);
   font-size: calc(5 * var(--u));
   font-variant-numeric: tabular-nums;
-  font-weight: var(--weight-heavy);
+  font-weight: var(--weight-strong);
   line-height: 1;
   print-color-adjust: exact;
 }
@@ -664,14 +714,14 @@ html:has(.enlarged-diagram[open]) {
   display: block;
   width: 100%;
   height: auto;
-  border: var(--rule-fine);
+  border: var(--border);
 }
 
 .sheet-play-notes {
   margin-top: calc(7 * var(--u));
   columns: 2;
   column-gap: calc(9 * var(--u));
-  column-rule: var(--rule-fine);
+  column-rule: var(--border);
   line-height: 1.75;
 }
 
@@ -693,11 +743,12 @@ html:has(.enlarged-diagram[open]) {
 
   @bottom-left {
     padding-top: 5mm;
-    color: #5c5c5c;
+    color: #62626d;
     font:
-      600 8pt "Archivo",
+      500 8pt "Inter Variable",
+      "Noto Sans JP Variable",
       "Hiragino Sans",
-      "Noto Sans JP",
+      "Yu Gothic",
       sans-serif;
     vertical-align: top;
   }
@@ -705,11 +756,12 @@ html:has(.enlarged-diagram[open]) {
   @bottom-right {
     content: counter(page) " / " counter(pages);
     padding-top: 5mm;
-    color: #5c5c5c;
+    color: #62626d;
     font:
-      600 8pt "Archivo",
+      500 8pt "Inter Variable",
+      "Noto Sans JP Variable",
       "Hiragino Sans",
-      "Noto Sans JP",
+      "Yu Gothic",
       sans-serif;
     vertical-align: top;
   }
@@ -727,7 +779,7 @@ html:has(.enlarged-diagram[open]) {
 
 @media print {
   body {
-    background: var(--color-paper);
+    background: var(--color-surface);
   }
 
   /* The editor keeps its root at the height of the window, which would print one page of it. */

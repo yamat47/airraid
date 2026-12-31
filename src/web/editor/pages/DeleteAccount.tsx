@@ -112,7 +112,7 @@ export function DeleteAccount() {
             /
           </span>
           <Link to="/profile" className="link-button">
-            Profile
+            Settings
           </Link>
         </nav>
       </header>

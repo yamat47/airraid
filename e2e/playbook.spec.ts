@@ -36,6 +36,12 @@ async function confirm(page: Page, question: string, action: string) {
     .click();
 }
 
+// What a row of the list offers besides Share is behind its "More actions" button.
+async function chooseFromRowMenu(page: Page, title: string, action: string) {
+  await page.getByRole("button", { name: `More actions for ${title}` }).click();
+  await page.getByRole("button", { name: action, exact: true }).click();
+}
+
 test("a coach publishes a playbook and a player opens it on a phone and on paper", async ({
   page,
   browser,
@@ -69,7 +75,7 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
 
   await test.step("create a playbook with two plays and publish it", async () => {
     // The playbook is created as it is, and its title is the first thing to type.
-    await page.getByRole("button", { name: "Add playbook" }).click();
+    await page.getByRole("button", { name: "New playbook" }).click();
     await page.getByLabel("Playbook title").fill(PLAYBOOK_TITLE);
     await page.getByLabel("Playbook title").press("Enter");
     await expect(page.getByRole("heading", { name: PLAYBOOK_TITLE })).toBeVisible();
@@ -498,7 +504,7 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     // ready to be changed.
     await assistantPage.goto("/playbooks");
     const shared = assistantPage.getByRole("listitem").filter({ hasText: SHARED_PLAYBOOK_TITLE });
-    await shared.getByRole("button", { name: "Duplicate" }).click();
+    await chooseFromRowMenu(assistantPage, SHARED_PLAYBOOK_TITLE, "Duplicate");
     await expect(assistantPage.getByLabel("Playbook title")).toHaveValue(
       `${SHARED_PLAYBOOK_TITLE} (copy)`,
     );
@@ -509,7 +515,7 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     // The copy is deleted, which can be taken back for 30 days, and restored.
     await assistantPage.goto("/playbooks");
     const copy = assistantPage.getByRole("listitem").filter({ hasText: COPIED_PLAYBOOK_TITLE });
-    await copy.getByRole("button", { name: "Delete", exact: true }).click();
+    await chooseFromRowMenu(assistantPage, COPIED_PLAYBOOK_TITLE, "Delete");
     await confirm(assistantPage, `Delete "${COPIED_PLAYBOOK_TITLE}"?`, "Delete");
     await assistantPage.getByText("Deleted (1)").click();
     await expect(copy).toContainText("30 days left");
@@ -519,11 +525,11 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     // They see who is in the shared playbook, from its row in the list, and leave it from Edit,
     // which goes to the list. The invite link is still on, so it takes them back.
     await assistantPage.goto("/playbooks");
-    await shared.getByRole("button", { name: "Coaches" }).click();
+    await chooseFromRowMenu(assistantPage, SHARED_PLAYBOOK_TITLE, "Coaches");
     const coaches = assistantPage.getByRole("dialog", {
       name: `Coaches of "${SHARED_PLAYBOOK_TITLE}"`,
     });
-    await expect(coaches.getByRole("listitem")).toHaveText([/Coach Riverside.*owner/, /editor/]);
+    await expect(coaches.getByRole("listitem")).toHaveText([/Coach Riverside.*Owner/, /Editor/]);
     await assistantPage.goto(`/playbooks/${playbook.id}/edit`);
     await assistantPage.getByRole("button", { name: "Coaches" }).click();
     await coaches.getByRole("button", { name: "Leave" }).click();
@@ -546,18 +552,22 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await page.getByRole("button", { name: "Close" }).click();
     // The list under the dialog says which of the coach's playbooks the players have.
     const rows = page.getByRole("listitem");
-    await expect(rows.filter({ hasText: PLAYBOOK_TITLE })).toContainText(
-      /Published \w+ \d+, \d{4}/,
-    );
-    await expect(rows.filter({ hasText: SHARED_PLAYBOOK_TITLE })).toContainText("Not published");
+    await expect(rows.filter({ hasText: PLAYBOOK_TITLE })).toContainText("Published");
+    await expect(rows.filter({ hasText: SHARED_PLAYBOOK_TITLE })).toContainText("Draft");
     await assistantPage.goto(`/playbooks/${playbook.id}/edit`);
     await expect(assistantPage.getByText("Nothing is published yet.")).toBeVisible();
     await expect(assistantPage.getByRole("navigation", { name: "Mode" })).toHaveCount(0);
 
-    // The account menu is also where a signed-in coach finds whom to write to.
+    // The account menu is also where a signed-in coach finds whom to write to. Its button is at
+    // the foot of the sidebar, so the menu opens over it: under it there is no room.
     await page.getByRole("button", { name: "Account" }).click();
-    await expect(page.getByRole("button", { name: /^Copy contact email/ })).toContainText("@");
-    await page.getByRole("link", { name: "Profile" }).click();
+    const contact = page.getByRole("button", { name: /^Copy contact email/ });
+    await expect(contact).toContainText("@");
+    await expect(contact).toBeInViewport();
+    await page
+      .getByRole("navigation", { name: "Main" })
+      .getByRole("link", { name: "Settings" })
+      .click();
     await page.getByRole("link", { name: "Delete account" }).click();
     await expect(page.getByRole("listitem")).toHaveCount(2);
     // The page links to where a playbook is shared, which is where it gets another owner. The
@@ -583,9 +593,13 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await page.goto(viewUrl);
     await expect(page.getByText("This link doesn't work")).toBeVisible();
     await assistantPage.goto("/playbooks");
+    // Share is the owner's alone, so the row has it once the playbook is theirs.
     await expect(
-      assistantPage.getByRole("listitem").filter({ hasText: SHARED_PLAYBOOK_TITLE }),
-    ).toContainText("owner");
+      assistantPage
+        .getByRole("listitem")
+        .filter({ hasText: SHARED_PLAYBOOK_TITLE })
+        .getByRole("button", { name: "Share" }),
+    ).toBeVisible();
     sharedPlaybookId = playbook.id;
     sharedOwnerPage = assistantPage;
   });

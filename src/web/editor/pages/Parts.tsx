@@ -11,14 +11,19 @@ import { EyeIcon, EyeOffIcon, GripIcon, PlusIcon, TagIcon, TrashIcon } from "../
 import "./parts.css";
 
 const COLORS = [
-  ["--color-ink", "Ink"],
-  ["--color-ink-soft", "Ink, under the pointer"],
-  ["--color-paper", "Paper"],
-  ["--color-muted", "Muted text"],
-  ["--color-rule", "Fine rule"],
-  ["--color-wash", "Wash"],
-  ["--color-highlight", "Highlight"],
+  ["--color-text", "Text"],
+  ["--color-text-muted", "Muted text"],
+  ["--color-surface", "Surface"],
+  ["--color-ground", "Ground"],
+  ["--color-hover", "Under the pointer"],
+  ["--color-border", "Border"],
+  ["--color-selected", "Selected"],
+  ["--color-border-control", "Border of a button"],
+  ["--color-border-field", "Border of a field"],
+  ["--color-accent", "Accent"],
+  ["--color-attention", "Attention"],
   ["--color-danger", "Danger"],
+  ["--color-danger-soft", "Danger, soft"],
 ] as const;
 
 const SIZES = [
@@ -86,9 +91,8 @@ export function Parts() {
               </p>
             ))}
             <p className="parts-type">
-              Regular 400, <strong>strong 600</strong>,{" "}
-              <span style={{ fontWeight: "var(--weight-heavy)" }}>heavy 800</span>.
-              日本語は端末の書体。
+              Regular 400, <span style={{ fontWeight: "var(--weight-medium)" }}>medium 500</span>,{" "}
+              <strong>strong 600</strong>. 日本語は Noto Sans JP。
             </p>
           </div>
         </Part>
@@ -134,7 +138,7 @@ export function Parts() {
         <Part title="Mode and status">
           <ModeSwitch playbookId="parts" mode="view" canView />
           <ModeSwitch playbookId="parts" mode="edit" canView={false} />
-          <span className="publish-badge">Unpublished changes</span>
+          <span className="status status-attention">Unpublished changes</span>
           {SAVE_STATUSES.map((status) => (
             <SaveStatus key={status} status={status} onRetry={() => {}} />
           ))}

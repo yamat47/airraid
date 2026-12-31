@@ -2,14 +2,13 @@
    part: the parts take their look from the stylesheets every screen uses. */
 .parts-section {
   padding: var(--space-2) 0 var(--space-3);
-  border-top: var(--rule);
+  border-top: var(--border);
 }
 
 .parts-section h2 {
   margin: 0 0 var(--space-2);
-  font-size: var(--text-1);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: var(--text-3);
+  color: var(--color-text-muted);
 }
 
 .parts-row {
@@ -35,13 +34,14 @@
 
 .parts-swatch-color {
   height: 3rem;
-  border: var(--rule);
+  border: var(--border);
+  border-radius: var(--radius);
 }
 
 .parts-swatch code,
 .parts-type code {
   font-size: var(--text-1);
-  color: var(--color-muted);
+  color: var(--color-text-muted);
 }
 
 .parts-type {
@@ -55,5 +55,5 @@
 .parts-list {
   flex: none;
   width: 16rem;
-  border: var(--rule);
+  border: var(--border);
 }

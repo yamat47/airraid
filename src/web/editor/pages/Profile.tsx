@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { useDocumentTitle } from "../../useDocumentTitle";
-import { AppHeader } from "../AppHeader";
+import { AppSidebar } from "../AppSidebar";
 import { useProfile } from "../profile/ProfileContext";
 import { ProfileForm } from "../profile/ProfileForm";
 
@@ -9,14 +9,14 @@ const PROVIDER_NAMES: Readonly<Record<string, string>> = { google: "Google" };
 // /profile: the signed-in user's own user ID and name, and how they sign in. The email belongs to
 // the sign-in and is shown here only; other coaches see the name and the user ID.
 export function Profile() {
-  useDocumentTitle("Profile");
+  useDocumentTitle("Settings");
   const { profile, setProfile } = useProfile();
 
   return (
     <>
-      <AppHeader />
+      <AppSidebar />
       <main className="page page-narrow">
-        <h1>Profile</h1>
+        <h1>Settings</h1>
         <ProfileForm profile={profile} onSaved={setProfile} />
         <section className="page-section">
           <h2>Sign-in</h2>

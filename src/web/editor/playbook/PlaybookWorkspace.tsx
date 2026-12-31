@@ -739,7 +739,7 @@ export function PlaybookWorkspace({
           {/* A playbook that was never published has no changes to speak of: the badge says what
               it is, which is also why View cannot be opened. */}
           {hasChanges && !publisher.isBusy && (
-            <span className="publish-badge">
+            <span className="status status-attention">
               {snapshot === null ? "Not published yet" : "Unpublished changes"}
             </span>
           )}

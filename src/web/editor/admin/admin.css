@@ -12,20 +12,21 @@
 .admin-nav-link {
   display: flex;
   align-items: center;
-  color: inherit;
+  color: var(--color-text-muted);
   font-size: var(--text-3);
-  font-weight: var(--weight-strong);
+  font-weight: var(--weight-medium);
   text-decoration: none;
   /* The rule of the page that is open sits on the header's own rule. */
-  border-bottom: 3px solid transparent;
+  border-bottom: 2px solid transparent;
 }
 
 .admin-nav-link:hover {
-  border-bottom-color: var(--color-rule);
+  border-bottom-color: var(--color-border);
 }
 
 .admin-nav-link.active {
-  border-bottom-color: var(--color-ink);
+  border-bottom-color: var(--color-text);
+  color: var(--color-text);
 }
 
 /* A table of seven columns needs more of the window than a page of text. */
@@ -56,24 +57,30 @@
   padding: 0.5rem 0.75rem 0.5rem 0;
   text-align: left;
   vertical-align: baseline;
-  border-bottom: var(--rule-fine);
+  border-bottom: var(--border);
 }
 
 .admin-table thead th {
-  font-size: var(--text-1);
-  font-weight: var(--weight-heavy);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: var(--text-2);
+  font-weight: var(--weight-medium);
+  color: var(--color-text-muted);
   white-space: nowrap;
-  border-bottom: var(--rule);
 }
 
 .admin-table tbody th {
-  font-weight: var(--weight-strong);
+  font-weight: var(--weight-medium);
 }
 
 .admin-table a {
-  color: inherit;
+  color: var(--color-text);
+  font-weight: var(--weight-medium);
+  text-decoration: underline;
+  text-decoration-color: var(--color-border-field);
+  text-underline-offset: 3px;
+}
+
+.admin-table a:hover {
+  text-decoration-color: currentColor;
 }
 
 .admin-table .admin-number {
@@ -102,10 +109,9 @@
 }
 
 .admin-facts dt {
-  font-size: var(--text-1);
-  font-weight: var(--weight-heavy);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: var(--text-2);
+  font-weight: var(--weight-medium);
+  color: var(--color-text-muted);
 }
 
 .admin-facts dd {

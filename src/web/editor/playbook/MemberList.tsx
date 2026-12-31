@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { Member } from "../../../shared/api";
+import { ROLE_NAMES } from "./roleNames";
 
 type MemberListProps = {
   readonly members: readonly Member[];
@@ -23,7 +24,7 @@ export function MemberList({ members, renderRole, renderActions }: MemberListPro
             {member.handle !== null && <span className="muted"> @{member.handle}</span>}
           </span>
           <span className="member-controls">
-            {renderRole?.(member) || <span className="member-role">{member.role}</span>}
+            {renderRole?.(member) || <span className="member-role">{ROLE_NAMES[member.role]}</span>}
             {renderActions(member)}
           </span>
         </li>
