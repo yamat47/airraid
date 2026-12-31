@@ -3,7 +3,7 @@ import type { PublishedItem, PublishedSnapshot, PublishedTag } from "../../share
 import { Overview } from "./Overview";
 import { PlayScreen } from "./PlayScreen";
 import { PrintLayout } from "./PrintLayout";
-import type { PlayNavigation, PublishedLinks } from "./types";
+import type { NumberedItem, PlayNavigation, PublishedLinks } from "./types";
 
 type PublishedPlaybookProps = {
   readonly title: string;
@@ -15,6 +15,11 @@ type PublishedPlaybookProps = {
   readonly overviewHeader: ReactNode;
   /** The level of an open play's title: "h2" on a page that has a heading of its own above it. */
   readonly playTitleLevel: "h1" | "h2";
+  /**
+   * What an open play's bar offers besides the way back, on a page that has no header above the
+   * play to offer it from.
+   */
+  readonly playAction?: (play: NumberedItem) => ReactNode;
   /**
    * A diagram did not load. The image routes answer only the versions of the current snapshot, so
    * the usual cause is a publish since this page read the snapshot, and reading it again fixes it.
@@ -44,6 +49,7 @@ export function PublishedPlaybook({
   navigation,
   overviewHeader,
   playTitleLevel,
+  playAction,
   onImageError,
 }: PublishedPlaybookProps) {
   // The names of the tags the overview is narrowed to. It is kept here and not in the overview,
@@ -76,7 +82,8 @@ export function PublishedPlaybook({
   const { openPlayId } = navigation;
   const openAmong = shown.some(({ item }) => item.playId === openPlayId) ? shown : numbered;
   const openIndex = openAmong.findIndex(({ item }) => item.playId === openPlayId);
-  if (openIndex === -1) {
+  const openPlay = openAmong[openIndex];
+  if (openPlay === undefined) {
     return (
       <Overview
         header={overviewHeader}
@@ -98,6 +105,7 @@ export function PublishedPlaybook({
       links={links}
       navigation={navigation}
       titleLevel={playTitleLevel}
+      action={playAction?.(openPlay)}
       onImageError={onImageError}
     />
   );

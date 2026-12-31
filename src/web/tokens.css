@@ -297,10 +297,12 @@ select:focus-visible {
   inset: -0.75rem -0.5rem;
 }
 
-/* A popover at its button (usePopover.ts), and a menu in one. The browser shows and hides the popover
-   and keeps it in the top layer; the hook writes where the button is: the popover's top under the
-   button, or its bottom over a button that has no room under it. `display` is set only on
-   :popover-open, since a class that set it always would show the closed popover too. */
+/* A popover at its button (usePopover.ts), and a menu in one. They are here and not in an entry's
+   stylesheet because the published playbook's Export menu is on the view page too. The browser
+   shows and hides the popover and keeps it in the top layer; the hook writes where the button is:
+   the popover's top under the button, or its bottom over a button that has no room under it.
+   `display` is set only on :popover-open, since a class that set it always would show the closed
+   popover too. */
 .popover {
   position: fixed;
   inset: auto;
@@ -382,4 +384,15 @@ select:focus-visible {
   display: block;
   font-size: var(--text-2);
   color: var(--color-text-muted);
+}
+
+.menu-item-note-error {
+  color: var(--color-danger);
+}
+
+/* An item that cannot be taken now keeps its place and says why in its note. */
+.menu-item:disabled {
+  background: none;
+  color: var(--color-text-muted);
+  cursor: default;
 }
