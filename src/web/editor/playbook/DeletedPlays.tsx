@@ -15,7 +15,7 @@ function describeTimeLeft(play: DeletedPlay, now: number): string {
   return days === 1 ? "1 day left" : `${days} days left`;
 }
 
-// The deleted plays at the foot of the rail, folded until asked for. A play stays here for 30 days
+// The deleted plays at the foot of the rail, folded until asked for: the playbook's trash. A play stays here for 30 days
 // and can be put back into the playbook, or removed for good before that.
 export function DeletedPlays({ deletedPlays, onRestore, onDeleteForever }: DeletedPlaysProps) {
   if (deletedPlays.length === 0) return null;
@@ -23,7 +23,7 @@ export function DeletedPlays({ deletedPlays, onRestore, onDeleteForever }: Delet
 
   return (
     <details className="deleted-plays">
-      <summary>Deleted ({deletedPlays.length})</summary>
+      <summary>Trash ({deletedPlays.length})</summary>
       <p className="deleted-plays-note muted">Kept for 30 days, then deleted permanently.</p>
       <ul className="deleted-play-list">
         {deletedPlays.map((play) => (

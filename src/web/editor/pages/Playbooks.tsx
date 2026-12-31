@@ -224,7 +224,7 @@ export function Playbooks() {
     const isConfirmed = await confirm({
       title: `Delete "${playbook.title}"?`,
       consequence:
-        "Its coaches will lose access and its links will stop working. You can restore it within 30 days.",
+        "Its coaches will lose access and its links will stop working. You can restore it from the trash within 30 days.",
       action: "Delete",
       isDestructive: true,
     });
@@ -299,10 +299,10 @@ export function Playbooks() {
         )}
         {state.status === "ready" && state.playbooks.length === 0 && (
           <div className="empty">
-            <p>No playbooks yet.</p>
+            <h2>No playbooks yet</h2>
+            <p>Create your first playbook, or start with the sample.</p>
             <div className="empty-actions">
               {addButton}
-              <span>or</span>
               <button
                 type="button"
                 className="button button-small"

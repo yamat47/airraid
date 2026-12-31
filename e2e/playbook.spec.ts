@@ -162,7 +162,7 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await page.getByRole("button", { name: "Delete play" }).click();
     await deleted.getByRole("button", { name: "Dismiss" }).click();
     await expect(deleted).toBeHidden();
-    await rail.getByText("Deleted (1)").click();
+    await rail.getByText("Trash (1)").click();
     await rail.getByRole("button", { name: `Restore ${HIDDEN_PLAY_TITLE}` }).click();
     await expect(rail.getByRole("button", { name: `3 ${HIDDEN_PLAY_TITLE}` })).toBeVisible();
 
@@ -173,7 +173,7 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     // Until the first publish the header says that there is none, and Share is in Edit as it is in
     // View, which a playbook without a published version does not open: coaches are invited
     // before the players have anything.
-    await expect(page.getByText("Not published yet")).toBeVisible();
+    await expect(page.getByText("Draft", { exact: true })).toBeVisible();
     await expect(page).toHaveTitle(`Edit: ${PLAYBOOK_TITLE} - Airraid`);
     await page.getByRole("button", { name: "Share", exact: true }).click();
     const sharingInEdit = page.getByRole("dialog", { name: `Share "${PLAYBOOK_TITLE}"` });
@@ -194,8 +194,8 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     // The banner of a fresh publish names the next step, since a link does not exist until the
     // owner switches it on.
     await page.getByRole("status").getByRole("button", { name: "Share" }).click();
-    await page.getByRole("switch", { name: "Players can view" }).click();
-    const url = await page.getByLabel("Player link").inputValue();
+    await page.getByRole("switch", { name: "Player link" }).click();
+    const url = await page.getByLabel("Player link URL").inputValue();
     expect(url).toMatch(/\/v\/[A-Za-z0-9_-]{32}$/);
     return url;
   });
@@ -406,9 +406,9 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     ).toBeVisible();
   });
 
-  await test.step("Info says who owns the playbook and what was done to it", async () => {
-    await page.getByRole("button", { name: "Info" }).click();
-    const info = page.getByRole("dialog", { name: `About "${PLAYBOOK_TITLE}"` });
+  await test.step("Details says who owns the playbook and what was done to it", async () => {
+    await page.getByRole("button", { name: "Details" }).click();
+    const info = page.getByRole("dialog", { name: `Details of "${PLAYBOOK_TITLE}"` });
     await expect(info.getByText("1 owner")).toBeVisible();
     await expect(info.getByText("4 plays (1 hidden from players)")).toBeVisible();
     // The record names what the flow did, the newest first, and no save of a play.
@@ -517,7 +517,7 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     const copy = assistantPage.getByRole("listitem").filter({ hasText: COPIED_PLAYBOOK_TITLE });
     await chooseFromRowMenu(assistantPage, COPIED_PLAYBOOK_TITLE, "Delete");
     await confirm(assistantPage, `Delete "${COPIED_PLAYBOOK_TITLE}"?`, "Delete");
-    await assistantPage.getByText("Deleted (1)").click();
+    await assistantPage.getByText("Trash (1)").click();
     await expect(copy).toContainText("30 days left");
     await assistantPage.getByRole("button", { name: `Restore ${COPIED_PLAYBOOK_TITLE}` }).click();
     await expect(copy.getByRole("link", { name: new RegExp(COPIED_PLAYBOOK_TITLE) })).toBeVisible();

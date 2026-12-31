@@ -740,7 +740,7 @@ export function PlaybookWorkspace({
               it is, which is also why View cannot be opened. */}
           {hasChanges && !publisher.isBusy && (
             <span className="status status-attention">
-              {snapshot === null ? "Not published yet" : "Unpublished changes"}
+              {snapshot === null ? "Draft" : "Unpublished changes"}
             </span>
           )}
         </span>
@@ -764,7 +764,7 @@ export function PlaybookWorkspace({
           </button>
         )}
         <button type="button" className="button button-small" onClick={() => setIsInfoOpen(true)}>
-          Info
+          Details
         </button>
         <button
           type="button"

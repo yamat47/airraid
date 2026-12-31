@@ -169,7 +169,7 @@ function NothingPublished({ loaded }: NothingPublishedProps) {
           </button>
         )}
         <button type="button" className="button button-small" onClick={() => setIsInfoOpen(true)}>
-          Info
+          Details
         </button>
       </AppHeader>
       <main className="page">
@@ -300,7 +300,7 @@ function PublishedView({ loaded, snapshot, publishedBy, onRefresh }: PublishedVi
           PDF
         </Link>
         <button type="button" className="button button-small" onClick={() => setIsInfoOpen(true)}>
-          Info
+          Details
         </button>
       </AppHeader>
       <div className="published-page">

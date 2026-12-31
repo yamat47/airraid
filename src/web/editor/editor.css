@@ -109,6 +109,12 @@
   text-align: center;
 }
 
+.empty h2 {
+  margin: 0 0 0.25rem;
+  font-size: var(--text-5);
+  color: var(--color-text);
+}
+
 .empty p {
   margin: 0 0 var(--space-2);
 }
