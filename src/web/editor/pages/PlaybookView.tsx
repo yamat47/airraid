@@ -10,9 +10,9 @@ import type { PublishedLinks } from "../../published/types";
 import { useDocumentTitle } from "../../useDocumentTitle";
 import { AppHeader } from "../AppHeader";
 import { ApiError, getPlaybook, getSnapshot, getViewLink, renamePlaybook } from "../api";
+import { EditorsDialog } from "../playbook/EditorsDialog";
 import { InfoDialog } from "../playbook/InfoDialog";
 import { ModeSwitch } from "../playbook/ModeSwitch";
-import { PeopleDialog } from "../playbook/PeopleDialog";
 import { PlaybookSwitcher } from "../playbook/PlaybookSwitcher";
 import { PlaybookTitle } from "../playbook/PlaybookTitle";
 import { PlaybookUnavailable } from "../playbook/PlaybookUnavailable";
@@ -111,8 +111,7 @@ export function PlaybookView() {
       return <PlaybookUnavailable reason={state.status} />;
     case "ready":
       if (state.snapshot === null) {
-        // Edit is where an unpublished playbook is worked on. A viewer has no Edit, and waits.
-        // Neither has anyone in a suspended playbook.
+        // Edit is where an unpublished playbook is worked on. A suspended playbook has no Edit.
         return isAllowedIn(state.playbook.playbook, state.playbook.role, "edit-plays") ? (
           <Navigate to={`/playbooks/${playbookId}/edit`} replace />
         ) : (
@@ -139,14 +138,13 @@ type NothingPublishedProps = {
   readonly loaded: PlaybookResponse;
 };
 
-// What a viewer sees of a playbook that was not published yet: that it is there, who is in it,
-// and that there is nothing to read. So does every coach of a suspended playbook that was never
-// published, the owner included, who has no Coaches dialog to leave through.
+// What everyone in a suspended playbook that was never published sees: that it is there, who is
+// in it, and that there is nothing to read. The owner has no Editors dialog to leave through.
 function NothingPublished({ loaded }: NothingPublishedProps) {
   const { playbook, role } = loaded;
   useDocumentTitle(playbook.title);
   const navigate = useNavigate();
-  const [isPeopleOpen, setIsPeopleOpen] = useState(false);
+  const [isEditorsOpen, setIsEditorsOpen] = useState(false);
   const [isInfoOpen, setIsInfoOpen] = useState(false);
 
   return (
@@ -163,9 +161,9 @@ function NothingPublished({ loaded }: NothingPublishedProps) {
           <button
             type="button"
             className="button button-small"
-            onClick={() => setIsPeopleOpen(true)}
+            onClick={() => setIsEditorsOpen(true)}
           >
-            People
+            Editors
           </button>
         )}
         <button type="button" className="button button-small" onClick={() => setIsInfoOpen(true)}>
@@ -173,21 +171,15 @@ function NothingPublished({ loaded }: NothingPublishedProps) {
         </button>
       </AppHeader>
       <main className="page">
-        {playbook.suspendedAt !== null && <SuspendedNotice />}
+        <SuspendedNotice />
         <div className="empty">
           <p>Nothing is published yet.</p>
-          {playbook.suspendedAt === null && (
-            <p className="empty-note">
-              You're a viewer of this playbook. Its plays will appear here once an editor publishes
-              them.
-            </p>
-          )}
         </div>
       </main>
-      <PeopleDialog
-        playbook={isPeopleOpen ? { id: playbook.id, title: playbook.title } : null}
+      <EditorsDialog
+        playbook={isEditorsOpen ? { id: playbook.id, title: playbook.title } : null}
         onLeft={() => void navigate("/playbooks", { replace: true })}
-        onClose={() => setIsPeopleOpen(false)}
+        onClose={() => setIsEditorsOpen(false)}
       />
       <InfoDialog
         playbook={playbook}
@@ -219,7 +211,7 @@ function PublishedView({ loaded, snapshot, publishedBy, onRefresh }: PublishedVi
   const [isShareOpen, setIsShareOpen] = useState(false);
   // Share was opened by a "Copy link" the browser refused, and says so (see the banner).
   const [wasCopyRefused, setWasCopyRefused] = useState(false);
-  const [isPeopleOpen, setIsPeopleOpen] = useState(false);
+  const [isEditorsOpen, setIsEditorsOpen] = useState(false);
   const [isInfoOpen, setIsInfoOpen] = useState(false);
   // The players' link, for the owner: null while there is none, undefined until it is known.
   const [viewLink, setViewLink] = useState<ViewLink | null | undefined>(undefined);
@@ -230,8 +222,8 @@ function PublishedView({ loaded, snapshot, publishedBy, onRefresh }: PublishedVi
   const canShare = isAllowedIn(playbook, role, "manage-view-link");
   // The editor's counterpart of Share: who is in the playbook, and leaving it.
   const canLeave = isAllowedIn(playbook, role, "leave-playbook");
-  // A viewer has this page only: no Edit to switch to, and no word of what is not published.
-  // In a suspended playbook that holds for every coach.
+  // A suspended playbook has this page only: no Edit to switch to, and no word of what is not
+  // published.
   const canEdit = isAllowedIn(playbook, role, "edit-plays");
   // Whether Edit holds changes the players have not got.
   const hasChanges = canEdit && hasUnpublishedChanges(publishablePlays(loaded), snapshot.items);
@@ -291,9 +283,9 @@ function PublishedView({ loaded, snapshot, publishedBy, onRefresh }: PublishedVi
           <button
             type="button"
             className="button button-small"
-            onClick={() => setIsPeopleOpen(true)}
+            onClick={() => setIsEditorsOpen(true)}
           >
-            People
+            Editors
           </button>
         )}
         <Link to={`/playbooks/${playbook.id}/print`} className="button button-small">
@@ -404,10 +396,10 @@ function PublishedView({ loaded, snapshot, publishedBy, onRefresh }: PublishedVi
         onClose={() => setIsInfoOpen(false)}
       />
       {canLeave && (
-        <PeopleDialog
-          playbook={isPeopleOpen ? { id: playbook.id, title } : null}
+        <EditorsDialog
+          playbook={isEditorsOpen ? { id: playbook.id, title } : null}
           onLeft={() => void navigate("/playbooks", { replace: true })}
-          onClose={() => setIsPeopleOpen(false)}
+          onClose={() => setIsEditorsOpen(false)}
         />
       )}
       {canShare && (

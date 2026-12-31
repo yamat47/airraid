@@ -12,8 +12,8 @@ type OpenPlaybook = {
   readonly title: string;
 };
 
-type PeopleDialogProps = {
-  /** The playbook whose people are shown; null while the dialog is closed. */
+type EditorsDialogProps = {
+  /** The playbook whose editors are shown; null while the dialog is closed. */
   readonly playbook: OpenPlaybook | null;
   /**
    * What the page has to finish while the user is still in the playbook, asked once they have
@@ -26,24 +26,23 @@ type PeopleDialogProps = {
   readonly onClose: () => void;
 };
 
-type PeopleState =
+type EditorsState =
   | { readonly status: "loading" }
   | { readonly status: "error" }
   | { readonly status: "ready"; readonly members: readonly Member[] };
 
-// What an editor and a viewer have where the owner has Share: who is in the playbook, and the way
-// out of it. Sharing is the owner's, so nothing here invites or removes anyone but the reader
+// What an editor has where the owner has Share: who is in the playbook, and the way out of it. Sharing is the owner's, so nothing here invites or removes anyone but the reader
 // themselves.
-export function PeopleDialog({ playbook, beforeLeave, onLeft, onClose }: PeopleDialogProps) {
+export function EditorsDialog({ playbook, beforeLeave, onLeft, onClose }: EditorsDialogProps) {
   return (
     <Dialog
-      title={playbook === null ? "" : `People with access to "${playbook.title}"`}
+      title={playbook === null ? "" : `Editors of "${playbook.title}"`}
       isOpen={playbook !== null}
       onClose={onClose}
     >
       {/* Mounted while open only, so every opening reads the members again. */}
       {playbook !== null && (
-        <People
+        <Editors
           key={playbook.id}
           playbook={playbook}
           {...(beforeLeave !== undefined && { beforeLeave })}
@@ -54,15 +53,15 @@ export function PeopleDialog({ playbook, beforeLeave, onLeft, onClose }: PeopleD
   );
 }
 
-type PeopleProps = {
+type EditorsProps = {
   readonly playbook: OpenPlaybook;
   readonly beforeLeave?: () => Promise<boolean>;
   readonly onLeft: () => void;
 };
 
-function People({ playbook, beforeLeave, onLeft }: PeopleProps) {
+function Editors({ playbook, beforeLeave, onLeft }: EditorsProps) {
   const { profile } = useProfile();
-  const [state, setState] = useState<PeopleState>({ status: "loading" });
+  const [state, setState] = useState<EditorsState>({ status: "loading" });
   const [isLeaving, setIsLeaving] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const confirm = useConfirm();
@@ -103,13 +102,12 @@ function People({ playbook, beforeLeave, onLeft }: PeopleProps) {
   return (
     <section className="dialog-section">
       <p className="muted">
-        Editors can draw, tag, reorder, delete, and publish plays. Viewers can only view the
-        published version. The owner manages sharing.
+        Editors can draw, tag, reorder, delete, and publish plays. The owner manages sharing.
       </p>
       {state.status === "loading" && <p className="muted">Loading…</p>}
       {state.status === "error" && (
         <p className="notice notice-error">
-          Couldn't load the people with access. Close this and open it again.
+          Couldn't load the editors. Close this and open it again.
         </p>
       )}
       <FailureNotice message={failure} onDismiss={() => setFailure(null)} />

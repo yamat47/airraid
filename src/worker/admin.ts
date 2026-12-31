@@ -246,8 +246,8 @@ async function describeAccounts(db: Db, rows: readonly AccountRow[]): Promise<Ad
     suspendedAt: row.suspendedAt?.getTime() ?? null,
     lastSeenAt: lastSeen.find(({ userId }) => userId === row.id)?.lastSeenAt ?? null,
     ownedPlaybooks: countOf(row.id, "owner"),
-    // Every playbook of another coach the account is in, as an editor or as a viewer.
-    joinedPlaybooks: countOf(row.id, "editor") + countOf(row.id, "viewer"),
+    // Every playbook of someone else the account is in.
+    joinedPlaybooks: countOf(row.id, "editor"),
   }));
 }
 

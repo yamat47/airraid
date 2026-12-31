@@ -1,5 +1,5 @@
 import type { PlaybookEvent } from "../../../shared/api";
-import type { Role } from "../../../shared/roles";
+import type { PastRole } from "../../../shared/events";
 import { describePlayCount } from "../../published/format";
 
 // An account that was deleted leaves its events without a name.
@@ -10,11 +10,13 @@ function named(kind: "play" | "template", title: string | undefined): string {
   return title === undefined ? `a ${kind}` : `the ${kind} "${title}"`;
 }
 
-function withArticle(role: Role | undefined): string {
+// An event carries a role only from the time a member could be a viewer (PastRole), and the
+// record says so where that is what happened.
+function withArticle(role: PastRole | undefined): string {
   return role === "viewer" ? "a viewer" : "an editor";
 }
 
-function plural(role: Role | undefined): string {
+function plural(role: PastRole | undefined): string {
   return role === "viewer" ? "viewers" : "editors";
 }
 
@@ -59,7 +61,7 @@ function describeAction(event: PlaybookEvent): string {
     case "template.deleted":
       return `deleted ${named("template", event.title)}`;
     case "member.joined":
-      return `joined as ${withArticle(event.role)}`;
+      return event.role === "viewer" ? "joined as a viewer" : "joined the playbook";
     case "member.left":
       return "left the playbook";
     case "member.removed":
@@ -67,7 +69,9 @@ function describeAction(event: PlaybookEvent): string {
     case "member.role_changed":
       return `made ${member} ${withArticle(event.role)}`;
     case "invite_link.created":
-      return `turned on the invite link for ${plural(event.role)}`;
+      return event.role === "viewer"
+        ? "turned on the invite link for viewers"
+        : "turned on the invite link";
     case "invite_link.role_changed":
       return `set the invite link to add new people as ${plural(event.role)}`;
     case "invite_link.revoked":

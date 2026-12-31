@@ -33,17 +33,16 @@ export function Privacy() {
         The playbooks you create, their plays (title, note, tags, and diagram), the list of people
         in each playbook, and the images of the plays you publish are stored on Cloudflare: the
         database on D1, the images on R2, both of which the operator asked Cloudflare to place in
-        the Asia-Pacific region. The people you invite as editors see all of it, and those you
-        invite as viewers see what is published. Both see the names and user IDs of everyone in the
-        playbook.
+        the Asia-Pacific region. The people you invite into a playbook see all of it, including the
+        names and user IDs of everyone in it.
       </p>
       <p>
-        A play says who saved it last and when, which its editors see, and a published playbook says
-        who published it, which everyone in the playbook sees. Airraid also keeps a record of what
-        was done to a playbook and by whom: publishing, renaming, copying, deleting, and restoring
-        it, adding, deleting, and hiding plays and templates, people joining, leaving, and being
-        given another role, and changes to its links. The record does not hold what was drawn or
-        written. Only the owner of the playbook reads it, and an entry is removed after a year.
+        A play says who saved it last and when, and a published playbook says who published it;
+        everyone in the playbook sees both. Airraid also keeps a record of what was done to a
+        playbook and by whom: publishing, renaming, copying, deleting, and restoring it, adding,
+        deleting, and hiding plays and templates, people joining, leaving, and being removed, and
+        changes to its links. The record does not hold what was drawn or written. Only the owner of
+        the playbook reads it, and an entry is removed after a year.
       </p>
 
       <h2>View links</h2>

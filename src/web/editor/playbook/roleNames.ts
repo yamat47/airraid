@@ -4,5 +4,4 @@ import type { Role } from "../../../shared/roles";
 export const ROLE_NAMES: Readonly<Record<Role, string>> = {
   owner: "Owner",
   editor: "Editor",
-  viewer: "Viewer",
 };

@@ -148,7 +148,7 @@ function PlaybookPage({ id }: { readonly id: string }) {
               </button>
             </div>
             <section className="page-section">
-              <h2>People with access</h2>
+              <h2>Editors</h2>
               <table className="admin-table">
                 <thead>
                   <tr>

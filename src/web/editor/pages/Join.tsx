@@ -128,10 +128,8 @@ function Invitation({ inviteToken }: { readonly inviteToken: string }) {
             <p>
               {state.invitation.owner.name}
               {state.invitation.owner.handle !== null && ` (@${state.invitation.owner.handle})`}{" "}
-              owns this playbook.{" "}
-              {state.invitation.role === "editor"
-                ? "You'll join as an editor, so you can draw, edit, and publish its plays."
-                : "You'll join as a viewer, so you can view what its editors publish but can't change anything."}
+              owns this playbook. You'll join as an editor, so you can draw, edit, and publish its
+              plays.
             </p>
             {state.hasFailed && (
               <p className="notice notice-error" role="status">

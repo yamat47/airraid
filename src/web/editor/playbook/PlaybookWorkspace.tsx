@@ -33,10 +33,10 @@ import {
 } from "../api";
 import { useConfirm } from "../ui/Confirm";
 import { PlusIcon } from "../ui/icons";
+import { EditorsDialog } from "./EditorsDialog";
 import { InfoDialog } from "./InfoDialog";
 import { LeaveGuard } from "./LeaveGuard";
 import { ModeSwitch } from "./ModeSwitch";
-import { PeopleDialog } from "./PeopleDialog";
 import { PlaybookSharing } from "./PlaybookSharing";
 import { PlaybookSwitcher } from "./PlaybookSwitcher";
 import { PlaybookTitle } from "./PlaybookTitle";
@@ -180,7 +180,7 @@ export function PlaybookWorkspace({
   const [isAddingTemplate, setIsAddingTemplate] = useState(false);
   const [isInfoOpen, setIsInfoOpen] = useState(false);
   const [isShareOpen, setIsShareOpen] = useState(false);
-  const [isPeopleOpen, setIsPeopleOpen] = useState(false);
+  const [isEditorsOpen, setIsEditorsOpen] = useState(false);
   // The tags the rail is narrowed to. Held here because a play added from outside the rail, from
   // the open template, has to clear it too.
   const [filterTagIds, setFilterTagIds] = useState<readonly string[]>([]);
@@ -608,7 +608,7 @@ export function PlaybookWorkspace({
   const saveBeforeLeaving = async () => {
     const settled = await saver.whenSettled();
     if (settled === "saved") return true;
-    setIsPeopleOpen(false);
+    setIsEditorsOpen(false);
     if (settled === "failed") {
       setNotice("Couldn't save your latest changes, so you're still in the playbook. Try again.");
     }
@@ -756,9 +756,9 @@ export function PlaybookWorkspace({
           <button
             type="button"
             className="button button-small"
-            onClick={() => setIsPeopleOpen(true)}
+            onClick={() => setIsEditorsOpen(true)}
           >
-            People
+            Editors
           </button>
         )}
         <button type="button" className="button button-small" onClick={() => setIsInfoOpen(true)}>
@@ -786,11 +786,11 @@ export function PlaybookWorkspace({
           onClose={() => setIsShareOpen(false)}
         />
       )}
-      <PeopleDialog
-        playbook={isPeopleOpen ? { id: playbook.id, title } : null}
+      <EditorsDialog
+        playbook={isEditorsOpen ? { id: playbook.id, title } : null}
         beforeLeave={saveBeforeLeaving}
         onLeft={() => void navigate("/playbooks", { replace: true })}
-        onClose={() => setIsPeopleOpen(false)}
+        onClose={() => setIsEditorsOpen(false)}
       />
       <InfoDialog
         playbook={playbook}

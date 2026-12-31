@@ -14,9 +14,9 @@ It is the "commercial software" that the PRD of [`@yamat47/playmaker`](https://g
 
 ## 2. Users and jobs
 
-Airraid does not know who is a coach and who is a player. A team may have a staff of coaches, or be run by its students, who draw the plays and run them too. What Airraid knows is what a person may do with a playbook: edit it, or view what is published of it. It is shared as a file is shared, with people who are given a role and with anyone who has a link (3.4, 3.6), and no screen says "coach" or "player".
+Airraid does not know who is a coach and who is a player. A team may have a staff of coaches, or be run by its students, who draw the plays and run them too. What Airraid knows is what a person may do with a playbook: edit it, or view what is published of it. It is shared as a file is shared: the people who are invited into it edit it, and anyone who has the link views it (3.4, 3.6). No screen says "coach" or "player".
 
-This document says **user** for someone with an account, **member** for a user who is in a playbook, and **viewer** for whoever reads the published version, by a link or as a member.
+This document says **user** for someone with an account, **member** for a user who is in a playbook, and **viewer** for whoever reads the published version by the view link.
 
 ### 2.1 Editors
 
@@ -63,38 +63,35 @@ The screens show the things a user works with (playbooks, plays, templates, tags
 - A user moves from one playbook to another without passing through the list, by searching their playbooks from the header
 - A **deleted** play is kept for 30 days and can be restored to the place it had, or removed for good before that. After 30 days it is removed
 - A **hidden** play stays in the playbook for the owner and the editors and is left out of what is published, so viewers do not see it and it is not printed
-- A play says who **saved it last** and when, and the published version says who published it. The list of playbooks says of each one whether it is published. A **Details** button on the playbook, in both modes, gives what the list leaves out: the owner, when the playbook was created, how many plays and templates it holds, its members by role, and when it was published and by whom
-- A playbook keeps a **record** of what was done to it, for a year: it was published, renamed, copied, deleted, or restored; a play or a template was added or deleted, a play hidden or restored; a member joined, left, was removed, was given another role, or was made the owner; a link was switched on or off, replaced, or its password changed. Every entry has who did it and when. Drawing and writing are not in it, since they are saved every moment; the play says who saved it last instead. Only the owner reads the record, in Details
+- A play says who **saved it last** and when, and the published version says who published it. The list of playbooks says of each one whether it is published. A **Details** button on the playbook, in both modes, gives what the list leaves out: the owner, when the playbook was created, how many plays and templates it holds, how many editors it has, and when it was published and by whom
+- A playbook keeps a **record** of what was done to it, for a year: it was published, renamed, copied, deleted, or restored; a play or a template was added or deleted, a play hidden or restored; a member joined, left, was removed, or was made the owner; a link was switched on or off, replaced, or its password changed. Every entry has who did it and when. Drawing and writing are not in it, since they are saved every moment; the play says who saved it last instead. Only the owner reads the record, in Details
 - A playbook has **templates**: a diagram under a title, drawn in the same editor as a play, that a new play starts from. An editor puts on it what many plays share, such as a formation against a front. A play started from a template is a copy: changing or deleting the template afterwards changes no play. A play is also **saved as a template**: the template takes the play's title and a copy of its diagram, and nothing ties the two afterwards. A template is not a play of the playbook. It has no number, no notes, and no tags, and it is never published. Deleting one is for good and asks first
 - A new playbook starts with two templates, a formation against a front each, which are the playbook's own to change or delete. A play with nothing on its field puts the playbook's templates in front of the field, and the field is not drawn on until the editor takes one of them or the empty field. This holds whenever the field is empty, so a play emptied later is offered the templates again
 - A play carries **tags**. A tag is a name and one of eight colors, and belongs to the playbook, so its editors share one set. Tags mark what an editor wants to group by: a formation, a situation, a motion. The list of plays can be narrowed to the plays that carry every chosen tag
 
 ### 3.4 Roles
 
-| Action | Owner | Editor | Viewer |
-|---|---|---|---|
-| Edit plays, reorder, add, delete, restore, hide plays | yes | yes | |
-| Make, change, and delete tags, and put them on plays | yes | yes | |
-| Make, draw, and delete templates, and start plays from them | yes | yes | |
-| Publish | yes | yes | |
-| Read the plays as they are saved, the hidden ones too | yes | yes | |
-| Read the published version, print it | yes | yes | yes |
-| View link, password, switching it off, replacing it | yes | | |
-| Invite link, remove members, make a member an editor or a viewer | yes | | |
-| Hand the playbook over to another member | yes | | |
-| Rename the playbook | yes | | |
-| Delete the playbook | yes | | |
-| Read the record of the playbook | yes | | |
-| Duplicate the playbook into one of their own | yes | yes | |
-| See who the members of the playbook are | yes | yes | yes |
-| Leave the playbook | | yes | yes |
+| Action | Owner | Editor |
+|---|---|---|
+| Edit plays, reorder, add, delete, restore, hide plays | yes | yes |
+| Make, change, and delete tags, and put them on plays | yes | yes |
+| Make, draw, and delete templates, and start plays from them | yes | yes |
+| Publish | yes | yes |
+| Read the published version, print it | yes | yes |
+| View link, password, switching it off, replacing it | yes | |
+| Invite link, remove members | yes | |
+| Hand the playbook over to another member | yes | |
+| Rename the playbook | yes | |
+| Delete the playbook | yes | |
+| Read the record of the playbook | yes | |
+| Duplicate the playbook into one of their own | yes | yes |
+| See who the members of the playbook are | yes | yes |
+| Leave the playbook | | yes |
 
-- The roles are the ones a shared file has: one **owner**, **editors**, and **viewers**. The members of a playbook are the people with access to it, each by name with their role
-- A **viewer** reads what is published of the playbook and nothing else: not the plays as the editors have them, the hidden ones, or the templates. It is what anyone with the view link reads (3.6). What a member with this role has over the link is a place in the playbook: the owner sees them by name, makes them an editor, or takes them out, and no password or link is passed around. The owner makes an editor a viewer and a viewer an editor where the playbook is shared. A viewer takes no copy of the playbook
-
-- A user joins through an invite link: they open it, sign in, are shown which playbook it is, whose, and whether they join as an editor or a viewer, and join. The owner decides which of the two the link gives; it gives editors until the owner changes it. The link works for seven days. The owner can switch it off before that, and removing a member switches it off too, so that they cannot come back with it
+- A playbook has one **owner** and its **editors**, and everyone who is in it edits it. There is no role that only views: viewing takes no account and no place in the playbook, only the view link (3.6). So sharing a playbook comes to two things, giving someone the editing and handing out the link, and nobody has to be sorted into a role first
+- A user joins through an invite link: they open it, sign in, are shown which playbook it is and whose, and join as an editor. The link works for seven days. The owner can switch it off before that, and removing a member switches it off too, so that they cannot come back with it
 - A playbook has one owner. The owner makes another member the owner where the playbook is shared, and stays in the playbook as an editor. It takes effect at once and asks the new owner nothing; they can hand it back
-- An editor or a viewer leaves a playbook by themselves, from the list of its members. The invite link stays as it is, so they can come back with it while it is on. The owner cannot leave: they hand the playbook over first, or delete it
+- An editor leaves a playbook by themselves, from the list of its editors. The invite link stays as it is, so they can come back with it while it is on. The owner cannot leave: they hand the playbook over first, or delete it
 
 ### 3.5 View, Edit, and publishing
 
@@ -105,7 +102,7 @@ The screens show the things a user works with (playbooks, plays, templates, tags
 
 ### 3.6 Sharing
 
-- Sharing is one dialog, opened from View, from Edit, and from the row of the playbook in the list, with the two ways a playbook is shared, as a file is: **anyone with the link**, who can view, and the **people with access**, who are in the playbook by name and edit or view as their role says. It states what is published, so a link is not handed out for a playbook nobody can see yet
+- Sharing is one dialog, opened from View, from Edit, and from the row of the playbook in the list, with the two ways a playbook is shared, as a file is: **anyone with the link**, who can view, and the **editors**, who are in the playbook by name. It states what is published, so a link is not handed out for a playbook nobody can see yet
 - The view link is a random token that cannot be guessed. It exists while the owner has it switched on; switching it off stops it, and switching it on again makes a new one
 - The owner can put a password on the view link. A viewer enters it once per browser
 - The owner can replace the view link so that the old one stops working

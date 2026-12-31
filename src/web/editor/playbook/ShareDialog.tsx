@@ -7,7 +7,6 @@ import {
   VIEW_PASSWORD_MIN_LENGTH,
   type ViewLink,
 } from "../../../shared/api";
-import { ASSIGNABLE_ROLES, type AssignableRole } from "../../../shared/roles";
 import { describePlayCount, formatDay } from "../../published/format";
 import {
   createInviteLink,
@@ -18,8 +17,6 @@ import {
   removeMember,
   revokeInviteLink,
   revokeViewLink,
-  setInviteLinkRole,
-  setMemberRole,
   transferPlaybook,
   updateViewLink,
 } from "../api";
@@ -27,7 +24,6 @@ import { useConfirm } from "../ui/Confirm";
 import { Dialog } from "../ui/Dialog";
 import { FailureNotice } from "../ui/FailureNotice";
 import { MemberList } from "./MemberList";
-import { ROLE_NAMES } from "./roleNames";
 
 type ShareDialogProps = {
   readonly playbookId: string;
@@ -48,7 +44,7 @@ type ShareDialogProps = {
   readonly onClose: () => void;
 };
 
-type PeopleState =
+type EditorsState =
   | { readonly status: "loading" }
   | { readonly status: "error" }
   | {
@@ -73,9 +69,8 @@ export function copyToClipboard(text: string, onCopied: () => void, onRefused: (
 const COPY_REFUSED = "Couldn't copy the link. Select it and copy it yourself.";
 
 // The owner's sharing dialog (PRD 3.4 and 3.6), in the two parts a file is shared in. Anyone with
-// the view link reads the published version, without an account. The people with access join
-// through the invite link and are in the playbook by name, as editors or as viewers, as the owner
-// decides. Each link is there while its switch is on.
+// the view link reads the published version, without an account. The editors join through the
+// invite link and are in the playbook by name. Each link is there while its switch is on.
 export function ShareDialog({
   playbookId,
   title,
@@ -104,7 +99,7 @@ export function ShareDialog({
             initialFailure={wasCopyRefused ? COPY_REFUSED : null}
             onChange={onViewLinkChange}
           />
-          <PeopleSection playbookId={playbookId} title={title} onTransferred={onTransferred} />
+          <EditorsSection playbookId={playbookId} title={title} onTransferred={onTransferred} />
         </>
       )}
     </Dialog>
@@ -142,40 +137,6 @@ function Switch({ label, isOn, isDisabled, onChange }: SwitchProps) {
         onClick={() => onChange(isOn !== true)}
       />
     </>
-  );
-}
-
-type RoleSelectProps = {
-  /** The name of the select where no label on the screen names it. */
-  readonly label?: string;
-  /** For the label on the screen to point at. */
-  readonly id?: string;
-  readonly role: AssignableRole;
-  readonly isDisabled?: boolean;
-  readonly onChange: (role: AssignableRole) => void;
-};
-
-// The role of one person, or the one the invite link gives. It shows the role it was handed, so a
-// change the owner takes back at the confirm, or one the Worker refuses, leaves it where it was.
-function RoleSelect({ label, id, role, isDisabled = false, onChange }: RoleSelectProps) {
-  return (
-    <select
-      className="select"
-      id={id}
-      aria-label={label}
-      value={role}
-      disabled={isDisabled}
-      onChange={(event) => {
-        const chosen = ASSIGNABLE_ROLES.find((candidate) => candidate === event.target.value);
-        if (chosen !== undefined) onChange(chosen);
-      }}
-    >
-      {ASSIGNABLE_ROLES.map((candidate) => (
-        <option key={candidate} value={candidate}>
-          {ROLE_NAMES[candidate]}
-        </option>
-      ))}
-    </select>
   );
 }
 
@@ -356,26 +317,18 @@ function LinkSection({ playbookId, viewLink, initialFailure, onChange }: LinkSec
   );
 }
 
-type PeopleSectionProps = {
+type EditorsSectionProps = {
   readonly playbookId: string;
   readonly title: string;
   readonly onTransferred: () => void;
 };
 
-// The people with access (PRD 3.4): the invite link, there while its switch is on, and who has
-// joined, each with their role.
-function PeopleSection({ playbookId, title, onTransferred }: PeopleSectionProps) {
-  const [state, setState] = useState<PeopleState>({ status: "loading" });
+// The editors (PRD 3.4): the invite link, there while its switch is on, and who has joined.
+function EditorsSection({ playbookId, title, onTransferred }: EditorsSectionProps) {
+  const [state, setState] = useState<EditorsState>({ status: "loading" });
   const [isCopied, setIsCopied] = useState(false);
   const [isSwitching, setIsSwitching] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
-  const joinRoleId = useId();
-  // The role someone is being given, while the Worker has not answered: their select shows it and
-  // takes no second choice, which would be a second entry in the record.
-  const [roleOnItsWay, setRoleOnItsWay] = useState<{
-    readonly userId: string;
-    readonly role: AssignableRole;
-  } | null>(null);
   const confirm = useConfirm();
 
   useEffect(() => {
@@ -419,16 +372,6 @@ function PeopleSection({ playbookId, title, onTransferred }: PeopleSectionProps)
       .finally(() => setIsSwitching(false));
   };
 
-  // The people who joined keep their role; the link decides for the ones who join from now on.
-  const setJoinRole = (role: InviteLink["role"]) => {
-    setFailure(null);
-    setIsSwitching(true);
-    setInviteLinkRole(playbookId, { role })
-      .then(({ inviteLink }) => setInviteLink(inviteLink))
-      .catch(() => setFailure("Couldn't change the invite link. Try again."))
-      .finally(() => setIsSwitching(false));
-  };
-
   const dropMember = async (member: Member) => {
     setFailure(null);
     const isInviting = state.status === "ready" && state.inviteLink !== null;
@@ -456,37 +399,6 @@ function PeopleSection({ playbookId, title, onTransferred }: PeopleSectionProps)
       .catch(() => setFailure(`Couldn't remove ${member.name}. Try again.`));
   };
 
-  // Taking the editing away asks first: of the two changes it is the one the editor will notice
-  // in the middle of their work.
-  const changeRole = async (member: Member, role: AssignableRole) => {
-    setFailure(null);
-    if (role === "viewer") {
-      const isConfirmed = await confirm({
-        title: `Make ${member.name} a viewer of "${title}"?`,
-        consequence:
-          "They'll still see the published version, but won't be able to open Edit or publish.",
-        action: "Make viewer",
-      });
-      if (!isConfirmed) return;
-    }
-    setRoleOnItsWay({ userId: member.userId, role });
-    setMemberRole(playbookId, member.userId, { role })
-      .then(({ member: changed }) => {
-        setState((current) =>
-          current.status === "ready"
-            ? {
-                ...current,
-                members: current.members.map((other) =>
-                  other.userId === changed.userId ? { ...other, role: changed.role } : other,
-                ),
-              }
-            : current,
-        );
-      })
-      .catch(() => setFailure(`Couldn't change ${member.name}'s role. Try again.`))
-      .finally(() => setRoleOnItsWay(null));
-  };
-
   const handOverTo = async (member: Member) => {
     setFailure(null);
     const isConfirmed = await confirm({
@@ -505,7 +417,7 @@ function PeopleSection({ playbookId, title, onTransferred }: PeopleSectionProps)
   return (
     <section className="dialog-section">
       <div className="dialog-section-header">
-        <h3>People with access</h3>
+        <h3>Editors</h3>
         <Switch
           label="Invite link"
           isOn={state.status === "ready" ? inviteLink !== null : null}
@@ -514,13 +426,13 @@ function PeopleSection({ playbookId, title, onTransferred }: PeopleSectionProps)
         />
       </div>
       <p className="muted">
-        Anyone who opens the invite link and signs in can join. Editors can draw, tag, reorder,
-        delete, and publish plays. Viewers can only view the published version.
+        Anyone who opens the invite link and signs in becomes an editor. Editors can draw, tag,
+        reorder, delete, and publish plays.
       </p>
       {state.status === "loading" && <p className="muted">Loading…</p>}
       {state.status === "error" && (
         <p className="notice notice-error">
-          Couldn't load the people with access. Close this and open it again.
+          Couldn't load the editors. Close this and open it again.
         </p>
       )}
       <FailureNotice message={failure} onDismiss={() => setFailure(null)} />
@@ -553,29 +465,12 @@ function PeopleSection({ playbookId, title, onTransferred }: PeopleSectionProps)
       )}
       {inviteLink !== null && (
         <div className="link-option">
-          <label htmlFor={joinRoleId}>Default role</label>
-          <RoleSelect
-            id={joinRoleId}
-            role={inviteLink.role}
-            isDisabled={isSwitching}
-            onChange={setJoinRole}
-          />
-          <span className="muted link-option-end">Expires {formatDay(inviteLink.expiresAt)}</span>
+          <span className="muted">Expires {formatDay(inviteLink.expiresAt)}</span>
         </div>
       )}
       {state.status === "ready" && (
         <MemberList
           members={state.members}
-          renderRole={(member) =>
-            member.role !== "owner" && (
-              <RoleSelect
-                label={`Role of ${member.name}`}
-                role={roleOnItsWay?.userId === member.userId ? roleOnItsWay.role : member.role}
-                isDisabled={roleOnItsWay !== null}
-                onChange={(role) => void changeRole(member, role)}
-              />
-            )
-          }
           renderActions={(member) =>
             member.role !== "owner" && (
               <>

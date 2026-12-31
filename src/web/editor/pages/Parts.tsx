@@ -233,16 +233,6 @@ export function Parts() {
           />
         </Part>
 
-        <Part title="Select">
-          <select className="select" aria-label="Role" defaultValue="editor">
-            <option value="editor">Editor</option>
-            <option value="viewer">Viewer</option>
-          </select>
-          <select className="select" aria-label="Unavailable" defaultValue="viewer" disabled>
-            <option value="viewer">Viewer</option>
-          </select>
-        </Part>
-
         <Part title="Tags">
           {TAG_COLORS.map((color) => (
             <TagChip key={color} tag={{ name: color, color }} />

@@ -409,7 +409,7 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
   await test.step("Details says who owns the playbook and what was done to it", async () => {
     await page.getByRole("button", { name: "Details" }).click();
     const info = page.getByRole("dialog", { name: `Details of "${PLAYBOOK_TITLE}"` });
-    await expect(info.getByText("1 owner")).toBeVisible();
+    await expect(info.getByText("Only the owner")).toBeVisible();
     await expect(info.getByText("4 plays (1 hidden from viewers)")).toBeVisible();
     // The record names what the flow did, the newest first, and no save of a play.
     const record = info.getByRole("listitem");
@@ -525,14 +525,14 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     // They see who is in the shared playbook, from its row in the list, and leave it from Edit,
     // which goes to the list. The invite link is still on, so it takes them back.
     await assistantPage.goto("/playbooks");
-    await chooseFromRowMenu(assistantPage, SHARED_PLAYBOOK_TITLE, "People");
-    const people = assistantPage.getByRole("dialog", {
-      name: `People with access to "${SHARED_PLAYBOOK_TITLE}"`,
+    await chooseFromRowMenu(assistantPage, SHARED_PLAYBOOK_TITLE, "Editors");
+    const editors = assistantPage.getByRole("dialog", {
+      name: `Editors of "${SHARED_PLAYBOOK_TITLE}"`,
     });
-    await expect(people.getByRole("listitem")).toHaveText([/Coach Riverside.*Owner/, /Editor/]);
+    await expect(editors.getByRole("listitem")).toHaveText([/Coach Riverside.*Owner/, /Assistant/]);
     await assistantPage.goto(`/playbooks/${playbook.id}/edit`);
-    await assistantPage.getByRole("button", { name: "People" }).click();
-    await people.getByRole("button", { name: "Leave" }).click();
+    await assistantPage.getByRole("button", { name: "Editors" }).click();
+    await editors.getByRole("button", { name: "Leave" }).click();
     await confirm(assistantPage, `Leave "${SHARED_PLAYBOOK_TITLE}"?`, "Leave");
     await expect(
       assistantPage.getByRole("heading", { name: "Playbooks", exact: true }),
@@ -544,21 +544,12 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
       assistantPage.getByRole("heading", { name: SHARED_PLAYBOOK_TITLE, exact: true }),
     ).toBeVisible();
 
-    // The owner makes the assistant a viewer, who from then on has what is published and no
-    // Edit. Nothing of this playbook is published yet.
-    await page.goto(`/playbooks?share=${playbook.id}`);
+    // The list says which of the owner's playbooks are published.
+    await page.goto("/playbooks");
     const sharing = page.getByRole("dialog", { name: `Share "${SHARED_PLAYBOOK_TITLE}"` });
-    await sharing.getByLabel("Role of Assistant").selectOption("Viewer");
-    await confirm(page, `Make Assistant a viewer of "${SHARED_PLAYBOOK_TITLE}"?`, "Make viewer");
-    await expect(sharing.getByLabel("Role of Assistant")).toHaveValue("viewer");
-    await page.getByRole("button", { name: "Close" }).click();
-    // The list under the dialog says which of the coach's playbooks the players have.
     const rows = page.getByRole("listitem");
     await expect(rows.filter({ hasText: PLAYBOOK_TITLE })).toContainText("Published");
     await expect(rows.filter({ hasText: SHARED_PLAYBOOK_TITLE })).toContainText("Draft");
-    await assistantPage.goto(`/playbooks/${playbook.id}/edit`);
-    await expect(assistantPage.getByText("Nothing is published yet.")).toBeVisible();
-    await expect(assistantPage.getByRole("navigation", { name: "Mode" })).toHaveCount(0);
 
     // The account menu is also where a signed-in coach finds whom to write to. Its button is at
     // the foot of the sidebar, so the menu opens over it: under it there is no room.
@@ -574,14 +565,14 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await expect(page.getByRole("listitem")).toHaveCount(2);
     // The page links to where a playbook is shared, which is where it gets another owner. The
     // same dialog is in Edit, and the coach who hands the playbook over there goes on in it as
-    // an editor: with "Coaches" where Share was.
+    // an editor: with "Editors" where Share was.
     await page.getByRole("link", { name: `Share ${SHARED_PLAYBOOK_TITLE}` }).click();
     await expect(sharing.getByRole("button", { name: "Make owner" })).toBeVisible();
     await page.goto(`/playbooks/${playbook.id}/edit`);
     await page.getByRole("button", { name: "Share", exact: true }).click();
     await sharing.getByRole("button", { name: "Make owner" }).click();
     await confirm(page, `Make Assistant the owner of "${SHARED_PLAYBOOK_TITLE}"?`, "Make owner");
-    await expect(page.getByRole("button", { name: "People" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Editors" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Share", exact: true })).toHaveCount(0);
     await page.goto("/profile/delete");
     await expect(page.getByRole("listitem")).toHaveText([new RegExp(PLAYBOOK_TITLE)]);

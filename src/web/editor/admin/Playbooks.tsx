@@ -30,7 +30,7 @@ export function Playbooks() {
                   <th scope="col">Code</th>
                   <th scope="col">Owner</th>
                   <th scope="col" className="admin-number">
-                    People
+                    Editors
                   </th>
                   <th scope="col">Updated</th>
                   <th scope="col">Published</th>
