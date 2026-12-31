@@ -1493,7 +1493,7 @@
 .play-diagram {
   /* What the library puts around its stage, which the page cannot ask it for: this element's
      padding across, and down the padding under it, the library's toolbar, and the 12px between the
-     toolbar and the stage. The toolbar is 46px on a root of 920px or wider and 84px, in two rows,
+     toolbar and the stage. The toolbar is 46px on a root of 704px or wider and 84px, in two rows,
      on a narrower one; the root is this column less its padding. */
   --diagram-chrome-x: calc(2 * var(--space-2));
   --diagram-chrome-y: calc(var(--space-2) + 58px);
@@ -1523,15 +1523,15 @@
   overflow: hidden;
 }
 
-@container (width < 59.5rem) {
+@container (width < 46rem) {
   .play-diagram {
     --diagram-chrome-y: calc(var(--space-2) + 96px);
   }
 }
 
-/* With the notes beside it the diagram's root is narrower by their column, and has the 920px of a
-   toolbar in one row from a window of 102rem: the rail's 16rem, the notes' 26vw, the padding. */
-@media (76rem <= width < 102rem) {
+/* With the notes beside it the diagram's root is narrower by their column, and has the 704px of a
+   toolbar in one row from a window of 84rem: the rail's 16rem, the notes' 22rem, the padding. */
+@media (76rem <= width < 84rem) {
   .play-column:has(.play-notes[data-place="beside"]) .play-diagram {
     --diagram-chrome-y: calc(var(--space-2) + 96px);
   }
