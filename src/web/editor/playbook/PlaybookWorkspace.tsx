@@ -33,10 +33,10 @@ import {
 } from "../api";
 import { useConfirm } from "../ui/Confirm";
 import { PlusIcon } from "../ui/icons";
-import { CoachesDialog } from "./CoachesDialog";
 import { InfoDialog } from "./InfoDialog";
 import { LeaveGuard } from "./LeaveGuard";
 import { ModeSwitch } from "./ModeSwitch";
+import { PeopleDialog } from "./PeopleDialog";
 import { PlaybookSharing } from "./PlaybookSharing";
 import { PlaybookSwitcher } from "./PlaybookSwitcher";
 import { PlaybookTitle } from "./PlaybookTitle";
@@ -180,7 +180,7 @@ export function PlaybookWorkspace({
   const [isAddingTemplate, setIsAddingTemplate] = useState(false);
   const [isInfoOpen, setIsInfoOpen] = useState(false);
   const [isShareOpen, setIsShareOpen] = useState(false);
-  const [isCoachesOpen, setIsCoachesOpen] = useState(false);
+  const [isPeopleOpen, setIsPeopleOpen] = useState(false);
   // The tags the rail is narrowed to. Held here because a play added from outside the rail, from
   // the open template, has to clear it too.
   const [filterTagIds, setFilterTagIds] = useState<readonly string[]>([]);
@@ -354,17 +354,17 @@ export function PlaybookWorkspace({
       copy = (await createPlay(playbook.id, copyRequest)).play;
     } catch {
       setNotice(
-        `Another coach saved "${server.title}" before you, and your version couldn't be saved as a copy.`,
+        `Someone else saved "${server.title}" before you, and your version couldn't be saved as a copy.`,
       );
       return;
     }
     setNotice(
-      `Another coach saved "${server.title}" before you. Your version was saved as "${copyTitle}".`,
+      `Someone else saved "${server.title}" before you. Your version was saved as "${copyTitle}".`,
     );
     await placeAfter(
       copy,
       server.id,
-      `Another coach saved "${server.title}" before you. Your version was saved as "${copyTitle}" at the end of the list.`,
+      `Someone else saved "${server.title}" before you. Your version was saved as "${copyTitle}" at the end of the list.`,
     );
   };
 
@@ -392,9 +392,7 @@ export function PlaybookWorkspace({
       const { play: copy } = await createPlay(playbook.id, copyRequest);
       setPlays((current) => [...current, copy]);
       setLoaded((current) => current ?? toLoaded(copy));
-      setNotice(
-        `Another coach deleted "${local.title}". Your version was saved as "${copyTitle}".`,
-      );
+      setNotice(`Someone else deleted "${local.title}". Your version was saved as "${copyTitle}".`);
     } catch {
       setLoaded((current) => current ?? toLoaded(plays.find((play) => play.id !== local.id)));
       setNotice(
@@ -417,11 +415,11 @@ export function PlaybookWorkspace({
       const { template: copy } = await createTemplate(playbook.id, copyRequest);
       setTemplates((current) => [...current, copy]);
       setNotice(
-        `Another coach saved the template "${server.title}" before you. Your version was saved as "${copyTitle}".`,
+        `Someone else saved the template "${server.title}" before you. Your version was saved as "${copyTitle}".`,
       );
     } catch {
       setNotice(
-        `Another coach saved the template "${server.title}" before you, and your version couldn't be saved as a copy.`,
+        `Someone else saved the template "${server.title}" before you, and your version couldn't be saved as a copy.`,
       );
     }
   };
@@ -438,7 +436,7 @@ export function PlaybookWorkspace({
       setTemplates((current) => [...current, copy]);
       setLoaded((current) => current ?? templateToLoaded(copy));
       setNotice(
-        `Another coach deleted the template "${local.title}". Your version was saved as "${copyTitle}".`,
+        `Someone else deleted the template "${local.title}". Your version was saved as "${copyTitle}".`,
       );
     } catch {
       setLoaded((current) => current ?? toLoaded(plays[0]));
@@ -610,7 +608,7 @@ export function PlaybookWorkspace({
   const saveBeforeLeaving = async () => {
     const settled = await saver.whenSettled();
     if (settled === "saved") return true;
-    setIsCoachesOpen(false);
+    setIsPeopleOpen(false);
     if (settled === "failed") {
       setNotice("Couldn't save your latest changes, so you're still in the playbook. Try again.");
     }
@@ -758,9 +756,9 @@ export function PlaybookWorkspace({
           <button
             type="button"
             className="button button-small"
-            onClick={() => setIsCoachesOpen(true)}
+            onClick={() => setIsPeopleOpen(true)}
           >
-            Coaches
+            People
           </button>
         )}
         <button type="button" className="button button-small" onClick={() => setIsInfoOpen(true)}>
@@ -788,11 +786,11 @@ export function PlaybookWorkspace({
           onClose={() => setIsShareOpen(false)}
         />
       )}
-      <CoachesDialog
-        playbook={isCoachesOpen ? { id: playbook.id, title } : null}
+      <PeopleDialog
+        playbook={isPeopleOpen ? { id: playbook.id, title } : null}
         beforeLeave={saveBeforeLeaving}
         onLeft={() => void navigate("/playbooks", { replace: true })}
-        onClose={() => setIsCoachesOpen(false)}
+        onClose={() => setIsPeopleOpen(false)}
       />
       <InfoDialog
         playbook={playbook}

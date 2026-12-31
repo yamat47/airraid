@@ -12,13 +12,13 @@ type OpenPlaybook = {
   readonly title: string;
 };
 
-type CoachesDialogProps = {
-  /** The playbook whose coaches are shown; null while the dialog is closed. */
+type PeopleDialogProps = {
+  /** The playbook whose people are shown; null while the dialog is closed. */
   readonly playbook: OpenPlaybook | null;
   /**
    * What the page has to finish while the user is still in the playbook, asked once they have
    * said they leave. It answers whether they can: Edit saves what is unsaved first, since the
-   * Worker takes nothing from a coach who has left.
+   * Worker takes nothing from someone who has left.
    */
   readonly beforeLeave?: () => Promise<boolean>;
   /** The user is no longer in the playbook, so the page that showed it has to let go of it. */
@@ -26,24 +26,24 @@ type CoachesDialogProps = {
   readonly onClose: () => void;
 };
 
-type CoachesState =
+type PeopleState =
   | { readonly status: "loading" }
   | { readonly status: "error" }
   | { readonly status: "ready"; readonly members: readonly Member[] };
 
 // What an editor and a viewer have where the owner has Share: who is in the playbook, and the way
-// out of it. Sharing is the owner's, so nothing here invites or removes anyone but the coach
+// out of it. Sharing is the owner's, so nothing here invites or removes anyone but the reader
 // themselves.
-export function CoachesDialog({ playbook, beforeLeave, onLeft, onClose }: CoachesDialogProps) {
+export function PeopleDialog({ playbook, beforeLeave, onLeft, onClose }: PeopleDialogProps) {
   return (
     <Dialog
-      title={playbook === null ? "" : `Coaches of "${playbook.title}"`}
+      title={playbook === null ? "" : `People with access to "${playbook.title}"`}
       isOpen={playbook !== null}
       onClose={onClose}
     >
       {/* Mounted while open only, so every opening reads the members again. */}
       {playbook !== null && (
-        <Coaches
+        <People
           key={playbook.id}
           playbook={playbook}
           {...(beforeLeave !== undefined && { beforeLeave })}
@@ -54,15 +54,15 @@ export function CoachesDialog({ playbook, beforeLeave, onLeft, onClose }: Coache
   );
 }
 
-type CoachesProps = {
+type PeopleProps = {
   readonly playbook: OpenPlaybook;
   readonly beforeLeave?: () => Promise<boolean>;
   readonly onLeft: () => void;
 };
 
-function Coaches({ playbook, beforeLeave, onLeft }: CoachesProps) {
+function People({ playbook, beforeLeave, onLeft }: PeopleProps) {
   const { profile } = useProfile();
-  const [state, setState] = useState<CoachesState>({ status: "loading" });
+  const [state, setState] = useState<PeopleState>({ status: "loading" });
   const [isLeaving, setIsLeaving] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const confirm = useConfirm();
@@ -103,13 +103,13 @@ function Coaches({ playbook, beforeLeave, onLeft }: CoachesProps) {
   return (
     <section className="dialog-section">
       <p className="muted">
-        Editors can draw, tag, reorder, delete, and publish plays. Viewers can only read the
+        Editors can draw, tag, reorder, delete, and publish plays. Viewers can only view the
         published version. The owner manages sharing.
       </p>
       {state.status === "loading" && <p className="muted">Loading…</p>}
       {state.status === "error" && (
         <p className="notice notice-error">
-          Couldn't load the coach list. Close this and open it again.
+          Couldn't load the people with access. Close this and open it again.
         </p>
       )}
       <FailureNotice message={failure} onDismiss={() => setFailure(null)} />

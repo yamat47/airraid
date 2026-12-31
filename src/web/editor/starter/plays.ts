@@ -14,7 +14,7 @@ type SamplePlay = {
 // What the note of a hidden play starts with. It says what hiding does, which is the reason the
 // sample has hidden plays at all, and gives no reason of the coach's for hiding this one.
 const HIDDEN_NOTE =
-  "Hidden play: coaches see it here, but players don't. It stays out of the player link and the PDF until you show it again with the eye icon above the diagram.";
+  "Hidden play: editors see it here, but viewers don't. It stays out of the published version and the PDF until you show it again with the eye icon above the diagram.";
 
 // The plays of the sample playbook: ten plays a coach could install, each a formation and a call,
 // drawn against a front and a coverage. They show what a diagram holds: blocks, routes, and

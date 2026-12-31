@@ -85,7 +85,7 @@ export function PlayNotes({ play, people, onChange }: PlayNotesProps) {
         id={notesId}
         value={play.notes}
         maxLength={PLAY_NOTES_MAX_LENGTH}
-        placeholder="Assignments, reads, and reminders for your players"
+        placeholder="Assignments, reads, and reminders"
         onChange={(event) => onChange(play.id, { notes: event.target.value })}
       />
       <p className="play-saved-by muted">

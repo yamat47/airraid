@@ -3,32 +3,32 @@ import { CONTACT_EMAIL, COURT_OF_VENUE, GOVERNING_LAW, OPERATOR_NAME } from "../
 
 export function Terms() {
   return (
-    <LegalPage title="Terms of use" updatedOn="2026-12-30">
+    <LegalPage title="Terms of use" updatedOn="2026-12-31">
       <p>
-        Airraid is a service run by {OPERATOR_NAME} (the operator) for American football coaches to
-        draw plays, keep them in playbooks, and share them with their teams. By signing in or
-        opening a view link you accept these terms.
+        Airraid is a service run by {OPERATOR_NAME} (the operator) for drawing American football
+        plays, keeping them in playbooks, and sharing them with a team. By signing in or opening a
+        view link you accept these terms.
       </p>
 
       <h2>Your account</h2>
       <p>
         You sign in with your own Google account, and what is done under it is yours. Keep the
-        account to yourself; a playbook is shared by inviting the other coaches, not by sharing a
+        account to yourself; a playbook is shared by inviting other people into it, not by sharing a
         sign-in.
       </p>
 
       <h2>What Airraid is for</h2>
       <p>
-        Airraid is for personal use and for the work of a team: your own playbooks, the playbooks of
-        the staff you coach with, and the players you hand them to. Do not use it to store material
-        you have no right to, to reach playbooks you were not invited to, or to put a deliberate
-        load on the service.
+        Airraid is for personal use and for the work of a team: your own playbooks, the playbooks
+        you are invited to, and the people you share them with. Do not use it to store material you
+        have no right to, to reach playbooks you were not invited to, or to put a deliberate load on
+        the service.
       </p>
 
       <h2>Your playbooks</h2>
       <p>
         Your playbooks remain yours. You give the operator only what is needed to run the service:
-        storing them, showing them to the coaches you invite, and showing the published version to
+        storing them, showing them to the people you invite, and showing the published version to
         whoever opens the view link. You decide who gets a link; a link is unlisted, not private,
         and a password is there for playbooks that need more.
       </p>
@@ -50,12 +50,12 @@ export function Terms() {
       <p>
         A suspended account can still sign in, and then reads that it is suspended. It cannot open
         or change anything and cannot delete itself; to have it deleted, write to the operator. The
-        playbooks it owns stay available to their other coaches and to the players.
+        playbooks it owns stay available to the people they are shared with.
       </p>
       <p>
-        A suspended playbook can be read by its coaches and not changed, published, shared, handed
-        over, or copied, and its players' link and invite link stop opening. A coach can leave it
-        and its owner can delete it. A suspension lasts until the operator lifts it.
+        A suspended playbook can be read by the people in it and not changed, published, shared,
+        handed over, or copied, and its view link and invite link stop opening. Its owner can delete
+        it, and the others can leave it. A suspension lasts until the operator lifts it.
       </p>
 
       <h2>Changes</h2>

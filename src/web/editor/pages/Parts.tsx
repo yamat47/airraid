@@ -166,7 +166,7 @@ export function Parts() {
           <div className="field parts-field">
             <label htmlFor="parts-password">Password</label>
             <input id="parts-password" defaultValue="fourth-down" />
-            <p className="field-hint">Players type it once on each device.</p>
+            <p className="field-hint">Viewers type it once on each device.</p>
           </div>
           <div className="field parts-field">
             <label htmlFor="parts-confirm">User ID</label>
@@ -281,7 +281,7 @@ export function Parts() {
 
         <Part title="Notices">
           <div className="parts-stack">
-            <p className="notice">Something a coach is told.</p>
+            <p className="notice">Something the user is told.</p>
             <div className="notice notice-warn">
               <span>There are unpublished changes in Edit.</span>
               <button type="button" className="button button-small button-primary">
@@ -290,7 +290,7 @@ export function Parts() {
             </div>
             <div className="notice notice-warn">
               <span>
-                Another coach saved "Mesh" before you. Your version was saved as "Mesh (copy)".
+                Someone else saved "Mesh" before you. Your version was saved as "Mesh (copy)".
               </span>
               <button type="button" className="button button-small button-quiet">
                 Dismiss

@@ -1,7 +1,7 @@
 # Airraid
 
-A web application for American football coaches. A coach gathers play diagrams into a playbook, works on it
-with other coaches, and hands it to players as a link or a PDF. The diagrams are drawn with
+A web application for American football teams. Whoever draws a team's plays gathers them into a playbook,
+works on it with others, and hands it to the rest of the team as a link or a PDF. The diagrams are drawn with
 [`@yamat47/playmaker`](https://github.com/yamat47/playmaker); this repository owns everything around them:
 accounts, persistence, playbooks, sharing, and printing.
 

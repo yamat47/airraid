@@ -63,13 +63,13 @@ export function PlayHeader({
         {...tagActions}
       />
       <div className="play-actions">
-        {play.hidden && <span className="play-hidden-note">Hidden from players</span>}
+        {play.hidden && <span className="play-hidden-note">Hidden from viewers</span>}
         <button
           type="button"
           className="icon-button"
           aria-label="Hidden"
           aria-pressed={play.hidden}
-          title={play.hidden ? "Show to players" : "Hide from players"}
+          title={play.hidden ? "Show to viewers" : "Hide from viewers"}
           onClick={() => onHiddenChange(play.id, !play.hidden)}
         >
           {play.hidden ? <EyeOffIcon /> : <EyeIcon />}

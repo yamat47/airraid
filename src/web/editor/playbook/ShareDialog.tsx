@@ -32,23 +32,23 @@ import { ROLE_NAMES } from "./roleNames";
 type ShareDialogProps = {
   readonly playbookId: string;
   readonly title: string;
-  /** What is published, which is what a player with the link sees. */
+  /** What is published, which is what a viewer sees. */
   readonly snapshot: PublishedSnapshot | null;
-  /** The players' link, which the page holds: its banner offers the same link. */
+  /** The view link, which the page holds: its banner offers the same link. */
   readonly viewLink: ViewLink | null;
   readonly onViewLinkChange: (viewLink: ViewLink | null) => void;
   /** The playbook has another owner now, so this dialog is no longer the user's. */
   readonly onTransferred: () => void;
   readonly isOpen: boolean;
   /**
-   * The dialog was opened because the browser refused to copy the players' link somewhere else:
+   * The dialog was opened because the browser refused to copy the view link somewhere else:
    * it opens saying so, over the field to copy from by hand.
    */
   readonly wasCopyRefused?: boolean;
   readonly onClose: () => void;
 };
 
-type CoachesState =
+type PeopleState =
   | { readonly status: "loading" }
   | { readonly status: "error" }
   | {
@@ -72,9 +72,10 @@ export function copyToClipboard(text: string, onCopied: () => void, onRefused: (
 
 const COPY_REFUSED = "Couldn't copy the link. Select it and copy it yourself.";
 
-// The owner's sharing dialog (PRD 3.4 and 3.6): who the playbook is shared with, in two groups. The
-// players read the published version through a link; the coaches join through another and edit
-// the playbook, or read what is published of it, as the owner decides. Each link is there while its switch is on.
+// The owner's sharing dialog (PRD 3.4 and 3.6), in the two parts a file is shared in. Anyone with
+// the view link reads the published version, without an account. The people with access join
+// through the invite link and are in the playbook by name, as editors or as viewers, as the owner
+// decides. Each link is there while its switch is on.
 export function ShareDialog({
   playbookId,
   title,
@@ -90,20 +91,20 @@ export function ShareDialog({
     <Dialog title={`Share "${title}"`} isOpen={isOpen} onClose={onClose}>
       <p className="dialog-status muted">
         {snapshot === null
-          ? "Nothing is published yet. Players will see the playbook once you publish it."
-          : `Published ${formatDay(snapshot.publishedAt)}, ${describePlayCount(snapshot.items.length)}. Players see this version.`}
+          ? "Nothing is published yet. Viewers will see the playbook once you publish it."
+          : `Published ${formatDay(snapshot.publishedAt)}, ${describePlayCount(snapshot.items.length)}. Viewers see this version.`}
       </p>
       {/* Both are mounted while open only. Every opening then reads the members and the invite
           link again, and finds no password typed, "Copied", or failure left from the last one. */}
       {isOpen && (
         <>
-          <PlayersSection
+          <LinkSection
             playbookId={playbookId}
             viewLink={viewLink}
             initialFailure={wasCopyRefused ? COPY_REFUSED : null}
             onChange={onViewLinkChange}
           />
-          <CoachesSection playbookId={playbookId} title={title} onTransferred={onTransferred} />
+          <PeopleSection playbookId={playbookId} title={title} onTransferred={onTransferred} />
         </>
       )}
     </Dialog>
@@ -111,9 +112,9 @@ export function ShareDialog({
 }
 
 type SwitchProps = {
-  /** What the switch turns on and off: "Player link", "Invite link". */
+  /** What the switch turns on and off: "View link", "Invite link". */
   readonly label: string;
-  /** Null until it is known, which a switch that is read with its coaches is not at first. */
+  /** Null until it is known, which a switch that is read with the people is not at first. */
   readonly isOn: boolean | null;
   readonly isDisabled: boolean;
   readonly onChange: (isOn: boolean) => void;
@@ -154,7 +155,7 @@ type RoleSelectProps = {
   readonly onChange: (role: AssignableRole) => void;
 };
 
-// The role of one coach, or the one the invite link gives. It shows the role it was handed, so a
+// The role of one person, or the one the invite link gives. It shows the role it was handed, so a
 // change the owner takes back at the confirm, or one the Worker refuses, leaves it where it was.
 function RoleSelect({ label, id, role, isDisabled = false, onChange }: RoleSelectProps) {
   return (
@@ -178,7 +179,7 @@ function RoleSelect({ label, id, role, isDisabled = false, onChange }: RoleSelec
   );
 }
 
-type PlayersSectionProps = {
+type LinkSectionProps = {
   readonly playbookId: string;
   readonly viewLink: ViewLink | null;
   /** What the group says could not be done as it opens, if anything. */
@@ -187,9 +188,9 @@ type PlayersSectionProps = {
   readonly onChange: (viewLink: ViewLink | null) => void;
 };
 
-// The players' side (PRD 3.6): the link they open, the password on it, and replacing it. The
+// Viewing by link (PRD 3.6): the link anyone opens, the password on it, and replacing it. The
 // link exists while the switch is on; switching it off revokes it.
-function PlayersSection({ playbookId, viewLink, initialFailure, onChange }: PlayersSectionProps) {
+function LinkSection({ playbookId, viewLink, initialFailure, onChange }: LinkSectionProps) {
   const passwordId = useId();
   const [password, setPassword] = useState("");
   const [isCopied, setIsCopied] = useState(false);
@@ -211,12 +212,12 @@ function PlayersSection({ playbookId, viewLink, initialFailure, onChange }: Play
       setPending("switch");
       createViewLink(playbookId, {})
         .then(({ viewLink: created }) => change(created))
-        .catch(() => setFailure("Couldn't turn on the player link. Try again."))
+        .catch(() => setFailure("Couldn't turn on the view link. Try again."))
         .finally(() => setPending(null));
       return;
     }
     const isConfirmed = await confirm({
-      title: "Turn off the player link?",
+      title: "Turn off the view link?",
       consequence: "The link you shared will stop working. Turning it back on creates a new link.",
       action: "Turn off",
     });
@@ -227,7 +228,7 @@ function PlayersSection({ playbookId, viewLink, initialFailure, onChange }: Play
         change(null);
         setPassword("");
       })
-      .catch(() => setFailure("Couldn't turn off the player link. Try again."))
+      .catch(() => setFailure("Couldn't turn off the view link. Try again."))
       .finally(() => setPending(null));
   };
 
@@ -257,7 +258,7 @@ function PlayersSection({ playbookId, viewLink, initialFailure, onChange }: Play
   const regenerate = async () => {
     setFailure(null);
     const isConfirmed = await confirm({
-      title: "Replace the player link?",
+      title: "Replace the view link?",
       consequence: "The link you shared will stop working. The password stays the same.",
       action: "Replace link",
     });
@@ -270,17 +271,16 @@ function PlayersSection({ playbookId, viewLink, initialFailure, onChange }: Play
   return (
     <section className="dialog-section">
       <div className="dialog-section-header">
-        <h3>Players</h3>
+        <h3>Anyone with the link</h3>
         <Switch
-          label="Player link"
+          label="View link"
           isOn={viewLink !== null}
           isDisabled={pending === "switch"}
           onChange={(isOn) => void switchTo(isOn)}
         />
       </div>
       <p className="muted">
-        Anyone with the link can read the published version on a phone, or print it. No account
-        needed.
+        They can view the published version on a phone, or print it. No account needed.
       </p>
       <FailureNotice message={failure} onDismiss={() => setFailure(null)} />
       {viewLink !== null && (
@@ -290,7 +290,7 @@ function PlayersSection({ playbookId, viewLink, initialFailure, onChange }: Play
               className="link-url"
               readOnly
               value={viewUrl(viewLink)}
-              aria-label="Player link URL"
+              aria-label="View link URL"
               onFocus={(event) => event.target.select()}
             />
             <button
@@ -356,20 +356,21 @@ function PlayersSection({ playbookId, viewLink, initialFailure, onChange }: Play
   );
 }
 
-type CoachesSectionProps = {
+type PeopleSectionProps = {
   readonly playbookId: string;
   readonly title: string;
   readonly onTransferred: () => void;
 };
 
-// The coaches' side (PRD 3.4): the invite link, there while its switch is on, and who has joined.
-function CoachesSection({ playbookId, title, onTransferred }: CoachesSectionProps) {
-  const [state, setState] = useState<CoachesState>({ status: "loading" });
+// The people with access (PRD 3.4): the invite link, there while its switch is on, and who has
+// joined, each with their role.
+function PeopleSection({ playbookId, title, onTransferred }: PeopleSectionProps) {
+  const [state, setState] = useState<PeopleState>({ status: "loading" });
   const [isCopied, setIsCopied] = useState(false);
   const [isSwitching, setIsSwitching] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const joinRoleId = useId();
-  // The role a coach is being given, while the Worker has not answered: their select shows it and
+  // The role someone is being given, while the Worker has not answered: their select shows it and
   // takes no second choice, which would be a second entry in the record.
   const [roleOnItsWay, setRoleOnItsWay] = useState<{
     readonly userId: string;
@@ -407,7 +408,7 @@ function CoachesSection({ playbookId, title, onTransferred }: CoachesSectionProp
     }
     const isConfirmed = await confirm({
       title: "Turn off the invite link?",
-      consequence: "The link will stop working. Coaches who already joined stay in the playbook.",
+      consequence: "The link will stop working. People who already joined stay in the playbook.",
       action: "Turn off",
     });
     if (!isConfirmed) return;
@@ -418,7 +419,7 @@ function CoachesSection({ playbookId, title, onTransferred }: CoachesSectionProp
       .finally(() => setIsSwitching(false));
   };
 
-  // The coaches who joined keep their role; the link decides for the ones who join from now on.
+  // The people who joined keep their role; the link decides for the ones who join from now on.
   const setJoinRole = (role: InviteLink["role"]) => {
     setFailure(null);
     setIsSwitching(true);
@@ -455,8 +456,8 @@ function CoachesSection({ playbookId, title, onTransferred }: CoachesSectionProp
       .catch(() => setFailure(`Couldn't remove ${member.name}. Try again.`));
   };
 
-  // Taking the editing away asks first: of the two changes it is the one the coach will notice in
-  // the middle of their work.
+  // Taking the editing away asks first: of the two changes it is the one the editor will notice
+  // in the middle of their work.
   const changeRole = async (member: Member, role: AssignableRole) => {
     setFailure(null);
     if (role === "viewer") {
@@ -504,7 +505,7 @@ function CoachesSection({ playbookId, title, onTransferred }: CoachesSectionProp
   return (
     <section className="dialog-section">
       <div className="dialog-section-header">
-        <h3>Coaches</h3>
+        <h3>People with access</h3>
         <Switch
           label="Invite link"
           isOn={state.status === "ready" ? inviteLink !== null : null}
@@ -514,13 +515,12 @@ function CoachesSection({ playbookId, title, onTransferred }: CoachesSectionProp
       </div>
       <p className="muted">
         Anyone who opens the invite link and signs in can join. Editors can draw, tag, reorder,
-        delete, and publish plays. Viewers can only read the published version, like players, but
-        are listed here by name.
+        delete, and publish plays. Viewers can only view the published version.
       </p>
       {state.status === "loading" && <p className="muted">Loading…</p>}
       {state.status === "error" && (
         <p className="notice notice-error">
-          Couldn't load the coach list. Close this and open it again.
+          Couldn't load the people with access. Close this and open it again.
         </p>
       )}
       <FailureNotice message={failure} onDismiss={() => setFailure(null)} />

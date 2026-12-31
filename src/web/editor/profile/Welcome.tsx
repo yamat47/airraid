@@ -92,7 +92,7 @@ export function Welcome({ profile, onSaved }: WelcomeProps) {
       <div className="welcome-card">
         <p className="wordmark">Airraid</p>
         <h1>Welcome</h1>
-        <p className="muted">Choose how other coaches will see you.</p>
+        <p className="muted">Choose how others will see you.</p>
         <form className="form" onSubmit={submit}>
           <div className="field">
             <HandleChoices

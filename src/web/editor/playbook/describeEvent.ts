@@ -3,7 +3,7 @@ import type { Role } from "../../../shared/roles";
 import { describePlayCount } from "../../published/format";
 
 // An account that was deleted leaves its events without a name.
-const SOMEONE = "A coach who left Airraid";
+const SOMEONE = "Someone who left Airraid";
 
 // The play or the template an event is about, by the title it had then.
 function named(kind: "play" | "template", title: string | undefined): string {
@@ -20,7 +20,7 @@ function plural(role: Role | undefined): string {
 
 /** What an event of the record says happened, to follow the name of who did it. */
 function describeAction(event: PlaybookEvent): string {
-  const member = event.member?.name ?? "a coach who left Airraid";
+  const member = event.member?.name ?? "someone who left Airraid";
   switch (event.action) {
     case "playbook.created":
       return event.title === undefined
@@ -51,9 +51,9 @@ function describeAction(event: PlaybookEvent): string {
     case "play.removed":
       return `permanently deleted ${named("play", event.title)}`;
     case "play.hidden":
-      return `hid ${named("play", event.title)} from players`;
+      return `hid ${named("play", event.title)} from viewers`;
     case "play.shown":
-      return `showed ${named("play", event.title)} to players again`;
+      return `showed ${named("play", event.title)} to viewers again`;
     case "template.created":
       return `added ${named("template", event.title)}`;
     case "template.deleted":
@@ -69,17 +69,17 @@ function describeAction(event: PlaybookEvent): string {
     case "invite_link.created":
       return `turned on the invite link for ${plural(event.role)}`;
     case "invite_link.role_changed":
-      return `set the invite link to add new coaches as ${plural(event.role)}`;
+      return `set the invite link to add new people as ${plural(event.role)}`;
     case "invite_link.revoked":
       return "turned off the invite link";
     case "view_link.created":
-      return "turned on the player link";
+      return "turned on the view link";
     case "view_link.password_changed":
-      return "changed the player link's password";
+      return "changed the view link's password";
     case "view_link.regenerated":
-      return "replaced the player link";
+      return "replaced the view link";
     case "view_link.revoked":
-      return "turned off the player link";
+      return "turned off the view link";
     default: {
       const exhaustive: never = event.action;
       return exhaustive;

@@ -194,8 +194,8 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     // The banner of a fresh publish names the next step, since a link does not exist until the
     // owner switches it on.
     await page.getByRole("status").getByRole("button", { name: "Share" }).click();
-    await page.getByRole("switch", { name: "Player link" }).click();
-    const url = await page.getByLabel("Player link URL").inputValue();
+    await page.getByRole("switch", { name: "View link" }).click();
+    const url = await page.getByLabel("View link URL").inputValue();
     expect(url).toMatch(/\/v\/[A-Za-z0-9_-]{32}$/);
     return url;
   });
@@ -410,13 +410,13 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await page.getByRole("button", { name: "Details" }).click();
     const info = page.getByRole("dialog", { name: `Details of "${PLAYBOOK_TITLE}"` });
     await expect(info.getByText("1 owner")).toBeVisible();
-    await expect(info.getByText("4 plays (1 hidden from players)")).toBeVisible();
+    await expect(info.getByText("4 plays (1 hidden from viewers)")).toBeVisible();
     // The record names what the flow did, the newest first, and no save of a play.
     const record = info.getByRole("listitem");
     await expect(record.first()).toContainText(`added the template "${SECOND_PLAY_TITLE} (copy)"`);
     await expect(record.filter({ hasText: "published 2 plays" })).toBeVisible();
     await expect(
-      record.filter({ hasText: `hid the play "${HIDDEN_PLAY_TITLE}" from players` }),
+      record.filter({ hasText: `hid the play "${HIDDEN_PLAY_TITLE}" from viewers` }),
     ).toBeVisible();
     await info.getByRole("button", { name: "Close" }).click();
   });
@@ -525,14 +525,14 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     // They see who is in the shared playbook, from its row in the list, and leave it from Edit,
     // which goes to the list. The invite link is still on, so it takes them back.
     await assistantPage.goto("/playbooks");
-    await chooseFromRowMenu(assistantPage, SHARED_PLAYBOOK_TITLE, "Coaches");
-    const coaches = assistantPage.getByRole("dialog", {
-      name: `Coaches of "${SHARED_PLAYBOOK_TITLE}"`,
+    await chooseFromRowMenu(assistantPage, SHARED_PLAYBOOK_TITLE, "People");
+    const people = assistantPage.getByRole("dialog", {
+      name: `People with access to "${SHARED_PLAYBOOK_TITLE}"`,
     });
-    await expect(coaches.getByRole("listitem")).toHaveText([/Coach Riverside.*Owner/, /Editor/]);
+    await expect(people.getByRole("listitem")).toHaveText([/Coach Riverside.*Owner/, /Editor/]);
     await assistantPage.goto(`/playbooks/${playbook.id}/edit`);
-    await assistantPage.getByRole("button", { name: "Coaches" }).click();
-    await coaches.getByRole("button", { name: "Leave" }).click();
+    await assistantPage.getByRole("button", { name: "People" }).click();
+    await people.getByRole("button", { name: "Leave" }).click();
     await confirm(assistantPage, `Leave "${SHARED_PLAYBOOK_TITLE}"?`, "Leave");
     await expect(
       assistantPage.getByRole("heading", { name: "Playbooks", exact: true }),
@@ -581,7 +581,7 @@ test("a coach publishes a playbook and a player opens it on a phone and on paper
     await page.getByRole("button", { name: "Share", exact: true }).click();
     await sharing.getByRole("button", { name: "Make owner" }).click();
     await confirm(page, `Make Assistant the owner of "${SHARED_PLAYBOOK_TITLE}"?`, "Make owner");
-    await expect(page.getByRole("button", { name: "Coaches" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "People" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Share", exact: true })).toHaveCount(0);
     await page.goto("/profile/delete");
     await expect(page.getByRole("listitem")).toHaveText([new RegExp(PLAYBOOK_TITLE)]);

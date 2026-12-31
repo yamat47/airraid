@@ -61,11 +61,11 @@ export function InfoDialog({ playbook, title, role, draft, isOpen, onClose }: In
 type InfoProps = Pick<InfoDialogProps, "playbook" | "role" | "draft">;
 
 function describeDraft(draft: DraftCounts): string {
-  const hidden = draft.hiddenPlays === 0 ? "" : ` (${draft.hiddenPlays} hidden from players)`;
+  const hidden = draft.hiddenPlays === 0 ? "" : ` (${draft.hiddenPlays} hidden from viewers)`;
   return `${describePlayCount(draft.plays)}${hidden}`;
 }
 
-function describeCoaches(members: readonly Member[]): string {
+function describePeople(members: readonly Member[]): string {
   const count = (role: Role) => members.filter((member) => member.role === role).length;
   const parts = ["1 owner"];
   const editors = count("editor");
@@ -126,8 +126,8 @@ function Info({ playbook, role, draft }: InfoProps) {
                 </dd>
               </>
             )}
-            <dt>Coaches</dt>
-            <dd>{describeCoaches(state.members)}</dd>
+            <dt>People with access</dt>
+            <dd>{describePeople(state.members)}</dd>
             <dt>Published</dt>
             <dd>{describePublished(state.published)}</dd>
           </>
@@ -136,7 +136,8 @@ function Info({ playbook, role, draft }: InfoProps) {
       {state.status === "loading" && <p className="muted">Loading…</p>}
       {state.status === "error" && (
         <p className="notice notice-error">
-          Couldn't load the owner, coaches, and publish date. Close this and open it again.
+          Couldn't load the owner, people with access, and publish date. Close this and open it
+          again.
         </p>
       )}
       {isRoleAllowed(role, "read-record") && <PlaybookRecord playbookId={playbook.id} />}

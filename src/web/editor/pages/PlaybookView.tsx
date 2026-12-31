@@ -10,9 +10,9 @@ import type { PublishedLinks } from "../../published/types";
 import { useDocumentTitle } from "../../useDocumentTitle";
 import { AppHeader } from "../AppHeader";
 import { ApiError, getPlaybook, getSnapshot, getViewLink, renamePlaybook } from "../api";
-import { CoachesDialog } from "../playbook/CoachesDialog";
 import { InfoDialog } from "../playbook/InfoDialog";
 import { ModeSwitch } from "../playbook/ModeSwitch";
+import { PeopleDialog } from "../playbook/PeopleDialog";
 import { PlaybookSwitcher } from "../playbook/PlaybookSwitcher";
 import { PlaybookTitle } from "../playbook/PlaybookTitle";
 import { PlaybookUnavailable } from "../playbook/PlaybookUnavailable";
@@ -146,7 +146,7 @@ function NothingPublished({ loaded }: NothingPublishedProps) {
   const { playbook, role } = loaded;
   useDocumentTitle(playbook.title);
   const navigate = useNavigate();
-  const [isCoachesOpen, setIsCoachesOpen] = useState(false);
+  const [isPeopleOpen, setIsPeopleOpen] = useState(false);
   const [isInfoOpen, setIsInfoOpen] = useState(false);
 
   return (
@@ -163,9 +163,9 @@ function NothingPublished({ loaded }: NothingPublishedProps) {
           <button
             type="button"
             className="button button-small"
-            onClick={() => setIsCoachesOpen(true)}
+            onClick={() => setIsPeopleOpen(true)}
           >
-            Coaches
+            People
           </button>
         )}
         <button type="button" className="button button-small" onClick={() => setIsInfoOpen(true)}>
@@ -178,16 +178,16 @@ function NothingPublished({ loaded }: NothingPublishedProps) {
           <p>Nothing is published yet.</p>
           {playbook.suspendedAt === null && (
             <p className="empty-note">
-              You're a viewer of this playbook. Its plays will appear here once its coaches publish
+              You're a viewer of this playbook. Its plays will appear here once an editor publishes
               them.
             </p>
           )}
         </div>
       </main>
-      <CoachesDialog
-        playbook={isCoachesOpen ? { id: playbook.id, title: playbook.title } : null}
+      <PeopleDialog
+        playbook={isPeopleOpen ? { id: playbook.id, title: playbook.title } : null}
         onLeft={() => void navigate("/playbooks", { replace: true })}
-        onClose={() => setIsCoachesOpen(false)}
+        onClose={() => setIsPeopleOpen(false)}
       />
       <InfoDialog
         playbook={playbook}
@@ -219,7 +219,7 @@ function PublishedView({ loaded, snapshot, publishedBy, onRefresh }: PublishedVi
   const [isShareOpen, setIsShareOpen] = useState(false);
   // Share was opened by a "Copy link" the browser refused, and says so (see the banner).
   const [wasCopyRefused, setWasCopyRefused] = useState(false);
-  const [isCoachesOpen, setIsCoachesOpen] = useState(false);
+  const [isPeopleOpen, setIsPeopleOpen] = useState(false);
   const [isInfoOpen, setIsInfoOpen] = useState(false);
   // The players' link, for the owner: null while there is none, undefined until it is known.
   const [viewLink, setViewLink] = useState<ViewLink | null | undefined>(undefined);
@@ -291,9 +291,9 @@ function PublishedView({ loaded, snapshot, publishedBy, onRefresh }: PublishedVi
           <button
             type="button"
             className="button button-small"
-            onClick={() => setIsCoachesOpen(true)}
+            onClick={() => setIsPeopleOpen(true)}
           >
-            Coaches
+            People
           </button>
         )}
         <Link to={`/playbooks/${playbook.id}/print`} className="button button-small">
@@ -314,7 +314,7 @@ function PublishedView({ loaded, snapshot, publishedBy, onRefresh }: PublishedVi
           <div className="published-banner notice notice-warn" role="status">
             <span>
               {publisher.message ??
-                "There are unpublished changes in Edit. Players still see this version."}
+                "There are unpublished changes in Edit. Viewers still see this version."}
             </span>
             <button
               type="button"
@@ -331,7 +331,8 @@ function PublishedView({ loaded, snapshot, publishedBy, onRefresh }: PublishedVi
               {viewLink == null ? (
                 <>
                   <span>
-                    Published.{canShare && " Turn on the player link so players can see it."}
+                    Published.
+                    {canShare && " Turn on the view link so anyone with it can see the playbook."}
                   </span>
                   {canShare && (
                     <button
@@ -345,7 +346,7 @@ function PublishedView({ loaded, snapshot, publishedBy, onRefresh }: PublishedVi
                 </>
               ) : (
                 <>
-                  <span>Published. Players with the link now see this version.</span>
+                  <span>Published. Anyone with the link now sees this version.</span>
                   <button
                     type="button"
                     className="button button-small"
@@ -403,10 +404,10 @@ function PublishedView({ loaded, snapshot, publishedBy, onRefresh }: PublishedVi
         onClose={() => setIsInfoOpen(false)}
       />
       {canLeave && (
-        <CoachesDialog
-          playbook={isCoachesOpen ? { id: playbook.id, title } : null}
+        <PeopleDialog
+          playbook={isPeopleOpen ? { id: playbook.id, title } : null}
           onLeft={() => void navigate("/playbooks", { replace: true })}
-          onClose={() => setIsCoachesOpen(false)}
+          onClose={() => setIsPeopleOpen(false)}
         />
       )}
       {canShare && (

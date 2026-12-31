@@ -21,8 +21,8 @@ import {
   restorePlaybook,
   setPlayHidden,
 } from "../api";
-import { CoachesDialog } from "../playbook/CoachesDialog";
 import { DeletedPlaybooks } from "../playbook/DeletedPlaybooks";
+import { PeopleDialog } from "../playbook/PeopleDialog";
 import { PlaybookSharing } from "../playbook/PlaybookSharing";
 import { ROLE_NAMES } from "../playbook/roleNames";
 import { SAMPLE_PLAYS } from "../starter/plays";
@@ -107,7 +107,7 @@ export function Playbooks() {
   const [failure, setFailure] = useState<string | null>(null);
   const confirm = useConfirm();
   // The playbook an editor has the coaches open of. The owner's Share dialog shows them too.
-  const [coachesOfId, setCoachesOfId] = useState<string | null>(null);
+  const [peopleOfId, setPeopleOfId] = useState<string | null>(null);
   // The playbook whose Share dialog is open is in the address, so that another page can link to it.
   const [searchParams, setSearchParams] = useSearchParams();
   const sharedId = searchParams.get("share");
@@ -118,9 +118,9 @@ export function Playbooks() {
             playbook.id === sharedId && isAllowedIn(playbook, playbook.role, "manage-members"),
         )
       : undefined;
-  const coachesOf =
+  const peopleOf =
     state.status === "ready"
-      ? (state.playbooks.find((playbook) => playbook.id === coachesOfId) ?? null)
+      ? (state.playbooks.find((playbook) => playbook.id === peopleOfId) ?? null)
       : null;
 
   useEffect(() => {
@@ -224,7 +224,7 @@ export function Playbooks() {
     const isConfirmed = await confirm({
       title: `Delete "${playbook.title}"?`,
       consequence:
-        "Its coaches will lose access and its links will stop working. You can restore it from the trash within 30 days.",
+        "Everyone it's shared with will lose access, and its links will stop working. You can restore it from the trash within 30 days.",
       action: "Delete",
       isDestructive: true,
     });
@@ -285,13 +285,13 @@ export function Playbooks() {
             onClose={closeSharing}
           />
         )}
-        <CoachesDialog
-          playbook={coachesOf}
+        <PeopleDialog
+          playbook={peopleOf}
           onLeft={() => {
-            if (coachesOfId !== null) forget(coachesOfId);
-            setCoachesOfId(null);
+            if (peopleOfId !== null) forget(peopleOfId);
+            setPeopleOfId(null);
           }}
-          onClose={() => setCoachesOfId(null)}
+          onClose={() => setPeopleOfId(null)}
         />
         {state.status === "loading" && <p className="muted">Loading your playbooks…</p>}
         {state.status === "error" && (
@@ -388,8 +388,8 @@ export function Playbooks() {
                     title={playbook.title}
                     items={[
                       isAllowedIn(playbook, playbook.role, "leave-playbook") && {
-                        label: "Coaches",
-                        run: () => setCoachesOfId(playbook.id),
+                        label: "People",
+                        run: () => setPeopleOfId(playbook.id),
                       },
                       isAllowedIn(playbook, playbook.role, "duplicate-playbook") && {
                         label: "Duplicate",

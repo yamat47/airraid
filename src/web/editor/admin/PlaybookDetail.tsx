@@ -90,14 +90,14 @@ function PlaybookPage({ id }: { readonly id: string }) {
                 </dd>
               </div>
               <div>
-                <dt>Player link</dt>
+                <dt>View link</dt>
                 <dd className="admin-state-with-action">
                   <ViewLinkMark viewLink={playbook.viewLink} />
                   {playbook.viewLink !== "off" && (
                     <button
                       type="button"
                       className="link-button"
-                      aria-label="Turn off the player link"
+                      aria-label="Turn off the view link"
                       onClick={() => setDialog({ kind: "revoke-view-link" })}
                     >
                       Turn off
@@ -128,7 +128,7 @@ function PlaybookPage({ id }: { readonly id: string }) {
                 className="button button-small"
                 onClick={() => setDialog({ kind: "add-member" })}
               >
-                Add a coach
+                Add an editor
               </button>
               <button
                 type="button"
@@ -148,7 +148,7 @@ function PlaybookPage({ id }: { readonly id: string }) {
               </button>
             </div>
             <section className="page-section">
-              <h2>Coaches</h2>
+              <h2>People with access</h2>
               <table className="admin-table">
                 <thead>
                   <tr>
@@ -242,13 +242,13 @@ function PlaybookDialog({
     case "revoke-view-link":
       return (
         <ActionDialog
-          title="Turn off the player link"
+          title="Turn off the view link"
           act={(reason) => revokeAdminViewLink(playbookId, { reason })}
           {...callbacks}
         >
           <p>
-            The link the players have will stop opening playbook {code}. Its owner can turn the link
-            back on, but it gets a new address.
+            The link that was sent out will stop opening playbook {code}. Its owner can turn the
+            link back on, but it gets a new address.
           </p>
         </ActionDialog>
       );
@@ -260,7 +260,7 @@ function PlaybookDialog({
           {...callbacks}
         >
           <p>
-            Nobody will be able to join playbook {code} with the link that was sent out. The coaches
+            Nobody will be able to join playbook {code} with the link that was sent out. The people
             in it stay, and its owner can turn the link back on, but it gets a new address.
           </p>
         </ActionDialog>
@@ -268,7 +268,7 @@ function PlaybookDialog({
     case "add-member":
       return (
         <ActionDialog
-          title="Add a coach"
+          title="Add an editor"
           act={(reason, form) =>
             addAdminMember(playbookId, { reason, handle: String(form.get("handle") ?? "") })
           }
@@ -307,7 +307,7 @@ function PlaybookDialog({
         >
           <p>
             {dialog.member.name} will be removed from playbook {code}. The invite link will be
-            turned off too, as when the owner removes a coach.
+            turned off too, as when the owner removes someone.
           </p>
         </ActionDialog>
       );
@@ -319,9 +319,9 @@ function PlaybookDialog({
           {...callbacks}
         >
           <p>
-            The player link and the invite link of playbook {code} will stop working. Its coaches
+            The view link and the invite link of playbook {code} will stop working. The people in it
             will still be able to read it, but not to change, publish, share, or copy it, and its
-            pages will tell them it's suspended. Its owner can still delete it, and a coach can
+            pages will tell them it's suspended. Its owner can still delete it, and the others can
             leave it.
           </p>
         </ActionDialog>
@@ -348,9 +348,9 @@ function PlaybookDialog({
           {...callbacks}
         >
           <p>
-            Playbook {code} will be deleted for every coach in it, along with its plays, its links,
-            and its published version. It won't be kept for 30 days, as it is when its owner deletes
-            it. This can't be undone.
+            Playbook {code} will be deleted for everyone in it, along with its plays, its links, and
+            its published version. It won't be kept for 30 days, as it is when its owner deletes it.
+            This can't be undone.
           </p>
         </ActionDialog>
       );

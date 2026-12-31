@@ -229,11 +229,11 @@ describe("GET /api/me/owned-playbooks", () => {
     expect(response.status).toBe(200);
     expect(await response.json<OwnedPlaybooksResponse>()).toEqual({
       playbooks: [
-        { id: ownId, title: "Mine alone", coaches: [] },
+        { id: ownId, title: "Mine alone", members: [] },
         {
           id: sharedId,
           title: "Shared",
-          coaches: [
+          members: [
             { userId: first.id, name: "First editor", handle: first.handle },
             { userId: second.id, name: "Second editor", handle: second.handle },
           ],
@@ -284,8 +284,8 @@ describe("DELETE /api/me", () => {
       method: "DELETE",
       body: {
         playbooks: [
-          { id: sharedId, coachIds: [editor.id] },
-          { id: ownId, coachIds: [] },
+          { id: sharedId, memberIds: [editor.id] },
+          { id: ownId, memberIds: [] },
         ],
       },
     });
@@ -318,7 +318,7 @@ describe("DELETE /api/me", () => {
     const response = await callApi("/me", {
       as: coach,
       method: "DELETE",
-      body: { playbooks: [{ id: namedId, coachIds: [] }] },
+      body: { playbooks: [{ id: namedId, memberIds: [] }] },
     });
 
     expect(response.status).toBe(409);
@@ -335,7 +335,7 @@ describe("DELETE /api/me", () => {
     const response = await callApi("/me", {
       as: coach,
       method: "DELETE",
-      body: { playbooks: [{ id: sharedId, coachIds: [] }] },
+      body: { playbooks: [{ id: sharedId, memberIds: [] }] },
     });
 
     expect(response.status).toBe(409);
