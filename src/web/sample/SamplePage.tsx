@@ -7,7 +7,7 @@ import { NO_NAVIGATION } from "../published/noNavigation";
 import { PublishedPlaybook } from "../published/PublishedPlaybook";
 import type { PublishedLinks } from "../published/types";
 import { useDocumentTitle } from "../useDocumentTitle";
-import { SampleNotice } from "./SampleNotice";
+import { SampleBand } from "./SampleBand";
 import { startSample } from "./startSample";
 import { type PublishedSample, usePublishedSample } from "./usePublishedSample";
 
@@ -84,9 +84,8 @@ function SampleScreen({ published }: SampleLayoutProps) {
           PDF
         </Link>
       </header>
+      <SampleBand />
       <div className="published-page">
-        {/* An open play has the page to itself, as it has for a viewer. */}
-        {navigation.openPlayId === null && <SampleNotice />}
         <PublishedPlaybook
           title={title}
           snapshot={snapshot}

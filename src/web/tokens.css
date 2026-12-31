@@ -220,3 +220,37 @@ select:focus-visible {
   );
   --button-edge: color-mix(in srgb, var(--button-fill) 72%, black);
 }
+
+/* A band across the page, under its header (Band): what holds for the whole page while it shows,
+   in the color of something to read. It is here and not in an entry's stylesheet because every
+   entry can show one. Its action is the caller's own button or link. */
+.band {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 2.5rem;
+  /* In line with the header above it. */
+  padding: 0.375rem 0.75rem;
+  border-bottom: 1px solid var(--color-attention-border);
+  background: var(--color-attention);
+  font-size: var(--text-3);
+  line-height: 1.35;
+}
+
+.band p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.band-mark {
+  flex: none;
+  color: var(--color-attention-mark);
+}
+
+.band-action {
+  flex: none;
+  display: inline-flex;
+  white-space: nowrap;
+}
