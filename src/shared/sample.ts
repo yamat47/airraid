@@ -9,3 +9,12 @@ export type SampleApi = {
 
 /** Starts the API over an empty database. `wasmUrl` is where the page finds SQLite's binary. */
 export type StartSampleApi = (options: { readonly wasmUrl: string }) => Promise<SampleApi>;
+
+// Whoever opened the sample: the one user its API knows, who owns the sample playbook. The page
+// names the same user where a screen asks who is signed in.
+export const SAMPLE_USER = {
+  id: "sample-user",
+  name: "You",
+  handle: "you",
+  email: "you@sample.invalid",
+} as const;

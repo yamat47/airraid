@@ -14,7 +14,7 @@ import {
   type Tag,
 } from "../../../shared/api";
 import { hasUnpublishedChanges, publishablePlays } from "../../../shared/publishing";
-import { isRoleAllowed, type Role } from "../../../shared/roles";
+import { isOpenIn, isRoleAllowed, type Role } from "../../../shared/roles";
 import { useDocumentTitle } from "../../useDocumentTitle";
 import { AppHeader } from "../AppHeader";
 import {
@@ -44,6 +44,7 @@ import { type LoadedDiagram, PlayDiagram } from "./PlayDiagram";
 import { PlayHeader } from "./PlayHeader";
 import { PlayNotes } from "./PlayNotes";
 import { PlayRail } from "./PlayRail";
+import { usePlaybookPlace } from "./place";
 import { SaveStatus } from "./SaveStatus";
 import { TemplateHeader } from "./TemplateHeader";
 import { usePlaybookTags } from "./usePlaybookTags";
@@ -131,6 +132,7 @@ export function PlaybookWorkspace({
   isNew,
   onTransferred,
 }: PlaybookWorkspaceProps) {
+  const place = usePlaybookPlace();
   const navigate = useNavigate();
   const confirm = useConfirm();
   const [title, setTitle] = useState(playbook.title);
@@ -599,7 +601,7 @@ export function PlaybookWorkspace({
     if (settled === "displaced") return;
     const published = await publisher.publish();
     if (published === null || !isMountedRef.current) return;
-    await navigate(`/playbooks/${playbook.id}`, { state: { justPublished: true } });
+    await navigate(place.viewPath(playbook.id), { state: { justPublished: true } });
   };
 
   // Leaving the playbook ends what the coach may save in it, so what is unsaved goes first. A
@@ -719,11 +721,13 @@ export function PlaybookWorkspace({
           <>
             <PlaybookTitle
               title={title}
-              canRename={isRoleAllowed(role, "rename-playbook")}
+              canRename={
+                isRoleAllowed(role, "rename-playbook") && isOpenIn(place.kind, "rename-playbook")
+              }
               startsRenaming={isNew}
               onRename={renameTo}
             />
-            <PlaybookSwitcher currentId={playbook.id} />
+            {place.isSignedIn && <PlaybookSwitcher currentId={playbook.id} />}
           </>
         }
       >

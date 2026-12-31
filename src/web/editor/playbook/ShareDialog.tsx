@@ -7,6 +7,7 @@ import {
   VIEW_PASSWORD_MIN_LENGTH,
   type ViewLink,
 } from "../../../shared/api";
+import { isOpenIn } from "../../../shared/roles";
 import { describePlayCount, formatDay } from "../../published/format";
 import {
   createInviteLink,
@@ -24,6 +25,7 @@ import { useConfirm } from "../ui/Confirm";
 import { Dialog } from "../ui/Dialog";
 import { FailureNotice } from "../ui/FailureNotice";
 import { MemberList } from "./MemberList";
+import { usePlaybookPlace } from "./place";
 
 type ShareDialogProps = {
   readonly playbookId: string;
@@ -70,7 +72,9 @@ const COPY_REFUSED = "Couldn't copy the link. Select it and copy it yourself.";
 
 // The owner's sharing dialog (PRD 3.4 and 3.6), in the two parts a file is shared in. Anyone with
 // the view link reads the published version, without an account. The editors join through the
-// invite link and are in the playbook by name. Each link is there while its switch is on.
+// invite link and are in the playbook by name. Each link is there while its switch is on. Where
+// the place has nobody to share with (the sample), the dialog shows what sharing is and its
+// switches do not move.
 export function ShareDialog({
   playbookId,
   title,
@@ -82,8 +86,15 @@ export function ShareDialog({
   wasCopyRefused = false,
   onClose,
 }: ShareDialogProps) {
+  const place = usePlaybookPlace();
+  const canManageLink = isOpenIn(place.kind, "manage-view-link");
+  const canManageMembers = isOpenIn(place.kind, "manage-members");
+
   return (
     <Dialog title={`Share "${title}"`} isOpen={isOpen} onClose={onClose}>
+      {!(canManageLink && canManageMembers) && (
+        <p className="notice">Sharing is off in the sample playbook.</p>
+      )}
       <p className="dialog-status muted">
         {snapshot === null
           ? "Nothing is published yet. Viewers will see the playbook once you publish it."
@@ -97,9 +108,15 @@ export function ShareDialog({
             playbookId={playbookId}
             viewLink={viewLink}
             initialFailure={wasCopyRefused ? COPY_REFUSED : null}
+            isOpenHere={canManageLink}
             onChange={onViewLinkChange}
           />
-          <EditorsSection playbookId={playbookId} title={title} onTransferred={onTransferred} />
+          <EditorsSection
+            playbookId={playbookId}
+            title={title}
+            isOpenHere={canManageMembers}
+            onTransferred={onTransferred}
+          />
         </>
       )}
     </Dialog>
@@ -145,13 +162,21 @@ type LinkSectionProps = {
   readonly viewLink: ViewLink | null;
   /** What the group says could not be done as it opens, if anything. */
   readonly initialFailure: string | null;
+  /** Whether the place the playbook is in has a view link to turn on. */
+  readonly isOpenHere: boolean;
   /** The link after a change the Worker confirmed; null once it is switched off. */
   readonly onChange: (viewLink: ViewLink | null) => void;
 };
 
 // Viewing by link (PRD 3.6): the link anyone opens, the password on it, and replacing it. The
 // link exists while the switch is on; switching it off revokes it.
-function LinkSection({ playbookId, viewLink, initialFailure, onChange }: LinkSectionProps) {
+function LinkSection({
+  playbookId,
+  viewLink,
+  initialFailure,
+  isOpenHere,
+  onChange,
+}: LinkSectionProps) {
   const passwordId = useId();
   const [password, setPassword] = useState("");
   const [isCopied, setIsCopied] = useState(false);
@@ -236,7 +261,7 @@ function LinkSection({ playbookId, viewLink, initialFailure, onChange }: LinkSec
         <Switch
           label="View link"
           isOn={viewLink !== null}
-          isDisabled={pending === "switch"}
+          isDisabled={pending === "switch" || !isOpenHere}
           onChange={(isOn) => void switchTo(isOn)}
         />
       </div>
@@ -320,11 +345,13 @@ function LinkSection({ playbookId, viewLink, initialFailure, onChange }: LinkSec
 type EditorsSectionProps = {
   readonly playbookId: string;
   readonly title: string;
+  /** Whether the place the playbook is in has editors to invite. */
+  readonly isOpenHere: boolean;
   readonly onTransferred: () => void;
 };
 
 // The editors (PRD 3.4): the invite link, there while its switch is on, and who has joined.
-function EditorsSection({ playbookId, title, onTransferred }: EditorsSectionProps) {
+function EditorsSection({ playbookId, title, isOpenHere, onTransferred }: EditorsSectionProps) {
   const [state, setState] = useState<EditorsState>({ status: "loading" });
   const [isCopied, setIsCopied] = useState(false);
   const [isSwitching, setIsSwitching] = useState(false);
@@ -421,7 +448,7 @@ function EditorsSection({ playbookId, title, onTransferred }: EditorsSectionProp
         <Switch
           label="Invite link"
           isOn={state.status === "ready" ? inviteLink !== null : null}
-          isDisabled={isSwitching}
+          isDisabled={isSwitching || !isOpenHere}
           onChange={(isOn) => void switchTo(isOn)}
         />
       </div>

@@ -359,6 +359,14 @@
   background: var(--color-selected);
 }
 
+/* Where the place does not offer Edit on a phone (the sample), the control is for a window that
+   fits Edit, and View stands without it. */
+@media (width < 40rem) {
+  .mode-switch-not-on-phone {
+    display: none;
+  }
+}
+
 .mode-switch-option {
   display: inline-flex;
   align-items: center;
