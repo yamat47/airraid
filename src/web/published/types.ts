@@ -7,7 +7,7 @@ export type NumberedItem = {
 };
 
 /**
- * Where the published version's images and pages are. The players' page reads them under its view
+ * Where the published version's images and pages are. The view page reads them under its view
  * link, and the editor's View under the playbook, behind the session.
  */
 export type PublishedLinks = {

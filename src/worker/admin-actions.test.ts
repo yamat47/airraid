@@ -13,7 +13,7 @@ import { imageKeyOf, seedInviteLink, seedPlaybook, seedSnapshot } from "./test-s
 import { signInUser, type TestUser } from "./test-support/users";
 import { createViewLink } from "./test-support/view-links";
 
-const REASON = "Asked for by the coach in an email of today";
+const REASON = "Asked for by the user in an email of today";
 
 function act(operator: TestUser, path: string, body: object = {}): Promise<Response> {
   return callApi(`/admin${path}`, {
@@ -50,54 +50,54 @@ async function rolesOf(playbookId: string, as: TestUser) {
 }
 
 describe("the operator's actions for someone who may not take them", () => {
-  it("answers 404 to a coach and changes nothing", async () => {
-    const coach = await signInUser("Coach");
-    const playbookId = await seedPlaybook({ ownerId: coach.id });
+  it("answers 404 to a user and changes nothing", async () => {
+    const user = await signInUser("User");
+    const playbookId = await seedPlaybook({ ownerId: user.id });
 
-    const response = await act(coach, `/playbooks/${playbookId}/delete`);
+    const response = await act(user, `/playbooks/${playbookId}/delete`);
 
     expect(response.status).toBe(404);
-    expect((await callApi(`/playbooks/${playbookId}`, { as: coach })).status).toBe(200);
+    expect((await callApi(`/playbooks/${playbookId}`, { as: user })).status).toBe(200);
   });
 
   it("answers 401 to an operator who has not typed the passphrase", async () => {
     const operator = await signInOperator();
-    const coach = await signInUser("Coach");
+    const user = await signInUser("User");
 
-    const response = await act(operator, `/accounts/${coach.id}/sign-out`);
+    const response = await act(operator, `/accounts/${user.id}/sign-out`);
 
     expect(response.status).toBe(401);
-    expect((await callApi("/me", { as: coach })).status).toBe(200);
+    expect((await callApi("/me", { as: user })).status).toBe(200);
   });
 
   it("answers 400 without a reason and changes nothing", async () => {
     const operator = await signInUnlockedOperator();
-    const coach = await signInUser("Coach");
+    const user = await signInUser("User");
 
-    const response = await act(operator, `/accounts/${coach.id}/sign-out`, { reason: "  " });
+    const response = await act(operator, `/accounts/${user.id}/sign-out`, { reason: "  " });
 
     expect(response.status).toBe(400);
     expect(await response.json<ApiErrorResponse>()).toEqual({ error: "invalid_body" });
-    expect((await callApi("/me", { as: coach })).status).toBe(200);
+    expect((await callApi("/me", { as: user })).status).toBe(200);
   });
 });
 
 describe("POST /api/admin/accounts/:id/sign-out", () => {
   it("ends every session of the account and records it with the reason", async () => {
     const operator = await signInUnlockedOperator();
-    const coach = await signInUser("Coach");
+    const user = await signInUser("User");
 
-    const response = await act(operator, `/accounts/${coach.id}/sign-out`);
+    const response = await act(operator, `/accounts/${user.id}/sign-out`);
 
     expect(response.status).toBe(204);
-    expect((await callApi("/me", { as: coach })).status).toBe(401);
-    expect(await actionsOfAccount(operator, coach.id)).toEqual([
+    expect((await callApi("/me", { as: user })).status).toBe(401);
+    expect(await actionsOfAccount(operator, user.id)).toEqual([
       {
         id: expect.any(String),
         at: expect.any(Number),
         action: "sign-out-account",
         operator: { id: operator.id, name: "Operator" },
-        account: { id: coach.id, name: "Coach", handle: coach.handle },
+        account: { id: user.id, name: "User", handle: user.handle },
         playbook: null,
         reason: REASON,
       },
@@ -116,24 +116,24 @@ describe("POST /api/admin/accounts/:id/sign-out", () => {
 describe("POST /api/admin/accounts/:id/delete", () => {
   it("deletes the account with the playbooks it owns and leaves the ones it was an editor of", async () => {
     const operator = await signInUnlockedOperator();
-    const coach = await signInUser("Coach");
+    const user = await signInUser("User");
     const other = await signInUser("Other");
     const code = drawCode();
-    const ownedId = await seedPlaybook({ ownerId: coach.id, code });
-    const joinedId = await seedPlaybook({ ownerId: other.id, editorIds: [coach.id] });
+    const ownedId = await seedPlaybook({ ownerId: user.id, code });
+    const joinedId = await seedPlaybook({ ownerId: other.id, editorIds: [user.id] });
     const imageKey = imageKeyOf(ownedId, crypto.randomUUID(), 1);
     await seedSnapshot({
       playbookId: ownedId,
       items: [{ playId: crypto.randomUUID(), title: "Mesh", notes: "", version: 1, imageKey }],
     });
 
-    const response = await act(operator, `/accounts/${coach.id}/delete`, {
+    const response = await act(operator, `/accounts/${user.id}/delete`, {
       playbookIds: [ownedId],
     });
 
     expect(response.status).toBe(204);
-    expect((await callApi("/me", { as: coach })).status).toBe(401);
-    expect((await callApi(`/admin/accounts/${coach.id}`, { as: operator })).status).toBe(404);
+    expect((await callApi("/me", { as: user })).status).toBe(401);
+    expect((await callApi(`/admin/accounts/${user.id}`, { as: operator })).status).toBe(404);
     expect((await callApi(`/admin/playbooks/${ownedId}`, { as: operator })).status).toBe(404);
     expect(await env.SNAPSHOTS.get(imageKey)).toBeNull();
     expect(await rolesOf(joinedId, other)).toEqual([{ userId: other.id, role: "owner" }]);
@@ -141,23 +141,23 @@ describe("POST /api/admin/accounts/:id/delete", () => {
 
   it("records the account by its id alone, and each playbook that went with it by its code", async () => {
     const operator = await signInUnlockedOperator();
-    const coach = await signInUser("Coach");
+    const user = await signInUser("User");
     const code = drawCode();
-    const ownedId = await seedPlaybook({ ownerId: coach.id, code });
+    const ownedId = await seedPlaybook({ ownerId: user.id, code });
 
-    await act(operator, `/accounts/${coach.id}/delete`, { playbookIds: [ownedId] });
+    await act(operator, `/accounts/${user.id}/delete`, { playbookIds: [ownedId] });
 
-    expect(await recordedFor("account_id", coach.id)).toEqual([
+    expect(await recordedFor("account_id", user.id)).toEqual([
       {
         action: "delete-playbook",
-        accountId: coach.id,
+        accountId: user.id,
         playbookId: ownedId,
         playbookCode: code,
         reason: REASON,
       },
       {
         action: "delete-account",
-        accountId: coach.id,
+        accountId: user.id,
         playbookId: null,
         playbookCode: null,
         reason: REASON,
@@ -167,19 +167,19 @@ describe("POST /api/admin/accounts/:id/delete", () => {
 
   it("answers 409 and deletes nothing when the account owns a playbook the operator was not shown", async () => {
     const operator = await signInUnlockedOperator();
-    const coach = await signInUser("Coach");
-    const shownId = await seedPlaybook({ ownerId: coach.id });
-    const unseenId = await seedPlaybook({ ownerId: coach.id });
+    const user = await signInUser("User");
+    const shownId = await seedPlaybook({ ownerId: user.id });
+    const unseenId = await seedPlaybook({ ownerId: user.id });
 
-    const response = await act(operator, `/accounts/${coach.id}/delete`, {
+    const response = await act(operator, `/accounts/${user.id}/delete`, {
       playbookIds: [shownId],
     });
 
     expect(response.status).toBe(409);
     expect(await response.json<ApiErrorResponse>()).toEqual({ error: "playbooks_changed" });
-    expect((await callApi(`/playbooks/${shownId}`, { as: coach })).status).toBe(200);
-    expect((await callApi(`/playbooks/${unseenId}`, { as: coach })).status).toBe(200);
-    expect(await recordedFor("account_id", coach.id)).toEqual([]);
+    expect((await callApi(`/playbooks/${shownId}`, { as: user })).status).toBe(200);
+    expect((await callApi(`/playbooks/${unseenId}`, { as: user })).status).toBe(200);
+    expect(await recordedFor("account_id", user.id)).toEqual([]);
   });
 });
 
@@ -228,17 +228,17 @@ describe("POST /api/admin/playbooks/:id/members", () => {
   it("makes the account with the user ID an editor, with or without the @", async () => {
     const operator = await signInUnlockedOperator();
     const owner = await signInUser("Owner");
-    const coach = await signInUser("Coach");
+    const user = await signInUser("User");
     const playbookId = await seedPlaybook({ ownerId: owner.id });
 
     const response = await act(operator, `/playbooks/${playbookId}/members`, {
-      handle: `@${coach.handle}`,
+      handle: `@${user.handle}`,
     });
 
     expect(response.status).toBe(204);
-    expect((await callApi(`/playbooks/${playbookId}`, { as: coach })).status).toBe(200);
+    expect((await callApi(`/playbooks/${playbookId}`, { as: user })).status).toBe(200);
     expect(await actionsOfPlaybook(operator, playbookId)).toMatchObject([
-      { action: "add-member", account: { id: coach.id }, reason: REASON },
+      { action: "add-member", account: { id: user.id }, reason: REASON },
     ]);
   });
 
@@ -255,7 +255,7 @@ describe("POST /api/admin/playbooks/:id/members", () => {
     expect(await response.json<ApiErrorResponse>()).toEqual({ error: "unknown_handle" });
   });
 
-  it("answers 409 already_member for a coach of the playbook and records nothing", async () => {
+  it("answers 409 already_member for a member of the playbook and records nothing", async () => {
     const operator = await signInUnlockedOperator();
     const owner = await signInUser("Owner");
     const playbookId = await seedPlaybook({ ownerId: owner.id });
@@ -305,14 +305,14 @@ describe("POST /api/admin/playbooks/:id/invite-link/revoke", () => {
   it("switches the invite link off", async () => {
     const operator = await signInUnlockedOperator();
     const owner = await signInUser("Owner");
-    const coach = await signInUser("Coach");
+    const user = await signInUser("User");
     const playbookId = await seedPlaybook({ ownerId: owner.id });
     const token = await seedInviteLink({ playbookId });
 
     const response = await act(operator, `/playbooks/${playbookId}/invite-link/revoke`);
 
     expect(response.status).toBe(204);
-    expect((await callApi(`/join/${token}`, { as: coach, method: "POST" })).status).toBe(404);
+    expect((await callApi(`/join/${token}`, { as: user, method: "POST" })).status).toBe(404);
     expect(await actionsOfPlaybook(operator, playbookId)).toMatchObject([
       { action: "revoke-invite-link", account: null, reason: REASON },
     ]);
@@ -331,7 +331,7 @@ describe("POST /api/admin/playbooks/:id/invite-link/revoke", () => {
 });
 
 describe("POST /api/admin/playbooks/:id/view-link/revoke", () => {
-  it("switches the players' link off, so the address a player has stops opening", async () => {
+  it("switches the view link off, so the address a viewer has stops opening", async () => {
     const operator = await signInUnlockedOperator();
     const owner = await signInUser("Owner");
     const playbookId = await seedPlaybook({ ownerId: owner.id });
@@ -404,15 +404,15 @@ describe("GET /api/admin/actions", () => {
 
   it("keeps the line of a deleted account without its name", async () => {
     const operator = await signInUnlockedOperator();
-    const coach = await signInUser("Coach");
-    await act(operator, `/accounts/${coach.id}/delete`, { playbookIds: [] });
+    const user = await signInUser("User");
+    await act(operator, `/accounts/${user.id}/delete`, { playbookIds: [] });
 
     const response = await callApi("/admin/actions", { as: operator });
 
     const { actions } = await response.json<AdminActionsResponse>();
-    expect(actions.find(({ account }) => account?.id === coach.id)).toMatchObject({
+    expect(actions.find(({ account }) => account?.id === user.id)).toMatchObject({
       action: "delete-account",
-      account: { id: coach.id, name: null, handle: null },
+      account: { id: user.id, name: null, handle: null },
     });
   });
 });

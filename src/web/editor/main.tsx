@@ -33,7 +33,7 @@ const Parts = import.meta.env.DEV
   ? lazy(() => import("./pages/Parts").then((module) => ({ default: module.Parts })))
   : null;
 
-// The operator's pages are a chunk of their own, fetched when /admin is opened: a coach's browser
+// The operator's pages are a chunk of their own, fetched when /admin is opened: a user's browser
 // carries none of it.
 const Admin = lazy(() => import("./admin/Admin").then((module) => ({ default: module.Admin })));
 

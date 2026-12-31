@@ -28,7 +28,7 @@ function describeRejection(reason: Exclude<UnlockResult, "unlocked">): string {
   }
 }
 
-// The one field a player sees before a password-protected playbook. A correct password sets the
+// The one field a viewer sees before a password-protected playbook. A correct password sets the
 // unlock cookie (docs/design.md, "The view page"), and the page fetches the snapshot again.
 export function PasswordGate({ token, onUnlocked }: PasswordGateProps) {
   const passwordId = useId();

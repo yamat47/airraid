@@ -67,13 +67,13 @@ describe("GET /api/playbooks/:id/events", () => {
 
   it("answers who joined, who was removed, and who got the playbook", async () => {
     const owner = await signInUser("Owner");
-    const coach = await signInUser("Coach");
+    const user = await signInUser("User");
     const heir = await signInUser("Heir");
     const playbookId = await seedPlaybook({ ownerId: owner.id, editorIds: [heir.id] });
     const token = await seedInviteLink({ playbookId });
 
-    await callApi(`/join/${token}`, { as: coach, method: "POST" });
-    await callApi(`/playbooks/${playbookId}/members/${coach.id}`, { as: owner, method: "DELETE" });
+    await callApi(`/join/${token}`, { as: user, method: "POST" });
+    await callApi(`/playbooks/${playbookId}/members/${user.id}`, { as: owner, method: "DELETE" });
     await callApi(`/playbooks/${playbookId}/owner`, {
       as: owner,
       method: "PUT",
@@ -81,14 +81,14 @@ describe("GET /api/playbooks/:id/events", () => {
     });
 
     const { events } = await readEvents(playbookId, heir);
-    const coachSeen = { name: "Coach", handle: coach.handle };
+    const userSeen = { name: "User", handle: user.handle };
     expect(events).toEqual([
       expect.objectContaining({
         action: "playbook.transferred",
         member: { name: "Heir", handle: heir.handle },
       }),
-      expect.objectContaining({ action: "member.removed", member: coachSeen }),
-      expect.objectContaining({ action: "member.joined", actor: coachSeen }),
+      expect.objectContaining({ action: "member.removed", member: userSeen }),
+      expect.objectContaining({ action: "member.joined", actor: userSeen }),
     ]);
   });
 
@@ -97,7 +97,7 @@ describe("GET /api/playbooks/:id/events", () => {
     ["a play added", "POST", "/plays", { title: "Mesh", notes: "", data: {} }, "play.created"],
     ["a template added", "POST", "/templates", { title: "Trips", data: {} }, "template.created"],
     ["the invite link switched on", "POST", "/invite-link", undefined, "invite_link.created"],
-    ["the players' link switched on", "POST", "/view-link", {}, "view_link.created"],
+    ["the view link switched on", "POST", "/view-link", {}, "view_link.created"],
     ["a copy taken", "POST", "/duplicate", undefined, "playbook.duplicated"],
   ] as const)("records %s", async (_what, method, path, body, action) => {
     const owner = await signInUser("Owner");
@@ -144,7 +144,7 @@ describe("GET /api/playbooks/:id/events", () => {
     ]);
   });
 
-  it("answers no name for a coach who deleted their account since", async () => {
+  it("answers no name for a user who deleted their account since", async () => {
     const owner = await signInUser("Owner");
     const editor = await signInUser("Editor");
     const playbookId = await seedPlaybook({ ownerId: owner.id, editorIds: [editor.id] });
@@ -219,7 +219,7 @@ describe("the scheduled removal of events", () => {
 });
 
 describe("who saved a play last", () => {
-  it("is the coach who added it, then the coach whose save applied", async () => {
+  it("is the user who added it, then the user whose save applied", async () => {
     const owner = await signInUser("Owner");
     const editor = await signInUser("Editor");
     const playbookId = await seedPlaybook({ ownerId: owner.id, editorIds: [editor.id] });
@@ -242,7 +242,7 @@ describe("who saved a play last", () => {
     expect(playbook.people).toEqual({ [editor.id]: { name: "Editor", handle: editor.handle } });
   });
 
-  it("is nobody once that coach deleted their account, and the play stays", async () => {
+  it("is nobody once that user deleted their account, and the play stays", async () => {
     const owner = await signInUser("Owner");
     const editor = await signInUser("Editor");
     const playbookId = await seedPlaybook({ ownerId: owner.id, editorIds: [editor.id] });

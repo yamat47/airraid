@@ -65,15 +65,15 @@ type PlaybookWorkspaceProps = {
   readonly initialTags: readonly Tag[];
   readonly initialPlayTagIds: Readonly<Record<string, readonly string[]>>;
   readonly initialTemplates: readonly PlayTemplate[];
-  /** The coaches the plays name as the ones who saved them last, by id. */
+  /** The users the plays name as the ones who saved them last, by id. */
   readonly people: Readonly<Record<string, Person>>;
   /** The playbook was created a moment ago, so its title opens as a field to type the name into. */
   readonly isNew: boolean;
-  /** The owner handed the playbook to another coach and stays in it as an editor. */
+  /** The owner handed the playbook to another member and stays in it as an editor. */
   readonly onTransferred: () => void;
 };
 
-// What a play and a template are called until the coach names them.
+// What a play and a template are called until the user names them.
 const NEW_PLAY_TITLE = "Untitled play";
 const NEW_TEMPLATE_TITLE = "Untitled template";
 
@@ -117,7 +117,7 @@ function orderedBy(plays: readonly Play[], playIds: readonly string[]): Play[] {
 
 // Edit: the draft of a playbook. The header, the rail, and the open play (its title, its diagram,
 // its notes) or the open template (its title and its diagram), with the saver that ties them to
-// the API. Publishing from here makes the draft what the players see and goes to View, which
+// the API. Publishing from here makes the draft what the viewers see and goes to View, which
 // shows it.
 export function PlaybookWorkspace({
   playbook,
@@ -304,7 +304,7 @@ export function PlaybookWorkspace({
       const isMismatch = error instanceof ApiError && error.code === "play_ids_mismatch";
       if (isMismatch && (await refreshPlays())) return;
       // The rail goes back to the order the Worker holds: it would otherwise show one that a
-      // reload, another coach, and the players never see.
+      // reload, another editor, and the viewers never see.
       setPlays((current) => orderedBy(current, savedOrderRef.current));
       setNotice(failureNotice);
     } finally {
@@ -343,7 +343,7 @@ export function PlaybookWorkspace({
   });
 
   // "Conflicts" in docs/design.md: the other editor's row takes the place of this play, and the
-  // local copy follows it as a new play, so neither coach loses work.
+  // local copy follows it as a new play, so neither editor loses work.
   const resolveConflict = async (local: LocalCopy, server: Play) => {
     setPlays((current) => withRow(current, server.id, server));
     setLoaded((current) => (isShown(current, "play", server.id) ? toLoaded(server) : current));
@@ -378,8 +378,8 @@ export function PlaybookWorkspace({
     });
   };
 
-  // A save found its play gone: another coach deleted it while this page still showed it. The rule
-  // is the one of a conflict: the local copy is kept as a new play, so neither coach's work is
+  // A save found its play gone: another editor deleted it while this page still showed it. The rule
+  // is the one of a conflict: the local copy is kept as a new play, so neither editor's work is
   // decided by the other. When the copy cannot be made either, the playbook itself is out of reach.
   const keepDeletedPlay = async (local: LocalCopy) => {
     // The play leaves the list before the copy is asked for: an edit typed into it meanwhile
@@ -401,7 +401,7 @@ export function PlaybookWorkspace({
     }
   };
 
-  // The rule of a conflict on a play, for a template: the other coach's row takes its place, and
+  // The rule of a conflict on a play, for a template: the other editor's row takes its place, and
   // the local copy follows as a new template. Templates have no order to save, so the copy stays
   // at the end, where a new template goes.
   const resolveTemplateConflict = async (local: LocalCopy, server: PlayTemplate) => {
@@ -424,7 +424,7 @@ export function PlaybookWorkspace({
     }
   };
 
-  // A save found its template gone: another coach deleted it while this page still showed it. As
+  // A save found its template gone: another editor deleted it while this page still showed it. As
   // with a play, the local copy is kept as a new template.
   const keepDeletedTemplate = async (local: LocalCopy) => {
     setTemplates((current) => current.filter((template) => template.id !== local.id));
@@ -446,7 +446,7 @@ export function PlaybookWorkspace({
     }
   };
 
-  // What the coach opens: a row of the rail, a play or a template they add, a play they restore.
+  // What the user opens: a row of the rail, a play or a template they add, a play they restore.
   // Opening something is going on with the work, so the offer to take the last deletion back goes.
   const open = (next: LoadedDiagram | null) => {
     setOfferedId(null);
@@ -488,7 +488,7 @@ export function PlaybookWorkspace({
 
   // The copy is of the play as the screen holds it, an edit that is still on its way to the Worker
   // included, with its tags and hidden if the play is. It goes right after the play, where a
-  // coach who draws a variation of it looks for it, and is opened.
+  // user who draws a variation of it looks for it, and is opened.
   const duplicatePlay = (playId: string) => {
     const play = plays.find((other) => other.id === playId);
     if (play === undefined) return;
@@ -549,7 +549,7 @@ export function PlaybookWorkspace({
       .finally(() => setIsAddingTemplate(false));
   };
 
-  // What deleting a template does once the coach has said yes. It runs after a wait, so it is an
+  // What deleting a template does once the user has said yes. It runs after a wait, so it is an
   // effect event: the play it opens in the template's place is the first of the latest render,
   // with a save that answered while the question was up in it.
   const dropTemplate = useEffectEvent((template: PlayTemplate) => {
@@ -557,7 +557,7 @@ export function PlaybookWorkspace({
     if (isShown(loaded, "template", template.id)) setLoaded(toLoaded(plays[0]));
     saver.discard(template.id);
     deleteTemplate(template.id).catch((error: unknown) => {
-      // Another coach deleted it first, which is what was asked for.
+      // Another editor deleted it first, which is what was asked for.
       if (error instanceof ApiError && error.status === 404) return;
       setNotice(
         `Couldn't delete the template "${template.title}". Reload the page to see the current list.`,
@@ -586,10 +586,10 @@ export function PlaybookWorkspace({
 
   // Publishing takes what is saved, so what is still waiting is sent first. A save that fails
   // stops it, since the published version would then lack what the screen shows. So does a save
-  // that met another coach's version or a deleted play: this page's version is then in a copy, and
+  // that met another editor's version or a deleted play: this page's version is then in a copy, and
   // the notice that says so would be left behind on the way to View. Once published, the page goes
   // to View, which is the published version; an edit made while the publish ran is saved on the
-  // way (LeaveGuard). A publish that ends after the coach left this playbook takes them nowhere.
+  // way (LeaveGuard). A publish that ends after the user left this playbook takes them nowhere.
   const publish = async () => {
     const settled = await saver.whenSettled();
     if (settled === "failed") {
@@ -602,8 +602,8 @@ export function PlaybookWorkspace({
     await navigate(`/playbooks/${playbook.id}`, { state: { justPublished: true } });
   };
 
-  // Leaving the playbook ends what the coach may save in it, so what is unsaved goes first. A
-  // save that fails, or that met another coach's version, keeps them in the playbook with the
+  // Leaving the playbook ends what the user may save in it, so what is unsaved goes first. A
+  // save that fails, or that met another editor's version, keeps them in the playbook with the
   // dialog closed, where the notice says what happened to their edit.
   const saveBeforeLeaving = async () => {
     const settled = await saver.whenSettled();
@@ -644,7 +644,7 @@ export function PlaybookWorkspace({
       .then(
         () => true,
         (error: unknown) => {
-          // Another coach deleted it first: it is among the deleted plays, which is what was asked for.
+          // Another editor deleted it first: it is among the deleted plays, which is what was asked for.
           if (error instanceof ApiError && error.status === 404) return true;
           forgetDeleted(playId);
           setNotice(`Couldn't delete "${deleted.title}". Reload the page to see the current list.`);

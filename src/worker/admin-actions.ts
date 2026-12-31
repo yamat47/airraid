@@ -29,10 +29,10 @@ import { revokeActiveViewLink } from "./view-links";
 
 // What the operator does for an inquiry, under /api/admin behind the same two checks as what the
 // operator reads (admin.ts). Every route takes the reason and writes a line of the record, and
-// calls what a coach's own route calls, so an account or a playbook ends up as it would have by
-// the coach's hand. Two things differ. A playbook the operator deletes is gone at once, where its
+// calls what a user's own route calls, so an account or a playbook ends up as it would have by
+// the user's hand. Two things differ. A playbook the operator deletes is gone at once, where its
 // owner's stays 30 days to be restored. And the line goes to the operator's record alone: the
-// record of the playbook (events.ts) holds what its coaches did, under their names.
+// record of the playbook (events.ts) holds what its members did, under their names.
 export const adminActionRoutes = new Hono<AdminEnv>();
 
 type ActionTarget = {
@@ -148,7 +148,7 @@ async function findPlaybook(db: Db, playbookId: string) {
   return found;
 }
 
-// For an account someone else may be signed in to: every session ends, and the coach signs in
+// For an account someone else may be signed in to: every session ends, and the user signs in
 // again with Google.
 adminActionRoutes.post("/accounts/:id/sign-out", async (c) => {
   const { reason } = await parseJsonBody(c, AdminActionRequest);
@@ -161,7 +161,7 @@ adminActionRoutes.post("/accounts/:id/sign-out", async (c) => {
   return c.body(null, 204);
 });
 
-// What DELETE /api/me does for a coach who can sign in (profile.ts), for one who cannot: the
+// What DELETE /api/me does for a user who can sign in (profile.ts), for one who cannot: the
 // playbooks the account owns go first, one by one, and each gets its own line, since its code is
 // all that is left of it.
 adminActionRoutes.post("/accounts/:id/delete", async (c) => {
@@ -185,7 +185,7 @@ adminActionRoutes.post("/accounts/:id/delete", async (c) => {
   return c.body(null, 204);
 });
 
-// The new owner is a coach of the playbook already, as when its owner hands it over.
+// The new owner is a member of the playbook already, as when its owner hands it over.
 adminActionRoutes.post("/playbooks/:id/owner", async (c) => {
   const { reason, userId } = await parseJsonBody(c, TransferAdminPlaybookRequest);
   const db = createDb(c.env.DB);
@@ -205,7 +205,7 @@ adminActionRoutes.post("/playbooks/:id/owner", async (c) => {
   return c.body(null, 204);
 });
 
-// An account becomes an editor without the invite link, by the user ID its coach gave the
+// An account becomes an editor without the invite link, by the user ID its holder gave the
 // operator: a user ID is unique and a name is not.
 adminActionRoutes.post("/playbooks/:id/members", async (c) => {
   const { reason, handle } = await parseJsonBody(c, AddAdminMemberRequest);
@@ -237,7 +237,7 @@ adminActionRoutes.post("/playbooks/:id/members", async (c) => {
   return c.body(null, 204);
 });
 
-// As when the owner removes a coach (members.ts): the invite link goes with them, or opening
+// As when the owner removes a user (members.ts): the invite link goes with them, or opening
 // it again would put them back.
 adminActionRoutes.post("/playbooks/:id/members/:userId/remove", async (c) => {
   const { reason } = await parseJsonBody(c, AdminActionRequest);

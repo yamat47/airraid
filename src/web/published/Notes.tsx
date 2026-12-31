@@ -13,8 +13,8 @@ function splitLabel(line: string): readonly [label: string, rest: string] {
 }
 
 // The note of a play as a reader gets it, on the screen and on paper. An empty line starts a new
-// paragraph and a single line break stays a break inside one, so a coach spaces the assignments of
-// each position apart by leaving a line. The label a line starts with is set heavy, so a player
+// paragraph and a single line break stays a break inside one, so a user spaces the assignments of
+// each position apart by leaving a line. The label a line starts with is set heavy, so a reader
 // finds the line that is theirs. A line is a block of its own, so that the columns of the printed
 // page break between two lines and not inside one (published.css).
 export function Notes({ text, className }: NotesProps) {

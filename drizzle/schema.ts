@@ -26,7 +26,7 @@ export const user = sqliteTable("user", {
   email: text("email").notNull().unique(),
   emailVerified: integer("email_verified", { mode: "boolean" }).default(false).notNull(),
   image: text("image"),
-  // The user ID a coach chooses after the first sign-in ("Accounts" in docs/design.md). Null until
+  // The user ID a user chooses after the first sign-in ("Accounts" in docs/design.md). Null until
   // then: Better Auth creates the row at the Google callback, before anything was chosen.
   handle: text("handle").unique(),
   // When the operator suspended the account ("Suspension" in docs/design.md). The session carries
@@ -115,10 +115,10 @@ export const playbooks = sqliteTable("playbooks", {
   // restored, and reads as gone to everybody but its owner meanwhile ("Deleted playbooks" in
   // docs/design.md).
   deletedAt: integer("deleted_at"),
-  // When the operator suspended the playbook. Its coaches read it and change nothing, and its
+  // When the operator suspended the playbook. Its members read it and change nothing, and its
   // links read as gone, until the operator lifts it ("Suspension" in docs/design.md).
   suspendedAt: integer("suspended_at"),
-  // Six letters a coach can read out, and the name the operator knows the playbook by, who is
+  // Six letters a user can read out, and the name the operator knows the playbook by, who is
   // never shown its title ("The operator's pages" in docs/design.md). Nullable, because SQLite
   // adds no NOT NULL column to a table that has rows: a row written without one gets its code
   // from the scheduled handler.
@@ -139,7 +139,7 @@ export const plays = sqliteTable(
     version: integer("version").notNull(),
     updatedAt: integer("updated_at").notNull(),
     // Who made the play or saved it last. Null for a play from before this was kept, and once
-    // that coach deleted their account.
+    // that user deleted their account.
     updatedBy: text("updated_by").references(() => user.id, { onDelete: "set null" }),
     // Left out of the published snapshot while set, and so of the view page and the PDF.
     hidden: integer("hidden", { mode: "boolean" }).notNull().default(false),
@@ -170,8 +170,8 @@ export const playTemplates = sqliteTable(
   (table) => [index("play_templates_playbook_id_idx").on(table.playbookId)],
 );
 
-// The tags of a playbook, which its coaches share, and which play carries which tag. A name is
-// taken once per playbook, whatever its case: "Trips" and "trips" would be one tag to a coach who
+// The tags of a playbook, which its members share, and which play carries which tag. A name is
+// taken once per playbook, whatever its case: "Trips" and "trips" would be one tag to a user who
 // reads them, so the index is on the lowercased name (SQLite lowercases ASCII letters only). Both
 // tables go with the playbook, and a tag's rows in play_tags go with the tag or with the play.
 export const tags = sqliteTable(
@@ -273,7 +273,7 @@ export const snapshots = sqliteTable(
       .notNull()
       .references(() => playbooks.id, { onDelete: "cascade" }),
     publishedAt: integer("published_at").notNull(),
-    // Who published. Null for a snapshot from before this was kept, and once that coach deleted
+    // Who published. Null for a snapshot from before this was kept, and once that user deleted
     // their account.
     publishedBy: text("published_by").references(() => user.id, { onDelete: "set null" }),
     items: text("items", { mode: "json" }).$type<readonly StoredSnapshotItem[]>().notNull(),
@@ -283,7 +283,7 @@ export const snapshots = sqliteTable(
 
 // The record of a playbook ("The record of a playbook" in docs/design.md): one row per thing that
 // was done to it, written once and never changed. It goes with the playbook, and the scheduled
-// handler removes a row after EVENT_RETENTION_MS. The actor is null once that coach deleted their
+// handler removes a row after EVENT_RETENTION_MS. The actor is null once that user deleted their
 // account.
 export const playbookEvents = sqliteTable(
   "playbook_events",

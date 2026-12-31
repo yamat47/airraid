@@ -52,13 +52,13 @@ describe("GET /api/playbooks", () => {
   });
 
   it("lists the playbooks the caller owns and the ones they joined, each with their role", async () => {
-    const coach = await signInUser("Coach");
+    const user = await signInUser("User");
     const other = await signInUser("Other");
-    await seedPlaybook({ ownerId: coach.id, title: "Mine" });
-    await seedPlaybook({ ownerId: other.id, title: "Shared", editorIds: [coach.id] });
+    await seedPlaybook({ ownerId: user.id, title: "Mine" });
+    await seedPlaybook({ ownerId: other.id, title: "Shared", editorIds: [user.id] });
     await seedPlaybook({ ownerId: other.id, title: "Theirs" });
 
-    const response = await callApi("/playbooks", { as: coach });
+    const response = await callApi("/playbooks", { as: user });
 
     expect(response.status).toBe(200);
     const { playbooks } = await response.json<PlaybookListResponse>();
@@ -73,14 +73,14 @@ describe("GET /api/playbooks", () => {
   });
 
   it("lists each playbook with its owner and the number of plays that are in it", async () => {
-    const coach = await signInUser("Coach");
+    const user = await signInUser("User");
     const head = await signInUser("Head");
-    const playbookId = await seedPlaybook({ ownerId: head.id, editorIds: [coach.id] });
+    const playbookId = await seedPlaybook({ ownerId: head.id, editorIds: [user.id] });
     await seedPlay({ playbookId, position: 0 });
     await seedPlay({ playbookId, position: 1, hidden: true });
     await seedPlay({ playbookId, position: 2, deletedAt: Date.now() });
 
-    const response = await callApi("/playbooks", { as: coach });
+    const response = await callApi("/playbooks", { as: user });
 
     const { playbooks } = await response.json<PlaybookListResponse>();
     expect(playbooks).toEqual([
@@ -93,9 +93,9 @@ describe("GET /api/playbooks", () => {
   });
 
   it("lists each playbook with when it was published, null while it never was", async () => {
-    const coach = await signInUser("Coach");
-    const published = await seedPlaybook({ ownerId: coach.id, title: "Published" });
-    await seedPlaybook({ ownerId: coach.id, title: "Draft" });
+    const user = await signInUser("User");
+    const published = await seedPlaybook({ ownerId: user.id, title: "Published" });
+    await seedPlaybook({ ownerId: user.id, title: "Draft" });
     await seedSnapshot({ playbookId: published, items: [] });
     const snapshot = await env.DB.prepare(
       "select published_at from snapshots where playbook_id = ?",
@@ -103,7 +103,7 @@ describe("GET /api/playbooks", () => {
       .bind(published)
       .first<{ published_at: number }>();
 
-    const response = await callApi("/playbooks", { as: coach });
+    const response = await callApi("/playbooks", { as: user });
 
     const { playbooks } = await response.json<PlaybookListResponse>();
     const publishedAtOf = (title: string) =>
@@ -113,15 +113,15 @@ describe("GET /api/playbooks", () => {
   });
 
   it("lists the playbook whose play was saved last before one renamed earlier", async () => {
-    const coach = await signInUser("Coach");
-    const drawnIn = await seedPlaybook({ ownerId: coach.id, title: "Drawn in today" });
-    const renamed = await seedPlaybook({ ownerId: coach.id, title: "Renamed last week" });
+    const user = await signInUser("User");
+    const drawnIn = await seedPlaybook({ ownerId: user.id, title: "Drawn in today" });
+    const renamed = await seedPlaybook({ ownerId: user.id, title: "Renamed last week" });
     await setUpdatedAt(drawnIn, LONG_AGO);
     await setUpdatedAt(renamed, LONG_AGO + 1);
     const playId = await seedPlay({ playbookId: drawnIn, position: 0 });
-    await callApi(`/plays/${playId}`, { as: coach, method: "PATCH", body: { version: 1 } });
+    await callApi(`/plays/${playId}`, { as: user, method: "PATCH", body: { version: 1 } });
 
-    const response = await callApi("/playbooks", { as: coach });
+    const response = await callApi("/playbooks", { as: user });
 
     const { playbooks } = await response.json<PlaybookListResponse>();
     expect(playbooks.map(({ title }) => title)).toEqual(["Drawn in today", "Renamed last week"]);
@@ -198,32 +198,32 @@ describe("the playbook's updated time", () => {
 
 describe("POST /api/playbooks", () => {
   it("creates the playbook with the caller as its owner", async () => {
-    const coach = await signInUser("Coach");
+    const user = await signInUser("User");
 
     const response = await callApi("/playbooks", {
-      as: coach,
+      as: user,
       method: "POST",
       body: { title: "Week 1" },
     });
 
     expect(response.status).toBe(201);
     const { playbook, role, plays } = await response.json<PlaybookResponse>();
-    expect(playbook).toMatchObject({ title: "Week 1", ownerId: coach.id });
+    expect(playbook).toMatchObject({ title: "Week 1", ownerId: user.id });
     expect(role).toBe("owner");
     expect(plays).toEqual([]);
     const membership = await env.DB.prepare(
       "select role from memberships where playbook_id = ? and user_id = ?",
     )
-      .bind(playbook.id, coach.id)
+      .bind(playbook.id, user.id)
       .first<{ role: string }>();
     expect(membership?.role).toBe("owner");
   });
 
   it("answers 400 when the title is blank", async () => {
-    const coach = await signInUser("Coach");
+    const user = await signInUser("User");
 
     const response = await callApi("/playbooks", {
-      as: coach,
+      as: user,
       method: "POST",
       body: { title: "   " },
     });
@@ -233,17 +233,17 @@ describe("POST /api/playbooks", () => {
   });
 
   it("gives the playbook a code of six consonants, which the list answers too", async () => {
-    const coach = await signInUser("Coach");
+    const user = await signInUser("User");
 
     const response = await callApi("/playbooks", {
-      as: coach,
+      as: user,
       method: "POST",
       body: { title: "Week 1" },
     });
 
     const { playbook } = await response.json<PlaybookResponse>();
     expect(playbook.code).toMatch(/^[BCDFGHJKMNPQRSTVWXYZ]{6}$/);
-    const list = await callApi("/playbooks", { as: coach });
+    const list = await callApi("/playbooks", { as: user });
     const { playbooks } = await list.json<PlaybookListResponse>();
     expect(playbooks.map(({ code }) => code)).toEqual([playbook.code]);
   });
@@ -271,9 +271,9 @@ describe("the daily naming of playbooks that have no code", () => {
 
 describe("a request body that is not JSON", () => {
   it("answers 400 invalid_json", async () => {
-    const coach = await signInUser("Coach");
+    const user = await signInUser("User");
 
-    const response = await callApi("/playbooks", { as: coach, method: "POST" });
+    const response = await callApi("/playbooks", { as: user, method: "POST" });
 
     expect(response.status).toBe(400);
     expect(await response.json<ApiErrorResponse>()).toEqual({ error: "invalid_json" });
@@ -282,13 +282,13 @@ describe("a request body that is not JSON", () => {
 
 describe("GET /api/playbooks/:id", () => {
   it("returns the playbook with its plays in position order", async () => {
-    const coach = await signInUser("Coach");
-    const playbookId = await seedPlaybook({ ownerId: coach.id, title: "Week 1" });
+    const user = await signInUser("User");
+    const playbookId = await seedPlaybook({ ownerId: user.id, title: "Week 1" });
     await seedPlay({ playbookId, position: 1, title: "Second" });
     await seedPlay({ playbookId, position: 0, title: "First" });
     await seedPlay({ playbookId, position: 2, title: "Third" });
 
-    const response = await callApi(`/playbooks/${playbookId}`, { as: coach });
+    const response = await callApi(`/playbooks/${playbookId}`, { as: user });
 
     expect(response.status).toBe(200);
     const { playbook, role, plays } = await response.json<PlaybookResponse>();
@@ -386,7 +386,7 @@ describe("PATCH /api/playbooks/:id", () => {
 });
 
 describe("DELETE /api/playbooks/:id", () => {
-  it("takes the playbook out of use for the owner and its coaches and keeps everything of it", async () => {
+  it("takes the playbook out of use for the owner and its members and keeps everything of it", async () => {
     const owner = await signInUser("Owner");
     const editor = await signInUser("Editor");
     const playbookId = await seedPlaybook({ ownerId: owner.id, editorIds: [editor.id] });
@@ -422,7 +422,7 @@ describe("DELETE /api/playbooks/:id", () => {
     expect((await asEditor.json<PlaybookListResponse>()).deletedPlaybooks).toEqual([]);
   });
 
-  it("stops the players' link and the invite link while the playbook is deleted", async () => {
+  it("stops the view link and the invite link while the playbook is deleted", async () => {
     const owner = await signInUser("Owner");
     const newcomer = await signInUser("Newcomer");
     const playbookId = await seedPlaybook({ ownerId: owner.id });
@@ -453,7 +453,7 @@ describe("DELETE /api/playbooks/:id", () => {
 });
 
 describe("POST /api/deleted-playbooks/:id/restore", () => {
-  it("puts the playbook back in use, with its coaches and its links", async () => {
+  it("puts the playbook back in use, with its members and its links", async () => {
     const owner = await signInUser("Owner");
     const editor = await signInUser("Editor");
     const playbookId = await seedPlaybook({ ownerId: owner.id, editorIds: [editor.id] });

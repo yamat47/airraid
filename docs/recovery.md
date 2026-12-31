@@ -4,7 +4,7 @@ Which way back depends on what happened. Why there are two kinds of backup is in
 
 | What happened | Way back |
 |---|---|
-| A coach deleted a play, up to 30 days ago | "Trash" in the rail of the playbook. The database is not touched |
+| A user deleted a play, up to 30 days ago | "Trash" in the rail of the playbook. The database is not touched |
 | A bug or a migration damaged data, up to 7 days ago | [A. Go back in time](#a-go-back-in-time) |
 | The D1 database was deleted, up to 7 days ago | [B. Undelete the database](#b-undelete-the-database) |
 | The damage is older than 7 days, or the Cloudflare account is gone | [C. Rebuild from a dump](#c-rebuild-from-a-dump), up to 28 days back |
@@ -26,7 +26,7 @@ A dump holds email addresses, sign-in tokens, and every playbook. Keep it out of
 
 ## A. Go back in time
 
-D1's Time Travel overwrites the whole database in place. Every edit made since that moment is lost, for all coaches; one playbook cannot be restored alone.
+D1's Time Travel overwrites the whole database in place. Every edit made since that moment is lost, for all users; one playbook cannot be restored alone.
 
 1. If the cause is still at work, stop it first: revert the commit on `main` and let it deploy
 2. Save the state as it is now, to compare with later and to rescue edits from:
@@ -81,7 +81,7 @@ When the Cloudflare account is gone as well, the Worker, the R2 bucket, and the 
 - `/api/health` answers, and a sign-in reaches the playbooks
 - The numbers of users, playbooks, and plays are what you expect
 - Whoever deleted their account after the restored moment is back. Delete them again: the users of the restored database that `before.sql` does not have
-- The images on R2 did not go back with the database. A playbook that was published again after the restored moment, or deleted after it, has a snapshot whose images are gone: players see empty frames, and publishing fails, because the publish plan takes the unchanged plays for rendered. Delete those snapshots, the ones whose id is not in `before.sql`, and ask the coaches to publish again:
+- The images on R2 did not go back with the database. A playbook that was published again after the restored moment, or deleted after it, has a snapshot whose images are gone: viewers see empty frames, and publishing fails, because the publish plan takes the unchanged plays for rendered. Delete those snapshots, the ones whose id is not in `before.sql`, and ask the users to publish again:
 
   ```sh
   run cf d1 query $DB --sql "delete from snapshots where id in ('...')"

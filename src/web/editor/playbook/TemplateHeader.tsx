@@ -14,7 +14,7 @@ type TemplateHeaderProps = {
 
 // The open template, above its diagram: the word that tells it from a play, its title, typed in
 // place like a play's, and what can be done with it. Nothing of a template is published, so it
-// has no tags to be found by, no switch that hides it, and no notes for the players.
+// has no tags to be found by, no switch that hides it, and no notes for the viewers.
 export function TemplateHeader({
   template,
   onChange,

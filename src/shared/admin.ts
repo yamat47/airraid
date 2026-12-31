@@ -1,5 +1,5 @@
 // The operator's API under /api/admin ("The operator's pages" in docs/design.md), shared by the
-// Worker that serves it and the pages under /admin. Nothing here carries what a coach wrote into a
+// Worker that serves it and the pages under /admin. Nothing here carries what a user wrote into a
 // playbook: no title, and nothing of a play, a template, or a tag. A playbook goes by its code.
 
 import { z } from "zod";
@@ -74,7 +74,7 @@ export type AdminAccountResponse = {
   readonly actions: readonly AdminAction[];
 };
 
-// Whether the players' link is on, and whether it asks for a password. The link itself is not
+// Whether the view link is on, and whether it asks for a password. The link itself is not
 // part of the answer: with it the operator could open the playbook.
 export const ADMIN_VIEW_LINK_STATES = ["off", "open", "password"] as const;
 export type AdminViewLinkState = (typeof ADMIN_VIEW_LINK_STATES)[number];
@@ -116,7 +116,7 @@ export type AdminPlaybookMember = {
 
 export type AdminPlaybookResponse = {
   readonly playbook: AdminPlaybook;
-  /** The owner first, then the other coaches in the order they joined. */
+  /** The owner first, then the other members in the order they joined. */
   readonly members: readonly AdminPlaybookMember[];
   /** What the operator did to the playbook, the latest first, ADMIN_PAGE_SIZE at most. */
   readonly actions: readonly AdminAction[];
@@ -155,7 +155,7 @@ export const DeleteAdminAccountRequest = z.object({
 });
 export type DeleteAdminAccountRequest = z.infer<typeof DeleteAdminAccountRequest>;
 
-/** `userId` is a coach of the playbook, who becomes its owner. */
+/** `userId` is a member of the playbook, who becomes its owner. */
 export const TransferAdminPlaybookRequest = z.object({ reason: Reason, userId: z.string() });
 export type TransferAdminPlaybookRequest = z.infer<typeof TransferAdminPlaybookRequest>;
 
@@ -167,7 +167,7 @@ export const AddAdminMemberRequest = z.object({
 export type AddAdminMemberRequest = z.infer<typeof AddAdminMemberRequest>;
 
 // One line of the record. The account and the playbook are the ones the action was about: the
-// coach who was added, removed, or made the owner, and the playbook that happened in. After a
+// user who was added, removed, or made the owner, and the playbook that happened in. After a
 // deletion the line keeps the id alone of an account, and the id and the code of a playbook, so
 // the record holds no name or address of someone who is gone.
 export type AdminAction = {

@@ -8,7 +8,7 @@ type NameFieldProps = {
   readonly hint?: string;
 };
 
-// The name other coaches see, asked for on the welcome screen and changed on the profile page.
+// The name other members see, asked for on the welcome screen and changed on the profile page.
 export function NameField({ value, onChange, hint }: NameFieldProps) {
   const id = useId();
   const hintId = useId();

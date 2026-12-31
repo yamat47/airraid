@@ -11,7 +11,7 @@ type ProfileFormProps = {
 
 type SubmitState = "idle" | "saving" | "saved" | "failed";
 
-// The profile page's form. The name is the one thing a coach changes about how the others see
+// The profile page's form. The name is the one thing a user changes about how the others see
 // them: the user ID was chosen on the welcome screen and is shown here as it stays.
 export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
   const [name, setName] = useState(profile.name);

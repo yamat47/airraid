@@ -6,7 +6,7 @@ import { titleOfTemplate } from "./Templates";
 type TemplateChoicesProps = {
   readonly templates: readonly PlayTemplate[];
   readonly onChoose: (template: PlayTemplate) => void;
-  /** The coach chose the empty field. */
+  /** The user chose the empty field. */
   readonly onDraw: () => void;
 };
 
@@ -45,7 +45,7 @@ function TemplateThumbnail({ template }: { readonly template: PlayTemplate }) {
 
 // What a play with nothing on its field starts with: the playbook's templates, each as its
 // picture and its title, or the empty field. It lies over the whole diagram, which is not drawn
-// on until the coach has chosen one of the two.
+// on until the user has chosen one of the two.
 export function TemplateChoices({ templates, onChoose, onDraw }: TemplateChoicesProps) {
   const [query, setQuery] = useState("");
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);

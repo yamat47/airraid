@@ -87,7 +87,7 @@ export function Admin() {
   );
 }
 
-// The operator's pages go by one name in the tab: nothing a coach wrote is shown on them, and a
+// The operator's pages go by one name in the tab: nothing a user wrote is shown on them, and a
 // title would be the first place for it. Only they carry it: the page a visitor who is not an
 // operator gets is the one of an unknown address, by its own name.
 function OperatorPage() {

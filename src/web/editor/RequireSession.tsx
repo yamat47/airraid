@@ -18,7 +18,7 @@ export function RequireSession() {
 
   if (isPending) return <PageLoading />;
   // The request for the session failed, which does not say the user is signed out. The landing page
-  // would offer a signed-in coach "Sign in" and drop the address they came for.
+  // would offer a signed-in user "Sign in" and drop the address they came for.
   if (session === null && error !== null) {
     return (
       <main className="page">
@@ -29,10 +29,10 @@ export function RequireSession() {
     );
   }
   if (session === null) {
-    // Someone who arrived signed out asked for this address: a coach who was sent a link to a
+    // Someone who arrived signed out asked for this address: a user who was sent a link to a
     // playbook, a bookmark opened after the session ran out. The landing page takes the address
     // along, and signing in ends on it. A session that ended while the page was open takes no
-    // address: the coach asked to leave, and the next sign-in, which may be another coach's,
+    // address: the user asked to leave, and the next sign-in, which may be another user's,
     // starts at the list.
     const state: LandingState | undefined = hasBeenSignedIn
       ? undefined

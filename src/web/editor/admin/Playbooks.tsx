@@ -6,7 +6,7 @@ import { formatCode, formatDay } from "./format";
 import { Pager, SearchForm, useSearch } from "./SearchList";
 import { InviteLinkMark, PublishedMark, StandingMark, ViewLinkMark } from "./StateMark";
 
-// The playbooks by their codes. A title is what a coach wrote, and the operator is not shown it.
+// The playbooks by their codes. A title is what a user wrote, and the operator is not shown it.
 export function Playbooks() {
   const [search, setSearch] = useSearch();
   const answer = useAdminAnswer(JSON.stringify(search), (signal) =>

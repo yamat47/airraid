@@ -27,8 +27,8 @@ const NO_NAVIGATION: PlayNavigation = {
   overviewScrollY: () => 0,
 };
 
-// /playbooks/<id>/print: the print layout of the published version, for a coach of the playbook.
-// It is the layout the players' link has, read behind the session, so the PDF needs no link.
+// /playbooks/<id>/print: the print layout of the published version, for a member of the playbook.
+// It is the layout the view link has, read behind the session, so the PDF needs no link.
 export function PlaybookPrint() {
   const { id } = useParams();
   const playbookId = id ?? "";

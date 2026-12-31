@@ -224,7 +224,7 @@ export type Playbook = {
   readonly updatedAt: number;
   /** When the playbook was deleted; null for one that is in use, which is all a route but the list of deleted ones answers. */
   readonly deletedAt: number | null;
-  /** When the operator suspended the playbook; null for one that is not. Its coaches read a suspended playbook and change nothing. */
+  /** When the operator suspended the playbook; null for one that is not. Its members read a suspended playbook and change nothing. */
   readonly suspendedAt: number | null;
   /**
    * Six letters that name the playbook to the operator, who is not shown its title. Null for at
@@ -242,7 +242,7 @@ export type Play = {
   readonly data: StoredPlayData;
   readonly version: number;
   readonly updatedAt: number;
-  /** The id of the coach who made the play or saved it last, where that is known. */
+  /** The id of the user who made the play or saved it last, where that is known. */
   readonly updatedBy: string | null;
   /** Left out of the published snapshot, and so of the view page and the PDF. */
   readonly hidden: boolean;
@@ -279,7 +279,7 @@ export type TemplateConflictResponse = {
   readonly template: PlayTemplate;
 };
 
-// A tag of a playbook: a name and one of TAG_COLORS, shared by the coaches of the playbook.
+// A tag of a playbook: a name and one of TAG_COLORS, shared by the members of the playbook.
 export type Tag = {
   readonly id: string;
   readonly playbookId: string;
@@ -300,7 +300,7 @@ export type PlayTagsResponse = {
 // is to know of a playbook is read inside it.
 export type PlaybookListItem = Playbook & {
   readonly role: Role;
-  /** The owner as the other coaches see them: the name and the user ID, never the email. */
+  /** The owner as the other members see them: the name and the user ID, never the email. */
   readonly owner: { readonly name: string; readonly handle: string | null };
   /** The plays that are in the playbook, the hidden ones too. Deleted plays are not counted. */
   readonly playCount: number;
@@ -339,7 +339,7 @@ export type PlaybookResponse = {
   readonly playTagIds: Readonly<Record<string, readonly string[]>>;
   /** The playbook's templates, in the order they were made. */
   readonly templates: readonly PlayTemplate[];
-  /** The coaches the plays name as the one who saved them last, by user id. */
+  /** The users the plays name as the one who saved them last, by user id. */
   readonly people: Readonly<Record<string, Person>>;
 };
 
@@ -368,7 +368,7 @@ export type PlayConflictResponse = {
   readonly play: Play;
 };
 
-// A coach as the others see them: the name and the user ID they chose, never the email.
+// A user as the others see them: the name and the user ID they chose, never the email.
 export type Person = {
   readonly name: string;
   readonly handle: string | null;
@@ -497,15 +497,15 @@ export type PublishedSnapshot = {
   readonly items: readonly PublishedItem[];
 };
 
-// The published version as a coach of the playbook reads it, at /api/playbooks/<id>/snapshot: what
-// the players see, shown in View, and what the "Unpublished changes" rule compares the plays with.
+// The published version as a member of the playbook reads it, at /api/playbooks/<id>/snapshot: what
+// the viewers see, shown in View, and what the "Unpublished changes" rule compares the plays with.
 export type SnapshotResponse = {
   readonly snapshot: PublishedSnapshot | null;
-  /** The coach who published it, where that is known. The players are not told. */
+  /** The user who published it, where that is known. The viewers are not told. */
   readonly publishedBy: Person | null;
 };
 
-// One line of the record of a playbook, as its owner reads it. A coach who deleted their account
+// One line of the record of a playbook, as its owner reads it. A user who deleted their account
 // since is null.
 export type PlaybookEvent = {
   readonly id: string;
@@ -514,7 +514,7 @@ export type PlaybookEvent = {
   readonly actor: Person | null;
   /** The title the play, the template, or the playbook had at that moment. */
   readonly title?: string;
-  /** The coach the event is about, where that is not the actor. */
+  /** The user the event is about, where that is not the actor. */
   readonly member?: Person | null;
   /** The role a member or an invite link was given, in an event from when a member could be a viewer. */
   readonly role?: PastRole;

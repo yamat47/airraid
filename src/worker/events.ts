@@ -15,7 +15,7 @@ import type { SignedInEnv } from "./session";
 
 type RecordedEvent = {
   readonly playbookId: string;
-  /** The coach who did it. */
+  /** The user who did it. */
   readonly actorId: string;
   readonly action: EventAction;
   readonly subject?: StoredEventSubject;
@@ -73,7 +73,7 @@ eventRoutes.get("/:id/events", async (c) => {
     .limit(EVENTS_PAGE_SIZE + 1);
   const page = rows.slice(0, EVENTS_PAGE_SIZE);
 
-  // The names are read now and not kept in the rows: a coach who deleted their account is in no
+  // The names are read now and not kept in the rows: a user who deleted their account is in no
   // record by name.
   const userIds = new Set<string>();
   for (const row of page) {

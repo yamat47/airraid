@@ -328,7 +328,7 @@ const PLAYBOOK_COLUMNS = {
   owner: { id: playbooks.ownerId, name: user.name, handle: user.handle },
 };
 
-// What the operator has of a playbook is its code, its id from an address a coach sent, or the
+// What the operator has of a playbook is its code, its id from an address a user sent, or the
 // address of one of its links from a report. Of a pasted address the part after /v/, /join/, or
 // /playbooks/ is taken.
 function searchTermOf(query: string): string {

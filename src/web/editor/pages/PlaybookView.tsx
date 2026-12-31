@@ -35,13 +35,13 @@ type ViewState =
   | ({ readonly status: "ready" } & Loaded);
 
 // What was loaded, with the playbook it was loaded for. One page serves every /playbooks/<id>, and
-// an answer can arrive after the coach went on to another playbook.
+// an answer can arrive after the user went on to another playbook.
 type Outcome = {
   readonly playbookId: string;
   readonly view: ViewState;
 };
 
-/** Where a coach of the playbook reads its published version: the images behind the session. */
+/** Where a member of the playbook reads its published version: the images behind the session. */
 export function publishedLinks(playbookId: string): PublishedLinks {
   return {
     imageUrl: (item) =>
@@ -58,8 +58,8 @@ async function load(playbookId: string, signal?: AbortSignal): Promise<Loaded> {
   return { playbook, snapshot, publishedBy };
 }
 
-// /playbooks/<id>: View, the published version of a playbook as the players see it. It is what a
-// coach opens a playbook to, and where the playbook is shared and printed. A playbook that was
+// /playbooks/<id>: View, the published version of a playbook as the viewers see it. It is what a
+// user opens a playbook to, and where the playbook is shared and printed. A playbook that was
 // never published has nothing to show here and opens in Edit.
 export function PlaybookView() {
   const { id } = useParams();
@@ -82,9 +82,9 @@ export function PlaybookView() {
   }, [playbookId]);
 
   // Read again under the page, without passing through "loading": after a publish from here, and
-  // when a diagram did not load because another coach published meanwhile. The answer is taken
+  // when a diagram did not load because another editor published meanwhile. The answer is taken
   // only while the page still shows the playbook it was asked for: a publish can end after the
-  // coach opened another one, and its answer must not put this playbook under that address.
+  // user opened another one, and its answer must not put this playbook under that address.
   const refresh = async () => {
     try {
       const loaded = await load(playbookId);
@@ -213,7 +213,7 @@ function PublishedView({ loaded, snapshot, publishedBy, onRefresh }: PublishedVi
   const [wasCopyRefused, setWasCopyRefused] = useState(false);
   const [isEditorsOpen, setIsEditorsOpen] = useState(false);
   const [isInfoOpen, setIsInfoOpen] = useState(false);
-  // The players' link, for the owner: null while there is none, undefined until it is known.
+  // The view link, for the owner: null while there is none, undefined until it is known.
   const [viewLink, setViewLink] = useState<ViewLink | null | undefined>(undefined);
   const [isLinkCopied, setIsLinkCopied] = useState(false);
   // Edit sends the page here after a publish, and a publish from this page sets it too.
@@ -225,7 +225,7 @@ function PublishedView({ loaded, snapshot, publishedBy, onRefresh }: PublishedVi
   // A suspended playbook has this page only: no Edit to switch to, and no word of what is not
   // published.
   const canEdit = isAllowedIn(playbook, role, "edit-plays");
-  // Whether Edit holds changes the players have not got.
+  // Whether Edit holds changes the viewers have not got.
   const hasChanges = canEdit && hasUnpublishedChanges(publishablePlays(loaded), snapshot.items);
 
   useEffect(() => {

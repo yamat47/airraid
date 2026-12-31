@@ -18,7 +18,7 @@ export type PublishState =
 type Publisher = {
   readonly state: PublishState;
   readonly isBusy: boolean;
-  /** What to tell the coach while a publish runs or after it failed; null otherwise. */
+  /** What to tell the user while a publish runs or after it failed; null otherwise. */
   readonly message: string | null;
   /** Publishes what is saved and answers the new snapshot, or null when the publish failed. */
   readonly publish: () => Promise<PublishedSnapshot | null>;
@@ -72,7 +72,7 @@ export function usePublish(playbookId: string): Publisher {
           // the colors the editor draws with.
           themeFrom: document.documentElement,
         }).catch((error: unknown) => {
-          // The coach is told and can go on, but a play that cannot be drawn is a bug, and the
+          // The user is told and can go on, but a play that cannot be drawn is a bug, and the
           // Worker never hears of it.
           captureException(error);
           throw error;
@@ -107,7 +107,7 @@ export function usePublish(playbookId: string): Publisher {
         snapshot = await publishOnce();
       } catch (error: unknown) {
         // The plan went stale while the images rendered. An upload answers 409 when a save moved
-        // the play's version, most often this coach's own autosave; the snapshot answers 409 when
+        // the play's version, most often this user's own autosave; the snapshot answers 409 when
         // a play of the plan was hidden or deleted meanwhile. One fresh plan picks the change up;
         // a second 409 is reported like any other failure.
         const isStalePlan =

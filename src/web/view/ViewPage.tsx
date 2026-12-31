@@ -16,7 +16,7 @@ type ViewPageProps = {
 
 // /v/<token> and /v/<token>/print: fetches the snapshot and shows the screen its answer calls for.
 // The password prompt, the missing link, and the empty playbook are screens of this page, not
-// errors, because a player meets them without anyone to ask.
+// errors, because a viewer meets them without anyone to ask.
 export function ViewPage({ token, layout }: ViewPageProps) {
   const { state, reload, refresh } = useSnapshot(token);
   const title = state.status === "ready" ? state.playbook.title : null;

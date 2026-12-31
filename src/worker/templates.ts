@@ -18,7 +18,7 @@ import { touchPlaybook } from "./touch-playbook";
 // The templates of a playbook ("Templates" in docs/design.md): made under
 // /api/playbooks/<id>/templates, saved and deleted under /api/templates/<id>. A play that starts
 // from one is made by the play's own route with a copy of the diagram, so no route here knows
-// about plays. Every coach of the playbook works with the same templates, so every route asks for
+// about plays. Every member of the playbook works with the same templates, so every route asks for
 // "edit-plays".
 export const playbookTemplateRoutes = new Hono<SignedInEnv>();
 export const templateRoutes = new Hono<SignedInEnv>();
@@ -73,7 +73,7 @@ playbookTemplateRoutes.post("/:id/templates", async (c) => {
 });
 
 // The optimistic locking of a play ("Editing" in docs/design.md): a template is drawn in the same
-// editor and saved as it is edited, so two coaches on one template find out the same way.
+// editor and saved as it is edited, so two users on one template find out the same way.
 templateRoutes.patch("/:id", async (c) => {
   const db = createDb(c.env.DB);
   const template = await requireTemplate(db, c.req.param("id"));

@@ -42,7 +42,7 @@ export type SettledSaves =
   | "saved"
   // A save failed, and what is on the Worker is not all that is on the screen.
   | "failed"
-  // A save met another coach's version of its play or template, or found it deleted. This page's
+  // A save met another editor's version of its play or template, or found it deleted. This page's
   // version is not in that row: the workspace keeps it as a copy and says so.
   | "displaced";
 
@@ -172,7 +172,7 @@ export function useSaver({ onSaved, onConflict, onGone }: UseSaverOptions): Save
   const lastOutcomeRef = useRef<SettledOutcome>("idle");
   const isMountedRef = useRef(false);
   const [status, setStatus] = useState<SaveStatus>("idle");
-  // How many saves met another coach's row or a deleted one. The status cannot tell a waiter:
+  // How many saves met another editor's row or a deleted one. The status cannot tell a waiter:
   // "conflict" stays until the next save, and a deleted row changes no status.
   const displacedCountRef = useRef(0);
   // Those waiting in whenSettled, answered by the next status that is neither pending nor saving.

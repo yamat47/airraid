@@ -16,7 +16,7 @@ import { touchPlaybook } from "./touch-playbook";
 
 // The tags of a playbook ("Tags" in docs/design.md): made under /api/playbooks/<id>/tags, changed
 // and deleted under /api/tags/<id>. Which play carries which tag is the play's (plays.ts). Every
-// coach of the playbook works with the same tags, so every route asks for "edit-plays".
+// member of the playbook works with the same tags, so every route asks for "edit-plays".
 export const playbookTagRoutes = new Hono<SignedInEnv>();
 export const tagRoutes = new Hono<SignedInEnv>();
 

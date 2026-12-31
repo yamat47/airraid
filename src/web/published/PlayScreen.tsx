@@ -53,7 +53,7 @@ export function PlayScreen({
   const previous = items[index - 1]?.item;
   const next = items[index + 1]?.item;
   const pointerStartRef = useRef<PointerStart | null>(null);
-  // Pinched in, the player is looking at a part of the diagram: the browser pans in every
+  // Pinched in, the viewer is looking at a part of the diagram: the browser pans in every
   // direction (published.css) and a sideways move is not a swipe.
   const isZoomedIn = useSyncExternalStore(subscribeToZoom, readIsZoomedIn);
   // The play whose diagram is enlarged over the window. Kept as the play and not as a flag, so
@@ -68,7 +68,7 @@ export function PlayScreen({
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       // Over the enlarged diagram Escape puts the diagram away, and the play stays.
       if (isEnlarged) return;
-      // A key pressed elsewhere on the page belongs there: the coach's View has a header with
+      // A key pressed elsewhere on the page belongs there: the user's View has a header with
       // fields, menus and a dialog above this screen, and an arrow in a title being renamed or the
       // Escape that closes a menu must not move or close the play.
       const { target } = event;

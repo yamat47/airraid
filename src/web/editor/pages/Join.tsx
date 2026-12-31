@@ -26,7 +26,7 @@ const INVITATION = "Invitation";
 
 // /join/<token>: a signed-in user reads which playbook the link invites them to, and joins it or
 // does not. Someone who is not signed in sees the sign-in button, and Google brings them back here
-// through callbackURL. A coach who signs in for the first time chooses their user ID before
+// through callbackURL. A user who signs in for the first time chooses their user ID before
 // joining (ProfileGate), since the other members see them by it.
 export function Join() {
   const { token } = useParams();
@@ -66,7 +66,7 @@ function SignInToJoin({ inviteToken }: { readonly inviteToken: string }) {
   );
 }
 
-// Opening a link joins nothing by itself: a link can be passed on, and a coach should know which
+// Opening a link joins nothing by itself: a link can be passed on, and a user should know which
 // playbook they are about to be in, and whose, before they are in it.
 function Invitation({ inviteToken }: { readonly inviteToken: string }) {
   useDocumentTitle(INVITATION);
@@ -77,7 +77,7 @@ function Invitation({ inviteToken }: { readonly inviteToken: string }) {
     const controller = new AbortController();
     getInvitation(inviteToken, controller.signal)
       .then((invitation) => {
-        // A coach who is in the playbook already has nothing to decide.
+        // A user who is in the playbook already has nothing to decide.
         if (invitation.membership !== null) {
           void navigate(`/playbooks/${invitation.playbook.id}`, { replace: true });
           return;
