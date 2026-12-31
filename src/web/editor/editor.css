@@ -152,9 +152,9 @@
   height: var(--control-touch);
 }
 
-/* The action a screen is for: the sign-in on the landing page. */
+/* Beside the action a page is for (.button-large), and as tall. */
 .google-sign-in-large img {
-  height: 3.25rem;
+  height: var(--control-large);
 }
 
 /* Google's own button darkens as a whole under the pointer, the "G" with it. */
@@ -165,6 +165,13 @@
 .google-sign-in:disabled {
   cursor: not-allowed;
   opacity: 0.45;
+}
+
+/* The action a page is for: the sample on the landing page. */
+.button-large {
+  min-height: var(--control-large);
+  padding: 0 1.25rem;
+  font-size: var(--text-5);
 }
 
 .button-small {
@@ -2093,7 +2100,7 @@
 .site-footer {
   max-width: 72rem;
   margin: 0 auto;
-  padding: 0 var(--space-2) var(--space-4);
+  padding: 0 var(--page-inset, var(--space-2)) var(--space-4);
   color: var(--color-text-muted);
   font-size: var(--text-3);
 }
@@ -2161,131 +2168,6 @@
 
 .legal-body p {
   margin: 0 0 var(--space-2);
-}
-
-/* The landing page. The hero is the headline beside a play, on the surface; the four points below
-   are cards on the ground. */
-.home {
-  flex: none;
-  min-height: 100dvh;
-  background: var(--color-ground);
-}
-
-.home-hero {
-  border-bottom: var(--border);
-  background: var(--color-surface);
-}
-
-.home-hero-inner {
-  max-width: 72rem;
-  margin: 0 auto;
-  padding: var(--space-2) var(--space-2) var(--space-4);
-}
-
-.home-topbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  min-height: var(--control-touch);
-}
-
-.home-hero-grid {
-  display: grid;
-  gap: var(--space-3);
-  align-items: center;
-  margin-top: var(--space-3);
-}
-
-.home-hero h1 {
-  margin: 0;
-  font-size: var(--text-display);
-  line-height: 1.02;
-  letter-spacing: -0.03em;
-}
-
-.home-lede {
-  max-width: 34rem;
-  margin: var(--space-2) 0 0;
-  font-size: var(--text-5);
-  line-height: 1.55;
-  color: var(--color-text-muted);
-}
-
-.home-cta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  margin-top: var(--space-3);
-}
-
-.home-cta-note {
-  flex: 1 1 15rem;
-  max-width: 20rem;
-  margin: 0;
-  font-size: var(--text-3);
-  line-height: 1.4;
-  color: var(--color-text-muted);
-}
-
-.home-diagram {
-  display: block;
-  width: 100%;
-  height: auto;
-  border: var(--border);
-  border-radius: var(--radius-large);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-float);
-}
-
-@media (min-width: 56rem) {
-  .home-hero-inner {
-    padding-top: var(--space-2);
-    padding-bottom: calc(var(--space-4) + var(--space-2));
-  }
-
-  .home-hero-grid {
-    grid-template-columns: minmax(0, 7fr) minmax(0, 6fr);
-    gap: var(--space-4);
-    margin-top: var(--space-4);
-  }
-}
-
-.home-points {
-  display: grid;
-  gap: var(--space-2);
-  max-width: 72rem;
-  margin: 0 auto;
-  padding: var(--space-4) var(--space-2);
-}
-
-.home-points section {
-  padding: 1.5rem;
-  border: var(--border);
-  border-radius: var(--radius-large);
-  background: var(--color-surface);
-}
-
-.home-points h2 {
-  margin: 0 0 var(--space-1);
-  font-size: var(--text-5);
-  line-height: 1.25;
-  letter-spacing: -0.015em;
-}
-
-.home-points p {
-  max-width: 32rem;
-  margin: 0;
-  font-size: var(--text-4);
-  line-height: 1.6;
-  color: var(--color-text-muted);
-}
-
-@media (min-width: 48rem) {
-  .home-points {
-    grid-template-columns: 1fr 1fr;
-  }
 }
 
 /* While a row is dragged (useDragReorder), the pointer keeps the grabbing hand over everything and

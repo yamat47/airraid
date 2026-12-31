@@ -99,6 +99,9 @@ export function Parts() {
 
         <Part title="Buttons">
           <GoogleSignInButton size="large" onClick={() => {}} />
+          <button type="button" className="button button-large button-primary">
+            Main action of a page
+          </button>
           <button type="button" className="button button-primary">
             Main action
           </button>
