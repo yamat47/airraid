@@ -131,7 +131,7 @@ The screens show the things a user works with (playbooks, plays, templates, tags
 
 ### 3.9 The sample
 
-- Anyone opens the sample playbook (3.2) at a fixed address, without an account: its published version as a viewer sees it (3.6), with the print layout (3.7)
+- Anyone opens the sample playbook (3.2) at a fixed address, without an account: its published version (3.6), with the print layout (3.7)
 - It is the application itself over the sample's plays, not a picture of it, so what a visitor sees there is what their team would open from a link
 - Nothing of a visit is stored, and no visitor sees what another did
 - The page says that it is a sample and offers the sign-in, which leads to a playbook of one's own

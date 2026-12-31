@@ -8,7 +8,7 @@ type PageLinkProps = {
   readonly children: ReactNode;
 };
 
-// A link to another page of the published playbook: the print layout, or the way back from it.
+// A link to another page of the published playbook: the way back from the print layout.
 // The browser follows it, unless the page has its own way to go there (`links.follow`).
 export function PageLink({ href, className, links, children }: PageLinkProps) {
   const { follow } = links;

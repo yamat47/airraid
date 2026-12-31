@@ -1,13 +1,13 @@
 import { use } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { useRouterPlayNavigation } from "../editor/playbook/useRouterPlayNavigation";
 import { PageLoading } from "../PageLoading";
+import { describePlayCount, formatDay } from "../published/format";
 import { NO_NAVIGATION } from "../published/noNavigation";
 import { PublishedPlaybook } from "../published/PublishedPlaybook";
 import type { PublishedLinks } from "../published/types";
-import { ViewerHeader } from "../published/ViewerHeader";
 import { useDocumentTitle } from "../useDocumentTitle";
-import { SampleBand } from "./SampleBand";
+import { SampleNotice } from "./SampleNotice";
 import { startSample } from "./startSample";
 import { type PublishedSample, usePublishedSample } from "./usePublishedSample";
 
@@ -18,9 +18,10 @@ type SamplePageProps = {
   readonly layout: "screen" | "print";
 };
 
-// /sample and /sample/print: the published version of the sample playbook as a viewer of a view
-// link sees it, for anyone, without an account ("The sample" in docs/design.md). The page waits
-// here for the sample to start; when that fails, the route's error screen says so.
+// /sample and /sample/print: the published version of the sample playbook, for anyone, without an
+// account ("The sample" in docs/design.md). It is laid out as View is for someone who is signed
+// in: the application's header, then what is published. The page waits here for the sample to
+// start; when that fails, the route's error screen says so.
 export function SamplePage({ layout }: SamplePageProps) {
   const { playbookId } = use(startSample());
   const state = usePublishedSample(playbookId);
@@ -65,21 +66,44 @@ function SampleScreen({ published }: SampleLayoutProps) {
   const navigation = useRouterPlayNavigation();
 
   return (
-    <div className="sample-page">
-      <SampleBand />
-      <PublishedPlaybook
-        title={title}
-        snapshot={snapshot}
-        layout="screen"
-        links={links}
-        navigation={navigation}
-        overviewHeader={
-          <ViewerHeader title={title} snapshot={snapshot} printHref={PRINT_PATH} links={links} />
-        }
-        playTitleLevel="h1"
-        onImageError={() => {}}
-      />
-    </div>
+    <>
+      <header className="app-header">
+        <nav className="app-header-path" aria-label="Breadcrumb">
+          {/* Out of the sample, so a load and not the router: the home page is the editor's. */}
+          <a href="/" className="app-header-brand" aria-label="AirRaid, home">
+            AirRaid
+          </a>
+          <span className="app-header-separator" aria-hidden="true">
+            /
+          </span>
+          <h1 className="header-title">{title}</h1>
+        </nav>
+        {/* The one action stands where the account does on a signed-in page, at the end of the
+            row, so that a phone keeps the header to one row. */}
+        <Link to={PRINT_PATH} className="button button-small">
+          PDF
+        </Link>
+      </header>
+      <div className="published-page">
+        {/* An open play has the page to itself, as it has for a viewer. */}
+        {navigation.openPlayId === null && <SampleNotice />}
+        <PublishedPlaybook
+          title={title}
+          snapshot={snapshot}
+          layout="screen"
+          links={links}
+          navigation={navigation}
+          overviewHeader={
+            <p className="published-meta">
+              {describePlayCount(snapshot.items.length)}, published{" "}
+              {formatDay(snapshot.publishedAt)}
+            </p>
+          }
+          playTitleLevel="h2"
+          onImageError={() => {}}
+        />
+      </div>
+    </>
   );
 }
 
@@ -107,11 +131,18 @@ function SamplePrint({ published }: SampleLayoutProps) {
 export function SampleFailed() {
   useDocumentTitle("Sample playbook");
   return (
-    <main className="view-notice">
-      <h1>Couldn't load the sample</h1>
-      <p>
-        Reload the page to try again, or go to <a href="/">AirRaid</a>.
-      </p>
+    <main className="field-screen">
+      <div>
+        <h1>AirRaid</h1>
+        <p>Couldn't load the sample. Reload to try again.</p>
+        <button
+          type="button"
+          className="button button-primary"
+          onClick={() => window.location.reload()}
+        >
+          Reload
+        </button>
+      </div>
     </main>
   );
 }
