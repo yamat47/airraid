@@ -22,5 +22,9 @@ export function SampleBand() {
     <a href="/playbooks">Go to your playbooks</a>
   );
 
-  return <Band action={action}>This is a sample playbook.</Band>;
+  return (
+    <Band tone="info" action={action}>
+      This is a sample playbook.
+    </Band>
+  );
 }

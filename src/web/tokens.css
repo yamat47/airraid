@@ -51,6 +51,10 @@
   --color-attention: #fdf6dc;
   --color-attention-border: #ecd78f;
   --color-attention-mark: #c98a04;
+  /* Something to know, and nothing to do about it: the ground of a band that only tells. */
+  --color-info: #eef4fd;
+  --color-info-border: #cddff7;
+  --color-info-mark: #2563c9;
   /* An error, and the action that destroys: 5.6:1 on the surface. */
   --color-danger: #c62a2f;
   --color-danger-soft: #fdecec;
@@ -234,8 +238,8 @@ select:focus-visible {
   min-height: 1.75rem;
   /* In line with the header above it. */
   padding: 0.25rem 0.75rem;
-  border-bottom: 1px solid var(--color-attention-border);
-  background: var(--color-attention);
+  border-bottom: 1px solid var(--band-edge);
+  background: var(--band-ground);
   font-size: var(--text-2);
   line-height: 1.35;
 }
@@ -247,7 +251,20 @@ select:focus-visible {
 
 .band-mark {
   flex: none;
-  color: var(--color-attention-mark);
+  color: var(--band-mark);
+}
+
+/* A band that only tells, and one that tells that something is not as usual. */
+.band-info {
+  --band-ground: var(--color-info);
+  --band-edge: var(--color-info-border);
+  --band-mark: var(--color-info-mark);
+}
+
+.band-warn {
+  --band-ground: var(--color-attention);
+  --band-edge: var(--color-attention-border);
+  --band-mark: var(--color-attention-mark);
 }
 
 /* The action reads as the end of the sentence: a link, whatever the caller gave (a button that
