@@ -51,10 +51,11 @@
   --color-attention: #fdf6dc;
   --color-attention-border: #ecd78f;
   --color-attention-mark: #c98a04;
-  /* Something to know, and nothing to do about it: the ground of a band that only tells. */
-  --color-info: #eef4fd;
-  --color-info-border: #cddff7;
-  --color-info-mark: #2563c9;
+  /* Something to know, and nothing to do about it: the ground of a band that only tells. A tint
+     of the accent (7% and 24% of it on white), so that it adds no hue to the page. */
+  --color-info: #eef5f6;
+  --color-info-border: #c5dee0;
+  --color-info-mark: var(--color-accent);
   /* An error, and the action that destroys: 5.6:1 on the surface. */
   --color-danger: #c62a2f;
   --color-danger-soft: #fdecec;
