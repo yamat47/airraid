@@ -3,7 +3,7 @@ import type { PastRole } from "../../../shared/events";
 import { describePlayCount } from "../../published/format";
 
 // An account that was deleted leaves its events without a name.
-const SOMEONE = "Someone who left Airraid";
+const SOMEONE = "Someone who left AirRaid";
 
 // The play or the template an event is about, by the title it had then.
 function named(kind: "play" | "template", title: string | undefined): string {
@@ -22,7 +22,7 @@ function plural(role: PastRole | undefined): string {
 
 /** What an event of the record says happened, to follow the name of who did it. */
 function describeAction(event: PlaybookEvent): string {
-  const member = event.member?.name ?? "someone who left Airraid";
+  const member = event.member?.name ?? "someone who left AirRaid";
   switch (event.action) {
     case "playbook.created":
       return event.title === undefined

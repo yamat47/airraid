@@ -17,7 +17,7 @@ import { TAG_COLORS } from "../src/shared/tags";
 // names are the field names Better Auth reads through its adapter, so they stay as generated; the column
 // names are snake_case like the rest of the schema. Only Google sign-in is enabled, so `account.password`
 // stays empty, and `verification` holds only the OAuth state of a sign-in that is under way.
-// `user.handle` is Airraid's own column, which Better Auth knows as an additional field (src/worker/auth.ts).
+// `user.handle` is AirRaid's own column, which Better Auth knows as an additional field (src/worker/auth.ts).
 const unixMillis = sql`(cast(unixepoch('subsecond') * 1000 as integer))`;
 
 export const user = sqliteTable("user", {
@@ -98,7 +98,7 @@ export const verification = sqliteTable(
   (table) => [index("verification_identifier_idx").on(table.identifier)],
 );
 
-// Airraid's own tables ("Data" in docs/design.md). Ids are UUIDs the Worker generates, and timestamps
+// AirRaid's own tables ("Data" in docs/design.md). Ids are UUIDs the Worker generates, and timestamps
 // are Unix milliseconds, so a row goes to the API as it is read.
 
 export const playbooks = sqliteTable("playbooks", {

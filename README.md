@@ -1,4 +1,4 @@
-# Airraid
+# AirRaid
 
 A web application for American football teams. Whoever draws a team's plays gathers them into a playbook,
 works on it with others, and hands it to the rest of the team as a link or a PDF. The diagrams are drawn with

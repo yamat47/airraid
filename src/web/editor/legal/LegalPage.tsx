@@ -21,7 +21,7 @@ export function LegalPage({ title, updatedOn, children }: LegalPageProps) {
     <div className="legal">
       <header className="legal-header">
         <Link to="/" className="wordmark">
-          Airraid
+          AirRaid
         </Link>
       </header>
       <main className="legal-body">

@@ -14,7 +14,7 @@ export function AppSidebar() {
   return (
     <header className="app-header app-sidebar">
       <Link to="/playbooks" className="app-header-brand">
-        Airraid
+        AirRaid
       </Link>
       <nav className="sidebar-nav" aria-label="Main">
         <NavLink to="/playbooks" className="sidebar-link">

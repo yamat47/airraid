@@ -2,7 +2,7 @@ import { inArray } from "drizzle-orm";
 import { user } from "../../drizzle/schema";
 import type { Db } from "./db";
 
-// A user ID is not typed but picked from a few that Airraid offers: a region of an NFL team, the
+// A user ID is not typed but picked from a few that AirRaid offers: a region of an NFL team, the
 // name of a play, and a jersey number, as in `seattle-mesh-12`. A coach has nothing to think up,
 // and no ID can be offensive or pass for another coach's. The number is there from the first ID
 // on, not only once the words run out: it makes a hundred thousand IDs of a thousand, so two
@@ -97,7 +97,7 @@ const OFFERED_HANDLE = new RegExp(
   `^(?:${REGIONS.join("|")})-(?:${PLAYS.join("|")})-([1-9][0-9]*)$`,
 );
 
-/** Whether the ID is one Airraid could have offered, which is the only kind a user can take. */
+/** Whether the ID is one AirRaid could have offered, which is the only kind a user can take. */
 export function isOfferedHandle(handle: string): boolean {
   const number = Number(OFFERED_HANDLE.exec(handle)?.[1]);
   return number >= NUMBER_MIN && number <= NUMBER_MAX;

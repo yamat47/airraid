@@ -62,7 +62,7 @@ export function Parts() {
     <>
       <header className="app-header">
         <div className="app-header-path">
-          <span className="app-header-brand">Airraid</span>
+          <span className="app-header-brand">AirRaid</span>
           <span className="app-header-separator" aria-hidden="true">
             /
           </span>

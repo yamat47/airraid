@@ -1,6 +1,6 @@
 import type { Line, LineKind, PlayDataInput, Player } from "@yamat47/playmaker";
 
-// The diagrams Airraid ships (the templates of a new playbook, the plays of the sample playbook)
+// The diagrams AirRaid ships (the templates of a new playbook, the plays of the sample playbook)
 // are written here as a coach reads them: who lines up where, and who goes where. A line names
 // the player it starts from by his label, and the type of `lines` takes only the labels of that
 // diagram's offense, so a line from a player who is not there does not compile.
@@ -12,7 +12,7 @@ import type { Line, LineKind, PlayDataInput, Player } from "@yamat47/playmaker";
 type Point = readonly [lateralYard: number, downfieldYard: number];
 
 // The colors a coach can give a player or a line in the editor: the library's swatches (the
-// fallbacks of `--playmaker-swatch-2` to `-4`, which it does not export), which Airraid leaves as
+// fallbacks of `--playmaker-swatch-2` to `-4`, which it does not export), which AirRaid leaves as
 // they are. A shipped diagram uses no other, so every color in it is one the
 // coach can pick again after changing it.
 export const RED = "#d32f2f";

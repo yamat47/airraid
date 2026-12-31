@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 
-const SITE = "Airraid";
+const SITE = "AirRaid";
 
 /**
  * Names the page in the browser's tab, its history, and the file a print to PDF is saved as:

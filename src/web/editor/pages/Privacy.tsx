@@ -7,7 +7,7 @@ export function Privacy() {
   return (
     <LegalPage title="Privacy policy" updatedOn="2026-12-31">
       <p>
-        Airraid is run by {OPERATOR_NAME} (the operator). This page says what Airraid stores about
+        AirRaid is run by {OPERATOR_NAME} (the operator). This page says what AirRaid stores about
         you, why, and how to have it deleted. It covers people who sign in and people who open a
         view link.
       </p>
@@ -15,15 +15,15 @@ export function Privacy() {
       <h2>Signing in with Google</h2>
       <p>
         You sign in with a Google account; there is no other way to sign in and no password kept by
-        Airraid. Google passes on your name, your email address, the address of your profile
-        picture, and the id of your Google account, and Airraid stores them so that it recognizes
+        AirRaid. Google passes on your name, your email address, the address of your profile
+        picture, and the id of your Google account, and AirRaid stores them so that it recognizes
         you the next time. It also keeps the tokens Google issues during the sign-in, and uses them
-        for nothing else: it reads nothing from your Google account. Airraid asks Google for nothing
+        for nothing else: it reads nothing from your Google account. AirRaid asks Google for nothing
         beyond this basic profile and never sees your Google password.
       </p>
       <h2>Your user ID and name</h2>
       <p>
-        After the first sign-in you pick a user ID from a few that Airraid offers, and give a name.
+        After the first sign-in you pick a user ID from a few that AirRaid offers, and give a name.
         The user ID stays as it is, and the name you can change on your profile page. They are what
         the other people in a playbook see you by. None of them is shown your email address.
       </p>
@@ -38,7 +38,7 @@ export function Privacy() {
       </p>
       <p>
         A play says who saved it last and when, and a published playbook says who published it;
-        everyone in the playbook sees both. Airraid also keeps a record of what was done to a
+        everyone in the playbook sees both. AirRaid also keeps a record of what was done to a
         playbook and by whom: publishing, renaming, copying, deleting, and restoring it, adding,
         deleting, and hiding plays and templates, people joining, leaving, and being removed, and
         changes to its links. The record does not hold what was drawn or written. Only the owner of
@@ -49,7 +49,7 @@ export function Privacy() {
       <p>
         A view link is an unlisted address: anyone who has it can open the published playbook. You
         can put a password on the link, switch it off, or replace it with a new one at any time.
-        Opening it needs no account, and Airraid keeps no record of who opened a link. Wrong
+        Opening it needs no account, and AirRaid keeps no record of who opened a link. Wrong
         passwords are counted per link for ten minutes to slow down guessing; the count says nothing
         about who tried.
       </p>
@@ -70,14 +70,14 @@ export function Privacy() {
         account out everywhere, delete an account, make someone else in a playbook its owner, add or
         remove a person, switch a link off, and delete a playbook. The operator can also suspend an
         account or a playbook as the terms of use describe. Each time, the operator writes down the
-        reason, and Airraid keeps a record of what was done, when, and why. The record refers to an
+        reason, and AirRaid keeps a record of what was done, when, and why. The record refers to an
         account by an internal identifier, not by its name, user ID, or email address, and to a
         playbook by its code. It stays after the account or the playbook is deleted.
       </p>
 
       <h2>Cookies</h2>
       <p>
-        Airraid sets two cookies, both needed for it to work. The session cookie keeps you signed in
+        AirRaid sets two cookies, both needed for it to work. The session cookie keeps you signed in
         after Google sends you back. The unlock cookie is set when you enter the password of a view
         link, applies to that link only, and lasts a year so the password is typed once per browser.
         There are no analytics cookies, no advertising cookies, and no third-party trackers.
@@ -95,7 +95,7 @@ export function Privacy() {
 
       <h2>Error and performance reports</h2>
       <p>
-        When something fails in Airraid, and for a share of the requests, a report goes to Better
+        When something fails in AirRaid, and for a share of the requests, a report goes to Better
         Stack, a monitoring service, so that the operator can find faults and slow pages. A report
         holds the error, the page or request it happened on, how long each step took, and technical
         details such as the language and time zone of the browser. Your name, your email address,
@@ -118,7 +118,7 @@ export function Privacy() {
       </p>
       <p>
         You delete your account on your profile page, or on the screen that asks for your user ID
-        after the first sign-in. What Airraid stores about you (your name, email address, user ID,
+        after the first sign-in. What AirRaid stores about you (your name, email address, user ID,
         Google sign-in, and sessions) is deleted at once, and so are the playbooks you own, the ones
         you deleted in the last 30 days included, for the people you shared them with too. A
         playbook you made someone else the owner of before that stays. Plays you drew in other
