@@ -13,6 +13,7 @@ import { AppSidebar } from "../AppSidebar";
 import {
   createPlay,
   createPlaybook,
+  createTag,
   createTemplate,
   deletePlaybook,
   duplicatePlaybook,
@@ -25,7 +26,7 @@ import { DeletedPlaybooks } from "../playbook/DeletedPlaybooks";
 import { EditorsDialog } from "../playbook/EditorsDialog";
 import { PlaybookSharing } from "../playbook/PlaybookSharing";
 import { ROLE_NAMES } from "../playbook/roleNames";
-import { SAMPLE_PLAYS } from "../starter/plays";
+import { SAMPLE_PLAYS, SAMPLE_TAGS } from "../starter/plays";
 import { STARTER_TEMPLATES } from "../starter/templates";
 import { useConfirm } from "../ui/Confirm";
 import { FailureNotice } from "../ui/FailureNotice";
@@ -175,8 +176,18 @@ export function Playbooks() {
       const { playbook } = await createPlaybook({ title: "Sample playbook" });
       playbookId = playbook.id;
       await addStarterTemplates(playbook.id);
-      for (const { title, notes, data, hidden } of SAMPLE_PLAYS) {
-        const { play } = await createPlay(playbook.id, { title, notes, data });
+      const tagIds = new Map<string, string>();
+      for (const { name, color } of SAMPLE_TAGS) {
+        const { tag } = await createTag(playbook.id, { name, color });
+        tagIds.set(name, tag.id);
+      }
+      for (const { title, tags, notes, data, hidden } of SAMPLE_PLAYS) {
+        const { play } = await createPlay(playbook.id, {
+          title,
+          notes,
+          data,
+          tagIds: tags.flatMap((name) => tagIds.get(name) ?? []),
+        });
         // A play is created shown, and hiding it is a request of its own.
         if (hidden) await setPlayHidden(play.id, { hidden: true });
       }
