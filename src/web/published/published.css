@@ -689,9 +689,9 @@ html:has(.enlarged-diagram[open]) {
 }
 
 /* A play: its number in a badge of the ground, the title, and the tags over a rule, then
-   the diagram across the page and the note under it in two columns. The field is wider than it is
-   deep, so across an upright page it is as large as it gets on the paper and leaves the note more
-   than half of the page. */
+   the diagram across the page and the note under it. The field is wider than it is deep, so across
+   an upright page it is as large as it gets on the paper and leaves the note more than half of the
+   page. */
 .sheet-play-head {
   display: flex;
   align-items: center;
@@ -749,17 +749,16 @@ html:has(.enlarged-diagram[open]) {
   border: var(--border);
 }
 
+/* One column, as wide as the diagram: in two, a reader followed a note down the left half and
+   back up to the top of the right. */
 .sheet-play-notes {
   margin-top: calc(7 * var(--u));
-  columns: 2;
-  column-gap: calc(9 * var(--u));
-  column-rule: var(--border);
   line-height: 1.75;
 }
 
-/* A paragraph stays in one column where the note has several: one is a position's assignment. A
-   note written as one paragraph is divided between its lines, never inside one: the columns are
-   balanced, and a short note would otherwise change column in the middle of a sentence. */
+/* A note longer than the page runs on to the next. A paragraph stays on one page where the note
+   has several: one is a position's assignment. A note written as one paragraph would move to the
+   next page whole and leave the diagram alone, so it is divided between its lines. */
 .sheet-play-notes p:not(:only-child),
 .sheet-play-notes .notes-line {
   break-inside: avoid;
