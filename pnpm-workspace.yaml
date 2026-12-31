@@ -10,6 +10,9 @@ allowBuilds:
 # vite and tsx already use. Remove this when drizzle-kit 1.0 is in, which does not depend on it.
 overrides:
   '@esbuild-kit/core-utils>esbuild': ^0.28.1
+  # miniflare and @cloudflare/vite-plugin pin ws to exactly 8.23.1, and GHSA-25qv-j4h4-x525 is
+  # fixed in 8.23.4. Remove this when both ask for 8.23.4 or later.
+  ws@8.23.1: ^8.23.4
 
 # No version younger than 7 days (in minutes) is resolved, transitive ones included, the same
 # wait as Dependabot's cooldown. Strict, because the default falls back to the young version
