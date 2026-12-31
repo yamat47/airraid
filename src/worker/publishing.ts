@@ -15,7 +15,7 @@ import { authorize } from "./authorize";
 import { createDb, type Db } from "./db";
 import { recordEvent } from "./events";
 import { apiError, parseJsonBody } from "./request";
-import type { SignedInEnv } from "./session";
+import type { SignedInEnv, StorageBindings } from "./session";
 import { findPublishedTags } from "./tags";
 
 // /api/playbooks/<id>/publish-plan, snapshot-images, snapshots, snapshot: the publish flow of
@@ -90,7 +90,7 @@ const IMAGE_MAX_AGE_S = 365 * 24 * 60 * 60;
  * republished play gets a new URL instead of the cached picture of the old one.
  */
 export async function serveSnapshotImage(
-  env: Env,
+  env: StorageBindings,
   {
     playbookId,
     playId,

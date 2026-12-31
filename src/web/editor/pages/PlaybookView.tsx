@@ -9,7 +9,14 @@ import { PublishedPlaybook } from "../../published/PublishedPlaybook";
 import type { PublishedLinks } from "../../published/types";
 import { useDocumentTitle } from "../../useDocumentTitle";
 import { AppHeader } from "../AppHeader";
-import { ApiError, getPlaybook, getSnapshot, getViewLink, renamePlaybook } from "../api";
+import {
+  ApiError,
+  getPlaybook,
+  getSnapshot,
+  getViewLink,
+  renamePlaybook,
+  snapshotImagePath,
+} from "../api";
 import { EditorsDialog } from "../playbook/EditorsDialog";
 import { InfoDialog } from "../playbook/InfoDialog";
 import { ModeSwitch } from "../playbook/ModeSwitch";
@@ -44,8 +51,7 @@ type Outcome = {
 /** Where a coach of the playbook reads its published version: the images behind the session. */
 export function publishedLinks(playbookId: string): PublishedLinks {
   return {
-    imageUrl: (item) =>
-      `/api/playbooks/${encodeURIComponent(playbookId)}/snapshot-images/${encodeURIComponent(item.playId)}?v=${item.version}`,
+    imageUrl: (item) => `/api${snapshotImagePath(playbookId, item.playId, item.version)}`,
     overviewHref: `/playbooks/${playbookId}`,
   };
 }
