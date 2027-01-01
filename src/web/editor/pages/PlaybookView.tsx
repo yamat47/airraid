@@ -1,17 +1,10 @@
 import { useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router";
-import type {
-  Person,
-  PlaybookResponse,
-  PlayLink,
-  PublishedSnapshot,
-  ViewLink,
-} from "../../../shared/api";
+import type { PlaybookResponse, PlayLink, PublishedSnapshot, ViewLink } from "../../../shared/api";
 import { hasUnpublishedChanges, publishablePlays } from "../../../shared/publishing";
 import { isAllowedIn, isOpenIn } from "../../../shared/roles";
 import { PageLoading } from "../../PageLoading";
 import { ExportMenu } from "../../published/ExportMenu";
-import { describePlayCount, formatDay } from "../../published/format";
 import { PublishedPlaybook } from "../../published/PublishedPlaybook";
 import { recordUsage } from "../../usage/usage";
 import { useDocumentTitle } from "../../useDocumentTitle";
@@ -42,7 +35,6 @@ import { useOneTimeFlag } from "../ui/useOneTimeFlag";
 type Loaded = {
   readonly playbook: PlaybookResponse;
   readonly snapshot: PublishedSnapshot | null;
-  readonly publishedBy: Person | null;
 };
 
 type ViewState =
@@ -59,11 +51,11 @@ type Outcome = {
 };
 
 async function load(playbookId: string, signal?: AbortSignal): Promise<Loaded> {
-  const [playbook, { snapshot, publishedBy }] = await Promise.all([
+  const [playbook, { snapshot }] = await Promise.all([
     getPlaybook(playbookId, signal),
     getSnapshot(playbookId, signal),
   ]);
-  return { playbook, snapshot, publishedBy };
+  return { playbook, snapshot };
 }
 
 // View, at /playbooks/<id>: the published version of a playbook as the viewers see it. It is what
@@ -131,7 +123,6 @@ export function PlaybookView() {
           key={playbookId}
           loaded={state.playbook}
           snapshot={state.snapshot}
-          publishedBy={state.publishedBy}
           onRefresh={refresh}
         />
       );
@@ -205,11 +196,10 @@ function NothingPublished({ loaded }: NothingPublishedProps) {
 type PublishedViewProps = {
   readonly loaded: PlaybookResponse;
   readonly snapshot: PublishedSnapshot;
-  readonly publishedBy: Person | null;
   readonly onRefresh: () => Promise<void>;
 };
 
-function PublishedView({ loaded, snapshot, publishedBy, onRefresh }: PublishedViewProps) {
+function PublishedView({ loaded, snapshot, onRefresh }: PublishedViewProps) {
   const { playbook, role } = loaded;
   const place = usePlaybookPlace();
   const navigate = useNavigate();
@@ -418,14 +408,9 @@ function PublishedView({ loaded, snapshot, publishedBy, onRefresh }: PublishedVi
             layout="screen"
             links={links}
             navigation={navigation}
-            overviewHeader={
-              <p className="published-meta">
-                {describePlayCount(snapshot.items.length)}, published{" "}
-                {formatDay(snapshot.publishedAt)}
-                {/* Where nobody is signed in there is nobody to name. */}
-                {place.isSignedIn && publishedBy !== null && ` by ${publishedBy.name}`}
-              </p>
-            }
+            // The header holds the title and Export, and Details says when the playbook was
+            // published and by whom: the plays start right under it.
+            overviewHeader={null}
             playTitleLevel="h2"
             playAction={({ item }) =>
               canLinkPlays && (
