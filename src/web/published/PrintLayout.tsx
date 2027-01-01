@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { PublishedSnapshot } from "../../shared/api";
 import { TagChip } from "../tags/TagChip";
+import { recordUsage } from "../usage/usage";
 import { describePlayCount, formatDayInFull } from "./format";
 import { Notes } from "./Notes";
 import { PageLink } from "./PageLink";
@@ -43,7 +44,10 @@ export function PrintLayout({ title, snapshot, links, onImageError }: PrintLayou
           type="button"
           className="view-button"
           disabled={pendingCount > 0}
-          onClick={() => window.print()}
+          onClick={() => {
+            recordUsage({ name: "print_started" });
+            window.print();
+          }}
         >
           {pendingCount > 0
             ? `Loading diagrams (${settledCount} of ${snapshot.items.length})…`

@@ -42,7 +42,44 @@ export type ClickTarget = {
   readonly destination: string;
 };
 
+/**
+ * A step on the way from arriving to handing a playbook to a team. It says what kind of thing was
+ * done, and at most how many plays it was done to: never a name, and never which playbook.
+ */
+export type Step =
+  // The screen that asks a new account for its user ID came up, and was answered.
+  | { readonly name: "sign_up_started" }
+  | { readonly name: "sign_up"; readonly method: "google" }
+  | { readonly name: "playbook_created"; readonly start: "empty" | "sample" | "copy" }
+  | { readonly name: "play_created"; readonly start: "empty" | "template" | "copy" }
+  // Once for a play or a template and the part of it, while the editor stays open.
+  | {
+      readonly name: "play_edited" | "template_edited";
+      readonly part: "diagram" | "notes" | "title";
+    }
+  | { readonly name: "playbook_published"; readonly plays: number }
+  | { readonly name: "view_link_created" }
+  | { readonly name: "invite_link_created" }
+  | { readonly name: "link_copied"; readonly link: "view" | "invite" }
+  | { readonly name: "playbook_joined" }
+  | { readonly name: "png_exported" }
+  | { readonly name: "print_started" }
+  | { readonly name: "account_deleted" }
+  // What a view link showed to whoever opened it.
+  | {
+      readonly name: "view_shown";
+      readonly state: "published" | "unpublished" | "locked" | "gone" | "failed";
+    }
+  | { readonly name: "view_unlocked" }
+  | {
+      readonly name: "view_unlock_refused";
+      readonly reason: "wrong-password" | "too-many-attempts" | "gone" | "failed";
+    }
+  // A play of a published playbook was opened: the how-manieth of how many.
+  | { readonly name: "play_opened"; readonly position: number; readonly plays: number };
+
 export type UsageEvent =
+  | Step
   | ({ readonly name: "control_click" } & ClickTarget)
   // Clicks that came faster than anyone reads what the first one did.
   | ({ readonly name: "rage_click" } & ClickTarget)

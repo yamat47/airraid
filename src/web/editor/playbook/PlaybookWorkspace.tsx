@@ -15,6 +15,7 @@ import {
 } from "../../../shared/api";
 import { hasUnpublishedChanges, publishablePlays } from "../../../shared/publishing";
 import { isOpenIn, isRoleAllowed, type Role } from "../../../shared/roles";
+import { recordUsage, thenRecord } from "../../usage/usage";
 import { useDocumentTitle } from "../../useDocumentTitle";
 import { AppHeader } from "../AppHeader";
 import {
@@ -76,6 +77,12 @@ type PlaybookWorkspaceProps = {
 
 // What a play and a template are called until the user names them.
 const NEW_PLAY_TITLE = "Untitled play";
+// The fields of a change, under the names the usage records have for them.
+const EDITED_PARTS = [
+  ["data", "diagram"],
+  ["notes", "notes"],
+  ["title", "title"],
+] as const;
 const NEW_TEMPLATE_TITLE = "Untitled template";
 
 function toLoaded(play: Play | undefined): LoadedDiagram | null {
@@ -152,6 +159,7 @@ export function PlaybookWorkspace({
   // The plays being restored: a second press for one of them, on the offer or in the list of
   // deleted plays, is not a second request. The state is the same set, for what is drawn.
   const restoringRef = useRef(new Set<string>());
+  const recordedEditsRef = useRef(new Set<string>());
   const [restoringIds, setRestoringIds] = useState<readonly string[]>([]);
   const bodyRef = useRef<HTMLDivElement>(null);
   const restoreButtonRef = useRef<HTMLButtonElement>(null);
@@ -314,11 +322,23 @@ export function PlaybookWorkspace({
     }
   };
 
+  // The records say that a diagram was drawn on, not how often: an edit is recorded the first
+  // time it touches a part of a row while this editor is open.
+  const recordEdit = (kind: SavedKind, id: string, changes: PlayChanges) => {
+    for (const [field, part] of EDITED_PARTS) {
+      const key = `${id}:${part}`;
+      if (!(field in changes) || recordedEditsRef.current.has(key)) continue;
+      recordedEditsRef.current.add(key);
+      recordUsage({ name: `${kind}_edited`, part });
+    }
+  };
+
   const updatePlay = (playId: string, changes: PlayChanges) => {
     const current = plays.find((play) => play.id === playId);
     if (current === undefined) return;
     setPlays((list) => withRow(list, playId, changes));
     saver.scheduleSave("play", current, changes);
+    recordEdit("play", playId, changes);
   };
 
   const updateTemplate = (templateId: string, changes: TemplateChanges) => {
@@ -326,6 +346,7 @@ export function PlaybookWorkspace({
     if (current === undefined) return;
     setTemplates((list) => withRow(list, templateId, changes));
     saver.scheduleSave("template", current, changes);
+    recordEdit("template", templateId, changes);
   };
 
   const handleDiagramChange = (kind: SavedKind, id: string, data: PlayData) => {
@@ -466,11 +487,12 @@ export function PlaybookWorkspace({
     if (template !== undefined) open(templateToLoaded(template));
   };
 
-  const addPlay = (data: StoredPlayData) => {
+  const addPlay = (data: StoredPlayData, start: "empty" | "template") => {
     // A new play carries no tag, so under a filter it would be added out of sight.
     setFilterTagIds([]);
     setIsAddingPlay(true);
     createPlay(playbook.id, { title: NEW_PLAY_TITLE, notes: "", data })
+      .then(thenRecord({ name: "play_created", start }))
       .then(({ play }) => {
         setPlays((current) => [...current, play]);
         open(toLoaded(play));
@@ -479,13 +501,13 @@ export function PlaybookWorkspace({
       .finally(() => setIsAddingPlay(false));
   };
 
-  const addEmptyPlay = () => addPlay(migratePlayData({}));
+  const addEmptyPlay = () => addPlay(migratePlayData({}), "empty");
 
   // The play takes a copy of the template's diagram as the screen holds it, an edit that is still
   // on its way to the Worker included, and nothing ties the two afterwards.
   const addPlayFrom = (templateId: string) => {
     const template = templates.find((other) => other.id === templateId);
-    if (template !== undefined) addPlay(template.data);
+    if (template !== undefined) addPlay(template.data, "template");
   };
 
   // The copy is of the play as the screen holds it, an edit that is still on its way to the Worker
@@ -508,6 +530,7 @@ export function PlaybookWorkspace({
       hidden: play.hidden,
       tagIds: [...tagIds],
     })
+      .then(thenRecord({ name: "play_created", start: "copy" }))
       .then(({ play: copy }) => {
         tagging.carry(copy.id, tagIds);
         open(toLoaded(copy));

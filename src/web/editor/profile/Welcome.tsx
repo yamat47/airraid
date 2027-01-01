@@ -1,6 +1,7 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { Link } from "react-router";
 import type { Profile } from "../../../shared/api";
+import { recordUsage, thenRecord } from "../../usage/usage";
 import { useDocumentTitle } from "../../useDocumentTitle";
 import { ApiError, getHandleSuggestions, getProfile, updateProfile } from "../api";
 import { authClient } from "../auth-client";
@@ -39,6 +40,10 @@ export function Welcome({ profile, onSaved }: WelcomeProps) {
   const [state, setState] = useState<SubmitState>({ status: "idle" });
 
   useEffect(() => {
+    recordUsage({ name: "sign_up_started" });
+  }, []);
+
+  useEffect(() => {
     const controller = new AbortController();
     void readSuggestions(controller.signal).then((read) => {
       if (!controller.signal.aborted) setSuggestions(read);
@@ -57,6 +62,7 @@ export function Welcome({ profile, onSaved }: WelcomeProps) {
     if (chosen === null) return;
     setState({ status: "saving" });
     updateProfile({ handle: chosen, name })
+      .then(thenRecord({ name: "sign_up", method: "google" }))
       .catch((error: unknown) => {
         // The account got its user ID elsewhere, in another tab or by a request whose answer was
         // lost. No other ID will be taken, so the screen goes on with the one the account has.

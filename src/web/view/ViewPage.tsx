@@ -1,9 +1,11 @@
+import { useEffect } from "react";
 import type { PublishedSnapshot } from "../../shared/api";
 import { PageLoading } from "../PageLoading";
 import { ExportMenu } from "../published/ExportMenu";
 import { describePlayCount, formatDay } from "../published/format";
 import { PublishedPlaybook } from "../published/PublishedPlaybook";
 import type { PlayNavigation, PublishedLinks } from "../published/types";
+import { recordUsage } from "../usage/usage";
 import { useDocumentTitle } from "../useDocumentTitle";
 import { imageUrl } from "./api";
 import { PasswordGate } from "./PasswordGate";
@@ -23,6 +25,17 @@ export function ViewPage({ token, layout }: ViewPageProps) {
   const title = state.status === "ready" ? state.playbook.title : null;
 
   useDocumentTitle(title);
+
+  // What the link showed, once per screen: the password prompt and then the playbook are two.
+  const shown =
+    state.status !== "ready"
+      ? state.status
+      : state.playbook.snapshot === null
+        ? "unpublished"
+        : "published";
+  useEffect(() => {
+    if (shown !== "loading") recordUsage({ name: "view_shown", state: shown });
+  }, [shown]);
 
   switch (state.status) {
     case "loading":

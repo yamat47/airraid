@@ -152,6 +152,17 @@ export function recordUsage(event: UsageEvent): void {
 }
 
 /**
+ * For a chain of promises: records the event once the step before it has succeeded, and passes
+ * its answer on.
+ */
+export function thenRecord(event: UsageEvent): <Answer>(answer: Answer) => Answer {
+  return (answer) => {
+    recordUsage(event);
+    return answer;
+  };
+}
+
+/**
  * Tells the records of a signed-in user apart by the internal id of the account, which says
  * nothing about them to anyone without the database. Null once nobody is signed in.
  */

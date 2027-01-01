@@ -734,8 +734,21 @@ The owner wants to see where people get stuck, before sign-up and after it, at n
 | `dead_click` | A click on something that is no control, after which the page changed nothing, scrolled nowhere, and selected no text for a second |
 | `failure_shown` | An element that says something failed came onto the page (`[role="alert"]`, `.notice-error`) |
 | `section_view` | A part of the landing page crossed the middle of the window for the first time (`useSectionViews`) |
+| `sign_up_started`, `sign_up` | The screen that asks a new account for its user ID came up; the ID was chosen, which is where an account is complete |
+| `playbook_created` | By the user: `start` is `empty`, `sample`, or `copy` |
+| `play_created` | By the user: `start` is `empty`, `template`, or `copy` |
+| `play_edited`, `template_edited` | The first change to a `part` (`diagram`, `notes`, `title`) of a row while the editor stays open |
+| `playbook_published` | A publish the user asked for, with the number of `plays` |
+| `view_link_created`, `invite_link_created`, `link_copied` | A link was switched on; one was copied (`link` is `view` or `invite`) |
+| `playbook_joined`, `account_deleted` | An invitation was taken; the account was deleted |
+| `png_exported`, `print_started` | A diagram was exported; the print dialog was asked for |
+| `view_shown` | What a view link showed: `state` is `published`, `unpublished`, `locked`, `gone`, or `failed` |
+| `view_unlocked`, `view_unlock_refused` | How a password was answered, with the `reason` it was refused for |
+| `play_opened` | A play of a published playbook came up, in View, the sample, or behind a view link: its `position` among the `plays` |
 
-The last four are capped at 20 of each per load of a page. The landing page's ways on (the sample, the sign-in, the video's button) and the sample's band carry names, because there the place of a button on the page is the question. Analytics adds its own records (the start of a session, a first visit, the time a page was looked at), with the same address and title.
+The steps (`Step`, from `sign_up_started` down) are recorded where the user's action is handled and not in the API client: the sample playbook is made of the same requests as a user's own, and the sample that opens without signing in publishes itself as it starts, none of which is a step anyone took. A step holds the kind of thing done and at most a count. On the dev server, which runs in React's strict mode, the steps recorded from an effect (`sign_up_started`, `view_shown`) come twice.
+
+`control_click`, `rage_click`, `dead_click`, and `failure_shown` are capped at 20 of each per load of a page. The landing page's ways on (the sample, the sign-in, the video's button) and the sample's band carry names, because there the place of a button on the page is the question. Analytics adds its own records (the start of a session, a first visit, the time a page was looked at), with the same address and title.
 
 **When nothing is recorded.** `startUsage` loads the tag only when all of this holds, and every other function is then a no-op:
 

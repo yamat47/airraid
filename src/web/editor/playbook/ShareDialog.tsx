@@ -9,6 +9,7 @@ import {
 } from "../../../shared/api";
 import { isOpenIn } from "../../../shared/roles";
 import { describePlayCount, formatDay } from "../../published/format";
+import { recordUsage, thenRecord } from "../../usage/usage";
 import {
   createInviteLink,
   createViewLink,
@@ -197,6 +198,7 @@ function LinkSection({
     if (isOn) {
       setPending("switch");
       createViewLink(playbookId, {})
+        .then(thenRecord({ name: "view_link_created" }))
         .then(({ viewLink: created }) => change(created))
         .catch(() => setFailure("Couldn't turn on the view link. Try again."))
         .finally(() => setPending(null));
@@ -286,6 +288,7 @@ function LinkSection({
                 copyToClipboard(
                   viewUrl(viewLink),
                   () => {
+                    recordUsage({ name: "link_copied", link: "view" });
                     setIsCopied(true);
                     setFailure(null);
                   },
@@ -381,6 +384,7 @@ function EditorsSection({ playbookId, title, isOpenHere, onTransferred }: Editor
     if (isOn) {
       setIsSwitching(true);
       createInviteLink(playbookId)
+        .then(thenRecord({ name: "invite_link_created" }))
         .then(({ inviteLink }) => setInviteLink(inviteLink))
         .catch(() => setFailure("Couldn't turn on the invite link. Try again."))
         .finally(() => setIsSwitching(false));
@@ -479,6 +483,7 @@ function EditorsSection({ playbookId, title, isOpenHere, onTransferred }: Editor
               copyToClipboard(
                 inviteUrl(inviteLink),
                 () => {
+                  recordUsage({ name: "link_copied", link: "invite" });
                   setIsCopied(true);
                   setFailure(null);
                 },

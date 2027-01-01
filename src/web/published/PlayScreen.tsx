@@ -7,6 +7,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { TagChip } from "../tags/TagChip";
+import { recordUsage } from "../usage/usage";
 import { EnlargedDiagram } from "./EnlargedDiagram";
 import { Notes } from "./Notes";
 import type { NumberedItem, PlayNavigation, PublishedLinks } from "./types";
@@ -70,6 +71,18 @@ export function PlayScreen({
   // another play never opens enlarged.
   const [enlargedPlayId, setEnlargedPlayId] = useState<string | null>(null);
   const isEnlarged = item !== undefined && enlargedPlayId === item.playId;
+
+  // A play is recorded when it comes up, not again while it stays up and the list around it
+  // changes (a publish, a play that is gone).
+  const playId = item?.playId;
+  const position = index + 1;
+  const playCount = items.length;
+  const recordedPlayIdRef = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (playId === undefined || recordedPlayIdRef.current === playId) return;
+    recordedPlayIdRef.current = playId;
+    recordUsage({ name: "play_opened", position, plays: playCount });
+  }, [playId, position, playCount]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {

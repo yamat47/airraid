@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import type { InvitationResponse } from "../../../shared/api";
 import { PageLoading } from "../../PageLoading";
+import { thenRecord } from "../../usage/usage";
 import { useDocumentTitle } from "../../useDocumentTitle";
 import { ApiError, getInvitation, joinPlaybook } from "../api";
 import { authClient, isSuspended } from "../auth-client";
@@ -95,6 +96,7 @@ function Invitation({ inviteToken }: { readonly inviteToken: string }) {
   const join = (invitation: InvitationResponse) => {
     setState({ status: "invited", invitation, isJoining: true, hasFailed: false });
     joinPlaybook(inviteToken)
+      .then(thenRecord({ name: "playbook_joined" }))
       .then(({ playbookId }) => navigate(`/playbooks/${playbookId}`, { replace: true }))
       .catch((error: unknown) => {
         // The link was switched off, or ran out, while the page was open.
