@@ -16,7 +16,11 @@ export type Control =
   | "sample_band_sign_in"
   | "sample_band_playbooks"
   | "made_with_view_link"
-  | "made_with_pdf";
+  | "made_with_pdf"
+  | "made_with_play_link"
+  | "play_page_home"
+  | "play_page_start"
+  | "play_page_sample";
 
 /** The parts of the landing page, in the order a visitor scrolls through them. */
 export const SECTIONS = [
@@ -62,7 +66,10 @@ export type Step =
   | { readonly name: "playbook_published"; readonly plays: number }
   | { readonly name: "view_link_created" }
   | { readonly name: "invite_link_created" }
-  | { readonly name: "link_copied"; readonly link: "view" | "invite" }
+  | { readonly name: "play_link_created" }
+  | { readonly name: "link_copied"; readonly link: "view" | "invite" | "play" }
+  // A play link was handed to a service to post, by its owner or from the play's page.
+  | { readonly name: "play_link_shared"; readonly to: "x" | "line" }
   | { readonly name: "playbook_joined" }
   | { readonly name: "png_exported" }
   | { readonly name: "print_started" }
@@ -72,6 +79,8 @@ export type Step =
       readonly name: "view_shown";
       readonly state: "published" | "unpublished" | "locked" | "gone" | "failed";
     }
+  // What a play link showed to whoever opened it.
+  | { readonly name: "play_shown"; readonly state: "published" | "gone" | "failed" }
   | { readonly name: "view_unlocked" }
   | {
       readonly name: "view_unlock_refused";

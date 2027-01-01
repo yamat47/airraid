@@ -14,6 +14,7 @@ describe("screenOf", () => {
     ["/join/abc-123", "join"],
     ["/v/abc_DEF-123", "shared_view"],
     ["/v/abc_DEF-123/print", "shared_print"],
+    ["/p/abc_DEF-123", "shared_play"],
     ["/sample", "sample_view"],
     ["/sample/edit", "sample_edit"],
     ["/admin", "operator"],
@@ -30,6 +31,7 @@ describe("recordedAddress", () => {
     ["https://airraid.test/v/abc_DEF-123#play-1", "https://airraid.test/v/[token]"],
     ["https://airraid.test/v/abc_DEF-123/print", "https://airraid.test/v/[token]/print"],
     ["https://airraid.test/join/abc-123", "https://airraid.test/join/[token]"],
+    ["https://airraid.test/p/abc_DEF-123", "https://airraid.test/p/[token]"],
     [
       "https://airraid.test/playbooks/pb_1/edit?play=p_2",
       "https://airraid.test/playbooks/[id]/edit",

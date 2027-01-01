@@ -2,8 +2,15 @@ import { captureException } from "@sentry/browser";
 import { migratePlayData, renderPlayToPng } from "@yamat47/playmaker";
 import { useState } from "react";
 import type { PublishedSnapshot, SnapshotItem } from "../../../shared/api";
+import { drawPlayCard } from "../../published/playCard";
 import { recordUsage } from "../../usage/usage";
-import { ApiError, createSnapshot, getPublishPlan, uploadSnapshotImage } from "../api";
+import {
+  ApiError,
+  createSnapshot,
+  getPublishPlan,
+  uploadPlayCard,
+  uploadSnapshotImage,
+} from "../api";
 
 // The width of the published images ("Publishing" in docs/design.md): large enough for a phone
 // held sideways and for print, and what the library renders by default.
@@ -65,7 +72,7 @@ async function publishOnce(
   const total = plan.filter((entry) => entry.needsImage).length;
   const items: SnapshotItem[] = [];
   let done = 0;
-  for (const { play, needsImage, imageKey: plannedKey, tags } of plan) {
+  for (const { play, needsImage, imageKey: plannedKey, tags, hasPlayLink } of plan) {
     let imageKey = plannedKey;
     if (needsImage) {
       onProgress({ status: "rendering", done, total });
@@ -81,6 +88,14 @@ async function publishOnce(
         throw error;
       });
       imageKey = (await uploadSnapshotImage(playbookId, play.id, play.version, png)).imageKey;
+      // A play with a link gets the card of its new version too, so that the preview of the link
+      // follows the publish. Without the card the link shows the diagram as it is, and the
+      // owner's dialog sends the card when it is next opened: the publish does not fail for it.
+      if (hasPlayLink) {
+        await drawPlayCard(png, play.title)
+          .then((card) => uploadPlayCard(playbookId, play.id, play.version, card))
+          .catch((error: unknown) => captureException(error));
+      }
       done += 1;
     }
     items.push({

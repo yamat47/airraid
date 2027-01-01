@@ -55,6 +55,18 @@ export function Privacy() {
         count says nothing about who tried.
       </p>
 
+      <h2>Play links</h2>
+      <p>
+        The owner of a playbook can turn on a play link for one published play. Its page is public:
+        anyone who has the address sees that play (the diagram, the title, the tags, and the note)
+        and nothing else of the playbook, and a search engine may list it. The page names nobody. A
+        service the link is posted to, such as X or LINE, reads the page and its picture to show a
+        preview. Turning the link off, publishing the playbook without the play, or deleting the
+        playbook takes the page down; what a search engine or another service copied before that is
+        theirs to remove. How the page is used is recorded as "How AirRaid is used" below describes,
+        without the address of the link.
+      </p>
+
       <h2>What the operator sees</h2>
       <p>
         To answer what you write to the address below, and to act on the terms of use, the operator
@@ -86,17 +98,18 @@ export function Privacy() {
         kind of element it is and where on the page it sits, not by the words on it. A record also
         says which steps were taken: signing up, creating a playbook or a play, changing a diagram,
         a title, or a note, publishing, switching a link on, copying it, joining a playbook,
-        exporting, printing, deleting the account, and, behind a view link, what the link showed and
-        which play in the order was opened. It says how many plays, never which. With a record go
-        technical details such as the browser, the size of the screen, and the language. Google
-        receives your IP address with it, as any site you connect to does, and says that Analytics
-        uses the address to estimate a country and a city and does not store it.
+        exporting, printing, deleting the account, handing a play link on to X or LINE, and, behind
+        a view link or a play link, what the link showed and which play in the order was opened. It
+        says how many plays, never which. With a record go technical details such as the browser,
+        the size of the screen, and the language. Google receives your IP address with it, as any
+        site you connect to does, and says that Analytics uses the address to estimate a country and
+        a city and does not store it.
       </p>
       <p>
         Left out are what you draw and write, the titles of your playbooks and plays, your name,
         your email address, and your user ID. A page's address is recorded as the kind of page it
-        is, so the address of a view link or an invite link is in no record, and neither is which
-        playbook was open. Clicks on the field a play is drawn on are not recorded.
+        is, so the address of a view link, a play link, or an invite link is in no record, and
+        neither is which playbook was open. Clicks on the field a play is drawn on are not recorded.
       </p>
       <p>
         While you are signed in, your records carry an internal identifier of your account, so that

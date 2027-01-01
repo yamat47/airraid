@@ -6,6 +6,7 @@ describe("redact", () => {
     ["https://airraid.test/v/abc_DEF-123#play-1", "https://airraid.test/v/[token]#play-1"],
     ["GET /v/abc_DEF-123/snapshot.json", "GET /v/[token]/snapshot.json"],
     ["/api/join/abc-123", "/api/join/[token]"],
+    ["GET /p/abc_DEF-123/card.png?v=2", "GET /p/[token]/card.png?v=2"],
     ["/playbooks/abc-123/edit", "/playbooks/abc-123/edit"],
   ])("takes the token of a link out of %s", (text, expected) => {
     expect(redact(text)).toBe(expected);

@@ -3,11 +3,11 @@ import { CONTACT_EMAIL, COURT_OF_VENUE, GOVERNING_LAW, OPERATOR_NAME } from "../
 
 export function Terms() {
   return (
-    <LegalPage title="Terms of use" updatedOn="2026-12-31">
+    <LegalPage title="Terms of use" updatedOn="2027-01-01">
       <p>
         AirRaid is a service run by {OPERATOR_NAME} (the operator) for drawing American football
         plays, keeping them in playbooks, and sharing them with a team. By signing in or opening a
-        view link you accept these terms.
+        view link or a play link you accept these terms.
       </p>
 
       <h2>Your account</h2>
@@ -32,6 +32,12 @@ export function Terms() {
         whoever opens the view link. You decide who gets a link; a link is unlisted, not private,
         and a password is there for playbooks that need more.
       </p>
+      <p>
+        A play link is different. The owner of a playbook turns it on to show one published play to
+        anyone, for example in a post. The page of that play is public: it needs no account and has
+        no password, and a search engine may list it. It shows that play and nothing else of the
+        playbook, for as long as the link is on.
+      </p>
 
       <h2>No warranty</h2>
       <p>
@@ -54,8 +60,9 @@ export function Terms() {
       </p>
       <p>
         A suspended playbook can be read by the people in it and not changed, published, shared,
-        handed over, or copied, and its view link and invite link stop opening. Its owner can delete
-        it, and the others can leave it. A suspension lasts until the operator lifts it.
+        handed over, or copied, and its view link, its play links, and its invite link stop opening.
+        Its owner can delete it, and the others can leave it. A suspension lasts until the operator
+        lifts it.
       </p>
 
       <h2>Changes</h2>
