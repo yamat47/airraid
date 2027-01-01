@@ -45,7 +45,9 @@ import { type LoadedDiagram, PlayDiagram } from "./PlayDiagram";
 import { PlayHeader } from "./PlayHeader";
 import { PlayNotes } from "./PlayNotes";
 import { PlayRail } from "./PlayRail";
+import { PlaysBar } from "./PlaysBar";
 import { usePlaybookPlace } from "./place";
+import { playsUnderFilter } from "./playFilter";
 import { SaveStatus } from "./SaveStatus";
 import { TemplateHeader } from "./TemplateHeader";
 import { usePlaybookTags } from "./usePlaybookTags";
@@ -194,6 +196,23 @@ export function PlaybookWorkspace({
   // The tags the rail is narrowed to. Held here because a play added from outside the rail, from
   // the open template, has to clear it too.
   const [filterTagIds, setFilterTagIds] = useState<readonly string[]>([]);
+  // Whether the list of plays has the screen, on a phone, where it is not beside the open play
+  // (PlaysBar). A wider screen shows both whatever this says.
+  const [isListShown, setIsListShown] = useState(false);
+  const wasListShownRef = useRef(false);
+  // What had the focus is not drawn any more when the list takes the screen or leaves it. The
+  // list comes up with the focus on the open row, where the eye starts from, and leaves it on the
+  // button that brings the list up.
+  useEffect(() => {
+    if (isListShown === wasListShownRef.current) return;
+    wasListShownRef.current = isListShown;
+    const body = bodyRef.current;
+    const target = isListShown
+      ? (body?.querySelector<HTMLElement>(".play-item-selected .play-item-title") ??
+        body?.querySelector<HTMLElement>(".play-rail-close"))
+      : body?.querySelector<HTMLElement>(".plays-bar-list");
+    target?.focus();
+  }, [isListShown]);
   const publisher = usePublish(playbook.id);
   const tagging = usePlaybookTags({
     playbookId: playbook.id,
@@ -474,14 +493,19 @@ export function PlaybookWorkspace({
   const open = (next: LoadedDiagram | null) => {
     setOfferedId(null);
     setLoaded(next);
+    setIsListShown(false);
   };
 
+  // A row of the list leads to its play also when that play is the open one, which `open` is not
+  // asked for.
   const selectPlay = (playId: string) => {
+    setIsListShown(false);
     if (isShown(loaded, "play", playId)) return;
     open(toLoaded(plays.find((play) => play.id === playId)));
   };
 
   const selectTemplate = (templateId: string) => {
+    setIsListShown(false);
     if (isShown(loaded, "template", templateId)) return;
     const template = templates.find((other) => other.id === templateId);
     if (template !== undefined) open(templateToLoaded(template));
@@ -871,7 +895,18 @@ export function PlaybookWorkspace({
             </span>
           </div>
         )}
-        <div ref={bodyRef} className="editor-body">
+        <div ref={bodyRef} className="editor-body" data-showing={isListShown ? "list" : "play"}>
+          <PlaysBar
+            plays={playsUnderFilter({
+              plays,
+              tags: tagging.tags,
+              playTagIds: tagging.playTagIds,
+              filterTagIds,
+            })}
+            selectedPlayId={selectedPlay?.id ?? null}
+            onSelect={selectPlay}
+            onShowList={() => setIsListShown(true)}
+          />
           <PlayRail
             plays={plays}
             tags={tagging.tags}
@@ -892,6 +927,7 @@ export function PlaybookWorkspace({
             deletedPlays={deletedPlays}
             onRestore={(play) => void restore(play)}
             onDeleteForever={(deleted) => void removeForever(deleted)}
+            onClose={() => setIsListShown(false)}
           />
           {loaded !== null && (selectedPlay !== null || selectedTemplate !== null) ? (
             // One column for a play and for a template, with the diagram in the same place in

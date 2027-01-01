@@ -145,9 +145,9 @@ The screens show the things a user works with (playbooks, plays, templates, tags
 
 ## 4. Non-functional requirements
 
-- **Edit**: PC browsers, the latest 2 versions of Chrome / Firefox / Safari / Edge, mouse input. This follows the library, which is desktop only
+- **Edit**: PC browsers, the latest 2 versions of Chrome / Firefox / Safari / Edge, with a mouse, and Safari on iOS and Chrome on Android with a finger, so that a member can fix a play from a phone. A desk is still where a playbook is drawn: a phone shows one play at a time, and the field at a size that takes zooming to press
 - **The other pages behind the sign-in** (the list of playbooks, View, sharing, the profile, the invite page): the same desktop browsers plus Safari on iOS and Chrome on Android, so that a member can read a playbook and hand out its link from a phone
-- **View page**: the same desktop browsers plus Safari on iOS and Chrome on Android. The view page does not load the library, so the library's desktop restriction does not apply
+- **View page**: the same desktop browsers plus Safari on iOS and Chrome on Android. The view page does not load the library
 - **The sample**: the browsers of the view page, and for its Edit those of Edit
 - **Language**: the UI is English only
 - **Data**: a playbook disappears only when its owner deletes it or their own account. The things removed without anyone asking are a deleted play and a deleted playbook, 30 days after they were deleted, and an entry of a playbook's record, a year after it was written
@@ -163,7 +163,6 @@ Deliberately left out of the first release.
 - Rosters, and tracking who viewed what
 - Email of any kind (magic links, invitations, notifications)
 - Real-time co-editing on the same play. Two editors on the same play are told about the conflict instead
-- Editing on touch devices
 - Offline use of the view page
 - A history of snapshots. Publishing overwrites the previous snapshot. The record says that a publish happened, not what was in it
 - A record of who read what, and of the edits to a diagram, a title, or a note beyond who saved the play last

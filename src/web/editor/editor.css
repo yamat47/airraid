@@ -839,6 +839,77 @@
   border-top: var(--border);
 }
 
+/* A phone has one column: the open play, under a bar that stands for the list (PlaysBar), or the
+   list alone once it is asked for. Beside the play the list left the field a quarter of the
+   screen's width. */
+.plays-bar,
+.play-rail-close {
+  display: none;
+}
+
+@media (width < 40rem) {
+  .editor-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .plays-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0 var(--space-1);
+    border-bottom: var(--border);
+    background: var(--color-ground);
+  }
+
+  .play-rail-close {
+    display: inline-flex;
+  }
+
+  .editor-body[data-showing="play"] > .play-rail,
+  .editor-body[data-showing="list"] > :not(.play-rail) {
+    display: none;
+  }
+
+  .editor-body[data-showing="list"] > .play-rail {
+    grid-row: 1 / -1;
+    border-right: 0;
+  }
+
+  .editor-body > .editor-empty {
+    grid-column: 1;
+  }
+}
+
+/* The way to the list: its name, with the picture of a list before it. */
+.plays-bar-list {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: var(--control);
+  padding: 0 0.5rem;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  font: inherit;
+  font-size: var(--text-3);
+  font-weight: var(--weight-medium);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.plays-bar-list:hover {
+  background: var(--color-hover);
+}
+
+.plays-bar-position {
+  margin-left: auto;
+  padding-right: 0.25rem;
+  font-size: var(--text-3);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+
 .editor-empty {
   grid-column: 2;
   display: grid;
@@ -1439,6 +1510,18 @@
 @container (width < 46rem) {
   .play-diagram {
     --diagram-chrome-y: calc(var(--space-2) + 96px);
+  }
+}
+
+/* A root under 480px, this column less its padding, has the library's toolbar under the stage:
+   two rows of controls a finger hits, 92px, and the same 12px. The field there is as tall as its
+   width asks, whatever that leaves the notes: every pixel of it counts on a phone, and the column
+   scrolls to the notes. */
+@container (width < 32rem) {
+  .play-diagram {
+    --diagram-chrome-y: calc(var(--space-2) + 104px);
+
+    height: calc((100cqw - var(--diagram-chrome-x)) * 30 / 53 + var(--diagram-chrome-y));
   }
 }
 

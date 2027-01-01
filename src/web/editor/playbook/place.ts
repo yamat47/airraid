@@ -22,9 +22,9 @@ export type PlaybookPlace = {
    */
   readonly isSignedIn: boolean;
   /**
-   * Whether a phone is offered Edit. Edit takes a mouse (docs/design.md, "The look"). A member
-   * gets it on a phone all the same, for the fix that cannot wait; a visitor is not sent to a
-   * screen that does not fit theirs.
+   * Whether a phone is offered Edit. A member gets it, for the fix that cannot wait for a desk.
+   * A visitor does not yet: the landing page tells them that drawing takes a computer
+   * (docs/design.md, "The sample").
    */
   readonly offersEditOnPhone: boolean;
   /** What the place says under the header of every page (`Band`), if anything. */

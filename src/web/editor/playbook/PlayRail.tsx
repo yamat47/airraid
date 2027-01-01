@@ -3,6 +3,7 @@ import { TagChip, TagSquare } from "../../tags/TagChip";
 import { usePopover } from "../../usePopover";
 import { EyeOffIcon, FilterIcon, GripIcon, PlusIcon } from "../ui/icons";
 import { DeletedPlays } from "./DeletedPlays";
+import { playsUnderFilter, tagsOfFilter } from "./playFilter";
 import { Templates } from "./Templates";
 import { useDragReorder } from "./useDragReorder";
 
@@ -31,6 +32,8 @@ type PlayRailProps = {
   readonly deletedPlays: readonly DeletedPlay[];
   readonly onRestore: (play: DeletedPlay) => void;
   readonly onDeleteForever: (play: DeletedPlay) => void;
+  /** Leaves the list for the open play, on a phone, where the list has the screen to itself. */
+  readonly onClose: () => void;
 };
 
 // What a pointer resting on a row reads: the title whole, since the row cuts a long one off, and
@@ -63,18 +66,18 @@ export function PlayRail({
   deletedPlays,
   onRestore,
   onDeleteForever,
+  onClose,
 }: PlayRailProps) {
   const reorder = useDragReorder({ ids: plays.map((play) => play.id), onReorder });
   const filterPopover = usePopover();
-  // A tag that was deleted since drops out of the filter by itself, since it is no longer among
-  // `tags`.
-  const filterTags = tags.filter((tag) => filterTagIds.includes(tag.id));
+  const filterTags = tagsOfFilter({ tags, filterTagIds });
   const isFiltering = filterTags.length > 0;
   const playsById = new Map(plays.map((play) => [play.id, play]));
   const tagsById = new Map(tags.map((tag) => [tag.id, tag]));
-  const matchesFilter = (play: Play) =>
-    filterTags.every((tag) => (playTagIds[play.id] ?? []).includes(tag.id));
-  const shownCount = plays.filter(matchesFilter).length;
+  const shownIds = new Set(
+    playsUnderFilter({ plays, tags, playTagIds, filterTagIds }).map((play) => play.id),
+  );
+  const shownCount = shownIds.size;
   let publishedCount = 0;
 
   const toggleFilter = (tagId: string) => {
@@ -130,6 +133,13 @@ export function PlayRail({
         >
           <PlusIcon />
         </button>
+        <button
+          type="button"
+          className="button button-small button-quiet play-rail-close"
+          onClick={onClose}
+        >
+          Close
+        </button>
       </div>
       {isFiltering && (
         <div className="play-rail-filter">
@@ -157,7 +167,7 @@ export function PlayRail({
           const play = playsById.get(playId);
           if (play === undefined) return null;
           if (!play.hidden) publishedCount += 1;
-          if (!matchesFilter(play)) return null;
+          if (!shownIds.has(play.id)) return null;
           const isSelected = play.id === selectedPlayId;
           const className = [
             "play-item",
