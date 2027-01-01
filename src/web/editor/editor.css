@@ -439,13 +439,6 @@
   margin-bottom: var(--space-2);
 }
 
-.published-meta {
-  max-width: 72rem;
-  margin: 0 auto;
-  padding: var(--space-2) var(--space-2) 0;
-  color: var(--color-text-muted);
-}
-
 .avatar-button {
   padding: 0;
   border: 0;
