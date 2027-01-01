@@ -34,8 +34,10 @@ export function PrintLayout({ title, snapshot, links, onImageError }: PrintLayou
   return (
     <main className="print">
       {/* The playbook's title in the margin of every page after the cover. The stylesheet has the
-          rest of the margin (published.css); the title is only known here. */}
-      <style>{`@page { @bottom-left { content: ${cssString(title)}; } }`}</style>
+          rest of the margin (published.css); the title is only known here. The cover's margin is
+          emptied again after it: Chromium lets the later of two page rules win whichever is the
+          more specific, and the stylesheet's rule for the first page comes before this one. */}
+      <style>{`@page { @bottom-left { content: ${cssString(title)}; } } @page :first { @bottom-left { content: none; } }`}</style>
       <div className="print-toolbar">
         <PageLink className="print-back" href={links.overviewHref} links={links}>
           Back to the playbook
