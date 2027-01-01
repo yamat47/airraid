@@ -75,7 +75,7 @@
   color: var(--color-text);
   font-weight: var(--weight-medium);
   text-decoration: underline;
-  text-decoration-color: var(--color-border-field);
+  text-decoration-color: var(--color-border);
   text-underline-offset: 3px;
 }
 

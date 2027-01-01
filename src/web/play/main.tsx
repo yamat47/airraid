@@ -5,7 +5,6 @@ import "../typeface";
 import "../tags/tags.css";
 import "../published/published.css";
 import "./play.css";
-import "../look3.css";
 import { recordPage, startUsage } from "../usage/usage";
 import { PlayPage } from "./PlayPage";
 

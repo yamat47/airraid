@@ -5,7 +5,7 @@ import { hasUnpublishedChanges, publishablePlays } from "../../../shared/publish
 import { isAllowedIn, isOpenIn } from "../../../shared/roles";
 import { PageLoading } from "../../PageLoading";
 import { PdfLink, PngAction } from "../../published/ExportMenu";
-import { KebabIcon, LinkIcon, ShareIcon } from "../../published/icons";
+import { LinkIcon } from "../../published/icons";
 import { PublishedPlaybook } from "../../published/PublishedPlaybook";
 import { recordUsage } from "../../usage/usage";
 import { useDocumentTitle } from "../../useDocumentTitle";
@@ -32,6 +32,7 @@ import { SuspendedNotice } from "../playbook/SuspendedNotice";
 import { usePublish } from "../playbook/usePublish";
 import { usePublishedLinks } from "../playbook/usePublishedLinks";
 import { useRouterPlayNavigation } from "../playbook/useRouterPlayNavigation";
+import { MoreIcon, ShareIcon } from "../ui/icons";
 import { useOneTimeFlag } from "../ui/useOneTimeFlag";
 
 type Loaded = {
@@ -307,7 +308,7 @@ function PublishedView({ loaded, snapshot, onRefresh }: PublishedViewProps) {
         {canShare && (
           <button
             type="button"
-            className="button button-small button-with-icon"
+            className="button button-small"
             onClick={() => setIsShareOpen(true)}
           >
             <ShareIcon />
@@ -320,7 +321,7 @@ function PublishedView({ loaded, snapshot, onRefresh }: PublishedViewProps) {
           aria-label="More about this playbook"
           {...moreMenu.triggerProps}
         >
-          <KebabIcon />
+          <MoreIcon />
         </button>
         <div className="popover menu" {...moreMenu.popoverProps}>
           {links !== null && (

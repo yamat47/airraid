@@ -55,30 +55,3 @@ export function DownloadIcon() {
     </Icon>
   );
 }
-
-// A person and a plus: the people a playbook is shared with.
-export function ShareIcon() {
-  return (
-    <Icon>
-      <path d="M6 7.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM1.75 13.5a4.25 4.25 0 0 1 8.5 0M12.25 5v4.5M10 7.25h4.5" />
-    </Icon>
-  );
-}
-
-export function KebabIcon() {
-  return (
-    <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">
-      <circle cx="3" cy="8" r="1.4" />
-      <circle cx="8" cy="8" r="1.4" />
-      <circle cx="13" cy="8" r="1.4" />
-    </svg>
-  );
-}
-
-export function CloseIcon() {
-  return (
-    <Icon>
-      <path d="M3.75 3.75l8.5 8.5M12.25 3.75l-8.5 8.5" />
-    </Icon>
-  );
-}

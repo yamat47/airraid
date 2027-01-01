@@ -250,7 +250,7 @@ export function Playbooks() {
   const addButton = (
     <button
       type="button"
-      className="button button-small button-primary button-with-icon"
+      className="button button-small button-primary"
       disabled={isCreating}
       onClick={addPlaybook}
     >

@@ -18,8 +18,8 @@ const COLORS = [
   ["--color-hover", "Under the pointer"],
   ["--color-border", "Border"],
   ["--color-selected", "Selected"],
-  ["--color-border-control", "Border of a button"],
-  ["--color-border-field", "Border of a field"],
+  ["--color-border-muted", "Border inside a panel"],
+  ["--color-control", "Ground of a button"],
   ["--color-accent", "Accent"],
   ["--color-attention", "Attention"],
   ["--color-danger", "Danger"],
@@ -117,7 +117,7 @@ export function Parts() {
           <button type="button" className="button button-small">
             Share
           </button>
-          <button type="button" className="button button-small button-with-icon">
+          <button type="button" className="button button-small">
             <PlusIcon />
             Add
           </button>

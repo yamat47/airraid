@@ -8,57 +8,64 @@
 /* Design tokens and the base rules shared by the editor and the view entry. Each entry adds its own
    layout styles.
 
-   The look is that of the tools a user works in all day: neutral grays, small text, hairlines
-   that are felt more than seen, and one color that is kept for meaning. The accent fills the one
-   main action of a screen and marks what is on (a switch, the keyboard's place, a published
-   playbook), and nothing else carries it: what is selected is a shade of gray, and a link is the
-   text color. A diagram is black on white, and the screen around it stays quiet enough for it to
-   be the darkest thing there. */
+   The look is that of the tools a user works in all day, and GitHub's above all: cool grays, small
+   text, fine lines, flat controls, and one color that is kept for meaning. The accent fills the
+   one main action of a screen and marks what is on (a switch, the keyboard's place, the tab the
+   page is in, a published playbook), and nothing else carries it: what is selected is a shade of
+   gray, and a link is the text color. Nothing is raised: a button is a frame on a ground a shade
+   off the surface, and only what floats over the page (a menu, a dialog) casts a shadow. A
+   diagram is black on white, and the screen around it stays quiet enough for it to be the darkest
+   thing there. */
 :root {
-  /* Text: 17.2:1 on the surface. */
-  --color-text: #1b1b1f;
-  /* Secondary text and a placeholder: 6.0:1 on the surface, 5.6:1 on the ground. */
-  --color-text-muted: #62626d;
-  /* A mark that only decorates: 3.4:1 on the surface, which text may not be. */
-  --color-text-faint: #8a8a94;
+  /* Text: 15.8:1 on the surface. */
+  --color-text: #1f2328;
+  /* Secondary text and a placeholder: 6.1:1 on the surface, 5.8:1 on the ground. */
+  --color-text-muted: #59636e;
+  /* A mark that only decorates: 3.5:1 on the surface, which text may not be. */
+  --color-text-faint: #818b98;
   /* What the work is on: the panel of a page, a card, a field, a dialog. A diagram is drawn on
      this white too, so a frame around one continues its margin. */
   --color-surface: #ffffff;
   /* What is around the work: the sidebar, the rail of plays, the window behind a panel. */
-  --color-ground: #f6f6f7;
-  /* A ground that answers the pointer. Black at a few percent, so it darkens the surface and the
-     ground alike. */
-  --color-hover: rgb(0 0 0 / 0.045);
+  --color-ground: #f6f8fa;
+  /* A ground that answers the pointer. A gray at a few percent, so it darkens the surface and
+     the ground alike. */
+  --color-hover: rgb(129 139 152 / 0.12);
   /* The ground of what is selected: the open play, the page the user is on, a pressed toggle. */
-  --color-selected: rgb(0 0 0 / 0.07);
-  /* The line between two things and the edge of a panel or a button. */
-  --color-border: #e5e5e9;
-  /* The edge of a field, a step darker than a button's: a field has no shade to stand out by. */
-  --color-border-field: #b4b4bd;
-  /* The edge of a button, and the darker one under it that gives the button a foot. */
-  --color-border-control: #d6d6dc;
-  --color-border-control-foot: #c4c4cc;
-  /* The lower end of a button's shade under the pointer. */
-  --color-control-pressed: #ededf0;
-  /* The one color: the main action, a switch that is on, the keyboard's place. 5.5:1 on the
-     surface under white text. */
+  --color-selected: rgb(129 139 152 / 0.18);
+  /* The line between two things and the edge of a panel, a button, or a field. */
+  --color-border: #d1d9e0;
+  /* A line inside a panel: between two rows, under the bar of a dialog. */
+  --color-border-muted: #e1e6eb;
+  /* The edge of a filled button: the text color at a few percent, which darkens whatever the
+     button is filled with. */
+  --color-border-filled: rgb(31 35 40 / 0.15);
+  /* The ground of a button in a frame, a shade off the surface, then under the pointer and while
+     it is pressed. */
+  --color-control: #f6f8fa;
+  --color-control-hover: #eff2f5;
+  --color-control-pressed: #e6eaef;
+  /* The ground of a switch that is off. */
+  --color-off: #c8d1da;
+  /* The one color: the main action, a switch that is on, the tab the page is in, the keyboard's
+     place. 5.5:1 on the surface under white text. */
   --color-accent: #0e7480;
   /* The main action under the pointer. */
-  --color-accent-hover: #0c646e;
+  --color-accent-hover: #0c6771;
   /* Text on the accent. */
   --color-on-accent: #ffffff;
   /* Something the user should read, and nothing is broken. */
-  --color-attention: #fdf6dc;
-  --color-attention-border: #ecd78f;
-  --color-attention-mark: #c98a04;
+  --color-attention: #fff8c5;
+  --color-attention-border: #eedc94;
+  --color-attention-mark: #9a6700;
   /* Something to know, and nothing to do about it: the ground of a band that only tells. A tint
      of the accent (7% and 24% of it on white), so that it adds no hue to the page. */
   --color-info: #eef5f6;
   --color-info-border: #c5dee0;
   --color-info-mark: var(--color-accent);
-  /* An error, and the action that destroys: 5.6:1 on the surface. */
-  --color-danger: #c62a2f;
-  --color-danger-soft: #fdecec;
+  /* An error, and the action that destroys: 5.0:1 on the surface. */
+  --color-danger: #d1242f;
+  --color-danger-soft: #ffebe9;
   /* A ticked box and the like take the accent, not the browser's own blue beside it. */
   accent-color: var(--color-accent);
 
@@ -83,58 +90,71 @@
   --space-3: 2rem;
   --space-4: 4rem;
 
-  /* The height of a control in a row of controls, of a button or a field of a form, of one a
-     finger has to hit, and of the action a page is for. */
+  /* The height of a control in a row of controls, of a button or a field of a form, and of the
+     action a page is for. --control-touch is not the height of anything drawn: it is the room a
+     finger needs, which a control on a touch screen answers in (the rule under :root). */
   --control: 1.75rem;
-  --control-form: 2.25rem;
+  --control-form: 2rem;
+  --control-large: 2.75rem;
   --control-touch: 2.75rem;
-  --control-large: 3.25rem;
 
   /* A tag and the small things inside a control; a control; a panel, a menu, a dialog; and what is
      round whatever its size, a switch, an avatar. */
   --radius-small: 0.25rem;
   --radius: 0.375rem;
-  --radius-large: 0.625rem;
+  --radius-large: 0.75rem;
   --radius-full: 999px;
 
   --border: 1px solid var(--color-border);
-  --border-field: 1px solid var(--color-border-field);
+  --border-muted: 1px solid var(--color-border-muted);
 
-  /* What lies on the ground, what floats over the page (a menu, a row being dragged), and what
-     stops the page (a dialog). A floating thing has its edge in its shadow, as a ring. */
-  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.05);
-  /* The half of a switch that is on, raised from the ground of the switch. */
-  --shadow-raised: 0 0 0 1px rgb(0 0 0 / 0.04), 0 1px 2px rgb(0 0 0 / 0.1);
+  /* The two things that cast a shadow: what floats over the page (a menu, a row being dragged)
+     and what stops the page (a dialog). Each has its edge in its shadow, as a ring. */
   --shadow-float:
-    0 0 0 1px rgb(0 0 0 / 0.06), 0 1px 2px rgb(0 0 0 / 0.06), 0 6px 16px rgb(0 0 0 / 0.1);
+    0 0 0 1px rgb(209 217 224 / 0.6), 0 6px 12px -3px rgb(37 41 46 / 0.06),
+    0 6px 18px rgb(37 41 46 / 0.12);
   --shadow-dialog:
-    0 0 0 1px rgb(0 0 0 / 0.06), 0 4px 8px rgb(0 0 0 / 0.06), 0 20px 48px rgb(0 0 0 / 0.18);
-  /* Under a field: enough to lift its white off the surface. */
-  --shadow-field: 0 1px 1px rgb(0 0 0 / 0.03);
-  /* A button is a thing to press: shaded from a lit upper edge to a foot, with a short shadow under
-     it. A flat fill reads as a label. These are the shade and the shadow of one in a frame, its
-     shade under the pointer, and the shadow of one that is filled. */
-  --shade-control: linear-gradient(180deg, var(--color-surface), var(--color-ground));
-  --shade-control-pressed: linear-gradient(
-    180deg,
-    var(--color-ground),
-    var(--color-control-pressed)
-  );
-  --shadow-control: 0 1px 1.5px rgb(0 0 0 / 0.08), inset 0 1px 0 #fff;
-  --shadow-filled: inset 0 1px 0 rgb(255 255 255 / 0.26), 0 1px 2px rgb(0 0 0 / 0.2);
+    0 0 0 1px rgb(209 217 224 / 0.4), 0 8px 16px -4px rgb(37 41 46 / 0.08),
+    0 24px 48px -12px rgb(37 41 46 / 0.2);
 }
 
-/* On a phone a control is one a finger has to hit, and text is a size up: the small sizes are for
-   a screen at arm's length, and a field under 16px makes Safari zoom in on it. */
+/* On a phone a control looks much as it does on a desk, a step taller, and the room a finger needs
+   is around it and not in it (the rule below). Text is the size it is on a desk too, but for the
+   small size of a control, which is body text there. What is read at length and what is typed
+   into say their own size where they are: a field under 16px makes Safari zoom in on it. */
 @media (width < 40rem) {
   :root {
-    --control: var(--control-touch);
-    --control-form: var(--control-touch);
-    --text-2: 0.8125rem;
+    --control: 2rem;
+    --control-form: 2.5rem;
     --text-3: 0.875rem;
-    --text-4: 1rem;
-    --text-5: 1.125rem;
-    --text-6: 1.375rem;
+  }
+}
+
+/* A control is lower than a finger is wide, so on a touch screen it answers around itself too:
+   6px over and under a control of 32px make the 44px a finger needs. They are the controls that
+   stand in a row with room between the rows; a button of a form is tall enough as it is. */
+@media (pointer: coarse) {
+  .button-small,
+  .icon-button,
+  .play-back,
+  .play-bar-action,
+  .play-nav-button,
+  .mode-switch-option,
+  .tag-toggle,
+  .overview-export {
+    position: relative;
+  }
+
+  .button-small::after,
+  .icon-button::after,
+  .play-back::after,
+  .play-bar-action::after,
+  .play-nav-button::after,
+  .tag-toggle::after,
+  .overview-export::after {
+    content: "";
+    position: absolute;
+    inset: -0.375rem -0.125rem;
   }
 }
 
@@ -208,23 +228,6 @@ select:focus-visible {
   to {
     opacity: 1;
   }
-}
-
-/* The shade of a filled button, for the two that carry one: .button-primary of the editor and
-   .view-button of the published playbook, which the view entry draws without the editor's
-   stylesheet. --button-fill is the one color the three stops and the edge are mixed from, so the
-   state under the pointer and the button that destroys only name another fill. White text is
-   4.7:1 on the lightest stop of the accent. */
-.button-primary,
-.view-button {
-  --button-fill: var(--color-accent);
-  --button-shade: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--button-fill) 92%, white) 0%,
-    var(--button-fill) 55%,
-    color-mix(in srgb, var(--button-fill) 90%, black) 100%
-  );
-  --button-edge: color-mix(in srgb, var(--button-fill) 72%, black);
 }
 
 /* A band across the page, under its header (Band): what holds for the whole page while it shows,
@@ -329,7 +332,7 @@ select:focus-visible {
   display: flex;
   flex-direction: column;
   min-width: 12rem;
-  padding: 0.25rem;
+  padding: 0.5rem;
 }
 
 .menu-heading {
@@ -346,18 +349,41 @@ select:focus-visible {
   font-weight: var(--weight-medium);
 }
 
+/* An item is its words, over a note where it has one. */
 .menu-item {
-  display: block;
-  padding: 0.375rem 0.5rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 2rem;
+  padding: 0.25rem 0.5rem;
   border: 0;
+  border-radius: var(--radius);
   background: none;
   font: inherit;
-  font-size: var(--text-3);
+  font-size: var(--text-4);
   color: inherit;
   text-align: left;
   text-decoration: none;
   cursor: pointer;
-  border-radius: var(--radius-small);
+}
+
+/* Under a finger an item is taller: the items of a menu touch, so none has room around it. */
+@media (pointer: coarse) {
+  .menu-item {
+    min-height: 2.5rem;
+  }
+}
+
+/* An item with a mark before its words. */
+.menu-item-with-icon {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.5rem;
+}
+
+.menu-item-with-icon svg {
+  color: var(--color-text-muted);
 }
 
 .menu-item:hover,

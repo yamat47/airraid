@@ -15,7 +15,6 @@ import {
 } from "../../../shared/api";
 import { hasUnpublishedChanges, publishablePlays } from "../../../shared/publishing";
 import { isOpenIn, isRoleAllowed, type Role } from "../../../shared/roles";
-import { KebabIcon, ShareIcon } from "../../published/icons";
 import { recordUsage, thenRecord } from "../../usage/usage";
 import { useDocumentTitle } from "../../useDocumentTitle";
 import { usePopover } from "../../usePopover";
@@ -35,7 +34,7 @@ import {
   setPlayHidden,
 } from "../api";
 import { useConfirm } from "../ui/Confirm";
-import { PlusIcon } from "../ui/icons";
+import { MoreIcon, PlusIcon, ShareIcon } from "../ui/icons";
 import { EditorsDialog } from "./EditorsDialog";
 import { InfoDialog } from "./InfoDialog";
 import { LeaveGuard } from "./LeaveGuard";
@@ -776,7 +775,7 @@ export function PlaybookWorkspace({
         {isRoleAllowed(role, "manage-view-link") && (
           <button
             type="button"
-            className="button button-small button-with-icon header-share"
+            className="button button-small header-share"
             onClick={() => setIsShareOpen(true)}
           >
             <ShareIcon />
@@ -789,7 +788,7 @@ export function PlaybookWorkspace({
           aria-label="More about this playbook"
           {...moreMenu.triggerProps}
         >
-          <KebabIcon />
+          <MoreIcon />
         </button>
         <div className="popover menu" {...moreMenu.popoverProps}>
           {isRoleAllowed(role, "manage-view-link") && (
@@ -978,7 +977,7 @@ export function PlaybookWorkspace({
                 <p>This playbook has no plays yet.</p>
                 <button
                   type="button"
-                  className="button button-small button-primary button-with-icon"
+                  className="button button-small button-primary"
                   aria-label="Add play"
                   disabled={isAddingPlay}
                   onClick={addEmptyPlay}

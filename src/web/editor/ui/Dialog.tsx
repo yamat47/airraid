@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useId, useRef } from "react";
-import { CloseIcon } from "../../published/icons";
+import { CloseIcon } from "./icons";
 
 type DialogProps = {
   readonly title: string;

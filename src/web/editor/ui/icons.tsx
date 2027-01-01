@@ -203,3 +203,20 @@ export function PauseVideoIcon(props: IconProps) {
     </Icon>
   );
 }
+
+// A person and a plus: the people a playbook is shared with.
+export function ShareIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M6 7.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM1.75 13.5a4.25 4.25 0 0 1 8.5 0M12.25 5v4.5M10 7.25h4.5" />
+    </Icon>
+  );
+}
+
+export function CloseIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M3.75 3.75l8.5 8.5M12.25 3.75l-8.5 8.5" />
+    </Icon>
+  );
+}
