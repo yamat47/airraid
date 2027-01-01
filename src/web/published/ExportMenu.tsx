@@ -2,6 +2,7 @@ import { useState } from "react";
 import { thenRecord } from "../usage/usage";
 import { usePopover } from "../usePopover";
 import { exportDiagramAsPng, playFileName } from "./exportPng";
+import { DownloadIcon } from "./icons";
 import { PageLink } from "./PageLink";
 import type { NumberedItem, PublishedLinks } from "./types";
 
@@ -103,5 +104,70 @@ function PngItem({ imageUrl, fileName, onExported }: PngItemProps) {
         </span>
       )}
     </button>
+  );
+}
+
+type PngActionProps = {
+  readonly className: string;
+  readonly playbookTitle: string;
+  readonly links: PublishedLinks;
+  readonly play: NumberedItem;
+};
+
+// The diagram of the open play as a PNG, as one action of the play's own bar.
+export function PngAction({ className, playbookTitle, links, play }: PngActionProps) {
+  const [status, setStatus] = useState<"idle" | "exporting" | "failed">("idle");
+
+  const exportPng = () => {
+    setStatus("exporting");
+    exportDiagramAsPng(
+      links.imageUrl(play.item),
+      playFileName(playbookTitle, play.number, play.item.title),
+    )
+      .then(thenRecord({ name: "png_exported" }))
+      .then(
+        () => setStatus("idle"),
+        (error: unknown) => {
+          setStatus("failed");
+          reportError(error);
+        },
+      );
+  };
+
+  return (
+    <button
+      type="button"
+      className={className}
+      disabled={status === "exporting"}
+      aria-label="Export PNG"
+      onClick={exportPng}
+    >
+      <DownloadIcon />
+      {status === "failed" ? "Try again" : "PNG"}
+    </button>
+  );
+}
+
+type PdfLinkProps = {
+  readonly className: string;
+  /** In a menu the item says what it does in words alone. */
+  readonly isMenuItem?: boolean;
+  readonly printHref: string;
+  readonly links: PublishedLinks;
+};
+
+// The whole playbook as a PDF, which the print layout makes: one action of the playbook's own.
+export function PdfLink({ className, isMenuItem = false, printHref, links }: PdfLinkProps) {
+  return (
+    <PageLink className={className} href={printHref} links={links}>
+      {isMenuItem ? (
+        "Export PDF"
+      ) : (
+        <>
+          <DownloadIcon />
+          PDF
+        </>
+      )}
+    </PageLink>
   );
 }

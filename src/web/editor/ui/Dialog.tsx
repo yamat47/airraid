@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useId, useRef } from "react";
+import { CloseIcon } from "../../published/icons";
 
 type DialogProps = {
   readonly title: string;
@@ -24,8 +25,13 @@ export function Dialog({ title, isOpen, onClose, children }: DialogProps) {
     <dialog ref={dialogRef} className="dialog" onClose={onClose} aria-labelledby={titleId}>
       <div className="dialog-header">
         <h2 id={titleId}>{title}</h2>
-        <button type="button" className="button button-small button-quiet" onClick={onClose}>
-          Close
+        <button
+          type="button"
+          className="icon-button dialog-close"
+          aria-label="Close"
+          onClick={onClose}
+        >
+          <CloseIcon />
         </button>
       </div>
       {children}

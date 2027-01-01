@@ -15,8 +15,10 @@ import {
 } from "../../../shared/api";
 import { hasUnpublishedChanges, publishablePlays } from "../../../shared/publishing";
 import { isOpenIn, isRoleAllowed, type Role } from "../../../shared/roles";
+import { KebabIcon, ShareIcon } from "../../published/icons";
 import { recordUsage, thenRecord } from "../../usage/usage";
 import { useDocumentTitle } from "../../useDocumentTitle";
+import { usePopover } from "../../usePopover";
 import { AppHeader } from "../AppHeader";
 import {
   ApiError,
@@ -195,6 +197,7 @@ export function PlaybookWorkspace({
   // the open template, has to clear it too.
   const [filterTagIds, setFilterTagIds] = useState<readonly string[]>([]);
   const publisher = usePublish(playbook.id);
+  const moreMenu = usePopover({ align: "end" });
   const tagging = usePlaybookTags({
     playbookId: playbook.id,
     initialTags,
@@ -740,6 +743,7 @@ export function PlaybookWorkspace({
     <>
       <AppHeader
         isCrowded
+        tabs={<ModeSwitch playbookId={playbook.id} mode="edit" canView={snapshot != null} />}
         breadcrumb={
           <>
             <PlaybookTitle
@@ -769,28 +773,60 @@ export function PlaybookWorkspace({
             </span>
           )}
         </span>
-        <ModeSwitch playbookId={playbook.id} mode="edit" canView={snapshot != null} />
         {isRoleAllowed(role, "manage-view-link") && (
           <button
             type="button"
-            className="button button-small"
+            className="button button-small button-with-icon header-share"
             onClick={() => setIsShareOpen(true)}
           >
+            <ShareIcon />
             Share
           </button>
         )}
-        {isRoleAllowed(role, "leave-playbook") && (
+        <button
+          type="button"
+          className="icon-button"
+          aria-label="More about this playbook"
+          {...moreMenu.triggerProps}
+        >
+          <KebabIcon />
+        </button>
+        <div className="popover menu" {...moreMenu.popoverProps}>
+          {isRoleAllowed(role, "manage-view-link") && (
+            <button
+              type="button"
+              className="menu-item menu-item-on-phone"
+              onClick={() => {
+                moreMenu.close();
+                setIsShareOpen(true);
+              }}
+            >
+              Share
+            </button>
+          )}
+          {isRoleAllowed(role, "leave-playbook") && (
+            <button
+              type="button"
+              className="menu-item"
+              onClick={() => {
+                moreMenu.close();
+                setIsEditorsOpen(true);
+              }}
+            >
+              Editors
+            </button>
+          )}
           <button
             type="button"
-            className="button button-small"
-            onClick={() => setIsEditorsOpen(true)}
+            className="menu-item"
+            onClick={() => {
+              moreMenu.close();
+              setIsInfoOpen(true);
+            }}
           >
-            Editors
+            Details
           </button>
-        )}
-        <button type="button" className="button button-small" onClick={() => setIsInfoOpen(true)}>
-          Details
-        </button>
+        </div>
         <button
           type="button"
           className="button button-small button-primary"

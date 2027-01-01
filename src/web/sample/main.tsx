@@ -8,6 +8,7 @@ import "../typeface";
 import "../tags/tags.css";
 import "../published/published.css";
 import "../editor/editor.css";
+import "../look3.css";
 import { PlaybookPrint } from "../editor/pages/PlaybookPrint";
 import { PlaybookView } from "../editor/pages/PlaybookView";
 import { RecordedPages } from "../editor/RecordedPages";

@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import type { PublishedSnapshot } from "../../shared/api";
 import { PageLoading } from "../PageLoading";
-import { ExportMenu } from "../published/ExportMenu";
+import { PdfLink, PngAction } from "../published/ExportMenu";
 import { describePlayCount, formatDay } from "../published/format";
 import { MadeWith } from "../published/MadeWith";
 import { PublishedPlaybook } from "../published/PublishedPlaybook";
@@ -112,24 +112,12 @@ function SharedPlaybook({ token, title, snapshot, layout, onImageError }: Shared
           <p className="overview-meta">
             {describePlayCount(snapshot.items.length)}, published {formatDay(snapshot.publishedAt)}
           </p>
-          <ExportMenu
-            className="overview-export"
-            playbookTitle={title}
-            printHref={printHref}
-            links={links}
-            openPlay={null}
-          />
+          <PdfLink className="overview-export" printHref={printHref} links={links} />
         </header>
       }
       playTitleLevel="h1"
       playAction={(play) => (
-        <ExportMenu
-          className="play-bar-action"
-          playbookTitle={title}
-          printHref={printHref}
-          links={links}
-          openPlay={play}
-        />
+        <PngAction className="play-bar-action" playbookTitle={title} links={links} play={play} />
       )}
       onImageError={onImageError}
     />

@@ -7,7 +7,7 @@ import type {
   PlaybookListResponse,
 } from "../../../shared/api";
 import { isAllowedIn } from "../../../shared/roles";
-import { formatDay } from "../../published/format";
+import { describePlayCount, formatDay } from "../../published/format";
 import { recordUsage, thenRecord } from "../../usage/usage";
 import { useDocumentTitle } from "../../useDocumentTitle";
 import { usePopover } from "../../usePopover";
@@ -317,6 +317,9 @@ export function Playbooks() {
                       .filter((part) => part !== false)
                       .join(" · ")}
                   </span>
+                  <span className="muted playbook-meta">
+                    {describePlayCount(playbook.playCount)} · {formatDay(playbook.updatedAt)}
+                  </span>
                 </Link>
                 <span className="playbook-cell">
                   {playbook.suspendedAt !== null ? (
@@ -339,18 +342,13 @@ export function Playbooks() {
                   {playbook.role !== "owner" && (
                     <span className="member-role">{ROLE_NAMES[playbook.role]}</span>
                   )}
-                  {isAllowedIn(playbook, playbook.role, "manage-members") && (
-                    <button
-                      type="button"
-                      className="button button-small"
-                      onClick={() => setSearchParams({ share: playbook.id })}
-                    >
-                      Share
-                    </button>
-                  )}
                   <PlaybookMenu
                     title={playbook.title}
                     items={[
+                      isAllowedIn(playbook, playbook.role, "manage-members") && {
+                        label: "Share",
+                        run: () => setSearchParams({ share: playbook.id }),
+                      },
                       isAllowedIn(playbook, playbook.role, "leave-playbook") && {
                         label: "Editors",
                         run: () => setEditorsOfId(playbook.id),

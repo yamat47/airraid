@@ -10,11 +10,12 @@ import type {
 import { hasUnpublishedChanges, publishablePlays } from "../../../shared/publishing";
 import { isAllowedIn, isOpenIn } from "../../../shared/roles";
 import { PageLoading } from "../../PageLoading";
-import { ExportMenu } from "../../published/ExportMenu";
-import { describePlayCount, formatDay } from "../../published/format";
+import { PdfLink, PngAction } from "../../published/ExportMenu";
+import { KebabIcon, LinkIcon, ShareIcon } from "../../published/icons";
 import { PublishedPlaybook } from "../../published/PublishedPlaybook";
 import { recordUsage } from "../../usage/usage";
 import { useDocumentTitle } from "../../useDocumentTitle";
+import { usePopover } from "../../usePopover";
 import { AppHeader } from "../AppHeader";
 import {
   ApiError,
@@ -216,6 +217,7 @@ function PublishedView({ loaded, snapshot, publishedBy, onRefresh }: PublishedVi
   const navigation = useRouterPlayNavigation();
   const links = usePublishedLinks(playbook.id, snapshot);
   const publisher = usePublish(playbook.id);
+  const moreMenu = usePopover({ align: "end" });
   const [title, setTitle] = useState(playbook.title);
   useDocumentTitle(title);
   const [renameError, setRenameError] = useState<string | null>(null);
@@ -295,6 +297,8 @@ function PublishedView({ loaded, snapshot, publishedBy, onRefresh }: PublishedVi
   return (
     <>
       <AppHeader
+        isOverPlay={openPlay !== null}
+        tabs={canEdit ? <ModeSwitch playbookId={playbook.id} mode="view" canView /> : undefined}
         breadcrumb={
           <>
             <PlaybookTitle
@@ -309,35 +313,56 @@ function PublishedView({ loaded, snapshot, publishedBy, onRefresh }: PublishedVi
           </>
         }
       >
-        {canEdit && <ModeSwitch playbookId={playbook.id} mode="view" canView />}
         {canShare && (
           <button
             type="button"
-            className="button button-small"
+            className="button button-small button-with-icon"
             onClick={() => setIsShareOpen(true)}
           >
+            <ShareIcon />
             Share
           </button>
         )}
-        {canLeave && (
+        <button
+          type="button"
+          className="icon-button"
+          aria-label="More about this playbook"
+          {...moreMenu.triggerProps}
+        >
+          <KebabIcon />
+        </button>
+        <div className="popover menu" {...moreMenu.popoverProps}>
+          {links !== null && (
+            <PdfLink
+              className="menu-item"
+              isMenuItem
+              printHref={place.printPath(playbook.id)}
+              links={links}
+            />
+          )}
+          {canLeave && (
+            <button
+              type="button"
+              className="menu-item"
+              onClick={() => {
+                moreMenu.close();
+                setIsEditorsOpen(true);
+              }}
+            >
+              Editors
+            </button>
+          )}
           <button
             type="button"
-            className="button button-small"
-            onClick={() => setIsEditorsOpen(true)}
+            className="menu-item"
+            onClick={() => {
+              moreMenu.close();
+              setIsInfoOpen(true);
+            }}
           >
-            Editors
+            Details
           </button>
-        )}
-        <ExportMenu
-          className="button button-small"
-          playbookTitle={title}
-          printHref={place.printPath(playbook.id)}
-          links={links}
-          openPlay={openPlay}
-        />
-        <button type="button" className="button button-small" onClick={() => setIsInfoOpen(true)}>
-          Details
-        </button>
+        </div>
       </AppHeader>
       <div className="published-page">
         {playbook.suspendedAt !== null && <SuspendedNotice />}
@@ -418,26 +443,28 @@ function PublishedView({ loaded, snapshot, publishedBy, onRefresh }: PublishedVi
             layout="screen"
             links={links}
             navigation={navigation}
-            overviewHeader={
-              <p className="published-meta">
-                {describePlayCount(snapshot.items.length)}, published{" "}
-                {formatDay(snapshot.publishedAt)}
-                {/* Where nobody is signed in there is nobody to name. */}
-                {place.isSignedIn && publishedBy !== null && ` by ${publishedBy.name}`}
-              </p>
-            }
+            overviewHeader={null}
             playTitleLevel="h2"
-            playAction={({ item }) =>
-              canLinkPlays && (
-                <button
-                  type="button"
+            playAction={(play) => (
+              <>
+                {canLinkPlays && (
+                  <button
+                    type="button"
+                    className="play-bar-action"
+                    onClick={() => setLinkedPlayId(play.item.playId)}
+                  >
+                    <LinkIcon />
+                    Play link
+                  </button>
+                )}
+                <PngAction
                   className="play-bar-action"
-                  onClick={() => setLinkedPlayId(item.playId)}
-                >
-                  Play link
-                </button>
-              )
-            }
+                  playbookTitle={title}
+                  links={links}
+                  play={play}
+                />
+              </>
+            )}
             onImageError={() => void onRefresh()}
           />
         )}

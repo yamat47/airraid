@@ -8,6 +8,7 @@ import "../typeface";
 import "../tags/tags.css";
 import "../published/published.css";
 import "./editor.css";
+import "../look3.css";
 import { startMonitoring } from "../monitoring";
 import { startUsage } from "../usage/usage";
 import { EditorRoot } from "./EditorRoot";
