@@ -2,6 +2,7 @@ import { captureException } from "@sentry/browser";
 import { migratePlayData, renderPlayToPng } from "@yamat47/playmaker";
 import { useState } from "react";
 import type { PublishedSnapshot, SnapshotItem } from "../../../shared/api";
+import { recordUsage } from "../../usage/usage";
 import { ApiError, createSnapshot, getPublishPlan, uploadSnapshotImage } from "../api";
 
 // The width of the published images ("Publishing" in docs/design.md): large enough for a phone
@@ -129,6 +130,8 @@ export function usePublish(playbookId: string): Publisher {
   const publish = async (): Promise<PublishedSnapshot | null> => {
     try {
       const snapshot = await publishPlaybook(playbookId, setState);
+      // Here and not in publishPlaybook, which the sample also calls for itself as it starts.
+      recordUsage({ name: "playbook_published", plays: snapshot.items.length });
       setState({ status: "idle" });
       return snapshot;
     } catch (error: unknown) {

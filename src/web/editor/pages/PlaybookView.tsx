@@ -7,6 +7,7 @@ import { PageLoading } from "../../PageLoading";
 import { ExportMenu } from "../../published/ExportMenu";
 import { describePlayCount, formatDay } from "../../published/format";
 import { PublishedPlaybook } from "../../published/PublishedPlaybook";
+import { recordUsage } from "../../usage/usage";
 import { useDocumentTitle } from "../../useDocumentTitle";
 import { AppHeader } from "../AppHeader";
 import { ApiError, getPlaybook, getSnapshot, getViewLink, renamePlaybook } from "../api";
@@ -358,7 +359,10 @@ function PublishedView({ loaded, snapshot, publishedBy, onRefresh }: PublishedVi
                     onClick={() =>
                       copyToClipboard(
                         viewUrl(viewLink),
-                        () => setIsLinkCopied(true),
+                        () => {
+                          recordUsage({ name: "link_copied", link: "view" });
+                          setIsLinkCopied(true);
+                        },
                         () => {
                           setWasCopyRefused(true);
                           setIsShareOpen(true);

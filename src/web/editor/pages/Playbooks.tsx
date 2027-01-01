@@ -8,6 +8,7 @@ import type {
 } from "../../../shared/api";
 import { isAllowedIn } from "../../../shared/roles";
 import { formatDay } from "../../published/format";
+import { recordUsage, thenRecord } from "../../usage/usage";
 import { useDocumentTitle } from "../../useDocumentTitle";
 import { usePopover } from "../../usePopover";
 import { AppSidebar } from "../AppSidebar";
@@ -142,7 +143,12 @@ export function Playbooks() {
   // The playbook exists before it has a name: it is created as it is and opened, and its title is
   // the first thing the editor offers to type.
   const addPlaybook = () => {
-    openNew(createNewPlaybook(NEW_PLAYBOOK_TITLE), "Couldn't create the playbook. Try again.");
+    openNew(
+      createNewPlaybook(NEW_PLAYBOOK_TITLE).then(
+        thenRecord({ name: "playbook_created", start: "empty" }),
+      ),
+      "Couldn't create the playbook. Try again.",
+    );
   };
 
   // A playbook to try the editor on: the user owns it like any other and changes or deletes it
@@ -152,6 +158,7 @@ export function Playbooks() {
     setIsCreating(true);
     try {
       const playbook = await createSamplePlaybook();
+      recordUsage({ name: "playbook_created", start: "sample" });
       await navigate(`/playbooks/${playbook.id}/edit`);
     } catch {
       // The list is read again, in case taking the unfinished playbook away failed too.
@@ -163,7 +170,10 @@ export function Playbooks() {
 
   // The copy is the user's own and opens like a new playbook, its title ready to be changed.
   const duplicate = (playbook: PlaybookListItem) => {
-    openNew(duplicatePlaybook(playbook.id), `Couldn't duplicate "${playbook.title}". Try again.`);
+    openNew(
+      duplicatePlaybook(playbook.id).then(thenRecord({ name: "playbook_created", start: "copy" })),
+      `Couldn't duplicate "${playbook.title}". Try again.`,
+    );
   };
 
   const forget = (playbookId: string) => {

@@ -1,4 +1,5 @@
 import { type FormEvent, useId, useRef, useState } from "react";
+import { recordUsage } from "../usage/usage";
 import { type UnlockResult, unlock } from "./api";
 
 type PasswordGateProps = {
@@ -41,6 +42,7 @@ export function PasswordGate({ token, onUnlocked }: PasswordGateProps) {
   // there is nothing to correct in place. The focus comes back to the field either way, since the
   // button that had it is disabled while the answer is out.
   const reject = (reason: Exclude<UnlockResult, "unlocked">) => {
+    recordUsage({ name: "view_unlock_refused", reason });
     setState({ status: "rejected", reason });
     if (reason === "wrong-password") setPassword("");
     inputRef.current?.focus();
@@ -52,6 +54,7 @@ export function PasswordGate({ token, onUnlocked }: PasswordGateProps) {
     unlock(token, password)
       .then((result) => {
         if (result === "unlocked") {
+          recordUsage({ name: "view_unlocked" });
           onUnlocked();
           return;
         }

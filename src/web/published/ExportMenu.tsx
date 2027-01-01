@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { thenRecord } from "../usage/usage";
 import { usePopover } from "../usePopover";
 import { exportDiagramAsPng, playFileName } from "./exportPng";
 import { PageLink } from "./PageLink";
@@ -74,12 +75,14 @@ function PngItem({ imageUrl, fileName, onExported }: PngItemProps) {
 
   const exportPng = () => {
     setStatus("exporting");
-    exportDiagramAsPng(imageUrl, fileName).then(onExported, (error: unknown) => {
-      setStatus("failed");
-      // To the error tracker, which listens on the window: the view page loads it beside the
-      // page and this module must not pull it in.
-      reportError(error);
-    });
+    exportDiagramAsPng(imageUrl, fileName)
+      .then(thenRecord({ name: "png_exported" }))
+      .then(onExported, (error: unknown) => {
+        setStatus("failed");
+        // To the error tracker, which listens on the window: the view page loads it beside the
+        // page and this module must not pull it in.
+        reportError(error);
+      });
   };
 
   return (

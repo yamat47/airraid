@@ -1,6 +1,7 @@
 import { type FormEvent, useEffect, useId, useState } from "react";
 import { Link } from "react-router";
 import type { DeleteAccountRequest, OwnedPlaybook, Profile } from "../../../shared/api";
+import { thenRecord } from "../../usage/usage";
 import { useDocumentTitle } from "../../useDocumentTitle";
 import { ApiError, deleteAccount, getOwnedPlaybooks, getProfile } from "../api";
 import { authClient } from "../auth-client";
@@ -82,6 +83,7 @@ export function DeleteAccount() {
   const submit = (loaded: Loaded, body: DeleteAccountRequest) => {
     setState({ status: "deleting", ...loaded });
     void deleteAccount(body)
+      .then(thenRecord({ name: "account_deleted" }))
       .then((): PageState => ({ status: "deleted" }))
       .catch((error: unknown) => readAfterFailure(error, loaded))
       .then(setState);
