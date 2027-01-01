@@ -101,8 +101,6 @@ export function PlayScreen({
         target !== document.body &&
         screenRef.current?.contains(target) !== true;
       if (isElsewhere) return;
-      // A menu open on this screen (the bar's Export) takes the keys: its Escape closes the menu.
-      if (screenRef.current?.querySelector(":popover-open") != null) return;
       if (event.key === "ArrowLeft" && previous !== undefined) moveToPlay(previous.playId);
       if (event.key === "ArrowRight" && next !== undefined) moveToPlay(next.playId);
       // A key held down repeats: the Escape that put the enlarged diagram away must not go on to

@@ -4,12 +4,11 @@ import type { PlaybookResponse, PlayLink, PublishedSnapshot, ViewLink } from "..
 import { hasUnpublishedChanges, publishablePlays } from "../../../shared/publishing";
 import { isAllowedIn, isOpenIn } from "../../../shared/roles";
 import { PageLoading } from "../../PageLoading";
-import { PdfLink, PngAction } from "../../published/ExportMenu";
+import { PdfLink, PngAction } from "../../published/Export";
 import { LinkIcon } from "../../published/icons";
 import { PublishedPlaybook } from "../../published/PublishedPlaybook";
 import { recordUsage } from "../../usage/usage";
 import { useDocumentTitle } from "../../useDocumentTitle";
-import { usePopover } from "../../usePopover";
 import { AppHeader } from "../AppHeader";
 import {
   ApiError,
@@ -34,6 +33,7 @@ import { usePublishedLinks } from "../playbook/usePublishedLinks";
 import { useRouterPlayNavigation } from "../playbook/useRouterPlayNavigation";
 import { MoreIcon, ShareIcon } from "../ui/icons";
 import { useOneTimeFlag } from "../ui/useOneTimeFlag";
+import { usePopover } from "../ui/usePopover";
 
 type Loaded = {
   readonly playbook: PlaybookResponse;
@@ -318,7 +318,7 @@ function PublishedView({ loaded, snapshot, onRefresh }: PublishedViewProps) {
         <button
           type="button"
           className="icon-button"
-          aria-label="More about this playbook"
+          aria-label="More actions"
           {...moreMenu.triggerProps}
         >
           <MoreIcon />

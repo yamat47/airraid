@@ -1,34 +1,6 @@
 /* The operator's pages (/admin). They load with the pages and not with the editor, so a user's
    browser never fetches them. */
 
-.admin-nav {
-  flex: none;
-  display: flex;
-  align-items: stretch;
-  gap: var(--space-2);
-  align-self: stretch;
-}
-
-.admin-nav-link {
-  display: flex;
-  align-items: center;
-  color: var(--color-text-muted);
-  font-size: var(--text-3);
-  font-weight: var(--weight-medium);
-  text-decoration: none;
-  /* The rule of the page that is open sits on the header's own rule. */
-  border-bottom: 2px solid transparent;
-}
-
-.admin-nav-link:hover {
-  border-bottom-color: var(--color-border);
-}
-
-.admin-nav-link.active {
-  border-bottom-color: var(--color-text);
-  color: var(--color-text);
-}
-
 /* A table of seven columns needs more of the window than a page of text. */
 .admin-page {
   max-width: 76rem;

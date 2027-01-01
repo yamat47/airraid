@@ -10,7 +10,6 @@ import { isAllowedIn } from "../../../shared/roles";
 import { describePlayCount, formatDay } from "../../published/format";
 import { thenRecord } from "../../usage/usage";
 import { useDocumentTitle } from "../../useDocumentTitle";
-import { usePopover } from "../../usePopover";
 import { AppSidebar } from "../AppSidebar";
 import {
   deletePlaybook,
@@ -28,6 +27,7 @@ import { SAMPLE_PLAYS } from "../starter/plays";
 import { useConfirm } from "../ui/Confirm";
 import { FailureNotice } from "../ui/FailureNotice";
 import { MoreIcon, PlusIcon } from "../ui/icons";
+import { usePopover } from "../ui/usePopover";
 
 type ListState =
   | { readonly status: "loading" }

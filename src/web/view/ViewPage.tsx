@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import type { PublishedSnapshot } from "../../shared/api";
 import { PageLoading } from "../PageLoading";
-import { PdfLink, PngAction } from "../published/ExportMenu";
+import { PdfLink, PngAction } from "../published/Export";
 import { MadeWith } from "../published/MadeWith";
 import { PublishedPlaybook } from "../published/PublishedPlaybook";
 import type { PlayNavigation, PublishedLinks } from "../published/types";

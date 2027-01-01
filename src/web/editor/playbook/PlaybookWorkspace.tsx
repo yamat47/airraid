@@ -17,7 +17,6 @@ import { hasUnpublishedChanges, publishablePlays } from "../../../shared/publish
 import { isOpenIn, isRoleAllowed, type Role } from "../../../shared/roles";
 import { recordUsage, thenRecord } from "../../usage/usage";
 import { useDocumentTitle } from "../../useDocumentTitle";
-import { usePopover } from "../../usePopover";
 import { AppHeader } from "../AppHeader";
 import {
   ApiError,
@@ -35,6 +34,7 @@ import {
 } from "../api";
 import { useConfirm } from "../ui/Confirm";
 import { MoreIcon, PlusIcon, ShareIcon } from "../ui/icons";
+import { usePopover } from "../ui/usePopover";
 import { EditorsDialog } from "./EditorsDialog";
 import { InfoDialog } from "./InfoDialog";
 import { LeaveGuard } from "./LeaveGuard";
@@ -785,7 +785,7 @@ export function PlaybookWorkspace({
         <button
           type="button"
           className="icon-button"
-          aria-label="More about this playbook"
+          aria-label="More actions"
           {...moreMenu.triggerProps}
         >
           <MoreIcon />

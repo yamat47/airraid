@@ -109,6 +109,13 @@
 
 /* The page's focus ring stays on the field: after a wrong password the border is the color of an
    error focused or not, and the ring is then the only sign of where the focus is. */
+/* Safari on a phone zooms the page in on a field whose text is under 16px and leaves it zoomed. */
+@media (width < 40rem) {
+  .view-gate-form input {
+    font-size: 1rem;
+  }
+}
+
 .view-gate-form input[aria-invalid="true"] {
   border-color: var(--color-danger);
 }

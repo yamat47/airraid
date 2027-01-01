@@ -15,28 +15,25 @@ export function ModeSwitch({ playbookId, mode, canView }: ModeSwitchProps) {
 
   return (
     <nav
-      className={place.offersEditOnPhone ? "mode-switch" : "mode-switch mode-switch-not-on-phone"}
+      className={place.offersEditOnPhone ? "tabs" : "tabs mode-switch-not-on-phone"}
       aria-label="Mode"
     >
       {canView ? (
         <Link
           to={place.viewPath(playbookId)}
-          className="mode-switch-option"
+          className="tab"
           aria-current={mode === "view" ? "page" : undefined}
         >
           View
         </Link>
       ) : (
-        <span
-          className="mode-switch-option mode-switch-option-off"
-          title="Nothing is published yet, so there's nothing to view"
-        >
+        <span className="tab tab-off" title="Nothing is published yet, so there's nothing to view">
           View
         </span>
       )}
       <Link
         to={place.editPath(playbookId)}
-        className="mode-switch-option"
+        className="tab"
         aria-current={mode === "edit" ? "page" : undefined}
       >
         Edit

@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { usePopover } from "../usePopover";
 import { AccountMenu, initialOf } from "./AccountMenu";
 import { usePlaybookPlace } from "./playbook/place";
 import { useProfile } from "./profile/ProfileContext";
+import { usePopover } from "./ui/usePopover";
 
 type AppHeaderProps = {
   /** What the page is about, after the wordmark: the open playbook. */

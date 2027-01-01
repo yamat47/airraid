@@ -57,17 +57,17 @@ export function Admin() {
           </span>
           <span className="header-title">Operator</span>
         </nav>
-        <nav className="admin-nav" aria-label="Operator">
-          <NavLink to="/admin" end className="admin-nav-link">
+        <nav className="app-header-tabs tabs" aria-label="Operator">
+          <NavLink to="/admin" end className="tab">
             Overview
           </NavLink>
-          <NavLink to="/admin/accounts" className="admin-nav-link">
+          <NavLink to="/admin/accounts" className="tab">
             Accounts
           </NavLink>
-          <NavLink to="/admin/playbooks" className="admin-nav-link">
+          <NavLink to="/admin/playbooks" className="tab">
             Playbooks
           </NavLink>
-          <NavLink to="/admin/log" className="admin-nav-link">
+          <NavLink to="/admin/log" className="tab">
             Log
           </NavLink>
         </nav>
