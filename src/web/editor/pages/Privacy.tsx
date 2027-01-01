@@ -57,14 +57,14 @@ export function Privacy() {
 
       <h2>Play links</h2>
       <p>
-        The owner of a playbook can turn on a play link for one published play. Its page is public:
-        anyone who has the address sees that play (the diagram, the title, the tags, and the note)
-        and nothing else of the playbook, and a search engine may list it. The page names nobody. A
-        service the link is posted to, such as X or LINE, reads the page and its picture to show a
-        preview. Turning the link off, publishing the playbook without the play, or deleting the
-        playbook takes the page down; what a search engine or another service copied before that is
-        theirs to remove. How the page is used is recorded as "How AirRaid is used" below describes,
-        without the address of the link.
+        The owner of a playbook can turn on a play link for one published play. It is an unlisted
+        address like a view link, without a password: anyone who has it sees that play (the diagram,
+        the title, the tags, and the note) and nothing else of the playbook, and the page asks
+        search engines to leave it out. The page names nobody. A service the link is posted to, such
+        as X or LINE, reads the page and its picture to show a preview. Turning the link off,
+        publishing the playbook without the play, or deleting the playbook takes the page down; what
+        a service copied before that is theirs to remove. How the page is used is recorded as "How
+        AirRaid is used" below describes, without the address of the link.
       </p>
 
       <h2>What the operator sees</h2>

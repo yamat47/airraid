@@ -18,9 +18,7 @@ export type Control =
   | "made_with_view_link"
   | "made_with_pdf"
   | "made_with_play_link"
-  | "play_page_home"
-  | "play_page_start"
-  | "play_page_sample";
+  | "play_page_home";
 
 /** The parts of the landing page, in the order a visitor scrolls through them. */
 export const SECTIONS = [
@@ -68,8 +66,9 @@ export type Step =
   | { readonly name: "invite_link_created" }
   | { readonly name: "play_link_created" }
   | { readonly name: "link_copied"; readonly link: "view" | "invite" | "play" }
-  // A play link was handed to a service to post, by its owner or from the play's page.
-  | { readonly name: "play_link_shared"; readonly to: "x" | "line" }
+  // A play link was handed on: by its owner to X or LINE, or from the play's page to the share
+  // sheet of the device.
+  | { readonly name: "play_link_shared"; readonly to: "x" | "line" | "sheet" }
   | { readonly name: "playbook_joined" }
   | { readonly name: "png_exported" }
   | { readonly name: "print_started" }

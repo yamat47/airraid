@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import type { PlayLink, PublishedItem } from "../../../shared/api";
 import { drawPlayCard } from "../../published/playCard";
 import { playLinkCardUrl, playLinkUrl } from "../../published/playLink";
-import { SharePlayLink } from "../../published/SharePlayLink";
 import { recordUsage, thenRecord } from "../../usage/usage";
 import { createPlayLink, revokePlayLink, uploadPlayCard } from "../api";
 import { useConfirm } from "../ui/Confirm";
@@ -11,6 +10,7 @@ import { Dialog } from "../ui/Dialog";
 import { FailureNotice } from "../ui/FailureNotice";
 import { Switch } from "../ui/Switch";
 import { COPY_REFUSED, copyToClipboard } from "./ShareDialog";
+import { SharePlayLink } from "./SharePlayLink";
 
 type PlayLinkDialogProps = {
   readonly playbookId: string;
@@ -194,8 +194,8 @@ function PlayLinkSection({
       </div>
       <p className="muted">
         They see this play as it is published (the diagram, the title, the tags, and the notes) and
-        nothing else of the playbook. The page is public: it needs no account, and a search engine
-        may list it.
+        nothing else of the playbook. The link is unlisted: the page needs no account, and search
+        engines are asked to leave it out.
       </p>
       <FailureNotice message={failure} onDismiss={() => setFailure(null)} />
       {url !== null && (
@@ -227,7 +227,7 @@ function PlayLinkSection({
             </button>
           </div>
           <div className="play-link-ways">
-            <SharePlayLink url={url} title={play.title} className="button button-small" />
+            <SharePlayLink url={url} title={play.title} />
             <a
               className="button button-small button-quiet"
               href={url}

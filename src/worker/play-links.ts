@@ -204,6 +204,14 @@ async function requireLinkedPlay(db: Db, token: string): Promise<LinkedPlay> {
 // app.ts.
 export const playPageRoutes = new Hono<{ Bindings: Env }>();
 
+// A play link is unlisted: the play is for whoever was given the address, not for a search engine
+// to find. The page says so in its HTML, and the header says it for what has no HTML to say it
+// in, the pictures above all, which an image search would otherwise list by themselves.
+playPageRoutes.use(async (c, next) => {
+  await next();
+  c.res.headers.set("X-Robots-Tag", "noindex");
+});
+
 playPageRoutes.get("/:token/play.json", async (c) => {
   const { item } = await requireLinkedPlay(createDb(c.env.DB), c.req.param("token"));
 
@@ -242,7 +250,7 @@ playPageRoutes.get("/:token/card.png", async (c) => {
 const DESCRIPTION_MAX_LENGTH = 160;
 const DESCRIPTION_WITHOUT_NOTES = "A football play drawn with AirRaid.";
 
-// The note of the play as one line, for a preview and a search result.
+// The note of the play as one line, for a preview.
 function describeNotes(notes: string): string {
   const line = notes.replace(/\s+/g, " ").trim();
   if (line === "") return DESCRIPTION_WITHOUT_NOTES;
@@ -286,11 +294,6 @@ export function writePlayIntoPage(page: Response, play: PlayPage): Response {
     .on("title", {
       element(element) {
         element.setInnerContent(`${play.title} - AirRaid`);
-      },
-    })
-    .on('link[rel="canonical"]', {
-      element(element) {
-        element.setAttribute("href", play.url);
       },
     })
     .on("meta", {

@@ -278,6 +278,19 @@ describe("GET /p/:token/play.json", () => {
     });
   });
 
+  it("asks search engines to leave the address out: the link is for whoever was given it", async () => {
+    const { owner, playbookId, playId } = await seedPublishedPlay();
+    const { token } = await createPlayLink(owner, playbookId, playId);
+
+    const play = await callPlayPage(`/${token}/play.json`);
+    const diagram = await callPlayPage(`/${token}/diagram.png?v=2`);
+    const unknown = await callPlayPage("/no-such-token/play.json");
+
+    expect(play.headers.get("x-robots-tag")).toBe("noindex");
+    expect(diagram.headers.get("x-robots-tag")).toBe("noindex");
+    expect(unknown.headers.get("x-robots-tag")).toBe("noindex");
+  });
+
   it("answers what is published, not what was saved since", async () => {
     const { owner, playbookId, playId } = await seedPublishedPlay();
     const { token } = await createPlayLink(owner, playbookId, playId);
@@ -386,7 +399,6 @@ describe("writePlayIntoPage", () => {
   const ENTRY = `<!doctype html><html><head>
 <title>AirRaid</title>
 <meta name="description" content="" />
-<link rel="canonical" href="" />
 <meta property="og:title" content="AirRaid" />
 <meta property="og:description" content="" />
 <meta property="og:url" content="" />
@@ -414,7 +426,6 @@ describe("writePlayIntoPage", () => {
 
     expect(html).toContain("<title>Mesh - AirRaid</title>");
     expect(html).toContain('<meta name="description" content="X: shallow at 6" />');
-    expect(html).toContain('<link rel="canonical" href="https://airraid.test/p/a-token" />');
     expect(html).toContain('<meta property="og:title" content="Mesh" />');
     expect(html).toContain('<meta property="og:description" content="X: shallow at 6" />');
     expect(html).toContain('<meta property="og:url" content="https://airraid.test/p/a-token" />');

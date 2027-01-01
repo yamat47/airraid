@@ -33,10 +33,10 @@ export function Terms() {
         and a password is there for playbooks that need more.
       </p>
       <p>
-        A play link is different. The owner of a playbook turns it on to show one published play to
-        anyone, for example in a post. The page of that play is public: it needs no account and has
-        no password, and a search engine may list it. It shows that play and nothing else of the
-        playbook, for as long as the link is on.
+        A play link is a link to one play. The owner of a playbook turns it on to show one published
+        play to the people the link is given to, for example in a post or a chat. It is unlisted
+        like a view link and has no password: anyone who has the address sees that play and nothing
+        else of the playbook, for as long as the link is on.
       </p>
 
       <h2>No warranty</h2>

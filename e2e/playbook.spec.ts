@@ -356,10 +356,20 @@ test("a user publishes a playbook and a viewer opens it on a phone and on paper"
     expect((await cardSent).status()).toBe(204);
     await sharing.getByRole("button", { name: "Close" }).click();
 
-    // The view link has a password by now. The play link has none: it is the one play, for anyone.
+    // The view link has a password by now. The play link has none: it is the one play, for
+    // whoever has the link.
     const visitor = await browser.newContext(devices["iPhone 15"]);
+    // Chromium has no share sheet here, so the page is given one that keeps what it was handed.
+    // It is a string because the flow is compiled without the types of a page.
+    await visitor.addInitScript({
+      content: `navigator.share = async (data) => {
+        document.documentElement.dataset.shared = JSON.stringify(data);
+      };`,
+    });
     const visitorPage = await visitor.newPage();
     const arrived = await visitorPage.goto(playUrl);
+    // The link is unlisted: the page asks search engines to leave it out.
+    expect(await arrived?.headerValue("x-robots-tag")).toBe("noindex");
     // A service that draws the preview of a link runs no script, so the card is named in the page
     // as it arrives.
     expect(await arrived?.text()).toMatch(
@@ -373,9 +383,14 @@ test("a user publishes a playbook and a viewer opens it on a phone and on paper"
     await expect(
       visitorPage.getByRole("img", { name: `Diagram of ${SECOND_PLAY_TITLE}` }),
     ).toHaveJSProperty("naturalWidth", 1600);
-    // Nothing of the playbook the play is in, and the way to one's own.
+    // Nothing of the playbook the play is in.
     await expect(visitorPage.getByText(PLAYBOOK_TITLE)).toHaveCount(0);
-    await expect(visitorPage.getByRole("link", { name: "Draw your own plays" })).toBeVisible();
+    // The one way to hand the play on is the device's own share sheet.
+    await visitorPage.getByRole("button", { name: "Share" }).click();
+    await expect(visitorPage.locator("html")).toHaveAttribute(
+      "data-shared",
+      JSON.stringify({ title: SECOND_PLAY_TITLE, url: playUrl }),
+    );
     await visitor.close();
   });
 

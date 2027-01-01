@@ -1,10 +1,13 @@
-/* The page of a play link: the name of what drew the play, the play, and under it what AirRaid is.
+/* The page of a play link: the name of the service, the play, and "Made with AirRaid" at the foot.
    The play itself (the diagram, the title, the tags, the note) is drawn with the rules of
    src/web/published, which the view page and the editor's View share. */
 
 .play-page {
   /* The height of the header, which the diagram stays under on a wide screen (published.css). */
   --play-top: 3rem;
+  /* The band at the foot, which the diagram stops above: the line at the size a finger hits, its
+     room, and its rule. */
+  --play-foot: calc(var(--control-touch) + 2 * var(--space-1) + 1px);
 
   display: flex;
   flex-direction: column;
@@ -15,6 +18,8 @@
   flex: none;
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
   min-height: var(--play-top);
   padding: 0 var(--space-2);
   border-bottom: var(--border);
@@ -51,64 +56,28 @@
   flex-direction: column;
 }
 
-/* The ways to hand the play on close what is read about it. */
+/* Share closes the header, at the size of a control a pointer hits: the play is what the page is
+   for, and the button is not to stand over it. */
 .play-page-share {
   --view-button-height: var(--control);
   --view-button-inset: 0.75rem;
 
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-  margin-top: var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
   font-size: var(--text-3);
 }
 
-/* A link drawn as a button is a row of its own height, with its words in the middle. */
-.play-page a.view-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  text-decoration: none;
-}
-
-/* What AirRaid is, for the visitor who came for the play and has not heard of it. */
+/* "Made with AirRaid" in a band at the foot, as the view page has it (.view-footer in view.css,
+   which this entry does not load). */
 .play-page-footer {
   flex: none;
-  display: grid;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-2);
-  padding-bottom: max(var(--space-3), env(safe-area-inset-bottom));
-  border-top: var(--border);
-  background: var(--color-surface);
-}
-
-.play-page-pitch {
-  max-width: 34rem;
-}
-
-.play-page-pitch p {
-  margin: 0;
-  color: var(--color-text-muted);
-}
-
-/* "Made with AirRaid" as the view page has it in its foot, here over the sentence that says what
-   that is: a step larger, and with its words on the edge the sentence starts at. */
-.play-page-pitch .made-with {
-  margin-left: calc(-1 * var(--space-1));
-  font-size: var(--text-4);
-}
-
-.play-page-ways {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-}
-
-@media (min-width: 48rem) {
-  .play-page-footer {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-  }
+  justify-content: center;
+  padding: var(--space-1) var(--space-2);
+  padding-bottom: max(var(--space-1), env(safe-area-inset-bottom));
+  border-top: var(--border);
+  background: var(--color-ground);
 }
 
 /* The notices: a link that leads to no play, a failed load. */

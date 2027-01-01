@@ -1,5 +1,5 @@
 // Where a play link leads and how it is handed on ("Play links" in docs/design.md). The owner's
-// dialog and the page of the link itself both offer it, so the addresses are written once.
+// dialog and the page of the link itself both need the addresses, so they are written once.
 
 /** The address of the page of a play link, as it is copied and posted. */
 export function playLinkUrl(token: string): string {

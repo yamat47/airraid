@@ -1,21 +1,20 @@
-import { recordUsage } from "../usage/usage";
-import { postOnXUrl, sendOnLineUrl } from "./playLink";
+import { postOnXUrl, sendOnLineUrl } from "../../published/playLink";
+import { recordUsage } from "../../usage/usage";
 
 type SharePlayLinkProps = {
   /** The address of the play's page. */
   readonly url: string;
   readonly title: string;
-  /** The class of each of the two, which the page they stand on draws as its own buttons. */
-  readonly className: string;
 };
 
-// The two places a play link is handed to most: a post on X and a chat on LINE. Each opens that
-// service's own page in a new tab, with the link in it, and the page here stays.
-export function SharePlayLink({ url, title, className }: SharePlayLinkProps) {
+// The two places the owner hands a play link to most: a post on X and a chat on LINE. Each opens
+// that service's own page in a new tab, with the link in it, and the dialog stays. The page of the
+// link does not have them: its reader came for the play ("Play links" in docs/design.md).
+export function SharePlayLink({ url, title }: SharePlayLinkProps) {
   return (
     <>
       <a
-        className={className}
+        className="button button-small"
         href={postOnXUrl(url, title)}
         target="_blank"
         rel="noopener noreferrer"
@@ -24,7 +23,7 @@ export function SharePlayLink({ url, title, className }: SharePlayLinkProps) {
         Post on X
       </a>
       <a
-        className={className}
+        className="button button-small"
         href={sendOnLineUrl(url)}
         target="_blank"
         rel="noopener noreferrer"
