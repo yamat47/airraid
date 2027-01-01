@@ -111,7 +111,7 @@ The screens show the things a user works with (playbooks, plays, templates, tags
 - The owner can put a password on the view link. A viewer enters it once per browser
 - The owner can replace the view link so that the old one stops working
 - The view page opens without an account, on a phone, and shows the snapshot: a grid of thumbnails with titles and tags, then one play at a time with the note under it (beside it on a wide screen), with swipe to move between plays. A tap on the diagram enlarges it to the whole screen, turned to the phone's long side, so that the letters in the symbols can be read. The grid can be narrowed by tag, and a play keeps its number
-- The view page says "Made with AirRaid" under the plays and under an open play, with a link to the landing page, so that the team a playbook is handed to learns what it was made with. The owner cannot remove it
+- The view page says "Made with AirRaid" in a band at its foot, under the plays and under an open play, with a link to the landing page, so that the team a playbook is handed to learns what it was made with. The owner cannot remove it
 
 ### 3.7 Printing and export
 

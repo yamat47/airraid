@@ -17,8 +17,6 @@ type OverviewProps = {
   readonly onFilterChange: (filter: readonly string[]) => void;
   readonly links: PublishedLinks;
   readonly navigation: PlayNavigation;
-  /** What the page puts under the grid. */
-  readonly footer?: ReactNode;
   readonly onImageError: () => void;
 };
 
@@ -35,7 +33,6 @@ export function Overview({
   onFilterChange,
   links,
   navigation,
-  footer,
   onImageError,
 }: OverviewProps) {
   // Back from a play lands where the grid was left. The overview is unmounted while a play is open,
@@ -119,7 +116,6 @@ export function Overview({
           ))}
         </ol>
       )}
-      {footer !== undefined && <footer className="published-footer">{footer}</footer>}
     </main>
   );
 }

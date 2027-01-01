@@ -204,15 +204,10 @@
   overflow-wrap: anywhere;
 }
 
-/* "Made with AirRaid" under a playbook that was handed on (MadeWith.tsx), set as the exported PNG
-   sets it in its corner: the two words quiet, then the mark of the browser's tab
-   (public/favicon.svg) and the name. */
-
-.published-footer {
-  display: flex;
-  justify-content: center;
-  padding: var(--space-3) var(--space-2);
-}
+/* "Made with AirRaid" on a playbook that was handed on (MadeWith.tsx): in the foot of the view
+   page (view.css) and on the cover of the print layout. It is set as the exported PNG sets it in
+   its corner: the two words quiet, then the mark of the browser's tab (public/favicon.svg) and
+   the name. */
 
 .made-with {
   display: inline-flex;
@@ -488,11 +483,6 @@ html:has(.enlarged-diagram[open]) {
   color: var(--color-text-muted);
 }
 
-/* Under a play the note's own room stands over the line. */
-.play-side .published-footer {
-  padding-top: 0;
-}
-
 /* Previous and next belong to the bar of the play: with the way back and the place among the
    plays, they are what moves between plays. On a phone they are at the window's foot, where a
    thumb reaches them, which `order` does: in the document they follow the bar. */
@@ -564,8 +554,9 @@ html:has(.enlarged-diagram[open]) {
 /* On a screen wide enough for both, the note stands beside the diagram. Under it, a diagram as
    wide as the screen took the whole height and left the note below the fold, and a note is read
    against the diagram. The diagram stays in view while a long note scrolls, and it is no taller
-   than the window less the bar above it and the room around it (6rem), whatever its ratio: a red-zone
-   diagram is deeper than one at midfield. */
+   than the window less the bar above it, the room around it (6rem), and what the page has under
+   the play (`--play-foot`, the foot of the view page), whatever its ratio: a red-zone diagram is
+   deeper than one at midfield. */
 @media (min-width: 76rem) {
   .play-body {
     flex-direction: row;
@@ -583,7 +574,7 @@ html:has(.enlarged-diagram[open]) {
   }
 
   .play-stage img {
-    max-height: calc(100dvh - var(--play-top, 0px) - 6rem);
+    max-height: calc(100dvh - var(--play-top, 0px) - var(--play-foot, 0px) - 6rem);
     object-fit: contain;
   }
 
@@ -595,16 +586,6 @@ html:has(.enlarged-diagram[open]) {
     max-width: none;
     margin: 0;
     padding: 0 0 var(--space-3);
-  }
-
-  /* Beside the diagram the line starts where the note's lines start. */
-  .play-side .published-footer {
-    justify-content: flex-start;
-    padding-left: 0;
-  }
-
-  .play-side .made-with {
-    margin-left: calc(-1 * var(--space-1));
   }
 }
 

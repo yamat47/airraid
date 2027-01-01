@@ -1,6 +1,46 @@
-/* The view entry's own screens: the notices and the password prompt. The published playbook itself
-   (the overview, one play, the print layout) is drawn by src/web/published, which the editor's View
-   shares. */
+/* The view entry's own screens: the notices and the password prompt, and the foot under the
+   published playbook. The playbook itself (the overview, one play, the print layout) is drawn by
+   src/web/published, which the editor's View shares. */
+
+/* The playbook over the page's foot: a band across the page that says what the playbook was made
+   with (MadeWith in src/web/published). The page is as tall as the window at least, so under a
+   playbook of a few plays the band is at the window's foot and not in the middle of it. */
+
+.view-page {
+  /* The band's height: the line at the size a finger hits, its room, and its rule. */
+  --view-foot: calc(var(--control-touch) + 2 * var(--space-1) + 1px);
+
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.view-page > main {
+  flex: 1 0 auto;
+}
+
+.view-footer {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-1) var(--space-2);
+  padding-bottom: max(var(--space-1), env(safe-area-inset-bottom));
+  border-top: var(--border);
+  background: var(--color-ground);
+}
+
+/* On a phone an open play fills the window, with previous and next at its foot where a thumb
+   reaches them, and the band follows under it. On anything wider those two are in the bar over the
+   play, so the play gives the band the window's foot, and a diagram that stays in view stops
+   above it. */
+@media (min-width: 48rem) {
+  .view-page {
+    --play-foot: var(--view-foot);
+  }
+
+  .view-page > .play {
+    min-height: 0;
+  }
+}
 
 /* Notices: the missing link, a failed load, nothing published */
 

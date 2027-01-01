@@ -99,7 +99,7 @@ function SharedPlaybook({ token, title, snapshot, layout, onImageError }: Shared
     overviewScrollY: readOverviewScrollY,
   };
 
-  return (
+  const playbook = (
     <PublishedPlaybook
       title={title}
       snapshot={snapshot}
@@ -131,9 +131,19 @@ function SharedPlaybook({ token, title, snapshot, layout, onImageError }: Shared
           openPlay={play}
         />
       )}
-      footer={<MadeWith from="view_link" />}
       onImageError={onImageError}
     />
+  );
+  // The print layout says what the playbook was made with on its cover, as part of the paper.
+  if (layout === "print") return playbook;
+
+  return (
+    <div className="view-page">
+      {playbook}
+      <footer className="view-footer">
+        <MadeWith from="view_link" />
+      </footer>
+    </div>
   );
 }
 
