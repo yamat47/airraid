@@ -31,7 +31,7 @@
     "@fontsource-variable/noto-sans-jp": "^5.3.2",
     "@sentry/browser": "^11.29.0",
     "@sentry/cloudflare": "^11.29.0",
-    "@yamat47/playmaker": "^0.7.0",
+    "@yamat47/playmaker": "^0.8.0",
     "better-auth": "^1.7.32",
     "drizzle-orm": "^0.45.4",
     "hono": "^5.0.5",
