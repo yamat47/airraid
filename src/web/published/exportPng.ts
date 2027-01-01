@@ -1,17 +1,10 @@
 // The image of a play as a file of the user's own: the published diagram with the service's mark
 // in its corner, so a picture that is passed on says where it was drawn.
 
+import { type Credit, creditHeight, drawCredit, measureCredit } from "./mark";
+
 /** The width the proportions of the mark are written for, which is the published image's. */
 const REFERENCE_WIDTH = 1600;
-
-// The mark of the header and the favicon (public/favicon.svg), on its 32 by 32 square.
-const MARK_SIZE = 32;
-const MARK_CORNER = 7;
-const MARK_STROKE = "M9 23 16 9l7 14M12.2 18h7.6";
-const MARK_STROKE_WIDTH = 2.75;
-
-const LEAD = "Made with";
-const NAME = "AirRaid";
 
 function tokenOf(style: CSSStyleDeclaration, name: string): string {
   return style.getPropertyValue(name).trim();
@@ -24,33 +17,22 @@ function tokenOf(style: CSSStyleDeclaration, name: string): string {
 async function drawMark(context: CanvasRenderingContext2D, width: number, height: number) {
   const style = getComputedStyle(document.documentElement);
   const unit = width / REFERENCE_WIDTH;
-  const markSide = 40 * unit;
-  const gap = 12 * unit;
   const padX = 16 * unit;
   const padY = 12 * unit;
   const margin = 20 * unit;
+  const credit: Credit = {
+    family: tokenOf(style, "--font-sans"),
+    size: 34 * unit,
+    leadColor: tokenOf(style, "--color-text-muted"),
+    nameColor: tokenOf(style, "--color-text"),
+    markColor: tokenOf(style, "--color-accent"),
+    markStrokeColor: tokenOf(style, "--color-on-accent"),
+  };
 
-  const family = tokenOf(style, "--font-sans");
-  const leadFont = `500 ${28 * unit}px ${family}`;
-  const nameFont = `600 ${34 * unit}px ${family}`;
-  // A typeface is fetched when a text on the page first needs it, and the canvas draws in the
-  // next one of the list until then.
-  await Promise.all([
-    document.fonts.load(leadFont, LEAD),
-    document.fonts.load(nameFont, NAME),
-  ]).catch(() => {});
-  context.font = leadFont;
-  const leadWidth = context.measureText(LEAD).width;
-  context.font = nameFont;
-  const nameWidth = context.measureText(NAME).width;
-
-  const plateWidth = padX + leadWidth + gap + markSide + gap + nameWidth + padX;
-  const plateHeight = markSide + 2 * padY;
+  const plateWidth = (await measureCredit(context, credit)) + 2 * padX;
+  const plateHeight = creditHeight(credit) + 2 * padY;
   const plateX = width - margin - plateWidth;
   const plateY = height - margin - plateHeight;
-  // The middle of the em box sits above the middle of the letters.
-  const textY = plateY + plateHeight / 2 + 2 * unit;
-  const markX = plateX + padX + leadWidth + gap;
 
   context.globalAlpha = 0.92;
   context.fillStyle = tokenOf(style, "--color-surface");
@@ -59,28 +41,7 @@ async function drawMark(context: CanvasRenderingContext2D, width: number, height
   context.fill();
   context.globalAlpha = 1;
 
-  context.textBaseline = "middle";
-  context.font = leadFont;
-  context.fillStyle = tokenOf(style, "--color-text-muted");
-  context.fillText(LEAD, plateX + padX, textY);
-
-  context.save();
-  context.translate(markX, plateY + padY);
-  context.scale(markSide / MARK_SIZE, markSide / MARK_SIZE);
-  context.fillStyle = tokenOf(style, "--color-accent");
-  context.beginPath();
-  context.roundRect(0, 0, MARK_SIZE, MARK_SIZE, MARK_CORNER);
-  context.fill();
-  context.strokeStyle = tokenOf(style, "--color-on-accent");
-  context.lineWidth = MARK_STROKE_WIDTH;
-  context.lineCap = "round";
-  context.lineJoin = "round";
-  context.stroke(new Path2D(MARK_STROKE));
-  context.restore();
-
-  context.font = nameFont;
-  context.fillStyle = tokenOf(style, "--color-text");
-  context.fillText(NAME, markX + markSide + gap, textY);
+  drawCredit(context, credit, plateX + padX, plateY + plateHeight / 2);
 }
 
 async function markDiagram(diagram: Blob): Promise<Blob> {
