@@ -10,7 +10,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && vite build --config vite.prerender.config.ts",
     "preview": "vite preview",
     "types": "cf workers types",
     "typecheck": "pnpm run types && tsc -b",
