@@ -25,6 +25,7 @@ import {
 import { useConfirm } from "../ui/Confirm";
 import { Dialog } from "../ui/Dialog";
 import { FailureNotice } from "../ui/FailureNotice";
+import { Switch } from "../ui/Switch";
 import { MemberList } from "./MemberList";
 import { usePlaybookPlace } from "./place";
 
@@ -69,7 +70,7 @@ export function copyToClipboard(text: string, onCopied: () => void, onRefused: (
   navigator.clipboard.writeText(text).then(onCopied).catch(onRefused);
 }
 
-const COPY_REFUSED = "Couldn't copy the link. Select it and copy it yourself.";
+export const COPY_REFUSED = "Couldn't copy the link. Select it and copy it yourself.";
 
 // The owner's sharing dialog (PRD 3.4 and 3.6), in the two parts a file is shared in. Anyone with
 // the view link reads the published version, without an account. The editors join through the
@@ -121,40 +122,6 @@ export function ShareDialog({
         </>
       )}
     </Dialog>
-  );
-}
-
-type SwitchProps = {
-  /** What the switch turns on and off: "View link", "Invite link". */
-  readonly label: string;
-  /** Null until it is known, which a switch that is read with the people is not at first. */
-  readonly isOn: boolean | null;
-  readonly isDisabled: boolean;
-  readonly onChange: (isOn: boolean) => void;
-};
-
-// The state is in words beside the switch, because which end of it is "on" is not something its
-// two colors say. The words are for the eye: the switch itself tells a screen reader its state.
-// While the state is not known there are no words, so that the dialog never says "off" of a link
-// that is on.
-function Switch({ label, isOn, isDisabled, onChange }: SwitchProps) {
-  return (
-    <>
-      {isOn !== null && (
-        <span className="switch-state" aria-hidden="true">
-          {label} {isOn ? "on" : "off"}
-        </span>
-      )}
-      <button
-        type="button"
-        role="switch"
-        className="switch"
-        aria-label={label}
-        aria-checked={isOn === true}
-        disabled={isDisabled || isOn === null}
-        onClick={() => onChange(isOn !== true)}
-      />
-    </>
   );
 }
 

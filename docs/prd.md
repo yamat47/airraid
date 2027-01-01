@@ -62,7 +62,7 @@ The screens show the things a user works with (playbooks, plays, templates, tags
 - Plays are added, edited, renamed, reordered, and deleted inside the playbook. Edits are saved as they happen. The order is changed by dragging a play in the list
 - A play is **duplicated** into the place after it. The copy has the title with "(copy)" after it, the note, the diagram, and the tags, and is hidden when the play is. Nothing ties the two afterwards
 - A playbook is **duplicated** by its owner or an editor into a playbook of their own: the plays that are in it, the hidden ones too, the tags, and the templates, under the title with "(copy)" after it. The copy is shared with nobody: it has no other member, no link, and nothing published. Deleted plays are not copied
-- A **deleted** playbook is kept for 30 days. Until then it is out of use: its members no longer see it, and the view link and the invite link do not work. Its owner restores it as it was, with its members, its links, and what is published, or removes it for good before that. After 30 days it is removed
+- A **deleted** playbook is kept for 30 days. Until then it is out of use: its members no longer see it, and the view link, the play links, and the invite link do not work. Its owner restores it as it was, with its members, its links, and what is published, or removes it for good before that. After 30 days it is removed
 - The editor shows whether the latest edit is saved, in flight, or in conflict with another editor's save
 - A user moves from one playbook to another without passing through the list, by searching their playbooks from the header
 - A **deleted** play is kept for 30 days and can be restored to the place it had, or removed for good before that. After 30 days it is removed
@@ -83,6 +83,7 @@ The screens show the things a user works with (playbooks, plays, templates, tags
 | Publish | yes | yes |
 | Read the published version, print it | yes | yes |
 | View link, password, switching it off, replacing it | yes | |
+| Play link of a play, switching it off | yes | |
 | Invite link, remove members | yes | |
 | Hand the playbook over to another member | yes | |
 | Rename the playbook | yes | |
@@ -110,6 +111,7 @@ The screens show the things a user works with (playbooks, plays, templates, tags
 - The view link is a random token that cannot be guessed. It exists while the owner has it switched on; switching it off stops it, and switching it on again makes a new one
 - The owner can put a password on the view link. A viewer enters it once per browser
 - The owner can replace the view link so that the old one stops working
+- The owner can also turn on a **play link** for one published play, to post it where people outside the team are. The link is unlisted, like the view link: its page opens for whoever has the address, without an account or a password, and is kept out of search engines. It shows that play as it is published (the diagram, the title, the tags, the note) and nothing else of the playbook. The page is for reading the play: besides it there is the name of the service, which leads to the landing page, and one "Share", which opens the share sheet of the reader's device. A link pasted into X, LINE, or a chat shows the play's diagram under its title. The owner turns the link off from the same place, and turning it on again makes a new one
 - The view page opens without an account, on a phone, and shows the snapshot: a grid of thumbnails with titles and tags, then one play at a time with the note under it (beside it on a wide screen), with swipe to move between plays. A tap on the diagram enlarges it to the whole screen, turned to the phone's long side, so that the letters in the symbols can be read. The grid can be narrowed by tag, and a play keeps its number
 - The view page says "Made with AirRaid" in a band at its foot, under the plays and under an open play, with a link to the landing page, so that the team a playbook is handed to learns what it was made with. The owner cannot remove it
 
@@ -130,7 +132,7 @@ The screens show the things a user works with (playbooks, plays, templates, tags
 - They show nothing a user wrote into a playbook: no title, and nothing of a play, a template, or a tag. A playbook has a **code** of six letters, which its members see in their list of playbooks. A user names the playbook to the operator by it
 - For an inquiry the operator can sign an account out everywhere, delete the account of a user who cannot sign in, make another member of a playbook its owner, add an editor by user ID and remove a member, switch the view link or the invite link off, and delete a playbook, which is then gone at once and not kept for 30 days
 - Every one of these asks for the reason and is written to a record with who did it, when, and to what. The record is on the page of the account, on the page of the playbook, and in a log of everything, and cannot be changed
-- The operator can **suspend** an account or a playbook that breaks the terms, and lift the suspension. A suspended account signs in to a page that says so and gives the contact address; it opens nothing and cannot delete itself. Its playbooks stay as they are for their other members and for viewers. A suspended playbook is read by its members and changed by none: no editing, publishing, sharing, handing over, or duplicating, and its view link and invite link do not open. A member can leave it and its owner can delete it. Its members are told on its pages that it is suspended
+- The operator can **suspend** an account or a playbook that breaks the terms, and lift the suspension. A suspended account signs in to a page that says so and gives the contact address; it opens nothing and cannot delete itself. Its playbooks stay as they are for their other members and for viewers. A suspended playbook is read by its members and changed by none: no editing, publishing, sharing, handing over, or duplicating, and its view link, play links, and invite link do not open. A member can leave it and its owner can delete it. Its members are told on its pages that it is suspended
 
 ### 3.9 The sample
 

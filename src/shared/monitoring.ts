@@ -33,8 +33,9 @@ export const DATA_COLLECTION = {
 } satisfies ExhaustiveDataCollection;
 
 const REPLACEMENTS: readonly (readonly [RegExp, string])[] = [
-  // The token of a view or an invite link opens the playbook to whoever holds it.
-  [/\/(v|join)\/[^/?#\s"']+/g, "/$1/[token]"],
+  // The token of a view or an invite link opens the playbook to whoever holds it, and the one of
+  // a play link names a play.
+  [/\/(v|join|p)\/[^/?#\s"']+/g, "/$1/[token]"],
   // Drizzle ends the message of a failed query with its parameters: emails, session tokens,
   // password hashes, whole plays.
   [/\nparams: [\s\S]*/g, "\nparams: [removed]"],

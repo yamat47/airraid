@@ -2,7 +2,7 @@ import { named } from "../usage/events";
 
 type MadeWithProps = {
   /** What was handed on, which the link names as the source of the visit. */
-  readonly from: "view_link" | "pdf";
+  readonly from: "view_link" | "pdf" | "play_link";
 };
 
 // "Made with", the mark, and the name, as the exported PNG has them in its corner (exportPng.ts):

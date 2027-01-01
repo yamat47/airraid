@@ -28,6 +28,8 @@ export const EVENT_ACTIONS = [
   "view_link.password_changed",
   "view_link.regenerated",
   "view_link.revoked",
+  "play_link.created",
+  "play_link.revoked",
 ] as const;
 export type EventAction = (typeof EVENT_ACTIONS)[number];
 

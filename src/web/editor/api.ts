@@ -24,6 +24,8 @@ import type {
   PlaybookEventsResponse,
   PlaybookListResponse,
   PlaybookResponse,
+  PlayLinkResponse,
+  PlayLinksResponse,
   PlayResponse,
   PlaysResponse,
   PlayTagsResponse,
@@ -373,11 +375,41 @@ export function revokeViewLink(playbookId: string): Promise<void> {
   return requestNoContent(apiPath`/playbooks/${playbookId}/view-link`, { method: "DELETE" });
 }
 
+export function getPlayLinks(playbookId: string, signal?: AbortSignal): Promise<PlayLinksResponse> {
+  return requestJson(apiPath`/playbooks/${playbookId}/play-links`, { signal });
+}
+
+export function createPlayLink(playbookId: string, playId: string): Promise<PlayLinkResponse> {
+  return requestJson(apiPath`/playbooks/${playbookId}/play-links/${playId}`, { method: "PUT" });
+}
+
+export function revokePlayLink(playbookId: string, playId: string): Promise<void> {
+  return requestNoContent(apiPath`/playbooks/${playbookId}/play-links/${playId}`, {
+    method: "DELETE",
+  });
+}
+
+/** Sends the card of a play link at one version of the play: a PNG the browser drew. */
+export async function uploadPlayCard(
+  playbookId: string,
+  playId: string,
+  version: number,
+  png: Blob,
+): Promise<void> {
+  const path = apiPath`/playbooks/${playbookId}/play-cards/${playId}?version=${version}`;
+  const response = await transport(path, {
+    method: "PUT",
+    headers: { "content-type": "image/png" },
+    body: png,
+  });
+  if (!response.ok) throw await toApiError(response);
+}
+
 export function getPublishPlan(playbookId: string): Promise<PublishPlanResponse> {
   return requestJson(apiPath`/playbooks/${playbookId}/publish-plan`);
 }
 
-// The one request whose body is not JSON: the PNG the browser rendered.
+// A request whose body is not JSON: the PNG the browser rendered.
 export async function uploadSnapshotImage(
   playbookId: string,
   playId: string,

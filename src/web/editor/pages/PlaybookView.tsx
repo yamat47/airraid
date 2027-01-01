@@ -1,6 +1,12 @@
 import { useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router";
-import type { Person, PlaybookResponse, PublishedSnapshot, ViewLink } from "../../../shared/api";
+import type {
+  Person,
+  PlaybookResponse,
+  PlayLink,
+  PublishedSnapshot,
+  ViewLink,
+} from "../../../shared/api";
 import { hasUnpublishedChanges, publishablePlays } from "../../../shared/publishing";
 import { isAllowedIn, isOpenIn } from "../../../shared/roles";
 import { PageLoading } from "../../PageLoading";
@@ -10,13 +16,21 @@ import { PublishedPlaybook } from "../../published/PublishedPlaybook";
 import { recordUsage } from "../../usage/usage";
 import { useDocumentTitle } from "../../useDocumentTitle";
 import { AppHeader } from "../AppHeader";
-import { ApiError, getPlaybook, getSnapshot, getViewLink, renamePlaybook } from "../api";
+import {
+  ApiError,
+  getPlaybook,
+  getPlayLinks,
+  getSnapshot,
+  getViewLink,
+  renamePlaybook,
+} from "../api";
 import { EditorsDialog } from "../playbook/EditorsDialog";
 import { InfoDialog } from "../playbook/InfoDialog";
 import { ModeSwitch } from "../playbook/ModeSwitch";
 import { PlaybookSwitcher } from "../playbook/PlaybookSwitcher";
 import { PlaybookTitle } from "../playbook/PlaybookTitle";
 import { PlaybookUnavailable } from "../playbook/PlaybookUnavailable";
+import { PlayLinkDialog } from "../playbook/PlayLinkDialog";
 import { useOpenPlaybookId, usePlaybookPlace } from "../playbook/place";
 import { copyToClipboard, ShareDialog, viewUrl } from "../playbook/ShareDialog";
 import { SuspendedNotice } from "../playbook/SuspendedNotice";
@@ -220,6 +234,14 @@ function PublishedView({ loaded, snapshot, publishedBy, onRefresh }: PublishedVi
   // Share opens wherever the owner has it. Where the place has no links to turn on (the sample),
   // the page does not point to them either.
   const canTurnOnLink = canShare && isOpenIn(place.kind, "manage-view-link");
+  // The link of one play, which the owner turns on from the play itself. Not where the place has
+  // no links (the sample), and not in a suspended playbook, whose links are closed.
+  const canLinkPlays =
+    isAllowedIn(playbook, role, "manage-play-links") && isOpenIn(place.kind, "manage-play-links");
+  // The plays that have a link, for the owner: undefined until they are known.
+  const [playLinks, setPlayLinks] = useState<readonly PlayLink[] | undefined>(undefined);
+  // The play whose link dialog is open.
+  const [linkedPlayId, setLinkedPlayId] = useState<string | null>(null);
   // The editor's counterpart of Share: who is in the playbook, and leaving it.
   const canLeave = isAllowedIn(playbook, role, "leave-playbook");
   // A suspended playbook has this page only: no Edit to switch to, and no word of what is not
@@ -231,6 +253,8 @@ function PublishedView({ loaded, snapshot, publishedBy, onRefresh }: PublishedVi
   const openIndex = snapshot.items.findIndex((item) => item.playId === navigation.openPlayId);
   const openItem = snapshot.items[openIndex];
   const openPlay = openItem === undefined ? null : { item: openItem, number: openIndex + 1 };
+  // Looked up in the snapshot and not kept: a play that a publish took out has no link to show.
+  const linkedPlay = snapshot.items.find((item) => item.playId === linkedPlayId) ?? null;
 
   useEffect(() => {
     if (!canShare) return;
@@ -240,6 +264,15 @@ function PublishedView({ loaded, snapshot, publishedBy, onRefresh }: PublishedVi
       .catch(() => {});
     return () => controller.abort();
   }, [canShare, playbook.id]);
+
+  useEffect(() => {
+    if (!canLinkPlays) return;
+    const controller = new AbortController();
+    getPlayLinks(playbook.id, controller.signal)
+      .then((response) => setPlayLinks(response.playLinks))
+      .catch(() => {});
+    return () => controller.abort();
+  }, [canLinkPlays, playbook.id]);
 
   // The new title shows at once and goes back if the Worker does not take it.
   const renameTo = (next: string) => {
@@ -394,6 +427,17 @@ function PublishedView({ loaded, snapshot, publishedBy, onRefresh }: PublishedVi
               </p>
             }
             playTitleLevel="h2"
+            playAction={({ item }) =>
+              canLinkPlays && (
+                <button
+                  type="button"
+                  className="play-bar-action"
+                  onClick={() => setLinkedPlayId(item.playId)}
+                >
+                  Play link
+                </button>
+              )
+            }
             onImageError={() => void onRefresh()}
           />
         )}
@@ -419,6 +463,25 @@ function PublishedView({ loaded, snapshot, publishedBy, onRefresh }: PublishedVi
           playbook={isEditorsOpen ? { id: playbook.id, title } : null}
           onLeft={() => void navigate("/playbooks", { replace: true })}
           onClose={() => setIsEditorsOpen(false)}
+        />
+      )}
+      {canLinkPlays && (
+        <PlayLinkDialog
+          playbookId={playbook.id}
+          play={linkedPlay}
+          diagramUrl={linkedPlay === null || links === null ? null : links.imageUrl(linkedPlay)}
+          playLink={
+            playLinks === undefined
+              ? undefined
+              : (playLinks.find((link) => link.playId === linkedPlayId) ?? null)
+          }
+          onChange={(next) =>
+            setPlayLinks((current = []) => [
+              ...current.filter((link) => link.playId !== linkedPlayId),
+              ...(next === null ? [] : [next]),
+            ])
+          }
+          onClose={() => setLinkedPlayId(null)}
         />
       )}
       {canShare && (

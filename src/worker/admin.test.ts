@@ -15,7 +15,14 @@ import {
   signInUnlockedOperator,
   typePassphrase,
 } from "./test-support/operator";
-import { seedInviteLink, seedPlay, seedPlaybook, seedSnapshot } from "./test-support/playbooks";
+import { createPlayLink } from "./test-support/play-links";
+import {
+  imageKeyOf,
+  seedInviteLink,
+  seedPlay,
+  seedPlaybook,
+  seedSnapshot,
+} from "./test-support/playbooks";
 import { signInAgain, signInUser } from "./test-support/users";
 import { createViewLink, unlockCookieOf } from "./test-support/view-links";
 
@@ -376,17 +383,32 @@ describe("POST /api/admin/playbooks/search", () => {
     expect(text).not.toContain(inviteToken);
   });
 
-  it("finds a playbook by the address of its pages, its view link, or an invite link that was switched off", async () => {
+  it("finds a playbook by the address of its pages, its view link, a play link, or an invite link that was switched off", async () => {
     const operator = await signInUnlockedOperator();
     const owner = await signInUser("Owner");
     const playbookId = await seedPlaybook({ ownerId: owner.id });
     const viewLink = await createViewLink(owner, playbookId);
+    const playId = await seedPlay({ playbookId, position: 0 });
+    await seedSnapshot({
+      playbookId,
+      items: [
+        {
+          playId,
+          title: "Play",
+          notes: "",
+          version: 1,
+          imageKey: imageKeyOf(playbookId, playId, 1),
+        },
+      ],
+    });
+    const playLink = await createPlayLink(owner, playbookId, playId);
     const revokedInvite = await seedInviteLink({ playbookId, revoked: true });
 
     const found = await Promise.all(
       [
         `https://airraid.test/playbooks/${playbookId}/edit`,
         `https://airraid.test/v/${viewLink.token}#a-play`,
+        `https://airraid.test/p/${playLink.token}`,
         `https://airraid.test/join/${revokedInvite}`,
         viewLink.token,
       ].map(async (query) => {
@@ -400,7 +422,7 @@ describe("POST /api/admin/playbooks/search", () => {
       }),
     );
 
-    expect(found).toEqual([[playbookId], [playbookId], [playbookId], [playbookId]]);
+    expect(found).toEqual([[playbookId], [playbookId], [playbookId], [playbookId], [playbookId]]);
   });
 
   it("finds nothing for a code no playbook has", async () => {

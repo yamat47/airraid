@@ -1,0 +1,105 @@
+/* The page of a play link: the name of the service, the play, and "Made with AirRaid" at the foot.
+   The play itself (the diagram, the title, the tags, the note) is drawn with the rules of
+   src/web/published, which the view page and the editor's View share. */
+
+.play-page {
+  /* The height of the header, which the diagram stays under on a wide screen (published.css). */
+  --play-top: 3rem;
+  /* The band at the foot, which the diagram stops above: the line at the size a finger hits, its
+     room, and its rule. */
+  --play-foot: calc(var(--control-touch) + 2 * var(--space-1) + 1px);
+
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.play-page-header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: var(--play-top);
+  padding: 0 var(--space-2);
+  border-bottom: var(--border);
+  background: var(--color-surface);
+}
+
+/* The wordmark, after the mark the tab of the browser shows (public/favicon.svg): the one of the
+   editor (.wordmark in editor.css), which this entry does not load. */
+.play-page-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  color: inherit;
+  font-weight: var(--weight-strong);
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+
+.play-page-brand::before {
+  content: "";
+  flex: none;
+  width: 1.375em;
+  height: 1.375em;
+  border-radius: var(--radius);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M9 23 16 9l7 14M12.2 18h7.6' fill='none' stroke='%23fff' stroke-width='2.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / contain no-repeat,
+    var(--color-accent);
+}
+
+.play-page-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Share closes the header as the actions of the view page's bar close theirs (.play-bar-action in
+   published.css): words and a mark without a frame, a step smaller and quieter than the name
+   across from them, with a ground the size a finger hits. A framed button filled the header's
+   height on a phone and outweighed the name. */
+.play-page-share {
+  gap: 0.375rem;
+  font-size: var(--text-3);
+}
+
+.play-page-share svg {
+  flex: none;
+}
+
+/* "Made with AirRaid" in a band at the foot, as the view page has it (.view-footer in view.css,
+   which this entry does not load). */
+.play-page-footer {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  padding: var(--space-1) var(--space-2);
+  padding-bottom: max(var(--space-1), env(safe-area-inset-bottom));
+  border-top: var(--border);
+  background: var(--color-ground);
+}
+
+/* The notices: a link that leads to no play, a failed load. */
+.play-page-notice {
+  flex: 1;
+  display: grid;
+  place-content: center;
+  gap: var(--space-1);
+  max-width: 28rem;
+  margin: 0 auto;
+  padding: var(--space-3) var(--space-2);
+  text-align: center;
+}
+
+.play-page-notice h1 {
+  margin: 0;
+  font-size: var(--text-6);
+  line-height: 1.25;
+}
+
+.play-page-notice p {
+  margin: 0;
+  color: var(--color-text-muted);
+}

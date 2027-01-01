@@ -339,8 +339,62 @@ test("a user publishes a playbook and a viewer opens it on a phone and on paper"
     ).toHaveJSProperty("naturalWidth", 1600);
   });
 
-  await test.step("Edit knows that everything is published", async () => {
+  await test.step("the owner turns on the link of one play and a visitor opens it without an account", async () => {
     await page.getByRole("link", { name: "Back to the playbook" }).click();
+    await page.getByRole("link", { name: `2 ${SECOND_PLAY_TITLE}` }).click();
+    await page.getByRole("button", { name: "Play link" }).click();
+    const sharing = page.getByRole("dialog", { name: `Play link for "${SECOND_PLAY_TITLE}"` });
+    // The card a post of the link shows is drawn in this browser, from the published diagram, and
+    // goes to the Worker once the link is on.
+    const cardSent = page.waitForResponse(
+      (response) =>
+        response.request().method() === "PUT" && response.url().includes("/play-cards/"),
+    );
+    await sharing.getByRole("switch", { name: "Play link" }).click();
+    const playUrl = await sharing.getByLabel("Play link URL").inputValue();
+    expect(playUrl).toMatch(/\/p\/[A-Za-z0-9_-]{16}$/);
+    expect((await cardSent).status()).toBe(204);
+    await sharing.getByRole("button", { name: "Close" }).click();
+
+    // The view link has a password by now. The play link has none: it is the one play, for
+    // whoever has the link.
+    const visitor = await browser.newContext(devices["iPhone 15"]);
+    // Chromium has no share sheet here, so the page is given one that keeps what it was handed.
+    // It is a string because the flow is compiled without the types of a page.
+    await visitor.addInitScript({
+      content: `navigator.share = async (data) => {
+        document.documentElement.dataset.shared = JSON.stringify(data);
+      };`,
+    });
+    const visitorPage = await visitor.newPage();
+    const arrived = await visitorPage.goto(playUrl);
+    // The link is unlisted: the page asks search engines to leave it out.
+    expect(await arrived?.headerValue("x-robots-tag")).toBe("noindex");
+    // A service that draws the preview of a link runs no script, so the card is named in the page
+    // as it arrives.
+    expect(await arrived?.text()).toMatch(
+      new RegExp(`property="og:image" content="${playUrl}/card\\.png\\?v=\\d+"`),
+    );
+    await expect(visitorPage.getByRole("heading", { level: 1 })).toHaveText(SECOND_PLAY_TITLE);
+    await expect(visitorPage).toHaveTitle(`${SECOND_PLAY_TITLE} - AirRaid`);
+    await expect(visitorPage.getByRole("paragraph").filter({ hasText: "F: hitch" })).toHaveText(
+      "F: hitch, sit against zone",
+    );
+    await expect(
+      visitorPage.getByRole("img", { name: `Diagram of ${SECOND_PLAY_TITLE}` }),
+    ).toHaveJSProperty("naturalWidth", 1600);
+    // Nothing of the playbook the play is in.
+    await expect(visitorPage.getByText(PLAYBOOK_TITLE)).toHaveCount(0);
+    // The one way to hand the play on is the device's own share sheet.
+    await visitorPage.getByRole("button", { name: "Share" }).click();
+    await expect(visitorPage.locator("html")).toHaveAttribute(
+      "data-shared",
+      JSON.stringify({ title: SECOND_PLAY_TITLE, url: playUrl }),
+    );
+    await visitor.close();
+  });
+
+  await test.step("Edit knows that everything is published", async () => {
     await page
       .getByRole("navigation", { name: "Mode" })
       .getByRole("link", { name: "Edit" })

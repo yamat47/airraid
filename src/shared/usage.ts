@@ -10,7 +10,7 @@ export const MEASUREMENT_ID = import.meta.env.PROD ? PRODUCTION_MEASUREMENT_ID :
 
 // Every screen with the address that is recorded for it. A segment in brackets stands for any one
 // segment: the id of a playbook, which says nothing to a reader of the records, and the token of
-// a view or an invite link, which opens the playbook to whoever holds it.
+// a link, which opens the playbook or a play of it to whoever holds it.
 const SCREENS = [
   ["landing", "/"],
   ["privacy", "/privacy"],
@@ -24,6 +24,7 @@ const SCREENS = [
   ["delete_account", "/profile/delete"],
   ["shared_view", "/v/[token]"],
   ["shared_print", "/v/[token]/print"],
+  ["shared_play", "/p/[token]"],
   ["sample_view", "/sample"],
   ["sample_edit", "/sample/edit"],
   ["sample_print", "/sample/print"],
