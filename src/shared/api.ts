@@ -141,8 +141,7 @@ const PlayTagIds = z
   .max(PLAY_TAGS_MAX)
   .refine((tagIds) => new Set(tagIds).size === tagIds.length);
 
-export const CreatePlaybookRequest = z.object({ title: PlaybookTitle });
-export type CreatePlaybookRequest = z.infer<typeof CreatePlaybookRequest>;
+// `CreatePlaybookRequest` is declared under the tags, which a playbook can be created with.
 
 export const RenamePlaybookRequest = z.object({ title: PlaybookTitle });
 export type RenamePlaybookRequest = z.infer<typeof RenamePlaybookRequest>;
@@ -194,6 +193,48 @@ const TagColorName = z.enum(TAG_COLORS);
 
 export const CreateTagRequest = z.object({ name: TagName, color: TagColorName });
 export type CreateTagRequest = z.infer<typeof CreateTagRequest>;
+
+// A playbook starts with a handful of each; the caps only keep a request from carrying thousands.
+export const STARTING_TEMPLATES_MAX = 20;
+export const STARTING_TAGS_MAX = 20;
+export const STARTING_PLAYS_MAX = 50;
+
+// A play a playbook is created with. Its tags have no ids yet, so it names them as `tags` of the
+// same request spells them.
+const StartingPlay = z.object({
+  title: PlayTitle,
+  notes: PlayNotes.default(""),
+  data: StoredPlayData,
+  hidden: z.boolean().default(false),
+  tags: z
+    .array(TagName)
+    .max(PLAY_TAGS_MAX)
+    .refine((names) => new Set(names).size === names.length)
+    .default([]),
+});
+
+// A tag name as the unique index compares it: SQLite lowercases ASCII letters only.
+const tagNameKey = (name: string) => name.replace(/[A-Z]/g, (letter) => letter.toLowerCase());
+
+// What a playbook holds from the start goes with the request that creates it, and is written with
+// it or not at all: the templates, the tags, and the plays, each in the order they are listed in.
+// The page has them, since the Worker has no notion of a diagram. A new playbook takes the
+// templates, and the sample playbook all three ("The editor page" in docs/design.md).
+export const CreatePlaybookRequest = z
+  .object({
+    title: PlaybookTitle,
+    templates: z.array(CreateTemplateRequest).max(STARTING_TEMPLATES_MAX).default([]),
+    tags: z.array(CreateTagRequest).max(STARTING_TAGS_MAX).default([]),
+    plays: z.array(StartingPlay).max(STARTING_PLAYS_MAX).default([]),
+  })
+  .refine(({ tags, plays }) => {
+    const names = new Set(tags.map(({ name }) => name));
+    const isEachNameTakenOnce =
+      new Set(tags.map(({ name }) => tagNameKey(name))).size === tags.length;
+    return isEachNameTakenOnce && plays.every((play) => play.tags.every((name) => names.has(name)));
+  });
+// The type a page sends, where a field with a default can be left out.
+export type CreatePlaybookRequest = z.input<typeof CreatePlaybookRequest>;
 
 // A new name, a new color, or both.
 export const UpdateTagRequest = z

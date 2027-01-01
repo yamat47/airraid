@@ -30,7 +30,7 @@ async function start(): Promise<Sample> {
     api.fetch(new Request(new URL(`/api${path}`, window.location.origin), init)),
   );
 
-  const playbook = await createSamplePlaybook();
+  const { playbook } = await createSamplePlaybook();
   await publishPlaybook(playbook.id);
   return { playbookId: playbook.id };
 }

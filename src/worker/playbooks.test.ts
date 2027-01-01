@@ -5,12 +5,14 @@ import {
   type DuplicatePlaybookResponse,
   PLAY_DATA_MAX_LENGTH,
   PLAYBOOK_TITLE_MAX_LENGTH,
+  type PlaybookEventsResponse,
   type PlaybookListResponse,
   type PlaybookResponse,
   type PlayResponse,
   type PlaysResponse,
   type RenamePlaybookResponse,
   type RestorePlaybookResponse,
+  STARTING_PLAYS_MAX,
   type ViewSnapshotResponse,
 } from "../shared/api";
 import worker from "./index";
@@ -246,6 +248,156 @@ describe("POST /api/playbooks", () => {
     const list = await callApi("/playbooks", { as: user });
     const { playbooks } = await list.json<PlaybookListResponse>();
     expect(playbooks.map(({ code }) => code)).toEqual([playbook.code]);
+  });
+});
+
+describe("POST /api/playbooks with what the playbook starts with", () => {
+  const START = {
+    title: "Sample",
+    templates: [
+      { title: "Pro", data: { formation: "pro" } },
+      { title: "Trips", data: { formation: "trips" } },
+      { title: "Empty", data: { formation: "empty" } },
+    ],
+    tags: [
+      { name: "Run", color: "green" },
+      { name: "Pass", color: "blue" },
+      { name: "Screen", color: "teal" },
+    ],
+    plays: [
+      { title: "Power", notes: "Follow the guard.", data: { call: "power" }, tags: ["Run"] },
+      { title: "Tunnel", data: { call: "tunnel" }, hidden: true, tags: ["Screen", "Pass"] },
+      { title: "Draw", data: { call: "draw" } },
+    ],
+  };
+
+  it("answers the templates, the tags, and the plays in the order of the request, as a later read does", async () => {
+    const user = await signInUser("User");
+
+    const response = await callApi("/playbooks", { as: user, method: "POST", body: START });
+
+    expect(response.status).toBe(201);
+    const created = await response.json<PlaybookResponse>();
+    expect(created.templates.map(({ title }) => title)).toEqual(["Pro", "Trips", "Empty"]);
+    expect(created.tags.map(({ name }) => name)).toEqual(["Run", "Pass", "Screen"]);
+    expect(
+      created.plays.map(({ title, notes, data, hidden, position, version, updatedBy }) => ({
+        title,
+        notes,
+        data,
+        hidden,
+        position,
+        version,
+        updatedBy,
+      })),
+    ).toEqual([
+      {
+        title: "Power",
+        notes: "Follow the guard.",
+        data: { call: "power" },
+        hidden: false,
+        position: 0,
+        version: 1,
+        updatedBy: user.id,
+      },
+      {
+        title: "Tunnel",
+        notes: "",
+        data: { call: "tunnel" },
+        hidden: true,
+        position: 1,
+        version: 1,
+        updatedBy: user.id,
+      },
+      {
+        title: "Draw",
+        notes: "",
+        data: { call: "draw" },
+        hidden: false,
+        position: 2,
+        version: 1,
+        updatedBy: user.id,
+      },
+    ]);
+    const read = await callApi(`/playbooks/${created.playbook.id}`, { as: user });
+    expect(await read.json<PlaybookResponse>()).toEqual(created);
+  });
+
+  it("gives each play the tags it names, listed in the playbook's order", async () => {
+    const user = await signInUser("User");
+
+    const response = await callApi("/playbooks", { as: user, method: "POST", body: START });
+
+    const { plays, tags, playTagIds } = await response.json<PlaybookResponse>();
+    const namesOf = (title: string) => {
+      const play = plays.find((candidate) => candidate.title === title);
+      const tagIds = play === undefined ? undefined : playTagIds[play.id];
+      return tagIds?.map((tagId) => tags.find((tag) => tag.id === tagId)?.name);
+    };
+    expect(namesOf("Power")).toEqual(["Run"]);
+    expect(namesOf("Tunnel")).toEqual(["Pass", "Screen"]);
+    expect(namesOf("Draw")).toBeUndefined();
+  });
+
+  it("records that the playbook was created and nothing about what it started with", async () => {
+    const user = await signInUser("User");
+
+    const response = await callApi("/playbooks", { as: user, method: "POST", body: START });
+
+    const { playbook } = await response.json<PlaybookResponse>();
+    const record = await callApi(`/playbooks/${playbook.id}/events`, { as: user });
+    const { events } = await record.json<PlaybookEventsResponse>();
+    expect(events.map(({ action }) => action)).toEqual(["playbook.created"]);
+  });
+
+  it("answers 400 and creates no playbook when a play names a tag the request does not hold", async () => {
+    const user = await signInUser("User");
+
+    const response = await callApi("/playbooks", {
+      as: user,
+      method: "POST",
+      body: { ...START, plays: [{ title: "Power", data: {}, tags: ["Blitz"] }] },
+    });
+
+    expect(response.status).toBe(400);
+    expect(await response.json<ApiErrorResponse>()).toEqual({ error: "invalid_body" });
+    const list = await callApi("/playbooks", { as: user });
+    expect((await list.json<PlaybookListResponse>()).playbooks).toEqual([]);
+  });
+
+  it("answers 400 when two tags have one name, whatever its case", async () => {
+    const user = await signInUser("User");
+
+    const response = await callApi("/playbooks", {
+      as: user,
+      method: "POST",
+      body: {
+        title: "Sample",
+        tags: [
+          { name: "Run", color: "green" },
+          { name: "run", color: "blue" },
+        ],
+      },
+    });
+
+    expect(response.status).toBe(400);
+    expect(await response.json<ApiErrorResponse>()).toEqual({ error: "invalid_body" });
+  });
+
+  it("answers 400 to more plays than a playbook starts with", async () => {
+    const user = await signInUser("User");
+
+    const response = await callApi("/playbooks", {
+      as: user,
+      method: "POST",
+      body: {
+        title: "Sample",
+        plays: Array.from({ length: STARTING_PLAYS_MAX + 1 }, () => ({ title: "Play", data: {} })),
+      },
+    });
+
+    expect(response.status).toBe(400);
+    expect(await response.json<ApiErrorResponse>()).toEqual({ error: "invalid_body" });
   });
 });
 
