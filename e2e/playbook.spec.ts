@@ -221,6 +221,11 @@ test("a user publishes a playbook and a viewer opens it on a phone and on paper"
     await expect(viewerPage.getByRole("heading", { name: PLAYBOOK_TITLE })).toBeVisible();
     await expect(viewerPage.getByRole("link", { name: FIRST_PLAY_TITLE })).toBeVisible();
     await expect(viewerPage.getByRole("link", { name: HIDDEN_PLAY_TITLE })).toHaveCount(0);
+    // What is handed on says what it was made with, and the link says which copy it was followed from.
+    await expect(viewerPage.getByRole("link", { name: "Made with AirRaid" })).toHaveAttribute(
+      "href",
+      "/?utm_source=view_link&utm_medium=made_with",
+    );
 
     // The tag narrows the overview to the play that carries it, under the number it had.
     await viewerPage.getByRole("button", { name: TAG }).click();
@@ -303,6 +308,10 @@ test("a user publishes a playbook and a viewer opens it on a phone and on paper"
       new RegExp(FIRST_PLAY_TITLE),
       new RegExp(SECOND_PLAY_TITLE),
     ]);
+    await expect(cover.getByRole("link", { name: "Made with AirRaid" })).toHaveAttribute(
+      "href",
+      "/?utm_source=pdf&utm_medium=made_with",
+    );
     await expect(viewerPage.getByRole("region", { name: FIRST_PLAY_TITLE })).toBeVisible();
     await expect(viewerPage.getByRole("region", { name: SECOND_PLAY_TITLE })).toContainText(
       "F: hitch",

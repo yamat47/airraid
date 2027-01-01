@@ -3,6 +3,7 @@ import type { PublishedSnapshot } from "../../shared/api";
 import { PageLoading } from "../PageLoading";
 import { ExportMenu } from "../published/ExportMenu";
 import { describePlayCount, formatDay } from "../published/format";
+import { MadeWith } from "../published/MadeWith";
 import { PublishedPlaybook } from "../published/PublishedPlaybook";
 import type { PlayNavigation, PublishedLinks } from "../published/types";
 import { recordUsage } from "../usage/usage";
@@ -98,7 +99,7 @@ function SharedPlaybook({ token, title, snapshot, layout, onImageError }: Shared
     overviewScrollY: readOverviewScrollY,
   };
 
-  return (
+  const playbook = (
     <PublishedPlaybook
       title={title}
       snapshot={snapshot}
@@ -132,6 +133,17 @@ function SharedPlaybook({ token, title, snapshot, layout, onImageError }: Shared
       )}
       onImageError={onImageError}
     />
+  );
+  // The print layout says what the playbook was made with on its cover, as part of the paper.
+  if (layout === "print") return playbook;
+
+  return (
+    <div className="view-page">
+      {playbook}
+      <footer className="view-footer">
+        <MadeWith from="view_link" />
+      </footer>
+    </div>
   );
 }
 

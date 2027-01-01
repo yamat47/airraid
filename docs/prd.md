@@ -111,11 +111,12 @@ The screens show the things a user works with (playbooks, plays, templates, tags
 - The owner can put a password on the view link. A viewer enters it once per browser
 - The owner can replace the view link so that the old one stops working
 - The view page opens without an account, on a phone, and shows the snapshot: a grid of thumbnails with titles and tags, then one play at a time with the note under it (beside it on a wide screen), with swipe to move between plays. A tap on the diagram enlarges it to the whole screen, turned to the phone's long side, so that the letters in the symbols can be read. The grid can be narrowed by tag, and a play keeps its number
+- The view page says "Made with AirRaid" in a band at its foot, under the plays and under an open play, with a link to the landing page, so that the team a playbook is handed to learns what it was made with. The owner cannot remove it
 
 ### 3.7 Printing and export
 
 - The published snapshot has a print layout: a cover with the playbook title and every play as a small diagram under its number, then one play per upright page with the title, the tags, the diagram, and the note under it. The note is set as paragraphs, an empty line between two, with the label a line starts with ("QB:") in the heavy weight
-- From the second page on, a page carries the playbook title and its number over the number of pages
+- From the second page on, a page carries the playbook title, "Made with AirRaid", and its number over the number of pages. The cover says "Made with AirRaid" under its plays, as a link to the landing page
 - A member of the playbook prints it from View, without a link. Anyone with the view link prints it from the view page
 - PDF is produced by the browser's print dialog. AirRaid does not generate PDF files itself
 - The diagram of one published play is saved as a PNG file from the same two places, with the play open: the diagram alone, without the title and the note, with AirRaid's mark in its lower right corner. It is what a user posts or pastes somewhere, so whoever sees it learns where it was drawn
