@@ -3,6 +3,7 @@ import type { PublishedSnapshot } from "../../shared/api";
 import { TagChip } from "../tags/TagChip";
 import { recordUsage } from "../usage/usage";
 import { describePlayCount, formatDayInFull } from "./format";
+import { ChevronLeftIcon } from "./icons";
 import { MadeWith } from "./MadeWith";
 import { Notes } from "./Notes";
 import { PageLink } from "./PageLink";
@@ -40,7 +41,8 @@ export function PrintLayout({ title, snapshot, links, onImageError }: PrintLayou
           more specific, and the stylesheet's rule for the first page comes before this one. */}
       <style>{`@page { @bottom-left { content: ${cssString(title)}; } } @page :first { @bottom-left { content: none; } }`}</style>
       <div className="print-toolbar">
-        <PageLink className="print-back" href={links.overviewHref} links={links}>
+        <PageLink className="play-back" href={links.overviewHref} links={links}>
+          <ChevronLeftIcon />
           Back to the playbook
         </PageLink>
         <button

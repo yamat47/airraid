@@ -7,10 +7,9 @@ import type {
   PlaybookListResponse,
 } from "../../../shared/api";
 import { isAllowedIn } from "../../../shared/roles";
-import { formatDay } from "../../published/format";
+import { describePlayCount, formatDay } from "../../published/format";
 import { thenRecord } from "../../usage/usage";
 import { useDocumentTitle } from "../../useDocumentTitle";
-import { usePopover } from "../../usePopover";
 import { AppSidebar } from "../AppSidebar";
 import {
   deletePlaybook,
@@ -28,6 +27,7 @@ import { SAMPLE_PLAYS } from "../starter/plays";
 import { useConfirm } from "../ui/Confirm";
 import { FailureNotice } from "../ui/FailureNotice";
 import { MoreIcon, PlusIcon } from "../ui/icons";
+import { usePopover } from "../ui/usePopover";
 
 type ListState =
   | { readonly status: "loading" }
@@ -250,7 +250,7 @@ export function Playbooks() {
   const addButton = (
     <button
       type="button"
-      className="button button-small button-primary button-with-icon"
+      className="button button-small button-primary"
       disabled={isCreating}
       onClick={addPlaybook}
     >
@@ -338,6 +338,9 @@ export function Playbooks() {
                       .filter((part) => part !== false)
                       .join(" · ")}
                   </span>
+                  <span className="muted playbook-meta">
+                    {describePlayCount(playbook.playCount)} · {formatDay(playbook.updatedAt)}
+                  </span>
                 </Link>
                 <span className="playbook-cell">
                   {playbook.suspendedAt !== null ? (
@@ -360,18 +363,13 @@ export function Playbooks() {
                   {playbook.role !== "owner" && (
                     <span className="member-role">{ROLE_NAMES[playbook.role]}</span>
                   )}
-                  {isAllowedIn(playbook, playbook.role, "manage-members") && (
-                    <button
-                      type="button"
-                      className="button button-small"
-                      onClick={() => setSearchParams({ share: playbook.id })}
-                    >
-                      Share
-                    </button>
-                  )}
                   <PlaybookMenu
                     title={playbook.title}
                     items={[
+                      isAllowedIn(playbook, playbook.role, "manage-members") && {
+                        label: "Share",
+                        run: () => setSearchParams({ share: playbook.id }),
+                      },
                       isAllowedIn(playbook, playbook.role, "leave-playbook") && {
                         label: "Editors",
                         run: () => setEditorsOfId(playbook.id),

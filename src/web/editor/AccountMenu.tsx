@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import type { Popover } from "../usePopover";
 import { authClient } from "./auth-client";
 import { CONTACT_EMAIL } from "./legal/operator";
 import { useProfile } from "./profile/ProfileContext";
+import type { Popover } from "./ui/usePopover";
 
 // The operator's address, on the screen and copied by a click. It is not a mailto link: many
 // users have no mail program behind one, and in Edit the browser treats following one as

@@ -1,8 +1,8 @@
 import { Link, NavLink } from "react-router";
-import { usePopover } from "../usePopover";
 import { AccountMenu, initialOf } from "./AccountMenu";
 import { useProfile } from "./profile/ProfileContext";
 import { BookIcon, ChevronDownIcon, SettingsIcon } from "./ui/icons";
+import { usePopover } from "./ui/usePopover";
 
 // What a page that is not about one playbook (the list, Settings) has in place of the bar: where
 // the user can go, and their account at its foot. In a narrow window it lies down as a bar, so

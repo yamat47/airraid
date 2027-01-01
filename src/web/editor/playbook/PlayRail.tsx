@@ -1,7 +1,7 @@
 import type { DeletedPlay, Play, PlayTemplate, Tag } from "../../../shared/api";
 import { TagChip, TagSquare } from "../../tags/TagChip";
-import { usePopover } from "../../usePopover";
 import { EyeOffIcon, FilterIcon, GripIcon, PlusIcon } from "../ui/icons";
+import { usePopover } from "../ui/usePopover";
 import { DeletedPlays } from "./DeletedPlays";
 import { Templates } from "./Templates";
 import { useDragReorder } from "./useDragReorder";

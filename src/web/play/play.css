@@ -5,9 +5,9 @@
 .play-page {
   /* The height of the header, which the diagram stays under on a wide screen (published.css). */
   --play-top: 3rem;
-  /* The band at the foot, which the diagram stops above: the line at the size a finger hits, its
-     room, and its rule. */
-  --play-foot: calc(var(--control-touch) + 2 * var(--space-1) + 1px);
+  /* The band at the foot, which the diagram stops above: its line (.made-with), its room, and
+     its rule. */
+  --play-foot: calc(2rem + 2 * var(--space-1) + 1px);
 
   display: flex;
   flex-direction: column;

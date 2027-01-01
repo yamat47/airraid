@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import type { PublishedSnapshot } from "../../shared/api";
 import { PageLoading } from "../PageLoading";
-import { ExportMenu } from "../published/ExportMenu";
+import { PdfLink, PngAction } from "../published/Export";
 import { MadeWith } from "../published/MadeWith";
 import { PublishedPlaybook } from "../published/PublishedPlaybook";
 import type { PlayNavigation, PublishedLinks } from "../published/types";
@@ -108,24 +108,12 @@ function SharedPlaybook({ token, title, snapshot, layout, onImageError }: Shared
       overviewHeader={
         <header className="overview-header">
           <h1>{title}</h1>
-          <ExportMenu
-            className="overview-export"
-            playbookTitle={title}
-            printHref={printHref}
-            links={links}
-            openPlay={null}
-          />
+          <PdfLink className="overview-export" printHref={printHref} links={links} />
         </header>
       }
       playTitleLevel="h1"
       playAction={(play) => (
-        <ExportMenu
-          className="play-bar-action"
-          playbookTitle={title}
-          printHref={printHref}
-          links={links}
-          openPlay={play}
-        />
+        <PngAction className="play-bar-action" playbookTitle={title} links={links} play={play} />
       )}
       onImageError={onImageError}
     />

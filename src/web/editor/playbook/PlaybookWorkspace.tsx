@@ -33,7 +33,8 @@ import {
   setPlayHidden,
 } from "../api";
 import { useConfirm } from "../ui/Confirm";
-import { PlusIcon } from "../ui/icons";
+import { MoreIcon, PlusIcon, ShareIcon } from "../ui/icons";
+import { usePopover } from "../ui/usePopover";
 import { EditorsDialog } from "./EditorsDialog";
 import { InfoDialog } from "./InfoDialog";
 import { LeaveGuard } from "./LeaveGuard";
@@ -195,6 +196,7 @@ export function PlaybookWorkspace({
   // the open template, has to clear it too.
   const [filterTagIds, setFilterTagIds] = useState<readonly string[]>([]);
   const publisher = usePublish(playbook.id);
+  const moreMenu = usePopover({ align: "end" });
   const tagging = usePlaybookTags({
     playbookId: playbook.id,
     initialTags,
@@ -740,6 +742,7 @@ export function PlaybookWorkspace({
     <>
       <AppHeader
         isCrowded
+        tabs={<ModeSwitch playbookId={playbook.id} mode="edit" canView={snapshot != null} />}
         breadcrumb={
           <>
             <PlaybookTitle
@@ -769,28 +772,16 @@ export function PlaybookWorkspace({
             </span>
           )}
         </span>
-        <ModeSwitch playbookId={playbook.id} mode="edit" canView={snapshot != null} />
         {isRoleAllowed(role, "manage-view-link") && (
           <button
             type="button"
-            className="button button-small"
+            className="button button-small header-share"
             onClick={() => setIsShareOpen(true)}
           >
+            <ShareIcon />
             Share
           </button>
         )}
-        {isRoleAllowed(role, "leave-playbook") && (
-          <button
-            type="button"
-            className="button button-small"
-            onClick={() => setIsEditorsOpen(true)}
-          >
-            Editors
-          </button>
-        )}
-        <button type="button" className="button button-small" onClick={() => setIsInfoOpen(true)}>
-          Details
-        </button>
         <button
           type="button"
           className="button button-small button-primary"
@@ -801,6 +792,50 @@ export function PlaybookWorkspace({
         >
           Publish
         </button>
+        <button
+          type="button"
+          className="icon-button"
+          aria-label="More actions"
+          {...moreMenu.triggerProps}
+        >
+          <MoreIcon />
+        </button>
+        <div className="popover menu" {...moreMenu.popoverProps}>
+          {isRoleAllowed(role, "manage-view-link") && (
+            <button
+              type="button"
+              className="menu-item menu-item-on-phone"
+              onClick={() => {
+                moreMenu.close();
+                setIsShareOpen(true);
+              }}
+            >
+              Share
+            </button>
+          )}
+          {isRoleAllowed(role, "leave-playbook") && (
+            <button
+              type="button"
+              className="menu-item"
+              onClick={() => {
+                moreMenu.close();
+                setIsEditorsOpen(true);
+              }}
+            >
+              Editors
+            </button>
+          )}
+          <button
+            type="button"
+            className="menu-item"
+            onClick={() => {
+              moreMenu.close();
+              setIsInfoOpen(true);
+            }}
+          >
+            Details
+          </button>
+        </div>
       </AppHeader>
       {isShareOpen && (
         <PlaybookSharing
@@ -942,7 +977,7 @@ export function PlaybookWorkspace({
                 <p>This playbook has no plays yet.</p>
                 <button
                   type="button"
-                  className="button button-small button-primary button-with-icon"
+                  className="button button-small button-primary"
                   aria-label="Add play"
                   disabled={isAddingPlay}
                   onClick={addEmptyPlay}

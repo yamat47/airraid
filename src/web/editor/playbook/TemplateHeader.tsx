@@ -34,7 +34,7 @@ export function TemplateHeader({
       <div className="play-actions template-actions">
         <button
           type="button"
-          className="button button-small button-with-icon"
+          className="button button-small"
           disabled={isAddingPlay}
           onClick={() => onNewPlay(template.id)}
         >

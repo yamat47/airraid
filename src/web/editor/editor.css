@@ -31,27 +31,34 @@
 }
 
 /* A button is one of three. The main action of a screen is filled with the accent
-   (.button-primary), and a screen has one. An action beside it stands in a frame, which is this
-   rule alone. An action among others in a row, or at the end of a line, is words alone
-   (.button-quiet). */
+   (.button-primary), and a screen has one. An action beside it stands in a frame, on a ground a
+   shade off the surface, which is this rule alone. An action among others in a row, or at the end
+   of a line, is words alone (.button-quiet). A button is flat: the frame and the ground say that
+   it can be pressed, and it carries no shade and no shadow. */
 .button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 0.375rem;
   min-height: var(--control-form);
-  padding: 0 0.875rem;
-  border: 1px solid var(--color-border-control);
-  border-bottom-color: var(--color-border-control-foot);
+  padding: 0 0.75rem;
+  border: var(--border);
   border-radius: var(--radius);
-  background: var(--shade-control);
-  box-shadow: var(--shadow-control);
+  background: var(--color-control);
   color: var(--color-text);
   font: inherit;
   font-size: var(--text-4);
   font-weight: var(--weight-medium);
-  line-height: 1.2;
+  line-height: 1.25rem;
   text-decoration: none;
   cursor: pointer;
+  transition: background-color 80ms;
+}
+
+/* A mark in a button stands back from its words. */
+.button svg {
+  flex: none;
+  color: var(--color-text-muted);
 }
 
 /* aria-disabled: a button that keeps the focus while what it asked for is on its way. */
@@ -102,7 +109,7 @@
 
 .empty {
   padding: var(--space-4) var(--space-2);
-  border: 1px dashed var(--color-border-field);
+  border: 1px dashed var(--color-border);
   border-radius: var(--radius-large);
   background: var(--color-surface);
   color: var(--color-text-muted);
@@ -187,12 +194,12 @@
   font-size: var(--text-2);
 }
 
-.button-with-icon {
-  gap: 0.375rem;
+.button:hover:not(:disabled) {
+  background: var(--color-control-hover);
 }
 
-.button:hover:not(:disabled) {
-  background: var(--shade-control-pressed);
+.button:active:not(:disabled) {
+  background: var(--color-control-pressed);
 }
 
 /* The one row above every signed-in page (AppHeader): the wordmark and the open playbook on the
@@ -206,15 +213,15 @@
   flex: none;
   display: flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: 0.5rem;
   min-height: 3rem;
-  padding: 0 0.75rem;
+  padding: 0 1rem;
   border-bottom: var(--border);
-  background: var(--color-surface);
+  background: var(--color-ground);
 }
 
 .app-header-path {
-  flex: 1;
+  flex: 0 1 auto;
   min-width: 0;
   display: flex;
   align-items: center;
@@ -257,13 +264,12 @@
 .app-header-brand::before {
   width: 1.375rem;
   height: 1.375rem;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2);
 }
 
 .app-header-separator {
-  font-size: var(--text-5);
+  font-size: var(--text-4);
   font-weight: 400;
-  color: var(--color-border-field);
+  color: var(--color-text-faint);
 }
 
 /* The playbook's title gives way first when the row runs out of room. */
@@ -271,7 +277,7 @@
   min-width: 0;
   margin: 0;
   font-size: var(--text-4);
-  font-weight: var(--weight-medium);
+  font-weight: var(--weight-strong);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -301,35 +307,76 @@
   padding: 0.25rem 0.375rem;
   font: inherit;
   font-weight: var(--weight-medium);
-  border: var(--border-field);
+  border: var(--border);
   border-radius: var(--radius);
 }
 
+/* The tabs of the header (.tabs), as tall as the header so that the line under the one the page
+   is in lies on the header's own edge. */
+.app-header-tabs {
+  flex: none;
+  align-self: stretch;
+  display: flex;
+  margin-left: 0.75rem;
+}
+
+/* What the page says of itself and what can be done on it, at the end of the row. */
 .app-header-actions {
   flex: none;
   display: flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: 0.5rem;
+  margin-left: auto;
 }
 
-/* On a phone the row has no room for the playbook's title beside the page's actions, which would
-   lie over it. The actions take a row of their own under the wordmark, the title, and the
-   account, and wrap when even that is short. A page without actions keeps one row. */
+/* On a phone the header is two rows: where the user is and the account, then the ways the
+   playbook is open and what can be done with it. Over an open play the second row gives way to
+   the play's own bar, so a screen offers the controls of one thing. A page without tabs and
+   actions keeps one row. */
 @media (width < 40rem) {
   .app-header {
-    flex-wrap: wrap;
-    gap: var(--space-1);
-    padding-block: var(--space-1);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "path account" "tabs actions";
+    gap: 0 0.5rem;
+  }
+
+  .app-header-path {
+    grid-area: path;
+    min-height: 3rem;
+  }
+
+  .app-header > .avatar-button {
+    grid-area: account;
+    justify-self: end;
+  }
+
+  .app-header-tabs {
+    grid-area: tabs;
+    min-height: 2.5rem;
+    /* The words of the first tab start at the edge of the page, and its ground reaches past them. */
+    margin-left: -0.625rem;
   }
 
   .app-header-actions {
-    order: 1;
-    flex: 1 0 100%;
-    flex-wrap: wrap;
+    grid-area: actions;
+    justify-content: flex-end;
+    min-height: 2.5rem;
+    margin-left: 0;
   }
 
   .app-header-actions:empty {
     display: none;
+  }
+
+  .app-header-over-play .app-header-tabs,
+  .app-header-over-play .app-header-actions {
+    display: none;
+  }
+
+  /* A page with no tabs (an editor's View of a suspended playbook) gives its actions the row. */
+  .app-header:not(:has(.app-header-tabs)) .app-header-actions {
+    grid-column: 1 / -1;
   }
 }
 
@@ -340,30 +387,93 @@
   font-size: 0;
 }
 
-/* Edit has the most actions of any page, and they leave the title no room in a window well wider
-   than a phone, so there they take their own row sooner. */
-@media (width < 60rem) {
+/* Edit on a phone gives the diagram every row it can: its header is one row of a height that does
+   not change, whatever the state of saving and publishing says. The mark leads back to the list,
+   the title and the account are a tap away in View, Share is in the menu (.menu-item-on-phone),
+   and the state of publishing is the Publish button itself, which can be pressed or not. */
+@media (width < 40rem) {
   .app-header-crowded {
-    flex-wrap: wrap;
-    gap: var(--space-1);
-    padding-block: var(--space-1);
+    grid-template-columns: auto auto minmax(0, 1fr);
+    grid-template-areas: "path tabs actions";
+    gap: 0 0.25rem;
+  }
+
+  .app-header-crowded .app-header-path > :not(.app-header-brand),
+  .app-header-crowded > .avatar-button,
+  .app-header-crowded .header-share,
+  .app-header-crowded .publish-status .status {
+    display: none;
+  }
+
+  .app-header-crowded .app-header-tabs {
+    min-height: 3rem;
+    margin-left: 0.25rem;
   }
 
   .app-header-crowded .app-header-actions {
-    order: 1;
-    flex: 1 0 100%;
-    flex-wrap: wrap;
+    min-width: 0;
+    min-height: 3rem;
+  }
+
+  .app-header-crowded .save-status {
+    flex: 0 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }
 
-/* View | Edit, the two ways a playbook is open: one control of two halves on a quiet ground, with
-   the half the page is in raised from it. */
-.mode-switch {
-  display: inline-flex;
-  gap: 2px;
-  padding: 2px;
-  border-radius: var(--radius);
-  background: var(--color-selected);
+/* An item of a menu that stands for a button the header has no room for on a phone. */
+.menu-item-on-phone {
+  display: none;
+}
+
+@media (width < 40rem) {
+  .menu-item-on-phone {
+    display: flex;
+  }
+}
+
+/* Edit has the most actions of any page, and they leave the title no room in a window well wider
+   than a phone, so there its header is the two rows every header is on a phone. */
+@media (40rem <= width < 60rem) {
+  .app-header-crowded {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "path account" "tabs actions";
+    gap: 0 0.5rem;
+  }
+
+  .app-header-crowded .app-header-path {
+    grid-area: path;
+    min-height: 3rem;
+  }
+
+  .app-header-crowded > .avatar-button {
+    grid-area: account;
+    justify-self: end;
+  }
+
+  .app-header-crowded .app-header-tabs {
+    grid-area: tabs;
+    min-height: 2.5rem;
+    margin-left: -0.625rem;
+  }
+
+  .app-header-crowded .app-header-actions {
+    grid-area: actions;
+    justify-content: flex-end;
+    min-height: 2.5rem;
+    margin-left: 0;
+  }
+}
+
+/* The places of what the header names: View | Edit, the two ways a playbook is open (ModeSwitch),
+   and the operator's pages. They are places and not actions, so they are tabs and not buttons:
+   words in the header's row, with a line in the accent under the one the page is in. */
+.tabs {
+  align-self: stretch;
+  display: flex;
+  gap: 0.25rem;
 }
 
 /* Where the place does not offer Edit on a phone (the sample), the control is for a window that
@@ -374,33 +484,147 @@
   }
 }
 
-.mode-switch-option {
+.tab {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  min-height: calc(var(--control) - 4px);
-  padding: 0 0.75rem;
-  border-radius: var(--radius-small);
-  font-size: var(--text-3);
-  font-weight: var(--weight-medium);
-  color: var(--color-text-muted);
+  padding: 0 0.625rem;
+  font-size: var(--text-4);
+  color: var(--color-text);
   text-decoration: none;
 }
 
-.mode-switch-option:hover {
-  color: var(--color-text);
+/* The ground under the pointer is a control inside the tab, clear of the line. */
+.tab::before {
+  content: "";
+  position: absolute;
+  inset: 0.5rem 0;
+  border-radius: var(--radius);
 }
 
-.mode-switch-option[aria-current="page"] {
+.tab:hover::before {
+  background: var(--color-hover);
+}
+
+.tab[aria-current="page"] {
+  box-shadow: inset 0 -2px 0 var(--color-accent);
+  font-weight: var(--weight-strong);
+}
+
+/* A place with nothing in it yet: View, before anything is published. */
+.tab-off,
+.tab-off:hover {
+  color: var(--color-text-faint);
+  cursor: not-allowed;
+}
+
+.tab-off:hover::before {
+  background: none;
+}
+
+/* A popover at its button (ui/usePopover.ts), and a menu in one. The browser shows and hides the
+   popover and keeps it in the top layer; the hook writes where the button is: the popover's top
+   under the button, or its bottom over a button that has no room under it. `display` is set only
+   on :popover-open, since a class that set it always would show the closed popover too. */
+.popover {
+  position: fixed;
+  inset: auto;
+  top: var(--popover-top, 0);
+  max-width: min(24rem, calc(100vw - 2 * var(--space-1)));
+  max-height: calc(100dvh - var(--popover-top, 0px) - var(--space-1));
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  border: 0;
+  border-radius: var(--radius-large);
   background: var(--color-surface);
   color: var(--color-text);
-  box-shadow: var(--shadow-raised);
+  box-shadow: var(--shadow-float);
 }
 
-.mode-switch-option-off,
-.mode-switch-option-off:hover {
+.popover[data-opens="over"] {
+  top: auto;
+  bottom: var(--popover-bottom);
+  max-height: calc(100dvh - var(--popover-bottom) - var(--space-1));
+}
+
+.menu:popover-open {
+  display: flex;
+  flex-direction: column;
+  min-width: 12rem;
+  padding: 0.5rem;
+}
+
+.menu-heading {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0.375rem 0.5rem 0.5rem;
+  border-bottom: var(--border);
+  margin-bottom: 0.25rem;
+  font-size: var(--text-3);
+}
+
+.menu-name {
+  font-weight: var(--weight-medium);
+}
+
+/* An item is its words, over a note where it has one. */
+.menu-item {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 2rem;
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  font: inherit;
+  font-size: var(--text-4);
+  color: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* Under a finger an item is taller: the items of a menu touch, so none has room around it. */
+@media (pointer: coarse) {
+  .menu-item {
+    min-height: 2.5rem;
+  }
+}
+
+.menu-item:hover,
+.menu-item:focus-visible {
+  background: var(--color-hover);
+}
+
+.menu-item-danger {
+  color: var(--color-danger);
+}
+
+.menu-item-danger:hover,
+.menu-item-danger:focus-visible {
+  background: var(--color-danger-soft);
+}
+
+/* The first item of a group, under a rule that sets the group off from the one above. */
+.menu-item-first {
+  margin-top: 0.25rem;
+  box-shadow: 0 -0.3125rem 0 -0.25rem var(--color-border);
+}
+
+.menu-item-note {
+  display: block;
+  font-size: var(--text-2);
   color: var(--color-text-muted);
-  opacity: 0.55;
-  cursor: not-allowed;
+}
+
+/* An item that cannot be taken now keeps its place. */
+.menu-item:disabled {
+  background: none;
+  color: var(--color-text-muted);
+  cursor: default;
 }
 
 /* View: the published playbook under the header. It scrolls as a document, like the view
@@ -431,7 +655,7 @@
 .published-page .published-banner {
   width: calc(100% - 2 * var(--space-2));
   max-width: calc(72rem - 2 * var(--space-2));
-  margin: var(--space-2) auto 0;
+  margin: 0.75rem auto 0;
 }
 
 /* The notice of a suspended playbook above the empty state of one that was never published. */
@@ -449,11 +673,12 @@
 .avatar {
   display: grid;
   place-items: center;
-  width: 1.625rem;
-  height: 1.625rem;
+  width: 1.75rem;
+  height: 1.75rem;
   border-radius: var(--radius-full);
-  background: var(--color-selected);
-  color: var(--color-text);
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+  color: var(--color-text-muted);
   font-size: var(--text-2);
   font-weight: var(--weight-strong);
 }
@@ -476,7 +701,7 @@
 .switcher-search {
   margin: 0 0.75rem 0.5rem;
   padding: 0.375rem 0.5rem;
-  border: var(--border-field);
+  border: var(--border);
   border-radius: var(--radius);
   background: var(--color-surface);
   font: inherit;
@@ -566,7 +791,7 @@
   justify-content: space-between;
   gap: var(--space-2);
   margin: 0;
-  padding: var(--space-1) var(--space-2);
+  padding: 0.5rem 0.75rem;
   border: var(--border);
   border-radius: var(--radius);
   background: var(--color-surface);
@@ -593,24 +818,30 @@
   color: var(--color-danger);
 }
 
+/* The notice has a color of its own, so a button in it is a frame on white: one filled with the
+   accent set a second color against the yellow, and the gray of a button's ground looked soiled
+   on it. */
 .notice-warn {
+  --color-control: var(--color-surface);
+
   border-color: var(--color-attention-border);
   background: var(--color-attention);
 }
 
-/* The main action carries the accent, in the shade tokens.css mixes for a filled button. The
-   state under the pointer names its shade again, over the one a button in a frame takes there. */
+/* The main action carries the accent, flat like every button, under an edge that darkens
+   whatever fills it. */
 .button-primary {
-  border-color: var(--button-edge);
-  background: var(--button-shade);
-  box-shadow: var(--shadow-filled);
+  border-color: var(--color-border-filled);
+  background: var(--color-accent);
   color: var(--color-on-accent);
-  text-shadow: 0 1px 0 rgb(0 0 0 / 0.18);
+}
+
+.button-primary svg {
+  color: inherit;
 }
 
 .button-primary:hover:not(:disabled) {
-  --button-fill: var(--color-accent-hover);
-  background: var(--button-shade);
+  background: var(--color-accent-hover);
 }
 
 /* An action said in words alone: the muted text, and a ground under the pointer. It keeps the room
@@ -619,13 +850,11 @@
   padding-inline: 0.625rem;
   border-color: transparent;
   background: none;
-  box-shadow: none;
   color: var(--color-text-muted);
 }
 
-/* Where a quiet button ends a row that ends at the edge of its box (the dialog's "Close", the
-   action of a notice or of a line in Share), its words end at that edge, not its room. */
-.dialog-header > .button-quiet,
+/* Where a quiet button ends a row that ends at the edge of its box (the action of a notice or of
+   a line in Share), its words end at that edge, not its room. */
 .notice > .button-quiet,
 .notice-actions > .button-quiet:last-child,
 .link-option > .button-quiet:last-child,
@@ -654,14 +883,13 @@
 
 /* The answer that goes ahead with an action that destroys: the one filled control of its dialog. */
 .button-primary.button-danger {
-  --button-fill: var(--color-danger);
+  background: var(--color-danger);
   color: var(--color-on-accent);
 }
 
 .button-primary.button-danger:hover:not(:disabled) {
-  --button-fill: color-mix(in srgb, var(--color-danger) 86%, black);
-  border-color: var(--button-edge);
-  background: var(--button-shade);
+  border-color: var(--color-border-filled);
+  background: color-mix(in srgb, var(--color-danger) 88%, black);
 }
 
 /* The playbooks as a table without a frame: the panel is the frame. A row is a line of the list
@@ -681,7 +909,7 @@
   gap: var(--space-1) var(--space-2);
   min-height: 3.25rem;
   padding: 0.375rem 0.5rem;
-  border-bottom: var(--border);
+  border-bottom: var(--border-muted);
 }
 
 .playbook-item:last-child {
@@ -690,7 +918,7 @@
 
 .playbook-columns {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 6.5rem 3.5rem 7rem 10rem;
+  grid-template-columns: minmax(0, 1fr) 6.5rem 3.5rem 7rem 6rem;
   gap: 0 var(--space-2);
 }
 
@@ -719,8 +947,13 @@
 }
 
 .playbook-title {
-  font-weight: var(--weight-medium);
+  font-weight: var(--weight-strong);
   font-size: var(--text-4);
+}
+
+/* One line about the playbook, which a phone shows under the title in the place of the columns. */
+.playbook-meta {
+  display: none;
 }
 
 .playbook-link:hover .playbook-title {
@@ -746,7 +979,7 @@
    characters, the count and the day go, with their names. */
 @container (width < 48rem) {
   .playbook-columns {
-    grid-template-columns: minmax(0, 1fr) 6.5rem 10rem;
+    grid-template-columns: minmax(0, 1fr) 6.5rem 6rem;
   }
 
   .playbook-list-head > :nth-child(n + 3),
@@ -755,29 +988,38 @@
   }
 }
 
-/* On a phone a row keeps the title and the state, and what can be done with the playbook takes
-   the next line: beside the title it would leave a column one word wide. */
+/* On a phone a row is the title over one line about the playbook (whose it is, its code, its
+   plays, the day it changed), then its state and its menu. */
 @container (width < 32rem) {
   .playbook-item {
-    padding: 0.75rem 0;
+    padding: 0.625rem 0;
   }
 
   .playbook-columns {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 0.25rem var(--space-1);
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 0 0.5rem;
   }
 
   .playbook-list-head {
     display: none;
   }
 
-  .playbook-actions {
-    grid-column: 1 / -1;
-    justify-content: flex-start;
+  .playbook-link,
+  .playbook-title {
+    display: block;
   }
 
-  .playbook-actions > .icon-button {
-    margin-left: auto;
+  .playbook-link .muted {
+    display: inline;
+  }
+
+  .playbook-link .muted:empty {
+    display: none;
+  }
+
+  .playbook-link .muted:not(:empty) + .playbook-meta::before {
+    content: " · ";
   }
 }
 
@@ -844,8 +1086,10 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
+  min-width: 0;
   font-size: var(--text-3);
   color: var(--color-text-muted);
+  white-space: nowrap;
 }
 
 .save-status-warn {
@@ -1021,7 +1265,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--color-border-field);
+  color: var(--color-border);
   cursor: grab;
   touch-action: none;
 }
@@ -1073,6 +1317,11 @@
 
 .icon-button-danger:hover:not(:disabled) {
   color: var(--color-danger);
+}
+
+/* In the header a button that is only a mark ends the row with its mark at the row's edge, not its ground. */
+.app-header-actions > .icon-button:last-of-type:nth-last-child(-n + 2) {
+  margin-inline: -0.25rem -0.5rem;
 }
 
 /* On the selected ground the ground of the pointer would not show, so there it is the surface. */
@@ -1175,7 +1424,7 @@
 }
 
 .play-title:hover {
-  border-color: var(--color-border-field);
+  border-color: var(--color-border);
 }
 
 .play-title:focus {
@@ -1213,7 +1462,7 @@
 .tag-picker-search {
   width: 100%;
   padding: 0.375rem 0.5rem;
-  border: var(--border-field);
+  border: var(--border);
   border-radius: var(--radius);
   background: var(--color-surface);
   font: inherit;
@@ -1512,11 +1761,10 @@
 .field > textarea {
   font: inherit;
   padding: 0.5rem 0.625rem;
-  border: var(--border-field);
+  border: var(--border);
   border-radius: var(--radius);
   background: var(--color-surface);
   color: inherit;
-  box-shadow: var(--shadow-field);
 }
 
 /* A field of one line is as tall as the button that sends its form. */
@@ -1575,7 +1823,7 @@
   display: grid;
   align-content: start;
   min-height: calc(3 * var(--control-touch) + 2px);
-  border: var(--border-field);
+  border: var(--border);
   border-radius: var(--radius);
   overflow: hidden;
 }
@@ -1651,7 +1899,7 @@
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
-  text-decoration-color: var(--color-border-field);
+  text-decoration-color: var(--color-border);
 }
 
 .link-button:hover {
@@ -1673,7 +1921,6 @@
   border: var(--border);
   border-radius: var(--radius-large);
   background: var(--color-surface);
-  box-shadow: var(--shadow-card);
 }
 
 .welcome-card h1 {
@@ -1695,9 +1942,10 @@
   font-size: var(--text-3);
 }
 
+/* A dialog is a bar with its title and the way out, then what it holds. */
 .dialog {
   width: min(36rem, calc(100vw - 2 * var(--space-2)));
-  padding: var(--space-2) var(--space-3) var(--space-3);
+  padding: 0 var(--space-2) var(--space-2);
   border: 0;
   border-radius: var(--radius-large);
   color: var(--color-text);
@@ -1705,27 +1953,60 @@
   box-shadow: var(--shadow-dialog);
 }
 
+/* On a phone a dialog is a sheet that comes up from the foot of the window, where the thumb is.
+   A question (.confirm) stays in the middle: it is two lines and two answers. */
+@media (width < 40rem) {
+  .dialog:not(.confirm) {
+    width: 100%;
+    max-width: 100%;
+    max-height: 88dvh;
+    margin: auto 0 0;
+    padding-bottom: max(var(--space-2), env(safe-area-inset-bottom));
+    border-radius: var(--radius-large) var(--radius-large) 0 0;
+  }
+}
+
 .dialog::backdrop {
   background: rgb(20 20 24 / 0.4);
 }
 
+/* The bar stays in view while what the dialog holds scrolls under it, so the way out is always
+   in reach. It reaches the dialog's edges, over the dialog's own room at its sides. */
 .dialog-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
+  min-height: 3rem;
+  margin: 0 calc(-1 * var(--space-2));
+  padding: 0 0.5rem 0 var(--space-2);
+  border-bottom: var(--border-muted);
+  background: var(--color-surface);
 }
 
 .dialog-header h2 {
   margin: 0;
-  font-size: var(--text-5);
+  font-size: var(--text-4);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The way out: a mark at the end of the bar. */
+.dialog-close {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
 }
 
 /* The question asked before an action that cannot simply be taken back (ConfirmProvider): the
    question, what follows from it, and the two answers. Narrower than a dialog that holds a form. */
 .confirm {
   width: min(26rem, calc(100vw - 2 * var(--space-2)));
-  padding: 1.25rem;
+  padding: var(--space-2);
 }
 
 .confirm h2 {
@@ -1753,13 +2034,13 @@
 }
 
 .dialog-status {
-  margin: 0.25rem 0 0;
+  margin: 0.75rem 0 0;
 }
 
 .dialog-section {
   margin-top: var(--space-2);
   padding-top: var(--space-2);
-  border-top: var(--border);
+  border-top: var(--border-muted);
 }
 
 /* A group the playbook is shared with: its name, and the switch of its link with the state of the
@@ -1779,7 +2060,7 @@
   padding: 0;
   border: 0;
   border-radius: var(--radius-full);
-  background: var(--color-border-field);
+  background: var(--color-off);
   cursor: pointer;
   transition: background-color 0.15s;
 }
@@ -1842,9 +2123,8 @@
   padding: 0 0.5rem;
   font: inherit;
   font-size: var(--text-3);
-  border: var(--border-field);
+  border: var(--border);
   border-radius: var(--radius);
-  box-shadow: var(--shadow-field);
   background: var(--color-hover);
 }
 
@@ -1980,17 +2260,8 @@
   padding: 0 0.5rem;
   font: inherit;
   font-size: var(--text-3);
-  border: var(--border-field);
+  border: var(--border);
   border-radius: var(--radius);
-}
-
-/* Safari on a phone zooms the page in on a field whose text is under 16px and leaves it zoomed,
-   so the ones that are the size of a control are set at 16px there. */
-@media (width < 40rem) {
-  .switcher-search,
-  .link-option input[type="password"] {
-    font-size: 1rem;
-  }
 }
 
 .link-option > .muted:first-child {
@@ -2139,7 +2410,7 @@
   width: 14rem;
   min-height: var(--control);
   padding: 0 0.5rem;
-  border: var(--border-field);
+  border: var(--border);
   border-radius: var(--radius);
   background: var(--color-surface);
   color: var(--color-text);
@@ -2174,7 +2445,7 @@
 }
 
 .template-choice:hover {
-  border-color: var(--color-border-field);
+  border-color: var(--color-border);
   background: var(--color-selected);
 }
 
@@ -2245,14 +2516,16 @@
     gap: 0;
     height: 100dvh;
     min-height: 0;
-    padding: 0.75rem 0.5rem 0.5rem 0.75rem;
+    /* The mark stands where the header of a playbook has it, so it keeps its place from page to
+       page. */
+    padding: 0.5rem;
     border-bottom: 0;
     background: none;
   }
 
   .app-sidebar .app-header-brand {
     min-height: 2rem;
-    padding: 0 0.375rem;
+    padding: 0 0.5rem;
     margin-bottom: 0.75rem;
   }
 
@@ -2263,7 +2536,6 @@
     border: var(--border);
     border-radius: var(--radius-large);
     background: var(--color-surface);
-    box-shadow: var(--shadow-card);
   }
 
   .sidebar-nav {
@@ -2311,6 +2583,15 @@
 @media (width < 48rem) {
   .app-sidebar {
     justify-content: space-between;
+    min-height: 3rem;
+  }
+
+  main.page {
+    padding: 1rem;
+  }
+
+  .page-title-row {
+    margin-bottom: 0.5rem;
   }
 
   .sidebar-nav,
@@ -2330,66 +2611,60 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  min-height: 1.875rem;
+  min-height: var(--control-form);
   padding: 0 0.5rem;
   border-radius: var(--radius);
-  font-size: var(--text-3);
-  font-weight: var(--weight-medium);
-  color: var(--color-text-muted);
+  font-size: var(--text-4);
+  color: var(--color-text);
   text-decoration: none;
+}
+
+.sidebar-link svg {
+  color: var(--color-text-muted);
 }
 
 .sidebar-link:hover {
   background: var(--color-hover);
-  color: var(--color-text);
 }
 
 .sidebar-link.active {
   background: var(--color-selected);
-  color: var(--color-text);
+  font-weight: var(--weight-strong);
 }
 
-/* A state as a dot and a word: the dot is hollow for a draft, the accent for what is live, red
-   for what is stopped. */
+/* A state is a word in a fine frame, round at the ends: gray for a draft, the accent for what is
+   live, the color of something to read for what the user has still to do, red for what is
+   stopped. */
 .status {
   display: inline-flex;
   align-items: center;
-  gap: 0.4375rem;
-  font-size: var(--text-3);
+  padding: 0 0.4375rem;
+  border-radius: var(--radius-full);
+  box-shadow: inset 0 0 0 1px var(--status-edge, var(--color-border));
+  font-size: var(--text-2);
+  font-weight: var(--weight-medium);
+  line-height: 1.25rem;
   color: var(--color-text-muted);
   white-space: nowrap;
 }
 
-.status::before {
-  content: "";
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 1.5px var(--color-text-faint);
-}
-
 .status-live {
-  color: var(--color-text);
-}
+  --status-edge: color-mix(in srgb, var(--color-accent) 45%, white);
 
-.status-live::before {
-  background: var(--color-accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 16%, transparent);
-}
-
-.status-stopped {
-  color: var(--color-danger);
-}
-
-.status-stopped::before {
-  background: var(--color-danger);
-  box-shadow: none;
+  color: var(--color-accent);
 }
 
 /* Something a user has still to do, such as publishing what was changed. */
-.status-attention::before {
-  background: var(--color-attention-mark);
-  box-shadow: none;
+.status-attention {
+  --status-edge: var(--color-attention-border);
+
+  color: var(--color-attention-mark);
+}
+
+.status-stopped {
+  --status-edge: color-mix(in srgb, var(--color-danger) 40%, white);
+
+  color: var(--color-danger);
 }
 
 input::placeholder,
@@ -2436,4 +2711,51 @@ textarea::placeholder {
 .play-link-card figcaption {
   margin-top: 0.375rem;
   font-size: var(--text-3);
+}
+
+/* Safari on a phone zooms the page in on a field whose text is under 16px and leaves it zoomed.
+   Text on a phone is 14px as on a desk, so every field that is typed into, or tapped to select
+   what it holds, says 16px there. The title of a play is 16px everywhere. */
+@media (width < 40rem) {
+  .field > input,
+  .field > textarea,
+  .header-title-rename,
+  .switcher-search,
+  .tag-picker-search,
+  .template-choices-filter,
+  .link-url,
+  .link-option input[type="password"] {
+    font-size: 1rem;
+  }
+}
+
+/* On a touch screen the small things that are not controls of a row answer around themselves too
+   (tokens.css has the rule for the controls): the mark that leads back to the list, the account,
+   and a switch, whose knob is its ::after. */
+@media (pointer: coarse) {
+  .app-header-brand,
+  .avatar-button {
+    position: relative;
+  }
+
+  .app-header-brand::after,
+  .avatar-button::after,
+  .switch::before {
+    content: "";
+    position: absolute;
+    inset: -0.5rem;
+  }
+
+  .app-header-brand::after {
+    inset: -0.6875rem;
+  }
+
+  /* The links of the sidebar touch, so each is taller and none reaches past itself. */
+  .sidebar-link {
+    min-height: 2.5rem;
+  }
+
+  .switch::before {
+    inset: -0.75rem -0.25rem;
+  }
 }
