@@ -612,11 +612,16 @@ html:has(.enlarged-diagram[open]) {
   font-weight: var(--weight-strong);
 }
 
-/* The print layout: A4 pages, previewed on screen as sheets of the same proportions. Every length
-   of a sheet is a multiple of --u, which is a millimetre on paper and the sheet's width over the
-   paper's on the screen, so the preview is the page at another scale and not a second layout. */
+/* The print layout: pages of A4 or Letter, previewed on screen as sheets of the same proportions.
+   Every length of a sheet is a multiple of --u, which is a millimetre on paper and the sheet's
+   width over the paper's on the screen, so the preview is the page at another scale and not a
+   second layout. The paper is the reader's choice (PrintLayout.tsx), and its millimetres are
+   those of PAPERS in paper.ts. */
 
 .print {
+  --paper-width: 210;
+  --paper-height: 297;
+
   container-type: inline-size;
   width: 100%;
   max-width: 54rem;
@@ -624,12 +629,38 @@ html:has(.enlarged-diagram[open]) {
   padding: var(--space-2);
 }
 
+.print[data-paper="letter"] {
+  --paper-width: 215.9;
+  --paper-height: 279.4;
+}
+
 .print-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
+  gap: var(--space-1) var(--space-2);
   margin-bottom: var(--space-2);
+}
+
+/* The way back is at one end, and the paper and the button that prints on it at the other. */
+.print-paper {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-left: auto;
+  color: var(--color-text-muted);
+  font-weight: var(--weight-medium);
+}
+
+.print-paper select {
+  min-height: var(--control-touch);
+  padding: 0 var(--space-1);
+  border: var(--border-field);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-field);
+  color: var(--color-text);
+  font: inherit;
 }
 
 .print-back {
@@ -654,9 +685,9 @@ html:has(.enlarged-diagram[open]) {
 /* A sheet is at least as tall as the paper is and grows with what it holds: cutting it at the
    ratio would hide on the screen what the printed pages show, a long note or a long list. */
 .sheet {
-  --u: calc(100cqw / 210);
+  --u: calc(100cqw / var(--paper-width));
 
-  aspect-ratio: 210 / 297;
+  aspect-ratio: var(--paper-width) / var(--paper-height);
   margin-bottom: var(--space-2);
   padding: calc(13 * var(--u)) calc(14 * var(--u)) calc(16 * var(--u));
   border: var(--border);
@@ -843,9 +874,9 @@ html:has(.enlarged-diagram[open]) {
    properties, so the muted color, the typeface, and the mark with its color are written out. The
    mark is no taller than the letters rise: an image in a margin box stands on the baseline, and a
    taller one would push the words under the line of the title and the page number. A browser
-   that does not know margin boxes prints the pages without them. */
+   that does not know margin boxes prints the pages without them. The size of the paper is not
+   here: the print layout writes the one the reader chose. */
 @page {
-  size: A4 portrait;
   margin: 13mm 14mm 16mm;
 
   @bottom-left {

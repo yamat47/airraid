@@ -118,6 +118,7 @@ The screens show the things a user works with (playbooks, plays, templates, tags
 - The published snapshot has a print layout: a cover with the playbook title and every play as a small diagram under its number, then one play per upright page with the title, the tags, the diagram, and the note under it. The note is set as paragraphs, an empty line between two, with the label a line starts with ("QB:") in the heavy weight
 - From the second page on, a page carries the playbook title, "Made with AirRaid", and its number over the number of pages. The cover says "Made with AirRaid" under its plays, as a link to the landing page
 - A member of the playbook prints it from View, without a link. Anyone with the view link prints it from the view page
+- The pages are A4 or Letter. The print layout starts on the paper the browser's language stands for, and the reader can choose the other
 - PDF is produced by the browser's print dialog. AirRaid does not generate PDF files itself
 - The diagram of one published play is saved as a PNG file from the same two places, with the play open: the diagram alone, without the title and the note, with AirRaid's mark in its lower right corner. It is what a user posts or pastes somewhere, so whoever sees it learns where it was drawn
 - Both are under "Export": the PDF of the whole playbook and the PNG of the open play

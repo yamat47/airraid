@@ -317,6 +317,8 @@ test("a user publishes a playbook and a viewer opens it on a phone and on paper"
       "F: hitch",
     );
     await expect(viewerPage.getByRole("button", { name: "Print or save as PDF" })).toBeVisible();
+    // The paper follows the browser's language until the reader chooses one: this phone's is en-US.
+    await expect(viewerPage.getByLabel("Paper")).toHaveValue("letter");
     // The button also turns up when every diagram failed, so one of them is checked to have drawn:
     // the print layout reads the images behind the password with the same cookie.
     await expect(
