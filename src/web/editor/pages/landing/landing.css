@@ -409,6 +409,23 @@
   }
 }
 
+/* A phone cannot read Edit in a window 1180px wide drawn 345px wide, so there the picture is Edit
+   on a phone (the <source> in Landing), and the window around it is a phone's body, as around the
+   pictures of the view page further down. */
+@media (width < 40rem) {
+  .landing-window {
+    max-width: var(--landing-phone);
+    margin: 0 auto;
+    padding: 0.5rem;
+    border-radius: 2.25rem;
+    background: var(--color-text);
+  }
+
+  .landing-window img {
+    border-radius: 1.75rem;
+  }
+}
+
 /* The phone stands in front of the window only where the window is wide enough to spare a corner. */
 @media (width < 52rem) {
   .landing-screens .landing-phone {

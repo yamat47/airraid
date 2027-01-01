@@ -11,6 +11,7 @@ import drawFormation from "./landing/draw-formation.webp";
 import drawPlay from "./landing/draw-play.webp";
 import drawTemplate from "./landing/draw-template.webp";
 import editor from "./landing/editor.webp";
+import editorPhone from "./landing/editor-phone.webp";
 import phoneEnlarged from "./landing/phone-enlarged.webp";
 import phoneFirstPlay from "./landing/phone-first-play.webp";
 import phoneOverview from "./landing/phone-overview.webp";
@@ -207,13 +208,16 @@ export function Landing() {
           </div>
           <div className="landing-screens">
             <div className="landing-window">
-              <img
-                src={editor}
-                alt="Edit in AirRaid: the list of plays, a pass play drawn on the field, and its notes"
-                width={1180}
-                height={760}
-                fetchPriority="high"
-              />
+              <picture>
+                <source media="(width < 40rem)" srcSet={editorPhone} width={390} height={664} />
+                <img
+                  src={editor}
+                  alt="Edit in AirRaid: a pass play drawn on the field, and its notes"
+                  width={1180}
+                  height={760}
+                  fetchPriority="high"
+                />
+              </picture>
             </div>
             <Phone
               src={phonePlay}
