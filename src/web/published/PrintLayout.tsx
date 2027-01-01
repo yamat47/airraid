@@ -6,6 +6,7 @@ import { describePlayCount, formatDayInFull } from "./format";
 import { MadeWith } from "./MadeWith";
 import { Notes } from "./Notes";
 import { PageLink } from "./PageLink";
+import { isPaper, PAPER_NAMES, PAPERS, type Paper, readPaper, storePaper } from "./paper";
 import type { PublishedLinks } from "./types";
 
 type PrintLayoutProps = {
@@ -27,22 +28,45 @@ function cssString(text: string): string {
 // button waits for them, since a dialog opened early prints the pages whose diagram has not
 // arrived as blanks. An image that fails counts as arrived, so one broken diagram does not hold
 // the others back. The diagrams of the cover are the same images and are not counted again.
+//
+// The pages are A4 or Letter, whichever the reader prints on (paper.ts). The sheets on the screen
+// take the proportions of the chosen paper, and the print dialog is told its size.
 export function PrintLayout({ title, snapshot, links, onImageError }: PrintLayoutProps) {
   const [settledCount, setSettledCount] = useState(0);
+  const [paper, setPaper] = useState<Paper>(readPaper);
   const pendingCount = snapshot.items.length - settledCount;
   const settle = () => setSettledCount((count) => count + 1);
 
   return (
-    <main className="print">
-      {/* The playbook's title in the margin of every page after the cover. The stylesheet has the
-          rest of the margin (published.css); the title is only known here. The cover's margin is
-          emptied again after it: Chromium lets the later of two page rules win whichever is the
-          more specific, and the stylesheet's rule for the first page comes before this one. */}
-      <style>{`@page { @bottom-left { content: ${cssString(title)}; } } @page :first { @bottom-left { content: none; } }`}</style>
+    <main className="print" data-paper={paper}>
+      {/* What the stylesheet cannot say of the paper (published.css has the rest): its size, which
+          is chosen here, and the playbook's title in the margin of every page after the cover,
+          which is only known here. The cover's margin is emptied again after it: Chromium lets
+          the later of two page rules win whichever is the more specific, and the stylesheet's
+          rule for the first page comes before this one. */}
+      <style>{`@page { size: ${PAPERS[paper].size} portrait; @bottom-left { content: ${cssString(title)}; } } @page :first { @bottom-left { content: none; } }`}</style>
       <div className="print-toolbar">
         <PageLink className="print-back" href={links.overviewHref} links={links}>
           Back to the playbook
         </PageLink>
+        <label className="print-paper">
+          Paper
+          <select
+            value={paper}
+            onChange={(event) => {
+              const chosen = event.target.value;
+              if (!isPaper(chosen)) return;
+              setPaper(chosen);
+              storePaper(chosen);
+            }}
+          >
+            {PAPER_NAMES.map((name) => (
+              <option key={name} value={name}>
+                {PAPERS[name].label}
+              </option>
+            ))}
+          </select>
+        </label>
         <button
           type="button"
           className="view-button"
