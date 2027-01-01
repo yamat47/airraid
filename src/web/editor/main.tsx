@@ -1,6 +1,6 @@
 import { captureException } from "@sentry/browser";
-import { lazy, StrictMode, Suspense } from "react";
-import { createRoot } from "react-dom/client";
+import { lazy, Suspense } from "react";
+import { createRoot, hydrateRoot } from "react-dom/client";
 import { createBrowserRouter, createRoutesFromElements, Outlet, Route } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import "../tokens.css";
@@ -10,6 +10,7 @@ import "../published/published.css";
 import "./editor.css";
 import { startMonitoring } from "../monitoring";
 import { startUsage } from "../usage/usage";
+import { EditorRoot } from "./EditorRoot";
 import { DeleteAccount } from "./pages/DeleteAccount";
 import { Join } from "./pages/Join";
 import { Landing } from "./pages/Landing";
@@ -25,7 +26,6 @@ import { Terms } from "./pages/Terms";
 import { ProfileGate } from "./profile/ProfileGate";
 import { RecordedPages } from "./RecordedPages";
 import { RequireSession } from "./RequireSession";
-import { ConfirmProvider } from "./ui/Confirm";
 
 startMonitoring();
 startUsage();
@@ -98,10 +98,14 @@ const router = createBrowserRouter(
   ),
 );
 
-createRoot(container).render(
-  <StrictMode>
-    <ConfirmProvider>
-      <RouterProvider router={router} onError={(error) => captureException(error)} />
-    </ConfirmProvider>
-  </StrictMode>,
+const page = (
+  <EditorRoot>
+    <RouterProvider router={router} onError={(error) => captureException(error)} />
+  </EditorRoot>
 );
+
+// The landing page arrives with its HTML in the root, written at build time (prerender.tsx), and
+// React takes those elements over. Every other page, and every page of the dev server, arrives
+// with the root empty.
+if (container.hasChildNodes()) hydrateRoot(container, page);
+else createRoot(container).render(page);

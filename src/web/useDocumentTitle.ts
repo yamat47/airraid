@@ -2,6 +2,11 @@ import { useEffect } from "react";
 
 const SITE = "AirRaid";
 
+/** The title of a page: what the page is, then the site. Null is the site alone. */
+export function documentTitle(title: string | null): string {
+  return title === null ? SITE : `${title} - ${SITE}`;
+}
+
 /**
  * Names the page in the browser's tab, its history, and the file a print to PDF is saved as:
  * what the page is, then the site. Null is a page with nothing to name yet, which is the site
@@ -13,6 +18,6 @@ const SITE = "AirRaid";
  */
 export function useDocumentTitle(title: string | null): void {
   useEffect(() => {
-    document.title = title === null ? SITE : `${title} - ${SITE}`;
+    document.title = documentTitle(title);
   }, [title]);
 }

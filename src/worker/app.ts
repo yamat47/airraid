@@ -1,4 +1,5 @@
 import { honoMiddleware } from "@sentry/cloudflare";
+import { getSessionCookie } from "better-auth/cookies";
 import { Hono, type MiddlewareHandler } from "hono";
 import { api } from "./api";
 import { redirectToPublicAddress } from "./public-address";
@@ -26,8 +27,19 @@ app.get("/sample/*", redirectToPublicAddress, (c) =>
   c.env.ASSETS.fetch(new Request(new URL("/sample.html", c.req.url), c.req.raw)),
 );
 
+// The landing page is the editor entry with the page already in it (landing.html), which the build
+// writes for readers that run no script ("The landing page" in docs/design.md). The dev server has
+// no such file and answers with index.html, as it does for every path it does not know.
+app.get("/", redirectToPublicAddress, (c) => {
+  // A browser that holds a session cookie is sent on to the playbooks once the script has asked
+  // who is signed in. It gets the empty entry: the landing page drawn before the script runs would
+  // stand there until then. The cookie is not verified, since nothing is served for it.
+  const entry = getSessionCookie(c.req.raw) === null ? "/landing.html" : "/index.html";
+  return c.env.ASSETS.fetch(new Request(new URL(entry, c.req.url), c.req.raw));
+});
+
 // The pages of the editor entry that are the same for everyone who opens them.
-const PUBLIC_PAGES: ReadonlySet<string> = new Set(["/", "/privacy", "/terms"]);
+const PUBLIC_PAGES: ReadonlySet<string> = new Set(["/privacy", "/terms"]);
 
 // Every other page is the editor's: the build answers with index.html and React Router reads the
 // path. An unknown path under /api stays an API request.
