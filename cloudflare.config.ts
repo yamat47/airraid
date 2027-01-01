@@ -13,7 +13,15 @@ export default defineConfig(({ mode }) => ({
       // Every page goes through the Worker, which sends one opened at the workers.dev address to the
       // public one (src/worker/public-address.ts). The files of the build are served without it. An
       // unknown path falls back to index.html so React Router can resolve it.
-      runWorkerFirst: ["/*", "!/assets/*", "!/favicon.svg", "!/apple-touch-icon.png", "!/og.png"],
+      runWorkerFirst: [
+        "/*",
+        "!/assets/*",
+        "!/favicon.svg",
+        "!/apple-touch-icon.png",
+        "!/og.png",
+        "!/robots.txt",
+        "!/sitemap.xml",
+      ],
       notFoundHandling: "single-page-application",
       // With the default handling, a request for /v.html is redirected to /v. The Worker fetches /v.html
       // and /sample.html through the binding to serve the view and the sample entries, so the rewrite

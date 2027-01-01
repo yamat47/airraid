@@ -387,7 +387,10 @@ test("a user publishes a playbook and a viewer opens it on a phone and on paper"
     await visitorPage.route("**/api/auth/sign-in/social", (route) =>
       route.fulfill({ json: { redirect: false } }),
     );
-    await visitorPage.goto(playbookPath);
+    // The address answers with the editor entry whoever asks, so a search engine is told to leave
+    // it out.
+    const answer = await visitorPage.goto(playbookPath);
+    expect(await answer?.headerValue("x-robots-tag")).toBe("noindex");
     // The landing page offers its two ways on under the headline and again at its foot.
     await visitorPage
       .getByRole("banner")
@@ -410,7 +413,8 @@ test("a user publishes a playbook and a viewer opens it on a phone and on paper"
       }
     });
 
-    await visitorPage.goto("/");
+    const landing = await visitorPage.goto("/");
+    expect(await landing?.headerValue("x-robots-tag")).toBeNull();
     // The video of a play being drawn starts when it comes into view, and its button stops it.
     await visitorPage.getByRole("button", { name: "Play the video" }).scrollIntoViewIfNeeded();
     await visitorPage.getByRole("button", { name: "Pause the video" }).click();

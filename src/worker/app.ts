@@ -26,10 +26,23 @@ app.get("/sample/*", redirectToPublicAddress, (c) =>
   c.env.ASSETS.fetch(new Request(new URL("/sample.html", c.req.url), c.req.raw)),
 );
 
+// The pages of the editor entry that are the same for everyone who opens them.
+const PUBLIC_PAGES: ReadonlySet<string> = new Set(["/", "/privacy", "/terms"]);
+
 // Every other page is the editor's: the build answers with index.html and React Router reads the
 // path. An unknown path under /api stays an API request.
 app.all("/api/*", (c) => c.notFound());
-app.get("*", redirectToPublicAddress, (c) => c.env.ASSETS.fetch(c.req.raw));
+app.get("*", redirectToPublicAddress, async (c) => {
+  const page = await c.env.ASSETS.fetch(c.req.raw);
+  if (PUBLIC_PAGES.has(new URL(c.req.url).pathname)) return page;
+
+  // What is left is behind the sign-in, an invite link, or an address with no page, and each is
+  // answered with the same HTML and a 200. A search engine that found one would list it under
+  // the landing page's description, so it is told to leave them out.
+  const unlisted = new Response(page.body, page);
+  unlisted.headers.set("X-Robots-Tag", "noindex");
+  return unlisted;
+});
 
 // What is left is an API request and gets the API's error shape. A sub-application's own notFound
 // handler is not used by Hono once it is mounted with route().
