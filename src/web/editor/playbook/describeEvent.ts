@@ -1,9 +1,21 @@
-import type { PlaybookEvent } from "../../../shared/api";
+import type { Person, PlaybookEvent } from "../../../shared/api";
 import type { PastRole } from "../../../shared/events";
 import { describePlayCount } from "../../published/format";
 
-// An account that was deleted leaves its events without a name.
-const SOMEONE = "Someone who left AirRaid";
+// The reader's own name on every line of their own playbook says nothing, so the reader is "you".
+// A user ID is one user's for good, and an event carries no other id of who it names. An account
+// that was deleted leaves its events without a name.
+function nameOf(person: Person | null, readerHandle: string): string {
+  if (person === null) return "someone who left AirRaid";
+  return person.handle === readerHandle ? "you" : person.name;
+}
+
+// The words above open a line with a capital. A name stays as its user wrote it.
+function openingWith(person: Person | null, readerHandle: string): string {
+  const name = nameOf(person, readerHandle);
+  if (person !== null && person.handle !== readerHandle) return name;
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
 
 // The play or the template an event is about, by the title it had then.
 function named(kind: "play" | "template", title: string | undefined): string {
@@ -21,8 +33,8 @@ function plural(role: PastRole | undefined): string {
 }
 
 /** What an event of the record says happened, to follow the name of who did it. */
-function describeAction(event: PlaybookEvent): string {
-  const member = event.member?.name ?? "someone who left AirRaid";
+function describeAction(event: PlaybookEvent, readerHandle: string): string {
+  const member = nameOf(event.member ?? null, readerHandle);
   switch (event.action) {
     case "playbook.created":
       return event.title === undefined
@@ -95,7 +107,7 @@ function describeAction(event: PlaybookEvent): string {
   }
 }
 
-/** One line of the record: who did what. */
-export function describeEvent(event: PlaybookEvent): string {
-  return `${event.actor?.name ?? SOMEONE} ${describeAction(event)}`;
+/** One line of the record: who did what, as the user with the ID `readerHandle` reads it. */
+export function describeEvent(event: PlaybookEvent, readerHandle: string): string {
+  return `${openingWith(event.actor, readerHandle)} ${describeAction(event, readerHandle)}`;
 }

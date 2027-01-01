@@ -188,7 +188,6 @@ function NothingPublished({ loaded }: NothingPublishedProps) {
         playbook={playbook}
         title={playbook.title}
         role={role}
-        draft={null}
         isOpen={isInfoOpen}
         onClose={() => setIsInfoOpen(false)}
       />
@@ -467,15 +466,6 @@ function PublishedView({ loaded, snapshot, onRefresh }: PublishedViewProps) {
         playbook={playbook}
         title={title}
         role={role}
-        draft={
-          canEdit
-            ? {
-                plays: loaded.plays.length,
-                hiddenPlays: loaded.plays.filter((play) => play.hidden).length,
-                templates: loaded.templates.length,
-              }
-            : null
-        }
         isOpen={isInfoOpen}
         onClose={() => setIsInfoOpen(false)}
       />
