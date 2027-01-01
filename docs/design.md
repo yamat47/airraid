@@ -751,7 +751,7 @@ Nothing is recorded on the operator's pages, which are in the editor entry: no p
 
 - Enhanced measurement is off for the stream. With it Analytics records by itself: a page view at every change of the history, and form submissions, downloads, and clicks on outbound links, with parameters the page does not choose (the address a form is sent to, the text of a link)
 - Automatic detection of user-provided data is off in the Google tag's settings. With it the tag looks in the page for an email address, a phone number, or a postal address to send hashed, and the pages show the user's own email and the members'
-- Whether the two are off can be read from the stream's `gtag.js`: the entries `__ogt_auto_events` and `__ogt_1p_data_v2` in its list of tags say what is enabled
+- Whether the two are off shows in what the stream's `gtag.js` sends by itself, not in the file: its list of tags has `__ogt_auto_events` and `__ogt_1p_data_v2` with everything enabled while both switches are off. On a page with a form, an email address, a download, an outbound link, and a change of the history, the tag left to its defaults sent one page view and nothing else
 - Data retention is 14 months (the default is 2)
 - The BigQuery link exports daily to a dataset in Tokyo (`asia-northeast1`) of the project `yamat47-airraid`. In the sandbox a table expires after 60 days. Once the project has a billing account, the dataset's default table expiration is set to 14 months or less, which is what the privacy policy says
 

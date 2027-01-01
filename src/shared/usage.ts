@@ -3,7 +3,7 @@
 
 // The stream the records go to. It can only receive, and the browser bundle carries it, so it is
 // no secret. While it is empty nothing is recorded and the tag is not loaded.
-const PRODUCTION_MEASUREMENT_ID: string = "";
+const PRODUCTION_MEASUREMENT_ID: string = "G-M7BP7ZPFVB";
 
 // Vite replaces the condition: the dev server and the tests record nothing.
 export const MEASUREMENT_ID = import.meta.env.PROD ? PRODUCTION_MEASUREMENT_ID : "";
