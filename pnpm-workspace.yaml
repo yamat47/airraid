@@ -13,6 +13,10 @@ overrides:
   # miniflare and @cloudflare/vite-plugin pin ws to exactly 8.23.1, and GHSA-25qv-j4h4-x525 is
   # fixed in 8.23.4. Remove this when both ask for 8.23.4 or later.
   ws@8.23.1: ^8.23.4
+  # @sentry/bundler-plugins, which @sentry/cloudflare brings in, asks for glob ^14.0.6 in its newest
+  # release too, and GHSA-ph72-6qx5-m2gq and GHSA-w4g8-mp59-hhc3 are fixed for no 14.x. Remove this
+  # when it asks for 15.0.14 or later.
+  '@sentry/bundler-plugins>glob': ^15.0.14
 
 # No version younger than 7 days (in minutes) is resolved, transitive ones included, the same
 # wait as Dependabot's cooldown. Strict, because the default falls back to the young version
