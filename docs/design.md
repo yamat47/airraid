@@ -23,10 +23,10 @@ Pages was not chosen for the front end. A Worker with static assets is one deplo
 
 | Path | Contents |
 |---|---|
-| `src/web/` | React application. `editor/`, `view/`, and `sample/` are the three entries; `published/` is the published playbook as a reader sees it (the overview, one play, the print layout), which all three render; `tags/` is the tag chip and its colors |
+| `src/web/` | React application. `editor/`, `view/`, and `sample/` are the three entries; `published/` is the published playbook as a reader sees it (the overview, one play, the print layout), which all three render; `tags/` is the tag chip and its colors; `usage/` records how the pages are used, for all three (see "Usage records") |
 | `src/worker/` | Hono application: routes, authorization, D1 and R2 access |
 | `src/sample/` | The API of the sample: the Worker's routes for playbooks assembled to run in the page, over a database and a bucket in its memory (see "The sample") |
-| `src/shared/` | Types and validation shared by both: the API payloads with their Zod schemas, the roles table, the tag colors, the rule for unpublished changes |
+| `src/shared/` | Types and validation shared by both: the API payloads with their Zod schemas, the roles table, the tag colors, the rule for unpublished changes. Also what the usage records hold of an address, which is tested here as a table |
 | `drizzle/` | Schema and migrations |
 | `docker/`, `Makefile` | Development image and the entry point for every command, as in the library repository |
 | `docs/` | Requirements, design, in-progress plans |
@@ -78,7 +78,7 @@ A page that waits for the answer it cannot draw without shows one line, "Loading
 
 The editor entry runs on a data router (`createBrowserRouter`), for one thing the declarative router does not have: holding a navigation (`useBlocker`, see "Saving"). No route has a loader; every page fetches for itself. A data router catches what a page throws while it renders, so every route sits under one whose `errorElement` says so in the application's words (`PageError`), and the provider reports the error (see "Monitoring").
 
-The view entry is separate so that a phone downloads neither React Router's editor routes nor the library. The sample entry is separate for another reason: it sends the requests of the editor's API client to an API in the page, for as long as the document lives, and a page that means the Worker's API must never be in that document (see "The sample"). The entries share the design tokens, the tag styles (`src/web/tags/`), and the published playbook (`src/web/published/`), which needs neither the router nor the library.
+The view entry is separate so that a phone downloads neither React Router's editor routes nor the library. The sample entry is separate for another reason: it sends the requests of the editor's API client to an API in the page, for as long as the document lives, and a page that means the Worker's API must never be in that document (see "The sample"). The entries share the design tokens, the tag styles (`src/web/tags/`), the published playbook (`src/web/published/`), and the usage records (`src/web/usage/`), which need neither the router nor the library.
 
 ## API
 
@@ -707,6 +707,55 @@ Errors and traces go to Better Stack, which notifies Slack. The owner wants this
 Nothing that opens a playbook or says what is in it may leave with a report. The SDK's collection of users, headers, cookies, query strings, bodies, and query parameters is off, with a type that fails the build when an update adds a category. `redact` then runs over every event and span and takes out the token of a view or an invite link, the parameters Drizzle appends to the message of a failed query, and the labels in the SDK's description of an element.
 
 The browser's stack traces are of the minified bundle: no source maps are uploaded. The Worker's bundle is not minified, so its function names read as they are.
+
+## Usage records
+
+The owner wants to see where people get stuck, before sign-up and after it, at no cost, in records a program can read one by one. The pages send them to Google Analytics (GA4), and Analytics copies every record to BigQuery once a day, which is where they are read with SQL. Both are free at this size: Analytics has no limit on events, the daily export takes 1,000,000 a day, and BigQuery's sandbox needs no billing account. PostHog reads as easily and adds session replay; the owner chose Analytics for what it knows about search and ads. Analytics has no replay, no count of hurried clicks, and no surveys, so the page counts the clicks itself, and replay was left out: the diagram is a canvas, which a replay tool does not show without recording what is drawn.
+
+`src/shared/usage.ts` holds the measurement ID and what is recorded of an address. The ID is a constant and no secret, like the DSN of "Monitoring", and empty outside a production build, so the dev server, the tests, and the Playwright flow load nothing. While the constant itself is empty, production records nothing either.
+
+**What a record may hold.** Nothing that opens a playbook or says what is in it, the rule of "Monitoring" again, and nothing that names a person.
+
+- The address of a page is recorded as the address of its screen: `/playbooks/[id]/edit`, `/v/[token]`. `SCREENS` lists every screen with that address, and an address that is none of them is recorded as `/[unknown]`, so a route added later sends nothing of its address until it is listed. Of the query only what names a campaign stays (`utm_*` and the ids Google's ads add to a click), since that is how Analytics tells where a visit came from. The fragment, which names a play on the view page, is dropped
+- The title of a page is recorded as the name of its screen. The document's title holds the title of the playbook
+- The page a visit came from is kept when it is another site's. A page of this site is recorded as its screen: the browser gives the whole address of one, so the referrer of a page opened from a view link holds the token
+- These three are given to the tag with `gtag("set", ...)` before `gtag("js", ...)`, together with `send_page_view: false` and the cookie's settings, then again for every page, and they are passed with each record the page sends itself. The order matters. The tag of a real stream starts by itself when it loads and passes over the page's `config`: with the settings in `config`, or set after `js`, it sent a page view of its own with the address in the browser, the token of a view link included, and put the cookie on `.yamat47.me`. The stream's tag carries a setting to ignore a `config` that repeats its own (`ignoreDupeGtagConfigCalls`), which is what was seen. The tag of a made-up ID reads the `config`, so this shows only with the stream's own tag
+- A signed-in user's records carry `user_id`, the id of the row in `user`, so that a sign-up can be followed to a publish across days. It is not the user ID a user chooses, which other people see. The name and the email address are never sent
+- A click is described by what the page's source holds: the element, its classes, the landmark or dialog around it, the screen a link goes to, and a name where the control has one (`data-usage`). Never by its text or its label, which can be the title of a play. A click on a canvas is not recorded at all: it draws, and what is drawn is the play
+- The parameters are typed (`UsageEvent` in `src/web/usage/events.ts`). A name or a value that changes there changes for whoever reads the records
+
+**What is recorded** (`src/web/usage/`):
+
+| Record | When |
+|---|---|
+| `page_view` | A page is come to: every page of the router in the editor and the sample entries (`RecordedPages`, a layout route over all of them), and the view page once. Its `screen` is on every other record too |
+| `control_click` | A click on a control, with `control`, `element`, `classes`, `area`, `destination` |
+| `rage_click` | Three clicks within a second and 30 pixels, once per run. Three clicks that select a paragraph do not count |
+| `dead_click` | A click on something that is no control, after which the page changed nothing, scrolled nowhere, and selected no text for a second |
+| `failure_shown` | An element that says something failed came onto the page (`[role="alert"]`, `.notice-error`) |
+| `section_view` | A part of the landing page crossed the middle of the window for the first time (`useSectionViews`) |
+
+The last four are capped at 20 of each per load of a page. The landing page's ways on (the sample, the sign-in, the video's button) and the sample's band carry names, because there the place of a button on the page is the question. Analytics adds its own records (the start of a session, a first visit, the time a page was looked at), with the same address and title.
+
+**When nothing is recorded.** `startUsage` loads the tag only when all of this holds, and every other function is then a no-op:
+
+- The browser's time zone is not one of the European Economic Area, the United Kingdom, or Switzerland, where an analytics cookie needs consent first. AirRaid's users are teams in Japan, and a consent banner for the rest was not worth a screen. The time zone is what a page can read without asking a server; behind the relay the Worker does not see the visitor's country. A visitor from Europe whose computer keeps another time zone is recorded, and a browser that reports UTC is not
+- The browser sends neither Global Privacy Control nor Do Not Track. That is the way to turn the records off the privacy policy names
+- The browser is not driven by a program (`navigator.webdriver`)
+
+Nothing is recorded on the operator's pages, which are in the editor entry: no page view, and no click. A load of the page that starts on one of them does not load the tag at all.
+
+**The cookies.** `_ga` and `_ga_<stream>`, set on `airraid.yamat47.me` alone (`cookie_domain: "none"`; the default is the widest domain, which the owner's other sites are under) and for 14 months, as long as Analytics keeps the records they join. Google signals and ad personalization are off in the tag.
+
+**What is set outside the repository.** The stream's settings decide part of what leaves the page, and they are not in the code:
+
+- Enhanced measurement is off for the stream. With it Analytics records by itself: a page view at every change of the history, and form submissions, downloads, and clicks on outbound links, with parameters the page does not choose (the address a form is sent to, the text of a link)
+- Automatic detection of user-provided data is off in the Google tag's settings. With it the tag looks in the page for an email address, a phone number, or a postal address to send hashed, and the pages show the user's own email and the members'
+- Whether the two are off shows in what the stream's `gtag.js` sends by itself, not in the file: its list of tags has `__ogt_auto_events` and `__ogt_1p_data_v2` with everything enabled while both switches are off. On a page with a form, an email address, a download, an outbound link, and a change of the history, the tag left to its defaults sent one page view and nothing else
+- Data retention is 14 months (the default is 2)
+- The BigQuery link exports daily to a dataset in Tokyo (`asia-northeast1`) of the project `yamat47-airraid`. In the sandbox a table expires after 60 days. Once the project has a billing account, the dataset's default table expiration is set to 14 months or less, which is what the privacy policy says
+
+No test loads Google's tag, so a change here is checked by hand, with the stream's own `gtag.js` (it carries the stream's settings, and behaves unlike the tag of an ID that does not exist): serve it to the dev server's pages, answer the requests to Analytics locally, and read what the tag would have sent. Checked that way, every record had the address, the title, and the referrer as written above, Analytics' own included: on a view link, after `history.pushState` there, on a page opened from one, and after a click that leaves the page.
 
 ## What AirRaid does not have
 

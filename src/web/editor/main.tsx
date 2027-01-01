@@ -9,6 +9,7 @@ import "../tags/tags.css";
 import "../published/published.css";
 import "./editor.css";
 import { startMonitoring } from "../monitoring";
+import { startUsage } from "../usage/usage";
 import { DeleteAccount } from "./pages/DeleteAccount";
 import { Join } from "./pages/Join";
 import { Landing } from "./pages/Landing";
@@ -22,10 +23,12 @@ import { Privacy } from "./pages/Privacy";
 import { Profile } from "./pages/Profile";
 import { Terms } from "./pages/Terms";
 import { ProfileGate } from "./profile/ProfileGate";
+import { RecordedPages } from "./RecordedPages";
 import { RequireSession } from "./RequireSession";
 import { ConfirmProvider } from "./ui/Confirm";
 
 startMonitoring();
+startUsage();
 
 // The parts page shows every part in each of its states, for work on the stylesheets. It exists in
 // development only: a build drops the import together with the condition.
@@ -47,7 +50,7 @@ if (container === null) throw new Error("index.html has no #root element");
 // reported from the provider: caught, it no longer reaches the window, where the SDK listens.
 const router = createBrowserRouter(
   createRoutesFromElements(
-    <Route errorElement={<PageError />}>
+    <Route element={<RecordedPages />} errorElement={<PageError />}>
       <Route path="/" element={<Landing />} />
       <Route path="/privacy" element={<Privacy />} />
       <Route path="/terms" element={<Terms />} />

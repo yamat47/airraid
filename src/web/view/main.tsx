@@ -5,6 +5,7 @@ import "../typeface";
 import "../tags/tags.css";
 import "../published/published.css";
 import "./view.css";
+import { recordPage, startUsage } from "../usage/usage";
 import { ViewPage } from "./ViewPage";
 
 // The monitoring SDK is larger than the page itself, so a phone does not wait for it: it loads beside
@@ -21,6 +22,10 @@ import("../monitoring").then(
     // The page works without it.
   },
 );
+
+// One page, so one page view: the plays of the playbook open under a fragment of its address.
+startUsage();
+recordPage(new URL(window.location.href));
 
 // The Worker serves this entry for every path under /v/, so the token is the first segment after it
 // and "print" after the token selects the print layout. There is no router here: the view page is

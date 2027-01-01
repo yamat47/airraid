@@ -1,5 +1,7 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
 import { Navigate, useLocation } from "react-router";
+import { named, section } from "../../usage/events";
+import { useSectionViews } from "../../usage/useSectionViews";
 import { useDocumentTitle } from "../../useDocumentTitle";
 import { authClient } from "../auth-client";
 import { SiteFooter } from "../SiteFooter";
@@ -38,10 +40,13 @@ function readAskedFor(state: unknown): string | null {
 // application itself. It is an entry of its own (sample.html), so the link is a load and not the
 // router's.
 function WaysIn({
+  place,
   isPending,
   onSignIn,
   note,
 }: {
+  /** Which of the page's two this is, for the usage records. */
+  readonly place: "hero" | "closing";
   readonly isPending: boolean;
   readonly onSignIn: () => void;
   readonly note: string;
@@ -49,10 +54,19 @@ function WaysIn({
   return (
     <div className="landing-ways-in">
       <div className="landing-ways-in-buttons">
-        <a className="button button-primary button-large landing-sample" href="/sample">
+        <a
+          className="button button-primary button-large landing-sample"
+          href="/sample"
+          {...named(`landing_${place}_sample`)}
+        >
           Try the sample playbook
         </a>
-        <GoogleSignInButton size="large" isDisabled={isPending} onClick={onSignIn} />
+        <GoogleSignInButton
+          size="large"
+          isDisabled={isPending}
+          control={`landing_${place}_sign_in`}
+          onClick={onSignIn}
+        />
       </div>
       <p className="landing-note">{note}</p>
     </div>
@@ -143,6 +157,8 @@ export function Landing() {
   useDocumentTitle("A playbook editor for American football");
   const { data: session, isPending } = authClient.useSession();
   const location = useLocation();
+  const pageRef = useRef<HTMLDivElement>(null);
+  useSectionViews(pageRef);
 
   if (session !== null && !isPending) return <Navigate to="/playbooks" replace />;
 
@@ -156,8 +172,8 @@ export function Landing() {
   };
 
   return (
-    <div className="landing">
-      <header className="landing-hero">
+    <div className="landing" ref={pageRef}>
+      <header className="landing-hero" {...section("hero")}>
         <div className="landing-frame">
           <div className="landing-topbar">
             <span className="wordmark">AirRaid</span>
@@ -166,6 +182,7 @@ export function Landing() {
               className="button button-small"
               onClick={signIn}
               disabled={isPending}
+              {...named("landing_top_sign_in")}
             >
               Sign in
             </button>
@@ -179,6 +196,7 @@ export function Landing() {
               team reads them on a phone at the link they already have.
             </p>
             <WaysIn
+              place="hero"
               isPending={isPending}
               onSignIn={signIn}
               note="No account needed, and on a computer you can draw in the sample. AirRaid is free during launch. If the price goes up, we'll tell you before it does."
@@ -206,7 +224,7 @@ export function Landing() {
       </header>
 
       <main>
-        <section className="landing-band landing-band-ground">
+        <section className="landing-band landing-band-ground" {...section("drawing")}>
           <div className="landing-frame">
             <h2>An editor that knows what a route is.</h2>
             <div className="landing-drawing">
@@ -244,7 +262,7 @@ export function Landing() {
           </div>
         </section>
 
-        <section className="landing-band">
+        <section className="landing-band" {...section("publishing")}>
           <div className="landing-frame">
             <h2>Fix a play without sending the playbook again.</h2>
             <p className="landing-band-lede">
@@ -279,7 +297,9 @@ export function Landing() {
               </div>
             </div>
 
-            <h2 className="landing-next">One play per screen.</h2>
+            <h2 className="landing-next" {...section("reading")}>
+              One play per screen.
+            </h2>
             <p className="landing-band-lede">
               The link opens in a phone's browser with no account and no app. Each play fills the
               screen with its assignments underneath. The label a line starts with, like "QB:", is
@@ -306,7 +326,7 @@ export function Landing() {
           </div>
         </section>
 
-        <section className="landing-band landing-band-ground">
+        <section className="landing-band landing-band-ground" {...section("also")}>
           <div className="landing-frame landing-also">
             <div>
               <h2>Split the work.</h2>
@@ -334,7 +354,7 @@ export function Landing() {
           </div>
         </section>
 
-        <section className="landing-band landing-band-ground">
+        <section className="landing-band landing-band-ground" {...section("questions")}>
           <div className="landing-frame">
             <h2>Questions</h2>
             <dl className="landing-questions">
@@ -348,10 +368,15 @@ export function Landing() {
           </div>
         </section>
 
-        <section className="landing-band">
+        <section className="landing-band" {...section("closing")}>
           <div className="landing-frame landing-closing">
             <h2>Start with this week's plays.</h2>
-            <WaysIn isPending={isPending} onSignIn={signIn} note="Free during launch." />
+            <WaysIn
+              place="closing"
+              isPending={isPending}
+              onSignIn={signIn}
+              note="Free during launch."
+            />
           </div>
         </section>
       </main>

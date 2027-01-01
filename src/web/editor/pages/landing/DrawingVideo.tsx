@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { named } from "../../../usage/events";
 import { PauseVideoIcon, PlayVideoIcon } from "../../ui/icons";
 import drawingMp4 from "./drawing.mp4";
 import drawing from "./drawing.webp";
@@ -126,6 +127,7 @@ export function DrawingVideo() {
         className="button button-small landing-video-toggle"
         aria-label={isPlaying ? "Pause the video" : "Play the video"}
         onClick={toggle}
+        {...named(isPlaying ? "landing_video_pause" : "landing_video_play")}
       >
         {isPlaying ? <PauseVideoIcon /> : <PlayVideoIcon />}
       </button>
