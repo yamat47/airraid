@@ -71,7 +71,7 @@ the `Makefile` invokes it from the host with `docker compose -f docker/compose.y
 | Tests for a single file | `make test FILE=src/worker/api.test.ts` |
 | The Playwright flow (starts the dev server with local D1 and R2) | `make e2e` (`make e2e ARGS="--trace on"` and so on) |
 | Type check / lint / auto-fix | `make typecheck` / `make lint` / `make fix` |
-| Build the client and the Worker | `make build` (`.cloudflare/output/`) |
+| Build the client and the Worker, then the landing page as HTML (`vite.prerender.config.ts`) | `make build` (`.cloudflare/output/`) |
 | Generate a migration from the schema / apply migrations locally | `make db-generate NAME=<name>` / `make db-migrate` |
 | Add or update dependencies | `make pnpm ARGS="add -D <pkg>"` (the lockfile is also updated on the host) |
 | Other pnpm commands | `make pnpm ARGS="run db:query:local --sql 'select count(*) from plays'"` and so on |

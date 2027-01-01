@@ -153,8 +153,11 @@ const QUESTIONS: ReadonlyArray<readonly [question: string, answer: string]> = [
   ["Can I draw on a phone?", "No. Reading works on any phone. Drawing needs a computer."],
 ];
 
+/** What the page is named, which the HTML written at build time carries too (prerender.tsx). */
+export const LANDING_TITLE = "A playbook editor for American football";
+
 export function Landing() {
-  useDocumentTitle("A playbook editor for American football");
+  useDocumentTitle(LANDING_TITLE);
   const { data: session, isPending } = authClient.useSession();
   const location = useLocation();
   const pageRef = useRef<HTMLDivElement>(null);
