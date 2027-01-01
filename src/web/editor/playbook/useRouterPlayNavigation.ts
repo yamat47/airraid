@@ -2,7 +2,8 @@ import { useRef } from "react";
 import { useLocation, useNavigate } from "react-router";
 import type { PlayNavigation } from "../../published/types";
 
-function readPlayId(hash: string): string | null {
+/** The play an address has open: the id in its hash, as View and Edit both write it. */
+export function readPlayId(hash: string): string | null {
   const encoded = hash.slice(1);
   if (encoded === "") return null;
   // A hash that is not valid percent-encoding is nobody's play id: the page shows the overview.
@@ -13,7 +14,7 @@ function readPlayId(hash: string): string | null {
   }
 }
 
-function hashOf(playId: string): string {
+export function hashOf(playId: string): string {
   return `#${encodeURIComponent(playId)}`;
 }
 

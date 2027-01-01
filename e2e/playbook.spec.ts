@@ -545,13 +545,32 @@ test("a user publishes a playbook and a viewer opens it on a phone and on paper"
       }
     });
 
-    // The pages are the application's own View and Edit, at the sample's addresses.
+    // The tabs keep the play that is open: it is chosen first, and how it is opened second.
+    const mode = visitorPage.getByRole("navigation", { name: "Mode" });
     await visitorPage.goto("/sample");
+    await visitorPage.getByRole("link", { name: /Tunnel Screen/ }).click();
+    await mode.getByRole("link", { name: "Edit" }).click();
+    await expect(visitorPage.getByLabel("Play title")).toHaveValue("Gun Trips Rt - Tunnel Screen");
+    await mode.getByRole("link", { name: "View" }).click();
+    await expect(visitorPage.getByRole("heading", { name: /Tunnel Screen/ })).toBeVisible();
+    // A hidden play is not in what is published, so View opens its overview and says why.
+    await mode.getByRole("link", { name: "Edit" }).click();
     await visitorPage
-      .getByRole("navigation", { name: "Mode" })
-      .getByRole("link", { name: "Edit" })
+      .getByRole("navigation", { name: "Plays" })
+      .getByRole("button", { name: "Gun Trey Rt - GT Counter Bash (hidden)" })
       .click();
-    await expect(visitorPage).toHaveURL("/sample/edit");
+    await expect(visitorPage.getByLabel("Play title")).toHaveValue("Gun Trey Rt - GT Counter Bash");
+    await mode.getByRole("link", { name: "View" }).click();
+    await expect(visitorPage).toHaveURL("/sample");
+    await expect(
+      visitorPage.getByText(
+        '"Gun Trey Rt - GT Counter Bash" is hidden from viewers, so it isn\'t in View.',
+      ),
+    ).toBeVisible();
+
+    // The pages are the application's own View and Edit, at the sample's addresses.
+    await mode.getByRole("link", { name: "Edit" }).click();
+    await expect(visitorPage).toHaveURL(/\/sample\/edit#.+$/);
     await expect(visitorPage.getByText("Your changes won't be kept.")).toBeVisible();
     await expect(visitorPage.getByRole("button", { name: "Publish" })).toBeDisabled();
 
@@ -603,8 +622,13 @@ test("a user publishes a playbook and a viewer opens it on a phone and on paper"
     letRequestGo();
 
     // Edit opens on the first of the sample's plays, and the list has the playbook whole.
-    await expect(newcomerPage).toHaveURL(/\/playbooks\/[^/]+\/edit$/);
+    await expect(newcomerPage).toHaveURL(/\/playbooks\/[^/]+\/edit#.+$/);
     await expect(newcomerPage.getByLabel("Play title")).toHaveValue(SAMPLE_FIRST_PLAY_TITLE);
+    // The open play is in the address, so a reload opens it again.
+    await newcomerPage.getByRole("button", { name: "Next play" }).click();
+    await expect(newcomerPage.getByLabel("Play title")).toHaveValue("Ace Rt - Wide Zone Keeper Rt");
+    await newcomerPage.reload();
+    await expect(newcomerPage.getByLabel("Play title")).toHaveValue("Ace Rt - Wide Zone Keeper Rt");
     await newcomerPage.goto("/playbooks");
     await expect(
       newcomerPage.getByRole("listitem").filter({ hasText: "Sample playbook" }),

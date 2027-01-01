@@ -369,7 +369,26 @@
     display: none;
   }
 
-  .app-header-over-play .app-header-tabs,
+  /* Over a play the header is the one row Edit's is on a phone, the mark and the tabs, so that
+     the two ways the play is open are a tap apart and stand where they do in Edit. The title, the
+     account, and the playbook's actions are a tap away, behind "All plays". */
+  .app-header-over-play:has(.app-header-tabs) {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: "path tabs";
+    gap: 0 0.25rem;
+  }
+
+  .app-header-over-play:has(.app-header-tabs) .app-header-path > :not(.app-header-brand),
+  .app-header-over-play:has(.app-header-tabs) > .avatar-button {
+    display: none;
+  }
+
+  .app-header-over-play .app-header-tabs {
+    min-height: 3rem;
+    margin-left: 0.25rem;
+  }
+
+  /* Without tabs (a suspended playbook) the title keeps the row. */
   .app-header-over-play .app-header-actions {
     display: none;
   }
