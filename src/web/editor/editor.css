@@ -796,6 +796,13 @@
   overflow-wrap: anywhere;
 }
 
+/* What a notice offers keeps to one line: on a phone the sentence beside it is what wraps, and a
+   button pressed into two lines ("Copy link") stands taller than the notice's text. */
+.notice > :is(button, a) {
+  flex: none;
+  white-space: nowrap;
+}
+
 /* Where a notice offers more than to be dismissed: the way back first, then the dismissal. */
 .notice-actions {
   flex: none;
