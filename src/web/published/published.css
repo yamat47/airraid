@@ -43,23 +43,17 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 0 var(--space-2);
-  align-items: end;
+  align-items: center;
   padding: var(--space-3) var(--space-2) var(--space-2);
   border-bottom: var(--border);
 }
 
 .overview-header h1 {
-  grid-column: 1 / -1;
   margin: 0;
   font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2.25rem);
   line-height: 1.15;
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
-}
-
-.overview-meta {
-  margin: var(--space-1) 0 0;
-  color: var(--color-text-muted);
 }
 
 /* Outlined and not filled: on this page the plays are what a viewer came for, and a file of them

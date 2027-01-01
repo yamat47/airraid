@@ -2,7 +2,6 @@ import { useEffect } from "react";
 import type { PublishedSnapshot } from "../../shared/api";
 import { PageLoading } from "../PageLoading";
 import { PdfLink, PngAction } from "../published/ExportMenu";
-import { describePlayCount, formatDay } from "../published/format";
 import { MadeWith } from "../published/MadeWith";
 import { PublishedPlaybook } from "../published/PublishedPlaybook";
 import type { PlayNavigation, PublishedLinks } from "../published/types";
@@ -109,9 +108,6 @@ function SharedPlaybook({ token, title, snapshot, layout, onImageError }: Shared
       overviewHeader={
         <header className="overview-header">
           <h1>{title}</h1>
-          <p className="overview-meta">
-            {describePlayCount(snapshot.items.length)}, published {formatDay(snapshot.publishedAt)}
-          </p>
           <PdfLink className="overview-export" printHref={printHref} links={links} />
         </header>
       }
