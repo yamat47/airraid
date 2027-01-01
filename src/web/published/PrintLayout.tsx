@@ -3,6 +3,7 @@ import type { PublishedSnapshot } from "../../shared/api";
 import { TagChip } from "../tags/TagChip";
 import { recordUsage } from "../usage/usage";
 import { describePlayCount, formatDayInFull } from "./format";
+import { MadeWith } from "./MadeWith";
 import { Notes } from "./Notes";
 import { PageLink } from "./PageLink";
 import type { PublishedLinks } from "./types";
@@ -79,6 +80,9 @@ export function PrintLayout({ title, snapshot, links, onImageError }: PrintLayou
             </li>
           ))}
         </ol>
+        <footer className="sheet-cover-foot">
+          <MadeWith from="pdf" />
+        </footer>
       </section>
       {snapshot.items.map((item, index) => (
         <section key={item.playId} className="sheet sheet-play" aria-label={item.title}>

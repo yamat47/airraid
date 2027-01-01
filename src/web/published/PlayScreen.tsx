@@ -22,6 +22,8 @@ type PlayScreenProps = {
   readonly titleLevel: "h1" | "h2";
   /** A control of the page's own at the end of the bar. */
   readonly action?: ReactNode;
+  /** What the page puts under the play's note. */
+  readonly footer?: ReactNode;
   readonly onImageError: () => void;
 };
 
@@ -55,6 +57,7 @@ export function PlayScreen({
   navigation,
   titleLevel: Title,
   action,
+  footer,
   onImageError,
 }: PlayScreenProps) {
   const { move: moveToPlay, close: closePlay } = navigation;
@@ -231,6 +234,7 @@ export function PlayScreen({
               <Notes className="play-text-notes" text={item.notes} />
             )}
           </div>
+          {footer !== undefined && <footer className="published-footer">{footer}</footer>}
         </div>
       </article>
       {isEnlarged && (

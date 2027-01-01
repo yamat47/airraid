@@ -20,6 +20,8 @@ type PublishedPlaybookProps = {
    * play to offer it from.
    */
   readonly playAction?: (play: NumberedItem) => ReactNode;
+  /** What closes the overview and an open play, on a page that has something to say there. */
+  readonly footer?: ReactNode;
   /**
    * A diagram did not load. The image routes answer only the versions of the current snapshot, so
    * the usual cause is a publish since this page read the snapshot, and reading it again fixes it.
@@ -50,6 +52,7 @@ export function PublishedPlaybook({
   overviewHeader,
   playTitleLevel,
   playAction,
+  footer,
   onImageError,
 }: PublishedPlaybookProps) {
   // The names of the tags the overview is narrowed to. It is kept here and not in the overview,
@@ -94,6 +97,7 @@ export function PublishedPlaybook({
         onFilterChange={setFilter}
         links={links}
         navigation={navigation}
+        footer={footer}
         onImageError={onImageError}
       />
     );
@@ -106,6 +110,7 @@ export function PublishedPlaybook({
       navigation={navigation}
       titleLevel={playTitleLevel}
       action={playAction?.(openPlay)}
+      footer={footer}
       onImageError={onImageError}
     />
   );

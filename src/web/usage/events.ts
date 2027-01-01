@@ -2,9 +2,9 @@
 // values are read from the records by name, so one that changes here changes for whoever reads
 // them: say so in the pull request.
 
-// The controls that carry a name of their own: the ways on from the landing page and from the
-// sample, where the place of a button on the page is the question. Every other control is known
-// by its element and its classes.
+// The controls that carry a name of their own: the ways on from the landing page, from the sample,
+// and from a playbook that was handed on, where the place of a button or a link is the question.
+// Every other control is known by its element and its classes.
 export type Control =
   | "landing_top_sign_in"
   | "landing_hero_sample"
@@ -14,7 +14,9 @@ export type Control =
   | "landing_video_play"
   | "landing_video_pause"
   | "sample_band_sign_in"
-  | "sample_band_playbooks";
+  | "sample_band_playbooks"
+  | "made_with_view_link"
+  | "made_with_pdf";
 
 /** The parts of the landing page, in the order a visitor scrolls through them. */
 export const SECTIONS = [

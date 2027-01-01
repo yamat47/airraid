@@ -3,6 +3,7 @@ import type { PublishedSnapshot } from "../../shared/api";
 import { PageLoading } from "../PageLoading";
 import { ExportMenu } from "../published/ExportMenu";
 import { describePlayCount, formatDay } from "../published/format";
+import { MadeWith } from "../published/MadeWith";
 import { PublishedPlaybook } from "../published/PublishedPlaybook";
 import type { PlayNavigation, PublishedLinks } from "../published/types";
 import { recordUsage } from "../usage/usage";
@@ -130,6 +131,7 @@ function SharedPlaybook({ token, title, snapshot, layout, onImageError }: Shared
           openPlay={play}
         />
       )}
+      footer={<MadeWith from="view_link" />}
       onImageError={onImageError}
     />
   );
