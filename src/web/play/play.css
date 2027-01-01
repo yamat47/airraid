@@ -56,16 +56,17 @@
   flex-direction: column;
 }
 
-/* Share closes the header, at the size of a control a pointer hits: the play is what the page is
-   for, and the button is not to stand over it. */
+/* Share closes the header as the actions of the view page's bar close theirs (.play-bar-action in
+   published.css): words and a mark without a frame, a step smaller and quieter than the name
+   across from them, with a ground the size a finger hits. A framed button filled the header's
+   height on a phone and outweighed the name. */
 .play-page-share {
-  --view-button-height: var(--control);
-  --view-button-inset: 0.75rem;
-
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4em;
+  gap: 0.375rem;
   font-size: var(--text-3);
+}
+
+.play-page-share svg {
+  flex: none;
 }
 
 /* "Made with AirRaid" in a band at the foot, as the view page has it (.view-footer in view.css,

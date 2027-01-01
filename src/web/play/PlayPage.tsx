@@ -218,11 +218,7 @@ function Share({ url, title }: { readonly url: string; readonly title: string })
   };
 
   return (
-    <button
-      type="button"
-      className="view-button view-button-framed play-page-share"
-      onClick={share}
-    >
+    <button type="button" className="play-bar-action play-page-share" onClick={share}>
       <ShareIcon />
       {/* Said to a screen reader when it changes, which the look alone does not do. */}
       <span aria-live="polite">{isCopied ? "Link copied" : "Share"}</span>
