@@ -818,7 +818,12 @@
   color: var(--color-danger);
 }
 
+/* The notice has a color of its own, so a button in it is a frame on white: one filled with the
+   accent set a second color against the yellow, and the gray of a button's ground looked soiled
+   on it. */
 .notice-warn {
+  --color-control: var(--color-surface);
+
   border-color: var(--color-attention-border);
   background: var(--color-attention);
 }

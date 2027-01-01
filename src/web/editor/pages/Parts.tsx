@@ -277,7 +277,7 @@ export function Parts() {
             <p className="notice">Something the user is told.</p>
             <div className="notice notice-warn">
               <span>There are unpublished changes in Edit.</span>
-              <button type="button" className="button button-small button-primary">
+              <button type="button" className="button button-small">
                 Publish
               </button>
             </div>

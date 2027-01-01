@@ -371,7 +371,7 @@ function PublishedView({ loaded, snapshot, onRefresh }: PublishedViewProps) {
             </span>
             <button
               type="button"
-              className="button button-small button-primary"
+              className="button button-small"
               disabled={publisher.isBusy}
               onClick={() => void publish()}
             >
