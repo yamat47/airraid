@@ -138,7 +138,7 @@ The screens show the things a user works with (playbooks, plays, templates, tags
 
 - Anyone opens the sample playbook (3.2) at a fixed address, without an account: its published version (3.6), with the print layout (3.7)
 - It is the application itself over the sample's plays, not a picture of it, so what a visitor sees there is what their team would open from a link
-- A visitor on a PC also edits it as its owner would (3.3): draws, names, tags, orders, hides, and publishes, and then sees the published version as they left it
+- A visitor also edits it as its owner would (3.3), on a phone too: draws, names, tags, orders, hides, and publishes, and then sees the published version as they left it
 - Nothing of a visit is stored, and no visitor sees what another did. What a visitor changes is in their own browser and is gone when they reload or leave
 - The sample is not shared. The sharing dialog opens and shows what sharing is, and neither link can be turned on. The sample is not renamed, duplicated, or deleted
 - The page says that it is a sample and offers the sign-in, which leads to a playbook of one's own

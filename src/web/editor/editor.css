@@ -476,14 +476,6 @@
   gap: 0.25rem;
 }
 
-/* Where the place does not offer Edit on a phone (the sample), the control is for a window that
-   fits Edit, and View stands without it. */
-@media (width < 40rem) {
-  .mode-switch-not-on-phone {
-    display: none;
-  }
-}
-
 .tab {
   position: relative;
   display: inline-flex;

@@ -127,10 +127,7 @@ const STEPS: ReadonlyArray<readonly [src: string, alt: string, caption: string]>
 
 const QUESTIONS: ReadonlyArray<readonly [question: string, answer: string]> = [
   ["What does it cost?", "Nothing during launch. If that changes, we'll tell you before it does."],
-  [
-    "Can I draw in the sample?",
-    "Yes, on a computer, without an account. Nothing you draw there is kept.",
-  ],
+  ["Can I draw in the sample?", "Yes, without an account. Nothing you draw there is kept."],
   [
     "Who has to sign in?",
     "Whoever edits, with Google. Viewers open the link and sign in to nothing.",
@@ -150,7 +147,10 @@ const QUESTIONS: ReadonlyArray<readonly [question: string, answer: string]> = [
     "It stays in the Trash for 30 days, and you can restore it.",
   ],
   ["Can we write in Japanese?", "Yes, for titles and notes. The screens are in English for now."],
-  ["Can I draw on a phone?", "No. Reading works on any phone. Drawing needs a computer."],
+  [
+    "Can I draw on a phone?",
+    "Yes, with a finger. 2 fingers zoom into the field. A whole playbook is still quicker on a computer.",
+  ],
 ];
 
 /** What the page is named, which the HTML written at build time carries too (prerender.tsx). */
@@ -202,11 +202,8 @@ export function Landing() {
               place="hero"
               isPending={isPending}
               onSignIn={signIn}
-              note="No account needed, and on a computer you can draw in the sample. AirRaid is free during launch. If the price goes up, we'll tell you before it does."
+              note="No account needed, and you can draw in the sample. AirRaid is free during launch. If the price goes up, we'll tell you before it does."
             />
-            <p className="landing-note landing-note-phone">
-              Draw on a computer. Read on any phone.
-            </p>
           </div>
           <div className="landing-screens">
             <div className="landing-window">

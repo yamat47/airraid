@@ -14,10 +14,7 @@ export function ModeSwitch({ playbookId, mode, canView }: ModeSwitchProps) {
   const place = usePlaybookPlace();
 
   return (
-    <nav
-      className={place.offersEditOnPhone ? "tabs" : "tabs mode-switch-not-on-phone"}
-      aria-label="Mode"
-    >
+    <nav className="tabs" aria-label="Mode">
       {canView ? (
         <Link
           to={place.viewPath(playbookId)}

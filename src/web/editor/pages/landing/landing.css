@@ -91,12 +91,6 @@
   color: var(--color-text-muted);
 }
 
-/* Said only where the page is read on a phone: the sample opens there, and drawing does not. */
-.landing-note-phone {
-  display: none;
-  margin-top: 0.375rem;
-}
-
 /* Edit as a window, with the phone that reads what it publishes standing in front of its corner. */
 .landing-screens {
   position: relative;
@@ -397,10 +391,6 @@
 
   .landing-sample {
     align-self: stretch;
-  }
-
-  .landing-note-phone {
-    display: block;
   }
 
   .landing-band {
