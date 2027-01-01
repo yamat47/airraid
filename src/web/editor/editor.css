@@ -1521,6 +1521,33 @@
   gap: var(--space-1);
 }
 
+/* In a column as narrow as a phone the title has a line of its own, over the tags and the
+   actions: beside them it kept a third of the row, which is the first two words of a play. What is
+   said of a hidden play has the line under the title, so the actions are items of the row itself. */
+@container (width < 32rem) {
+  .play-header {
+    flex-wrap: wrap;
+    row-gap: 0;
+    height: auto;
+    padding-top: var(--space-1);
+  }
+
+  .play-title,
+  .play-kind + .play-title {
+    order: -2;
+    flex: 1 1 100%;
+    margin-left: -0.375rem;
+  }
+
+  .play-actions {
+    display: contents;
+  }
+
+  .play-actions > button:first-of-type {
+    margin-left: auto;
+  }
+}
+
 /* The tag picker of a play and the tag filter of the rail: a list of tags to tick. */
 .tag-picker:popover-open,
 .tag-filter:popover-open {
@@ -1647,6 +1674,14 @@
   margin-right: 0.375rem;
   font-size: var(--text-3);
   color: var(--color-text-muted);
+}
+
+@container (width < 32rem) {
+  .play-hidden-note {
+    order: -1;
+    flex: 1 1 100%;
+    margin-right: 0;
+  }
 }
 
 /* The pressed state of a button that is a switch, such as "Hidden". */
