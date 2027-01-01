@@ -8,7 +8,7 @@ import type {
 } from "../../../shared/api";
 import { isAllowedIn } from "../../../shared/roles";
 import { formatDay } from "../../published/format";
-import { recordUsage, thenRecord } from "../../usage/usage";
+import { thenRecord } from "../../usage/usage";
 import { useDocumentTitle } from "../../useDocumentTitle";
 import { usePopover } from "../../usePopover";
 import { AppSidebar } from "../AppSidebar";
@@ -88,8 +88,11 @@ export function Playbooks() {
   useDocumentTitle("Playbooks");
   const navigate = useNavigate();
   const [state, setState] = useState<ListState>({ status: "loading" });
-  // A request that creates a playbook is out: a second click would create a second one.
-  const [isCreating, setIsCreating] = useState(false);
+  // What the page says while a request that creates a playbook is out, from the press on: the
+  // request takes a moment on a slow connection, and a screen that stood still read as a press
+  // that did nothing. A second click meanwhile would create a second playbook.
+  const [creating, setCreating] = useState<string | null>(null);
+  const isCreating = creating !== null;
   // The last thing asked for here that was not done.
   const [failure, setFailure] = useState<string | null>(null);
   const confirm = useConfirm();
@@ -126,16 +129,24 @@ export function Playbooks() {
       .then((list) => setState({ status: "ready", ...list }))
       .catch(() => setState({ status: "error" }));
 
-  // Opens a playbook that was created a moment ago in Edit, with its title as a field.
-  const openNew = (created: Promise<{ readonly playbook: Playbook }>, failureMessage: string) => {
+  // Opens a playbook that was created a moment ago in Edit. One the user is about to name opens
+  // with its title as a field.
+  const openCreated = (
+    created: Promise<{ readonly playbook: Playbook }>,
+    {
+      waiting,
+      failure: failureMessage,
+      isNamedNext,
+    }: { readonly waiting: string; readonly failure: string; readonly isNamedNext: boolean },
+  ) => {
     setFailure(null);
-    setIsCreating(true);
+    setCreating(waiting);
     created
       .then(({ playbook }) =>
-        navigate(`/playbooks/${playbook.id}/edit`, { state: { isNew: true } }),
+        navigate(`/playbooks/${playbook.id}/edit`, { state: { isNew: isNamedNext } }),
       )
       .catch(() => {
-        setIsCreating(false);
+        setCreating(null);
         setFailure(failureMessage);
       });
   };
@@ -143,36 +154,40 @@ export function Playbooks() {
   // The playbook exists before it has a name: it is created as it is and opened, and its title is
   // the first thing the editor offers to type.
   const addPlaybook = () => {
-    openNew(
+    openCreated(
       createNewPlaybook(NEW_PLAYBOOK_TITLE).then(
         thenRecord({ name: "playbook_created", start: "empty" }),
       ),
-      "Couldn't create the playbook. Try again.",
+      {
+        waiting: "Creating your playbook…",
+        failure: "Couldn't create the playbook. Try again.",
+        isNamedNext: true,
+      },
     );
   };
 
   // A playbook to try the editor on: the user owns it like any other and changes or deletes it
   // freely.
-  const addSamplePlaybook = async () => {
-    setFailure(null);
-    setIsCreating(true);
-    try {
-      const playbook = await createSamplePlaybook();
-      recordUsage({ name: "playbook_created", start: "sample" });
-      await navigate(`/playbooks/${playbook.id}/edit`);
-    } catch {
-      // The list is read again, in case taking the unfinished playbook away failed too.
-      await reload();
-      setIsCreating(false);
-      setFailure("Couldn't create the sample playbook. Try again.");
-    }
+  const addSamplePlaybook = () => {
+    openCreated(
+      createSamplePlaybook().then(thenRecord({ name: "playbook_created", start: "sample" })),
+      {
+        waiting: "Creating the sample playbook…",
+        failure: "Couldn't create the sample playbook. Try again.",
+        isNamedNext: false,
+      },
+    );
   };
 
   // The copy is the user's own and opens like a new playbook, its title ready to be changed.
   const duplicate = (playbook: PlaybookListItem) => {
-    openNew(
+    openCreated(
       duplicatePlaybook(playbook.id).then(thenRecord({ name: "playbook_created", start: "copy" })),
-      `Couldn't duplicate "${playbook.title}". Try again.`,
+      {
+        waiting: `Duplicating "${playbook.title}"…`,
+        failure: `Couldn't duplicate "${playbook.title}". Try again.`,
+        isNamedNext: true,
+      },
     );
   };
 
@@ -230,6 +245,8 @@ export function Playbooks() {
       .catch(() => setFailure(`Couldn't delete "${playbook.title}". Try again.`));
   };
 
+  const isEmpty = state.status === "ready" && state.playbooks.length === 0;
+
   const addButton = (
     <button
       type="button"
@@ -251,6 +268,10 @@ export function Playbooks() {
           {state.status === "ready" && state.playbooks.length > 0 && addButton}
         </div>
         <FailureNotice message={failure} onDismiss={() => setFailure(null)} />
+        {/* The empty list says it under its own buttons, where the press was. */}
+        {!isEmpty && (
+          <div role="status">{creating !== null && <p className="muted">{creating}</p>}</div>
+        )}
         {shared !== undefined && (
           <PlaybookSharing
             key={shared.id}
@@ -272,7 +293,7 @@ export function Playbooks() {
         {state.status === "error" && (
           <p className="notice notice-error">Couldn't load your playbooks. Reload the page.</p>
         )}
-        {state.status === "ready" && state.playbooks.length === 0 && (
+        {isEmpty && (
           <div className="empty">
             <h2>No playbooks yet</h2>
             <p>Create your first playbook, or start with the sample.</p>
@@ -282,14 +303,14 @@ export function Playbooks() {
                 type="button"
                 className="button button-small"
                 disabled={isCreating}
-                onClick={() => void addSamplePlaybook()}
+                onClick={addSamplePlaybook}
               >
                 Try the sample playbook
               </button>
             </div>
-            <p className="empty-note">
-              The sample has {SAMPLE_PLAYS.length} plays. Change anything you like to see how the
-              editor works.
+            <p className="empty-note" role="status">
+              {creating ??
+                `The sample has ${SAMPLE_PLAYS.length} plays. Change anything you like to see how the editor works.`}
             </p>
           </div>
         )}

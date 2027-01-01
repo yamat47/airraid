@@ -97,32 +97,86 @@ playbookRoutes.get("/", async (c) => {
   });
 });
 
+// The playbook and what it starts with are one batch: the templates, the tags, and the plays a
+// request names are there with the playbook or the playbook is not there at all, so a page that
+// goes away while it waits leaves no playbook with half of them. The plays stand in the order of
+// the request. The templates and the tags are listed by when they were made, so each list ends now
+// and the ones before it are a millisecond apart. The record says that the playbook was created
+// and nothing of what was in it.
 playbookRoutes.post("/", async (c) => {
   const body = await parseJsonBody(c, CreatePlaybookRequest);
   const db = createDb(c.env.DB);
   const now = Date.now();
+  const caller = c.var.user;
   const draft = {
     id: crypto.randomUUID(),
-    ownerId: c.var.user.id,
+    ownerId: caller.id,
     title: body.title,
     createdAt: now,
     updatedAt: now,
     deletedAt: null,
     suspendedAt: null,
   };
+  const madeAt = (index: number, count: number) => now - (count - 1 - index);
+  const templateRows = body.templates.map(({ title, data }, index) => ({
+    id: crypto.randomUUID(),
+    playbookId: draft.id,
+    title,
+    data,
+    version: 1,
+    createdAt: madeAt(index, body.templates.length),
+    updatedAt: madeAt(index, body.templates.length),
+  }));
+  const tagRows = body.tags.map(({ name, color }, index) => ({
+    id: crypto.randomUUID(),
+    playbookId: draft.id,
+    name,
+    color,
+    createdAt: madeAt(index, body.tags.length),
+  }));
+  const playRows = body.plays.map(({ title, notes, data, hidden }, position) => ({
+    id: crypto.randomUUID(),
+    playbookId: draft.id,
+    position,
+    title,
+    notes,
+    data,
+    version: 1,
+    updatedAt: now,
+    updatedBy: caller.id,
+    hidden,
+    deletedAt: null,
+  }));
+  // The tags each play carries, in the playbook's order, as every answer lists them. A play
+  // without tags has no entry.
+  const playTagIds = Object.fromEntries(
+    body.plays.flatMap(({ tags: names }, position) => {
+      const play = playRows[position];
+      const tagIds = tagRows.filter((tag) => names.includes(tag.name)).map((tag) => tag.id);
+      return play === undefined || tagIds.length === 0 ? [] : [[play.id, tagIds] as const];
+    }),
+  );
 
   const playbook = await withNewPlaybookCode(db, async (code) => {
     await db.batch([
       db.insert(playbooks).values({ ...draft, code }),
       db.insert(memberships).values({
         playbookId: draft.id,
-        userId: c.var.user.id,
+        userId: caller.id,
         role: "owner",
         createdAt: now,
       }),
+      ...templateRows.map((row) => db.insert(playTemplates).values(row)),
+      ...tagRows.map((row) => db.insert(tags).values(row)),
+      ...playRows.map((row) => db.insert(plays).values(row)),
+      // One statement per play: D1 binds at most 100 values to a statement, a row here is two,
+      // and a play carries at most PLAY_TAGS_MAX tags.
+      ...Object.entries(playTagIds).map(([playId, tagIds]) =>
+        db.insert(playTags).values(tagIds.map((tagId) => ({ playId, tagId }))),
+      ),
       recordEvent(db, {
         playbookId: draft.id,
-        actorId: c.var.user.id,
+        actorId: caller.id,
         action: "playbook.created",
         subject: { title: draft.title },
         at: now,
@@ -135,12 +189,15 @@ playbookRoutes.post("/", async (c) => {
     {
       playbook,
       role: "owner",
-      plays: [],
+      plays: playRows,
       deletedPlays: [],
-      tags: [],
-      playTagIds: {},
-      templates: [],
-      people: {},
+      tags: tagRows,
+      playTagIds,
+      templates: templateRows,
+      people:
+        playRows.length === 0
+          ? {}
+          : { [caller.id]: { name: caller.name, handle: caller.handle ?? null } },
     },
     201,
   );

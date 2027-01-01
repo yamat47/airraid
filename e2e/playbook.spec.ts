@@ -21,6 +21,8 @@ const HIDDEN_PLAY_TITLE = "Wrinkle for the rematch";
 const TEMPLATE_TITLE = "Trips right";
 // One of the templates a new playbook starts with.
 const STARTER_TEMPLATE_TITLE = "21 I Pro Rt vs. 4-3 Over";
+// The first play of the sample playbook.
+const SAMPLE_FIRST_PLAY_TITLE = "Gun Trey Rt - Zone Read Slant";
 const PASSWORD = "fourth-down";
 
 async function waitForSave(page: Page) {
@@ -567,6 +569,42 @@ test("a user publishes a playbook and a viewer opens it on a phone and on paper"
 
     expect(requestsToTheApi).toEqual([]);
     await visitor.close();
+  });
+
+  await test.step("a new user takes the sample playbook from the empty list, which says what it is creating", async () => {
+    const newcomer = await browser.newContext(devices["iPhone 15"]);
+    await signInAs(newcomer, "Newcomer");
+    const newcomerPage = await newcomer.newPage();
+    await newcomerPage.goto("/playbooks");
+    await newcomerPage.getByRole("radio").first().check();
+    await newcomerPage.getByRole("button", { name: "Continue" }).click();
+    await expect(newcomerPage.getByRole("heading", { name: "No playbooks yet" })).toBeVisible();
+
+    // The request is held until the list was read: the dev server answers before the words
+    // could be, and a phone on a slow connection does not.
+    let letRequestGo = () => {};
+    const isRead = new Promise<void>((resolve) => {
+      letRequestGo = resolve;
+    });
+    await newcomerPage.route("**/api/playbooks", async (route) => {
+      if (route.request().method() === "POST") await isRead;
+      await route.continue();
+    });
+    await newcomerPage.getByRole("button", { name: "Try the sample playbook" }).click();
+    await expect(
+      newcomerPage.getByRole("status").filter({ hasText: /^Creating the sample playbook…$/ }),
+    ).toBeVisible();
+    await expect(newcomerPage.getByRole("button", { name: "New playbook" })).toBeDisabled();
+    letRequestGo();
+
+    // Edit opens on the first of the sample's plays, and the list has the playbook whole.
+    await expect(newcomerPage).toHaveURL(/\/playbooks\/[^/]+\/edit$/);
+    await expect(newcomerPage.getByLabel("Play title")).toHaveValue(SAMPLE_FIRST_PLAY_TITLE);
+    await newcomerPage.goto("/playbooks");
+    await expect(
+      newcomerPage.getByRole("listitem").filter({ hasText: "Sample playbook" }),
+    ).toContainText("Plays: 10");
+    await newcomer.close();
   });
 
   await test.step("a play is duplicated with its tags, right after the original", async () => {
