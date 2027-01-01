@@ -784,6 +784,16 @@ export function PlaybookWorkspace({
         )}
         <button
           type="button"
+          className="button button-small button-primary"
+          // With everything published there is nothing for a publish to change.
+          disabled={publisher.isBusy || (snapshot !== undefined && !hasChanges)}
+          title={snapshot !== undefined && !hasChanges ? "No changes to publish" : undefined}
+          onClick={() => void publish()}
+        >
+          Publish
+        </button>
+        <button
+          type="button"
           className="icon-button"
           aria-label="More actions"
           {...moreMenu.triggerProps}
@@ -826,16 +836,6 @@ export function PlaybookWorkspace({
             Details
           </button>
         </div>
-        <button
-          type="button"
-          className="button button-small button-primary"
-          // With everything published there is nothing for a publish to change.
-          disabled={publisher.isBusy || (snapshot !== undefined && !hasChanges)}
-          title={snapshot !== undefined && !hasChanges ? "No changes to publish" : undefined}
-          onClick={() => void publish()}
-        >
-          Publish
-        </button>
       </AppHeader>
       {isShareOpen && (
         <PlaybookSharing
