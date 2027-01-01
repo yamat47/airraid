@@ -437,6 +437,24 @@ export type CreateViewLinkRequest = z.infer<typeof CreateViewLinkRequest>;
 export const UpdateViewLinkRequest = z.object({ password: ViewPassword.nullable() });
 export type UpdateViewLinkRequest = z.infer<typeof UpdateViewLinkRequest>;
 
+// The link of one play as the owner sees it: the token, from which the page builds /p/<token>.
+export type PlayLink = {
+  readonly playId: string;
+  readonly token: string;
+};
+
+export type PlayLinkResponse = {
+  readonly playLink: PlayLink;
+};
+
+export type PlayLinksResponse = {
+  readonly playLinks: readonly PlayLink[];
+};
+
+// The card of a play link, the picture a chat or a timeline draws for it, is a PNG of this size.
+export const PLAY_CARD_WIDTH = 1200;
+export const PLAY_CARD_HEIGHT = 630;
+
 // A tag as a snapshot holds it: the name and the color at publish time, not a reference to the
 // row, so renaming or deleting the tag afterwards does not change what viewers see.
 export const PublishedTag = z.object({ name: TagName, color: TagColorName });
@@ -476,6 +494,8 @@ export type PublishPlanPlay = {
   readonly needsImage: boolean;
   /** The tags the play carries now, which the snapshot item takes as they are. */
   readonly tags: readonly PublishedTag[];
+  /** The play has a play link, so a new image of it needs a new card too. */
+  readonly hasPlayLink: boolean;
 };
 
 export type PublishPlanResponse = {
@@ -544,3 +564,7 @@ export type ViewSnapshotResponse = {
   readonly title: string;
   readonly snapshot: PublishedSnapshot | null;
 };
+
+// What the page of a play link reads at /p/<token>/play.json: the play as it is published, and
+// nothing of the playbook it is in. The diagram is loaded by the token and this version.
+export type PublicPlayResponse = Pick<PublishedItem, "title" | "notes" | "tags" | "version">;

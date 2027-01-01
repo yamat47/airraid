@@ -84,6 +84,10 @@ function describeAction(event: PlaybookEvent): string {
       return "replaced the view link";
     case "view_link.revoked":
       return "turned off the view link";
+    case "play_link.created":
+      return `turned on the play link of ${named("play", event.title)}`;
+    case "play_link.revoked":
+      return `turned off the play link of ${named("play", event.title)}`;
     default: {
       const exhaustive: never = event.action;
       return exhaustive;

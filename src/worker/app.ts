@@ -1,6 +1,7 @@
 import { honoMiddleware } from "@sentry/cloudflare";
 import { Hono, type MiddlewareHandler } from "hono";
 import { api } from "./api";
+import { playPageRoutes } from "./play-links";
 import { redirectToPublicAddress } from "./public-address";
 import { answerError, answerNotFound } from "./request";
 import { viewRoutes } from "./view";
@@ -20,6 +21,10 @@ app.route("/v", viewRoutes);
 app.get("/v/*", redirectToPublicAddress, (c) =>
   c.env.ASSETS.fetch(new Request(new URL("/v.html", c.req.url), c.req.raw)),
 );
+
+// The page of a play link and what it reads (play-links.ts). The Worker answers the page itself
+// too, since it writes the play into the entry's head. Nothing else is under /p.
+app.route("/p", playPageRoutes);
 
 // The sample is an entry of its own (sample.html), for /sample and every path under it.
 app.get("/sample/*", redirectToPublicAddress, (c) =>

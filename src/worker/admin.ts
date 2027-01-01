@@ -21,6 +21,7 @@ import {
   inviteLinks,
   memberships,
   playbooks,
+  playLinks,
   session,
   snapshots,
   user,
@@ -329,11 +330,11 @@ const PLAYBOOK_COLUMNS = {
 };
 
 // What the operator has of a playbook is its code, its id from an address a user sent, or the
-// address of one of its links from a report. Of a pasted address the part after /v/, /join/, or
-// /playbooks/ is taken.
+// address of one of its links from a report. Of a pasted address the part after /v/, /p/, /join/,
+// or /playbooks/ is taken.
 function searchTermOf(query: string): string {
   const segments = query.split(/[/?#]/).filter((segment) => segment !== "");
-  const marker = segments.findIndex((segment) => ["v", "join", "playbooks"].includes(segment));
+  const marker = segments.findIndex((segment) => ["v", "p", "join", "playbooks"].includes(segment));
   return (marker === -1 ? segments.at(-1) : segments.at(marker + 1)) ?? "";
 }
 
@@ -354,6 +355,11 @@ function playbookFilter(db: Db, query: string): SQL | undefined {
         .select({ id: inviteLinks.playbookId })
         .from(inviteLinks)
         .where(eq(inviteLinks.token, term)),
+    ),
+    // A play link is open to anyone, so it is the address a report is most likely to name.
+    inArray(
+      playbooks.id,
+      db.select({ id: playLinks.playbookId }).from(playLinks).where(eq(playLinks.token, term)),
     ),
   );
 }

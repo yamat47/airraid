@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, isNull } from "drizzle-orm";
-import { Hono } from "hono";
-import { plays, snapshots, user } from "../../drizzle/schema";
+import { type Context, Hono } from "hono";
+import { playLinks, plays, snapshots, user } from "../../drizzle/schema";
 import {
   CreateSnapshotRequest,
   PlayVersionText,
@@ -29,6 +29,14 @@ export const publishingRoutes = new Hono<SignedInEnv>();
 // belongs to the playbook without reading the object.
 export function snapshotImageKey(playbookId: string, playId: string, version: number): string {
   return `${snapshotImagePrefix(playbookId)}${playId}/${version}.png`;
+}
+
+/**
+ * The R2 key of the card of a play link ("Play links" in docs/design.md), beside the image it is
+ * drawn from: it is of the same play and version, and goes when that image goes.
+ */
+export function playCardKey(playbookId: string, playId: string, version: number): string {
+  return `${snapshotImagePrefix(playbookId)}${playId}/${version}-card.png`;
 }
 
 function snapshotImagePrefix(playbookId: string): string {
@@ -83,11 +91,45 @@ export function toPublished(snapshot: {
 
 const IMAGE_MAX_AGE_S = 365 * 24 * 60 * 60;
 
+/** Who may keep a copy of an image: the reader's browser alone, or anything on the way too. */
+type ImageAudience = "private" | "public";
+
+// An image under an address that names one picture for good, which is what lets a browser keep it.
+function answerImage(object: R2ObjectBody, audience: ImageAudience): Response {
+  return new Response(object.body, {
+    headers: {
+      "content-type": "image/png",
+      "cache-control": `${audience}, max-age=${IMAGE_MAX_AGE_S}, immutable`,
+      etag: object.httpEtag,
+    },
+  });
+}
+
+/** The item of the playbook's current snapshot for the play, when it is at this version. */
+export async function findPublishedItem(
+  db: Db,
+  {
+    playbookId,
+    playId,
+    version,
+  }: { playbookId: string; playId: string; version: string | undefined },
+): Promise<SnapshotItem | undefined> {
+  const snapshot = await findCurrentSnapshot(db, playbookId);
+  const parsedVersion = PlayVersionText.safeParse(version);
+  return snapshot?.items.find(
+    (candidate) =>
+      candidate.playId === playId &&
+      parsedVersion.success &&
+      candidate.version === parsedVersion.data,
+  );
+}
+
 /**
  * Streams the image of a play in the playbook's current snapshot, for a caller the route has let
  * in already. The version has to be the one the snapshot holds for the play, and any other answers
  * 404: the URL then names one picture for good, which is what lets a browser keep it, and a
- * republished play gets a new URL instead of the cached picture of the old one.
+ * republished play gets a new URL instead of the cached picture of the old one. With `card`, the
+ * image is the card of the play's link and not the diagram.
  */
 export async function serveSnapshotImage(
   env: StorageBindings,
@@ -95,27 +137,23 @@ export async function serveSnapshotImage(
     playbookId,
     playId,
     version,
-  }: { playbookId: string; playId: string; version: string | undefined },
+    audience = "private",
+    card = false,
+  }: {
+    playbookId: string;
+    playId: string;
+    version: string | undefined;
+    audience?: ImageAudience;
+    card?: boolean;
+  },
 ): Promise<Response> {
-  const snapshot = await findCurrentSnapshot(createDb(env.DB), playbookId);
-  const parsedVersion = PlayVersionText.safeParse(version);
-  const item = snapshot?.items.find(
-    (candidate) =>
-      candidate.playId === playId &&
-      parsedVersion.success &&
-      candidate.version === parsedVersion.data,
-  );
+  const item = await findPublishedItem(createDb(env.DB), { playbookId, playId, version });
   if (item === undefined) throw apiError(404, "not_found");
-  const object = await env.SNAPSHOTS.get(item.imageKey);
+  const key = card ? playCardKey(playbookId, playId, item.version) : item.imageKey;
+  const object = await env.SNAPSHOTS.get(key);
   if (object === null) throw apiError(404, "not_found");
 
-  return new Response(object.body, {
-    headers: {
-      "content-type": "image/png",
-      "cache-control": `private, max-age=${IMAGE_MAX_AGE_S}, immutable`,
-      etag: object.httpEtag,
-    },
-  });
+  return answerImage(object, audience);
 }
 
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
@@ -152,6 +190,22 @@ async function readBodyUpTo(
   return bytes;
 }
 
+/**
+ * The PNG a request carries, up to SNAPSHOT_IMAGE_MAX_BYTES. Anything else is refused: 415 for
+ * what is no PNG, 413 for one that is too large.
+ */
+export async function readPngBody(c: Context): Promise<Uint8Array> {
+  if (c.req.header("content-type") !== "image/png") throw apiError(415, "unsupported_media_type");
+  // A declared length over the limit is refused before anything is read. The length can also be
+  // absent or understated, so the read itself stops at the limit.
+  const declaredLength = Number(c.req.header("content-length"));
+  if (declaredLength > SNAPSHOT_IMAGE_MAX_BYTES) throw apiError(413, "payload_too_large");
+  const bytes = await readBodyUpTo(c.req.raw.body, SNAPSHOT_IMAGE_MAX_BYTES);
+  if (bytes === undefined) throw apiError(413, "payload_too_large");
+  if (!isPng(bytes)) throw apiError(415, "unsupported_media_type");
+  return bytes;
+}
+
 publishingRoutes.get("/:id/publish-plan", async (c) => {
   const db = createDb(c.env.DB);
   const playbookId = c.req.param("id");
@@ -159,7 +213,7 @@ publishingRoutes.get("/:id/publish-plan", async (c) => {
 
   // What gets published: the plays of the playbook that are not hidden. A hidden play is in the
   // playbook for its members only, and a deleted one is not in it.
-  const [playRows, snapshot, publishedTags] = await Promise.all([
+  const [playRows, snapshot, publishedTags, links] = await Promise.all([
     db.query.plays.findMany({
       where: and(
         eq(plays.playbookId, playbookId),
@@ -170,8 +224,13 @@ publishingRoutes.get("/:id/publish-plan", async (c) => {
     }),
     findCurrentSnapshot(db, playbookId),
     findPublishedTags(db, playbookId),
+    db
+      .select({ playId: playLinks.playId })
+      .from(playLinks)
+      .where(and(eq(playLinks.playbookId, playbookId), isNull(playLinks.revokedAt))),
   ]);
   const published = new Map(snapshot?.items.map((item) => [item.playId, item]));
+  const linked = new Set(links.map((link) => link.playId));
 
   // The image shows the diagram and nothing else, so it is rendered again only when the play was
   // saved since: a play whose tags or place changed keeps the image it has.
@@ -179,14 +238,16 @@ publishingRoutes.get("/:id/publish-plan", async (c) => {
     plays: playRows.map((play) => {
       const item = published.get(play.id);
       const tags = publishedTags.get(play.id) ?? [];
+      const hasPlayLink = linked.has(play.id);
       if (item !== undefined && item.version === play.version) {
-        return { play, imageKey: item.imageKey, needsImage: false, tags };
+        return { play, imageKey: item.imageKey, needsImage: false, tags, hasPlayLink };
       }
       return {
         play,
         imageKey: snapshotImageKey(playbookId, play.id, play.version),
         needsImage: true,
         tags,
+        hasPlayLink,
       };
     }),
   });
@@ -213,14 +274,7 @@ publishingRoutes.put("/:id/snapshot-images/:playId", async (c) => {
   if (play === undefined) throw apiError(404, "not_found");
   if (play.version !== version) throw apiError(409, "version_conflict");
 
-  if (c.req.header("content-type") !== "image/png") throw apiError(415, "unsupported_media_type");
-  // A declared length over the limit is refused before anything is read. The length can also be
-  // absent or understated, so the read itself stops at the limit.
-  const declaredLength = Number(c.req.header("content-length"));
-  if (declaredLength > SNAPSHOT_IMAGE_MAX_BYTES) throw apiError(413, "payload_too_large");
-  const bytes = await readBodyUpTo(c.req.raw.body, SNAPSHOT_IMAGE_MAX_BYTES);
-  if (bytes === undefined) throw apiError(413, "payload_too_large");
-  if (!isPng(bytes)) throw apiError(415, "unsupported_media_type");
+  const bytes = await readPngBody(c);
 
   const imageKey = snapshotImageKey(playbookId, playId, version);
   await c.env.SNAPSHOTS.put(imageKey, bytes, { httpMetadata: { contentType: "image/png" } });
@@ -282,10 +336,12 @@ publishingRoutes.post("/:id/snapshots", async (c) => {
     }),
   ]);
 
+  // The card of a play link lies beside the image it was drawn from and goes with it. Most plays
+  // have none, and deleting a key that is not there does nothing.
   const published = new Set(body.items.map((item) => item.imageKey));
   const superseded = (previous?.items ?? [])
-    .map((item) => item.imageKey)
-    .filter((imageKey) => !published.has(imageKey));
+    .filter((item) => !published.has(item.imageKey))
+    .flatMap((item) => [item.imageKey, playCardKey(playbookId, item.playId, item.version)]);
   if (superseded.length > 0) {
     // The snapshot is already replaced, so a failure here must not read as a failed publish. The
     // images it leaves behind go when the playbook is deleted.

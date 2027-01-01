@@ -265,6 +265,31 @@ export const viewLinks = sqliteTable(
   ],
 );
 
+// The link of one play, open to anyone ("Play links" in docs/design.md). A play has at most one
+// that is not revoked, by the same partial unique index as the two links of a playbook. The row
+// goes with the play and with the playbook.
+export const playLinks = sqliteTable(
+  "play_links",
+  {
+    id: text("id").primaryKey(),
+    playbookId: text("playbook_id")
+      .notNull()
+      .references(() => playbooks.id, { onDelete: "cascade" }),
+    playId: text("play_id")
+      .notNull()
+      .references(() => plays.id, { onDelete: "cascade" }),
+    token: text("token").notNull().unique(),
+    createdAt: integer("created_at").notNull(),
+    revokedAt: integer("revoked_at"),
+  },
+  (table) => [
+    uniqueIndex("play_links_active_play_id_unique")
+      .on(table.playId)
+      .where(sql`${table.revokedAt} is null`),
+    index("play_links_playbook_id_idx").on(table.playbookId),
+  ],
+);
+
 export const snapshots = sqliteTable(
   "snapshots",
   {

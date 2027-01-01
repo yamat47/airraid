@@ -9,6 +9,7 @@ import {
   type ViewSnapshotResponse,
 } from "../shared/api";
 import { callApi, callView, uploadSnapshotImage } from "./test-support/api";
+import { cardKeyOf, createPlayLink, uploadPlayCard } from "./test-support/play-links";
 import {
   imageKeyOf,
   PNG_BYTES,
@@ -186,6 +187,23 @@ describe("GET /api/playbooks/:id/publish-plan", () => {
       [kept, imageKeyOf(playbookId, kept, 2), false],
       [edited, imageKeyOf(playbookId, edited, 5), true],
       [added, imageKeyOf(playbookId, added, 1), true],
+    ]);
+  });
+
+  it("says which plays have a link, whose card a publish sends with the image", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const linked = await seedPlay({ playbookId, position: 0, title: "Mesh" });
+    await seedPlay({ playbookId, position: 1, title: "Smash" });
+    await publish(owner, playbookId);
+    await createPlayLink(owner, playbookId, linked);
+
+    const response = await callApi(`/playbooks/${playbookId}/publish-plan`, { as: owner });
+
+    const { plays } = await response.json<PublishPlanResponse>();
+    expect(plays.map(({ play, hasPlayLink }) => [play.title, hasPlayLink])).toEqual([
+      ["Mesh", true],
+      ["Smash", false],
     ]);
   });
 });
@@ -415,6 +433,34 @@ describe("POST /api/playbooks/:id/snapshots", () => {
     const stored = await env.SNAPSHOTS.list({ prefix: `snapshots/${playbookId}/` });
     expect(stored.objects.map((object) => object.key).sort()).toEqual(
       [imageKeyOf(playbookId, kept, 2), imageKeyOf(playbookId, edited, 5)].sort(),
+    );
+  });
+
+  it("deletes the card of a version with its image, and keeps the card of what is published", async () => {
+    const owner = await signInUser("Owner");
+    const playbookId = await seedPlaybook({ ownerId: owner.id });
+    const playId = await seedPlay({ playbookId, position: 0, title: "Mesh", version: 5 });
+    await seedSnapshot({
+      playbookId,
+      items: [
+        {
+          playId,
+          title: "Mesh",
+          notes: "",
+          version: 4,
+          imageKey: imageKeyOf(playbookId, playId, 4),
+        },
+      ],
+    });
+    await uploadPlayCard(playbookId, playId, 4, PNG_BYTES, { as: owner });
+    await uploadPlayCard(playbookId, playId, 5, PNG_BYTES, { as: owner });
+
+    const response = await publish(owner, playbookId);
+
+    expect(response.status).toBe(201);
+    const stored = await env.SNAPSHOTS.list({ prefix: `snapshots/${playbookId}/` });
+    expect(stored.objects.map((object) => object.key).sort()).toEqual(
+      [imageKeyOf(playbookId, playId, 5), cardKeyOf(playbookId, playId, 5)].sort(),
     );
   });
 
