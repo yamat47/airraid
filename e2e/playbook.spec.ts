@@ -21,6 +21,8 @@ const HIDDEN_PLAY_TITLE = "Wrinkle for the rematch";
 const TEMPLATE_TITLE = "Trips right";
 // One of the templates a new playbook starts with.
 const STARTER_TEMPLATE_TITLE = "21 I Pro Rt vs. 4-3 Over";
+// The first play of the sample playbook.
+const SAMPLE_FIRST_PLAY_TITLE = "Gun Trey Rt - Zone Read Slant";
 const PASSWORD = "fourth-down";
 
 async function waitForSave(page: Page) {
@@ -36,10 +38,17 @@ async function confirm(page: Page, question: string, action: string) {
     .click();
 }
 
-// What a row of the list offers besides Share is behind its "More actions" button.
+// What can be done with a playbook from its row of the list is behind the row's "More actions"
+// button.
 async function chooseFromRowMenu(page: Page, title: string, action: string) {
   await page.getByRole("button", { name: `More actions for ${title}` }).click();
   await page.getByRole("button", { name: action, exact: true }).click();
+}
+
+// What the header of an open playbook offers besides Share and Publish is behind its "More
+// actions" button.
+async function openHeaderMenu(page: Page) {
+  await page.getByRole("button", { name: "More actions", exact: true }).click();
 }
 
 test("a user publishes a playbook and a viewer opens it on a phone and on paper", async ({
@@ -259,9 +268,8 @@ test("a user publishes a playbook and a viewer opens it on a phone and on paper"
     await expect(viewerPage.getByRole("heading", { level: 1 })).toContainText(SECOND_PLAY_TITLE);
 
     // The diagram of the open play is a file for the asking, named after the playbook and the play.
-    await viewerPage.getByRole("button", { name: "Export" }).click();
     const exported = viewerPage.waitForEvent("download");
-    await viewerPage.getByRole("button", { name: /^PNG/ }).click();
+    await viewerPage.getByRole("button", { name: "Export PNG" }).click();
     expect((await exported).suggestedFilename()).toBe(
       `${PLAYBOOK_TITLE} 02 ${SECOND_PLAY_TITLE}.png`,
     );
@@ -276,10 +284,9 @@ test("a user publishes a playbook and a viewer opens it on a phone and on paper"
 
     await viewerPage.goBack();
     await expect(viewerPage.getByRole("heading", { name: PLAYBOOK_TITLE })).toBeVisible();
-    await viewerPage.getByRole("button", { name: "Export" }).click();
-    await expect(viewerPage.getByRole("link", { name: /^PDF/ })).toBeVisible();
-    // Nothing to make a PNG of on the overview: the menu says to open a play.
-    await expect(viewerPage.getByRole("button", { name: /^PNG/ })).toBeDisabled();
+    // A PNG is of one play, so the overview offers the PDF alone.
+    await expect(viewerPage.getByRole("link", { name: "PDF" })).toBeVisible();
+    await expect(viewerPage.getByRole("button", { name: "Export PNG" })).toHaveCount(0);
   });
 
   await test.step("the user sets a password and the viewer has to enter it", async () => {
@@ -328,8 +335,8 @@ test("a user publishes a playbook and a viewer opens it on a phone and on paper"
 
   await test.step("the user prints the published version without a link", async () => {
     await page.getByRole("button", { name: "Close" }).click();
-    await page.getByRole("button", { name: "Export" }).click();
-    await page.getByRole("link", { name: /^PDF/ }).click();
+    await openHeaderMenu(page);
+    await page.getByRole("link", { name: "Export PDF" }).click();
     const cover = page.getByRole("region", { name: "Cover", exact: true });
     await expect(cover.getByRole("heading", { name: PLAYBOOK_TITLE })).toBeVisible();
     await expect(page.getByRole("button", { name: "Print or save as PDF" })).toBeVisible();
@@ -508,8 +515,8 @@ test("a user publishes a playbook and a viewer opens it on a phone and on paper"
     ).toHaveJSProperty("naturalWidth", 1600);
     await visitorPage.getByRole("button", { name: "All plays" }).click();
 
-    await visitorPage.getByRole("button", { name: "Export" }).click();
-    await visitorPage.getByRole("link", { name: /^PDF/ }).click();
+    await openHeaderMenu(visitorPage);
+    await visitorPage.getByRole("link", { name: "Export PDF" }).click();
     const cover = visitorPage.getByRole("region", { name: "Cover", exact: true });
     await expect(cover.getByRole("listitem")).toHaveCount(8);
     await visitorPage.getByRole("link", { name: "Back to the playbook" }).click();
@@ -569,6 +576,42 @@ test("a user publishes a playbook and a viewer opens it on a phone and on paper"
     await visitor.close();
   });
 
+  await test.step("a new user takes the sample playbook from the empty list, which says what it is creating", async () => {
+    const newcomer = await browser.newContext(devices["iPhone 15"]);
+    await signInAs(newcomer, "Newcomer");
+    const newcomerPage = await newcomer.newPage();
+    await newcomerPage.goto("/playbooks");
+    await newcomerPage.getByRole("radio").first().check();
+    await newcomerPage.getByRole("button", { name: "Continue" }).click();
+    await expect(newcomerPage.getByRole("heading", { name: "No playbooks yet" })).toBeVisible();
+
+    // The request is held until the list was read: the dev server answers before the words
+    // could be, and a phone on a slow connection does not.
+    let letRequestGo = () => {};
+    const isRead = new Promise<void>((resolve) => {
+      letRequestGo = resolve;
+    });
+    await newcomerPage.route("**/api/playbooks", async (route) => {
+      if (route.request().method() === "POST") await isRead;
+      await route.continue();
+    });
+    await newcomerPage.getByRole("button", { name: "Try the sample playbook" }).click();
+    await expect(
+      newcomerPage.getByRole("status").filter({ hasText: /^Creating the sample playbook…$/ }),
+    ).toBeVisible();
+    await expect(newcomerPage.getByRole("button", { name: "New playbook" })).toBeDisabled();
+    letRequestGo();
+
+    // Edit opens on the first of the sample's plays, and the list has the playbook whole.
+    await expect(newcomerPage).toHaveURL(/\/playbooks\/[^/]+\/edit$/);
+    await expect(newcomerPage.getByLabel("Play title")).toHaveValue(SAMPLE_FIRST_PLAY_TITLE);
+    await newcomerPage.goto("/playbooks");
+    await expect(
+      newcomerPage.getByRole("listitem").filter({ hasText: "Sample playbook" }),
+    ).toContainText("Plays: 10");
+    await newcomer.close();
+  });
+
   await test.step("a play is duplicated with its tags, right after the original", async () => {
     await page
       .getByRole("navigation", { name: "Mode" })
@@ -595,6 +638,7 @@ test("a user publishes a playbook and a viewer opens it on a phone and on paper"
   });
 
   await test.step("Details says who owns the playbook and what was done to it", async () => {
+    await openHeaderMenu(page);
     await page.getByRole("button", { name: "Details" }).click();
     const info = page.getByRole("dialog", { name: `Details of "${PLAYBOOK_TITLE}"` });
     await expect(info.getByText("Only the owner")).toBeVisible();
@@ -730,6 +774,7 @@ test("a user publishes a playbook and a viewer opens it on a phone and on paper"
     });
     await expect(editors.getByRole("listitem")).toHaveText([/Sam Riverside.*Owner/, /Assistant/]);
     await assistantPage.goto(`/playbooks/${playbook.id}/edit`);
+    await openHeaderMenu(assistantPage);
     await assistantPage.getByRole("button", { name: "Editors" }).click();
     await editors.getByRole("button", { name: "Leave" }).click();
     await confirm(assistantPage, `Leave "${SHARED_PLAYBOOK_TITLE}"?`, "Leave");
@@ -764,15 +809,16 @@ test("a user publishes a playbook and a viewer opens it on a phone and on paper"
     await expect(page.getByRole("listitem")).toHaveCount(2);
     // The page links to where a playbook is shared, which is where it gets another owner. The
     // same dialog is in Edit, and the user who hands the playbook over there goes on in it as
-    // an editor: with "Editors" where Share was.
+    // an editor: without Share, and with "Editors" among the other actions.
     await page.getByRole("link", { name: `Share ${SHARED_PLAYBOOK_TITLE}` }).click();
     await expect(sharing.getByRole("button", { name: "Make owner" })).toBeVisible();
     await page.goto(`/playbooks/${playbook.id}/edit`);
     await page.getByRole("button", { name: "Share", exact: true }).click();
     await sharing.getByRole("button", { name: "Make owner" }).click();
     await confirm(page, `Make Assistant the owner of "${SHARED_PLAYBOOK_TITLE}"?`, "Make owner");
-    await expect(page.getByRole("button", { name: "Editors" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Share", exact: true })).toHaveCount(0);
+    await openHeaderMenu(page);
+    await expect(page.getByRole("button", { name: "Editors" })).toBeVisible();
     await page.goto("/profile/delete");
     await expect(page.getByRole("listitem")).toHaveText([new RegExp(PLAYBOOK_TITLE)]);
     await expect(page.getByRole("button", { name: "Delete account" })).toBeDisabled();
@@ -785,13 +831,12 @@ test("a user publishes a playbook and a viewer opens it on a phone and on paper"
     await page.goto(viewUrl);
     await expect(page.getByText("This link doesn't work")).toBeVisible();
     await assistantPage.goto("/playbooks");
-    // Share is the owner's alone, so the row has it once the playbook is theirs.
-    await expect(
-      assistantPage
-        .getByRole("listitem")
-        .filter({ hasText: SHARED_PLAYBOOK_TITLE })
-        .getByRole("button", { name: "Share" }),
-    ).toBeVisible();
+    // Share is the owner's alone, so the row offers it once the playbook is theirs.
+    await assistantPage
+      .getByRole("button", { name: `More actions for ${SHARED_PLAYBOOK_TITLE}` })
+      .click();
+    await expect(assistantPage.getByRole("button", { name: "Share", exact: true })).toBeVisible();
+    await assistantPage.keyboard.press("Escape");
     sharedPlaybookId = playbook.id;
     sharedOwnerPage = assistantPage;
   });
@@ -832,7 +877,10 @@ test("a user publishes a playbook and a viewer opens it on a phone and on paper"
       .getByRole("listitem")
       .filter({ hasText: SHARED_PLAYBOOK_TITLE });
     await expect(suspendedItem).toContainText("Suspended");
-    await expect(suspendedItem.getByRole("button", { name: "Share" })).toHaveCount(0);
+    await suspendedItem.getByRole("button", { name: /^More actions/ }).click();
+    await expect(ownerPage.getByRole("button", { name: "Delete", exact: true })).toBeVisible();
+    await expect(ownerPage.getByRole("button", { name: "Share", exact: true })).toHaveCount(0);
+    await ownerPage.keyboard.press("Escape");
     await suspendedItem.getByRole("link").click();
     await expect(ownerPage.getByText("This playbook has been suspended")).toBeVisible();
     await expect(ownerPage.getByRole("link", { name: "Edit" })).toHaveCount(0);

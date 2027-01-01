@@ -4,7 +4,7 @@ import { TagChip } from "../tags/TagChip";
 import type { NumberedItem, PlayNavigation, PublishedLinks } from "./types";
 
 type OverviewProps = {
-  /** The page's own heading for the playbook, above the grid. */
+  /** The page's own heading for the playbook, above the grid: null where its header names it. */
   readonly header: ReactNode;
   /** How many plays are published, whatever the filter shows of them. */
   readonly playCount: number;

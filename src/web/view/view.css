@@ -7,8 +7,8 @@
    playbook of a few plays the band is at the window's foot and not in the middle of it. */
 
 .view-page {
-  /* The band's height: the line at the size a finger hits, its room, and its rule. */
-  --view-foot: calc(var(--control-touch) + 2 * var(--space-1) + 1px);
+  /* The band's height: its line (.made-with), its room, and its rule. */
+  --view-foot: calc(2rem + 2 * var(--space-1) + 1px);
 
   display: flex;
   flex-direction: column;
@@ -22,8 +22,7 @@
 .view-footer {
   display: flex;
   justify-content: center;
-  padding: var(--space-1) var(--space-2);
-  padding-bottom: max(var(--space-1), env(safe-area-inset-bottom));
+  padding: var(--space-1) var(--space-2) max(var(--space-1), env(safe-area-inset-bottom));
   border-top: var(--border);
   background: var(--color-ground);
 }
@@ -103,14 +102,20 @@
   padding: 0.5rem 0.75rem;
   font: inherit;
   font-size: var(--text-4);
-  border: var(--border-field);
+  border: var(--border);
   border-radius: var(--radius);
   background: var(--color-surface);
-  box-shadow: var(--shadow-field);
 }
 
 /* The page's focus ring stays on the field: after a wrong password the border is the color of an
    error focused or not, and the ring is then the only sign of where the focus is. */
+/* Safari on a phone zooms the page in on a field whose text is under 16px and leaves it zoomed. */
+@media (width < 40rem) {
+  .view-gate-form input {
+    font-size: 1rem;
+  }
+}
+
 .view-gate-form input[aria-invalid="true"] {
   border-color: var(--color-danger);
 }

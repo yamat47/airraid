@@ -122,7 +122,7 @@ The screens show the things a user works with (playbooks, plays, templates, tags
 - A member of the playbook prints it from View, without a link. Anyone with the view link prints it from the view page
 - PDF is produced by the browser's print dialog. AirRaid does not generate PDF files itself
 - The diagram of one published play is saved as a PNG file from the same two places, with the play open: the diagram alone, without the title and the note, with AirRaid's mark in its lower right corner. It is what a user posts or pastes somewhere, so whoever sees it learns where it was drawn
-- Both are under "Export": the PDF of the whole playbook and the PNG of the open play
+- Each is offered with what it is a file of: the PDF among the actions of the playbook, and the PNG among those of the open play
 
 ### 3.8 The operator's pages
 

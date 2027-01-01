@@ -17,8 +17,8 @@ export type PlaybookPlace = {
   readonly editPath: (playbookId: string) => string;
   readonly printPath: (playbookId: string) => string;
   /**
-   * Whether someone is signed in: the header then leads to their playbooks and their account, and
-   * a screen names who did what. Where nobody is, the header leads to the home page.
+   * Whether someone is signed in: the header then leads to their playbooks and their account.
+   * Where nobody is, the header leads to the home page.
    */
   readonly isSignedIn: boolean;
   /**

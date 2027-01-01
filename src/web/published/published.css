@@ -4,19 +4,18 @@
    sits on the surface in a fine frame. */
 
 /* The main action of one of these screens: the password's "Open", and the print layout's button.
-   It is the filled button of the editor (.button-primary in editor.css) at the size a finger
-   hits, in the shade tokens.css mixes for both. */
+   It is the filled button of the editor (.button-primary in editor.css), which the view entry
+   draws without the editor's stylesheet. */
 .view-button {
-  min-height: var(--view-button-height, var(--control-touch));
-  padding: 0 var(--view-button-inset, 1.25rem);
-  border: 1px solid var(--button-edge);
+  min-height: var(--control-form);
+  padding: 0 0.75rem;
+  border: 1px solid var(--color-border-filled);
   border-radius: var(--radius);
-  background: var(--button-shade);
-  box-shadow: var(--shadow-filled);
+  background: var(--color-accent);
   color: var(--color-on-accent);
   font: inherit;
+  font-size: var(--text-4);
   font-weight: var(--weight-medium);
-  text-shadow: 0 1px 0 rgb(0 0 0 / 0.18);
   cursor: pointer;
 }
 
@@ -26,7 +25,7 @@
 }
 
 .view-button:hover:not(:disabled) {
-  --button-fill: var(--color-accent-hover);
+  background: var(--color-accent-hover);
 }
 
 .play-number {
@@ -39,85 +38,106 @@
 
 /* The overview */
 
+/* The heading of the view page: the title, and the PDF at the end of its line. Its rule runs the
+   width of the window, and what it holds starts at the left edge of the grid under it. */
 .overview-header {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
   gap: 0 var(--space-2);
-  align-items: end;
-  padding: var(--space-3) var(--space-2) var(--space-2);
-  border-bottom: var(--border);
+  padding: 1.25rem max(var(--space-2), calc((100% - 72rem) / 2 + var(--space-2))) 0.75rem;
+  border-bottom: var(--border-muted);
 }
 
 .overview-header h1 {
-  grid-column: 1 / -1;
   margin: 0;
-  font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2.25rem);
-  line-height: 1.15;
+  font-size: 1.5rem;
+  line-height: 1.25;
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }
 
-.overview-meta {
-  margin: var(--space-1) 0 0;
-  color: var(--color-text-muted);
-}
-
-/* Outlined and not filled: on this page the plays are what a viewer came for, and a file of them
-   is the other way to have them. */
+/* The PDF of the playbook, at the end of the heading. Framed and not filled: on this page the plays
+   are what a viewer came for, and a file of them is the other way to have them. */
 .overview-export {
   display: inline-flex;
   align-items: center;
-  min-height: var(--control-touch);
-  padding: 0 1.25rem;
+  gap: 0.375rem;
+  min-height: var(--control);
+  padding: 0 0.625rem;
   border: var(--border);
   border-radius: var(--radius);
-  background: var(--color-surface);
+  background: var(--color-control);
   color: var(--color-text);
   font: inherit;
+  font-size: var(--text-3);
   font-weight: var(--weight-medium);
+  text-decoration: none;
   cursor: pointer;
 }
 
-.overview-export:hover {
-  background: var(--color-hover);
+.overview-export svg {
+  color: var(--color-text-muted);
 }
 
-/* The tags to narrow the grid by: a chip that is pressed is in the filter. A chip is as tall as a
-   finger needs, and the ones that are not pressed step back. */
+.overview-export:hover {
+  background: var(--color-control-hover);
+}
+
+/* The tags to narrow the grid by: a chip that is pressed is in the filter. A chip is the height of
+   a control on a desk, on a phone too where a row of them is the first thing on the page, and the
+   ones that are not pressed step back. */
 .overview-filter {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-1);
+  gap: 0.375rem;
   max-width: 72rem;
   margin: 0 auto;
-  padding: var(--space-2) var(--space-2) 0;
+  padding: 0.75rem var(--space-2) 0;
   border: 0;
 }
 
+/* On a phone the filter is one line that scrolls sideways: the plays start where the eye expects
+   them whatever the number of tags. */
+@media (width < 40rem) {
+  .overview-filter {
+    flex-wrap: nowrap;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .overview-filter > * {
+    flex: none;
+  }
+}
+
 .tag-toggle {
-  min-height: 2.25rem;
-  padding: 0.25rem 0.75rem;
+  min-height: 1.75rem;
+  padding: 0 0.625rem;
   border: var(--border);
   border-radius: var(--radius-full);
   font-family: inherit;
   font-size: var(--text-3);
+  font-weight: var(--weight-medium);
+  line-height: 1;
   color: var(--color-text);
   cursor: pointer;
 }
 
 .tag-toggle[aria-pressed="false"] {
   background: var(--color-surface);
+  color: var(--color-text-muted);
 }
 
-/* A pressed chip shows its color, in the ring that says it is on. */
+/* A pressed chip shows its color, under a darker edge that says it is on. */
 .tag-toggle[aria-pressed="true"] {
-  border-color: var(--color-text);
-  box-shadow: inset 0 0 0 1px var(--color-text);
+  border-color: rgb(31 35 40 / 0.35);
 }
 
 .overview-filter-clear {
-  min-height: 2.25rem;
+  min-height: 1.75rem;
   padding: 0 0.5rem;
   border: 0;
   border-radius: var(--radius);
@@ -125,7 +145,7 @@
   font: inherit;
   font-size: var(--text-3);
   font-weight: var(--weight-medium);
-  color: var(--color-text);
+  color: var(--color-text-muted);
   cursor: pointer;
 }
 
@@ -140,10 +160,10 @@
   display: grid;
   /* 9rem, not 10: two columns then fit a 360 px phone, which had one and three times the scroll. */
   grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
-  gap: var(--space-2) var(--space-2);
+  gap: 1rem 0.75rem;
   max-width: 72rem;
   margin: 0 auto;
-  padding: var(--space-2);
+  padding: 0.75rem 1rem 1.5rem;
   list-style: none;
 }
 
@@ -167,14 +187,13 @@
   display: block;
   aspect-ratio: 53 / 30;
   border: var(--border);
-  border-radius: var(--radius-large);
+  border-radius: var(--radius);
   background: var(--color-surface);
   overflow: hidden;
 }
 
 .play-card:hover .play-thumb {
-  border-color: var(--color-border-field);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 0.06);
+  border-color: var(--color-text-faint);
 }
 
 .play-thumb img {
@@ -187,17 +206,24 @@
 .play-card-label {
   display: flex;
   align-items: baseline;
-  padding: var(--space-1) 0.25rem 0;
+  padding: 0.375rem 0 0;
   font-size: var(--text-3);
-  font-weight: var(--weight-medium);
-  line-height: 1.3;
+  font-weight: var(--weight-strong);
+  line-height: 1.35;
+}
+
+.play-card-label .play-number {
+  flex: none;
+  min-width: 1.125em;
+  margin-right: 0.25rem;
+  font-weight: 400;
 }
 
 .play-card-tags {
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem;
-  padding: 0.25rem 0.25rem 0;
+  padding: 0.25rem 0 0;
 }
 
 .play-card-title {
@@ -213,7 +239,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4em;
-  min-height: var(--control-touch);
+  min-height: 2rem;
   padding: 0 var(--space-1);
   border-radius: var(--radius);
   color: var(--color-text-muted);
@@ -256,47 +282,92 @@
   min-height: 100dvh;
 }
 
+/* The bar of a play: the way back to the plays, and at its end what can be done with this play.
+   It stays at the top of the window while the play scrolls under it. */
 .play-bar {
+  position: sticky;
+  top: var(--play-bar-top, 0);
+  z-index: 4;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
-  padding: 0 var(--space-2);
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0 1rem;
   border-bottom: var(--border);
   background: var(--color-surface);
 }
 
+/* What is pressed in the bar and at the foot of a play has no frame: words and a mark, on a ground
+   that shows under the pointer. A row of frames there weighed more than the play. The way back
+   from the print page is drawn as the way back from a play. */
 .play-back,
-.play-bar-action {
+.play-bar-action,
+.play-nav-button {
   display: inline-flex;
   align-items: center;
-  min-height: var(--control-touch);
-  padding: 0 var(--space-1);
+  gap: 0.25rem;
+  min-height: var(--control);
+  padding: 0 0.5rem;
   border: 0;
   border-radius: var(--radius);
   background: none;
   font: inherit;
+  font-size: var(--text-4);
   font-weight: var(--weight-medium);
-  color: var(--color-text-muted);
+  color: var(--color-text);
+  text-decoration: none;
   cursor: pointer;
 }
 
-/* Each lines its words up with the edge of the page, and its ground reaches past them. */
-.play-back {
-  margin-left: calc(-1 * var(--space-1));
+.play-back svg,
+.play-bar-action svg,
+.play-nav-button svg {
+  flex: none;
+  color: var(--color-text-muted);
 }
 
-.play-back::before {
-  content: "\2039\00a0";
+/* Each end of the bar lines its words up with the edge of the page, and its ground reaches past
+   them. */
+.play-back {
+  margin-left: -0.5rem;
+  padding-left: 0.25rem;
+}
+
+.play-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-right: -0.5rem;
 }
 
 .play-bar-action {
-  margin-right: calc(-1 * var(--space-1));
+  gap: 0.375rem;
 }
 
-/* The place among the plays stays at the end of the bar, before the page's control if it has one. */
+.play-nav-button {
+  min-height: 2rem;
+}
+
+.play-nav-button:disabled {
+  color: var(--color-text-faint);
+  cursor: default;
+}
+
+.play-nav-button:disabled svg {
+  color: inherit;
+}
+
+.play-back:hover,
+.play-bar-action:hover:not(:disabled),
+.play-nav-button:hover:not(:disabled) {
+  background: var(--color-hover);
+}
+
+/* The place among the plays, between the way to the play before and the way to the play after. */
 .play-position {
-  margin-left: auto;
+  margin: 0;
+  font-size: var(--text-3);
   font-variant-numeric: tabular-nums;
   color: var(--color-text-muted);
 }
@@ -354,12 +425,13 @@
   bottom: var(--space-1);
   display: grid;
   place-items: center;
-  width: 2rem;
-  height: 2rem;
-  border: var(--border);
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 0;
   border-radius: var(--radius);
-  background: var(--color-surface);
+  background: rgb(255 255 255 / 0.9);
   color: var(--color-text-muted);
+  box-shadow: inset 0 0 0 1px var(--color-border);
 }
 
 /* The enlarged diagram: the window and nothing else. The page under it keeps still, or a finger
@@ -448,7 +520,7 @@ html:has(.enlarged-diagram[open]) {
   width: 100%;
   max-width: 40rem;
   margin: 0 auto;
-  padding: var(--space-2) var(--space-2) var(--space-3);
+  padding: 1rem 1rem 1.5rem;
 }
 
 /* The number is a column of its own: a title of two lines continues under its first word and
@@ -456,21 +528,24 @@ html:has(.enlarged-diagram[open]) {
 .play-text-title {
   display: flex;
   align-items: baseline;
-  margin: 0 0 var(--space-1);
+  margin: 0 0 0.375rem;
   font-size: var(--text-6);
-  line-height: 1.25;
+  line-height: 1.3;
   overflow-wrap: anywhere;
 }
 
 .play-text-title .play-number {
   flex: none;
+  min-width: 0;
+  margin-right: 0.5rem;
+  font-weight: 400;
 }
 
 .play-text-tags {
   display: flex;
   flex-wrap: wrap;
   gap: 0.375rem;
-  margin: 0 0 var(--space-1);
+  margin: 0 0 0.75rem;
 }
 
 .play-text-notes {
@@ -479,66 +554,120 @@ html:has(.enlarged-diagram[open]) {
   line-height: 1.6;
 }
 
+/* What is read at length keeps the size of reading on a phone. */
+@media (width < 40rem) {
+  .play-text-notes {
+    font-size: 1rem;
+  }
+}
+
 .play-text-notes-empty {
   color: var(--color-text-muted);
 }
 
-/* Previous and next belong to the bar of the play: with the way back and the place among the
-   plays, they are what moves between plays. On a phone they are at the window's foot, where a
-   thumb reaches them, which `order` does: in the document they follow the bar. */
+/* The way through the plays: the play before, the place among the plays, the play after. With the
+   way back they are what moves between plays, so they belong to the bar. On a phone they are at
+   the window's foot, where a thumb reaches them, which `order` does: in the document they follow
+   the bar. */
 .play-nav {
   order: 1;
   position: sticky;
   bottom: 0;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-1);
-  padding: var(--space-1) var(--space-2);
-  padding-bottom: max(var(--space-1), env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding: 0 0.5rem env(safe-area-inset-bottom);
   border-top: var(--border);
-  background: var(--color-surface);
+  background: var(--color-ground);
 }
 
-/* Previous and next are two equal ways on, so neither is the filled one: both are the framed
-   button of the editor (.button in editor.css). */
-.view-button-framed {
-  border-color: var(--color-border-control);
-  border-bottom-color: var(--color-border-control-foot);
-  background: var(--shade-control);
-  box-shadow: var(--shadow-control);
-  color: var(--color-text);
-  text-shadow: none;
-}
-
-.view-button-framed:hover:not(:disabled) {
-  background: var(--shade-control-pressed);
-}
-
-/* On anything wider than a phone the two buttons close the bar, after the place among the plays,
-   at the size of a control a pointer hits. The bar and the buttons are two columns of one row. */
+/* On anything wider than a phone the bar is one row of three cells: the way back, the way through
+   the plays as two arrows around the place, and at the end what can be done with the play. The
+   bar gives its box up (`display: contents`) so that its two ends and the way through the plays,
+   which follows it in the document, are cells of one grid. */
 @media (min-width: 48rem) {
   .play {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: auto auto minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
   }
 
-  .play-nav {
-    --view-button-height: var(--control);
-    --view-button-inset: 0.75rem;
+  .play-bar {
+    display: contents;
+  }
 
+  .play > .play-bar > .play-back {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: center;
+    margin-left: 0.5rem;
+  }
+
+  .play-nav {
     order: 0;
     position: static;
-    display: flex;
-    align-items: center;
-    padding: 0 var(--space-2) 0 0;
-    border-top: 0;
+    grid-column: 2;
+    grid-row: 1;
+    gap: 0.125rem;
+    min-height: 2.75rem;
+    padding: 0 0 0 0.5rem;
+    border: 0;
+    background: none;
+  }
+
+  /* A rule between the way back and the way through the plays. */
+
+  .play-nav::before {
+    content: "";
+    align-self: center;
+    width: 1px;
+    height: 1rem;
+    margin-right: 0.5rem;
+    background: var(--color-border);
+  }
+
+  /* An arrow says it there, and the words stay for a screen reader. */
+  .play-nav-word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .play-nav-button {
+    justify-content: center;
+    width: 1.75rem;
+    min-height: 1.75rem;
+    padding: 0;
+  }
+
+  .play-position {
+    padding: 0 0.25rem;
+  }
+
+  .play-bar-actions {
+    grid-column: 3;
+    grid-row: 1;
+    justify-content: flex-end;
+    margin-right: 0.5rem;
+  }
+
+  /* The row's own line, under its three cells. */
+  .play::before {
+    content: "";
+    grid-column: 1 / -1;
+    grid-row: 1;
+    align-self: end;
     border-bottom: var(--border);
-    font-size: var(--text-3);
   }
 
   .play-body {
     grid-column: 1 / -1;
+    grid-row: 2;
   }
 }
 
@@ -630,25 +759,6 @@ html:has(.enlarged-diagram[open]) {
   justify-content: space-between;
   gap: var(--space-2);
   margin-bottom: var(--space-2);
-}
-
-.print-back {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--control-touch);
-  color: var(--color-text-muted);
-  font-weight: var(--weight-medium);
-  text-decoration: none;
-}
-
-.print-back::before {
-  content: "\2039\00a0";
-}
-
-.play-back:hover,
-.play-bar-action:hover,
-.print-back:hover {
-  color: var(--color-text);
 }
 
 /* A sheet is at least as tall as the paper is and grows with what it holds: cutting it at the
@@ -771,7 +881,7 @@ html:has(.enlarged-diagram[open]) {
   gap: calc(3.5 * var(--u));
   margin-bottom: calc(5 * var(--u));
   padding-bottom: calc(3 * var(--u));
-  border-bottom: calc(0.35 * var(--u)) solid var(--color-border-field);
+  border-bottom: calc(0.35 * var(--u)) solid var(--color-border);
 }
 
 .sheet-play-number {
@@ -850,7 +960,7 @@ html:has(.enlarged-diagram[open]) {
 
   @bottom-left {
     padding-top: 5mm;
-    color: #62626d;
+    color: #59636e;
     font:
       500 8pt "Inter Variable",
       "Noto Sans JP Variable",
@@ -865,7 +975,7 @@ html:has(.enlarged-diagram[open]) {
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230e7480'/%3E%3Cpath d='M9 23 16 9l7 14M12.2 18h7.6' fill='none' stroke='%23fff' stroke-width='2.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
       "\00a0 AirRaid";
     padding-top: 5mm;
-    color: #62626d;
+    color: #59636e;
     font:
       500 8pt "Inter Variable",
       "Noto Sans JP Variable",
@@ -878,7 +988,7 @@ html:has(.enlarged-diagram[open]) {
   @bottom-right {
     content: counter(page) " / " counter(pages);
     padding-top: 5mm;
-    color: #62626d;
+    color: #59636e;
     font:
       500 8pt "Inter Variable",
       "Noto Sans JP Variable",

@@ -2,8 +2,8 @@ import { type KeyboardEvent, useState } from "react";
 import { TAG_NAME_MAX_LENGTH, type Tag } from "../../../shared/api";
 import { TAG_COLORS, type TagColor } from "../../../shared/tags";
 import { TagSquare } from "../../tags/TagChip";
-import { usePopover } from "../../usePopover";
 import { PencilIcon, TagIcon, TrashIcon } from "../ui/icons";
+import { usePopover } from "../ui/usePopover";
 
 export type TagActions = {
   /** Makes a tag in the playbook and answers it, or null when it could not be made. */
