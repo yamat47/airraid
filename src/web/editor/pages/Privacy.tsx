@@ -83,8 +83,12 @@ export function Privacy() {
         the list of playbooks, Edit, a view link), which button or link was clicked, whether clicks
         came in a hurry or got no answer, whether the page said that something failed, how far down
         the landing page was read, and which site the visit came from. A button is described by what
-        kind of element it is and where on the page it sits, not by the words on it. With a record
-        go technical details such as the browser, the size of the screen, and the language. Google
+        kind of element it is and where on the page it sits, not by the words on it. A record also
+        says which steps were taken: signing up, creating a playbook or a play, changing a diagram,
+        a title, or a note, publishing, switching a link on, copying it, joining a playbook,
+        exporting, printing, deleting the account, and, behind a view link, what the link showed and
+        which play in the order was opened. It says how many plays, never which. With a record go
+        technical details such as the browser, the size of the screen, and the language. Google
         receives your IP address with it, as any site you connect to does, and says that Analytics
         uses the address to estimate a country and a city and does not store it.
       </p>
