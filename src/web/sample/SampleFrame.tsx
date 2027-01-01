@@ -29,7 +29,6 @@ export function SampleFrame() {
     editPath: () => "/sample/edit",
     printPath: () => "/sample/print",
     isSignedIn: false,
-    offersEditOnPhone: false,
     band: <SampleBand />,
   };
 

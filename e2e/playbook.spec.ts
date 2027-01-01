@@ -653,10 +653,21 @@ test("a user publishes a playbook and a viewer opens it on a phone and on paper"
     await info.getByRole("button", { name: "Close" }).click();
   });
 
-  await test.step("on a phone View keeps the other playbooks in reach, and Share opens", async () => {
+  await test.step("on a phone Edit has the list a tap away, View keeps the other playbooks in reach, and Share opens", async () => {
     const desktop = page.viewportSize();
     if (desktop === null) throw new Error("the user's page has no viewport to return to");
     await page.setViewportSize({ width: 390, height: 844 });
+
+    // Edit has the open play alone there, under a bar that leads to the list and to the plays
+    // before and after it. The list takes the screen until a play is picked.
+    await expect(rail).toBeHidden();
+    await page.getByRole("button", { name: "Plays", exact: true }).click();
+    await rail.getByRole("button", { name: `2 ${SECOND_PLAY_TITLE}` }).click();
+    await expect(rail).toBeHidden();
+    await expect(page.getByLabel("Play title")).toHaveValue(SECOND_PLAY_TITLE);
+    await page.getByRole("button", { name: "Next play" }).click();
+    await expect(page.getByLabel("Play title")).toHaveValue(`${SECOND_PLAY_TITLE} (copy)`);
+
     await page
       .getByRole("navigation", { name: "Mode" })
       .getByRole("link", { name: "View" })

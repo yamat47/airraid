@@ -476,14 +476,6 @@
   gap: 0.25rem;
 }
 
-/* Where the place does not offer Edit on a phone (the sample), the control is for a window that
-   fits Edit, and View stands without it. */
-@media (width < 40rem) {
-  .mode-switch-not-on-phone {
-    display: none;
-  }
-}
-
 .tab {
   position: relative;
   display: inline-flex;
@@ -804,6 +796,13 @@
   overflow-wrap: anywhere;
 }
 
+/* What a notice offers keeps to one line: on a phone the sentence beside it is what wraps, and a
+   button pressed into two lines ("Copy link") stands taller than the notice's text. */
+.notice > :is(button, a) {
+  flex: none;
+  white-space: nowrap;
+}
+
 /* Where a notice offers more than to be dismissed: the way back first, then the dismissal. */
 .notice-actions {
   flex: none;
@@ -1072,6 +1071,77 @@
    the page gives it the edge the header's rule is otherwise. */
 .editor-notice + .editor-body {
   border-top: var(--border);
+}
+
+/* A phone has one column: the open play, under a bar that stands for the list (PlaysBar), or the
+   list alone once it is asked for. Beside the play the list left the field a quarter of the
+   screen's width. */
+.plays-bar,
+.play-rail-close {
+  display: none;
+}
+
+@media (width < 40rem) {
+  .editor-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .plays-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0 var(--space-1);
+    border-bottom: var(--border);
+    background: var(--color-ground);
+  }
+
+  .play-rail-close {
+    display: inline-flex;
+  }
+
+  .editor-body[data-showing="play"] > .play-rail,
+  .editor-body[data-showing="list"] > :not(.play-rail) {
+    display: none;
+  }
+
+  .editor-body[data-showing="list"] > .play-rail {
+    grid-row: 1 / -1;
+    border-right: 0;
+  }
+
+  .editor-body > .editor-empty {
+    grid-column: 1;
+  }
+}
+
+/* The way to the list: its name, with the picture of a list before it. */
+.plays-bar-list {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: var(--control);
+  padding: 0 0.5rem;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  font: inherit;
+  font-size: var(--text-3);
+  font-weight: var(--weight-medium);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.plays-bar-list:hover {
+  background: var(--color-hover);
+}
+
+.plays-bar-position {
+  margin-left: auto;
+  padding-right: 0.25rem;
+  font-size: var(--text-3);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
 }
 
 .editor-empty {
@@ -1450,6 +1520,33 @@
   gap: var(--space-1);
 }
 
+/* In a column as narrow as a phone the title has a line of its own, over the tags and the
+   actions: beside them it kept a third of the row, which is the first two words of a play. What is
+   said of a hidden play has the line under the title, so the actions are items of the row itself. */
+@container (width < 32rem) {
+  .play-header {
+    flex-wrap: wrap;
+    row-gap: 0;
+    height: auto;
+    padding-top: var(--space-1);
+  }
+
+  .play-title,
+  .play-kind + .play-title {
+    order: -2;
+    flex: 1 1 100%;
+    margin-left: -0.375rem;
+  }
+
+  .play-actions {
+    display: contents;
+  }
+
+  .play-actions > button:first-of-type {
+    margin-left: auto;
+  }
+}
+
 /* The tag picker of a play and the tag filter of the rail: a list of tags to tick. */
 .tag-picker:popover-open,
 .tag-filter:popover-open {
@@ -1578,6 +1675,14 @@
   color: var(--color-text-muted);
 }
 
+@container (width < 32rem) {
+  .play-hidden-note {
+    order: -1;
+    flex: 1 1 100%;
+    margin-right: 0;
+  }
+}
+
 /* The pressed state of a button that is a switch, such as "Hidden". */
 .icon-button[aria-pressed="true"],
 .icon-button[aria-pressed="true"]:hover:not(:disabled) {
@@ -1681,6 +1786,18 @@
 @container (width < 46rem) {
   .play-diagram {
     --diagram-chrome-y: calc(var(--space-2) + 96px);
+  }
+}
+
+/* A root under 480px, this column less its padding, has the library's toolbar under the stage:
+   two rows of controls a finger hits, 92px, and the same 12px. The field there is as tall as its
+   width asks, whatever that leaves the notes: every pixel of it counts on a phone, and the column
+   scrolls to the notes. */
+@container (width < 32rem) {
+  .play-diagram {
+    --diagram-chrome-y: calc(var(--space-2) + 104px);
+
+    height: calc((100cqw - var(--diagram-chrome-x)) * 30 / 53 + var(--diagram-chrome-y));
   }
 }
 
