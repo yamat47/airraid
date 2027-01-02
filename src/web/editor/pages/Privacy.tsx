@@ -23,11 +23,15 @@ export function Privacy() {
           the Operator receives from Google the User's name, email address, the address of the
           User's profile image, the identifier of the Google account, and the tokens issued by
           Google for the sign-in. The Operator does not receive the password of the Google account
-          and does not access any other information held in it.
+          and does not access any other information held in it. The IP address and the browser
+          information (user agent) from which a sign-in is made are recorded together with the
+          session.
         </li>
         <li>
           <strong>Profile.</strong> The user ID that the User selects after the first sign-in, and
-          the name that the User provides. The user ID cannot be changed thereafter.
+          the name that the User provides. The user ID cannot be changed thereafter. The date and
+          time at which the User agreed to the Terms of Use and to this Policy, and the version so
+          agreed to, are recorded.
         </li>
         <li>
           <strong>Content.</strong> The playbooks a User creates, the plays and templates in them
@@ -126,7 +130,12 @@ export function Privacy() {
           site from which a visit originated, and technical information such as the browser, the
           size of the screen, and the language. Google receives the IP address of the User in the
           course of the communication. According to Google, Google Analytics uses the IP address to
-          estimate the country and city and does not store it.
+          estimate the country and city and does not store it. The manner in which Google handles
+          information acquired from sites that use its services is set forth at{" "}
+          <a href="https://policies.google.com/technologies/partner-sites">
+            policies.google.com/technologies/partner-sites
+          </a>
+          .
         </li>
         <li>
           Usage information does not include diagrams, notes, the titles of playbooks or plays, the
@@ -168,8 +177,10 @@ export function Privacy() {
       <ol>
         <li>
           The Service sets the following cookies, which are necessary for its operation: a session
-          cookie, which keeps a User signed in; and an unlock cookie, which is set when the password
-          of a view link is entered, applies to that link only, and is retained for one year.
+          cookie, which keeps a User signed in; a cookie that is set when a sign-in begins, is used
+          to verify the response from Google, and is retained for five minutes; and an unlock
+          cookie, which is set when the password of a view link is entered, applies to that link
+          only, and is retained for one year.
         </li>
         <li>
           Unless usage information is not acquired pursuant to Article 5, Google Analytics sets
@@ -198,6 +209,11 @@ export function Privacy() {
             </li>
             <li>Better Stack and Slack, as set forth in Article 6.</li>
           </ol>
+        </li>
+        <li>
+          The service providers set forth in the preceding paragraph may handle information on
+          servers located outside Japan, including in the United States of America and in the member
+          states of the European Union.
         </li>
         <li>
           The Operator does not provide information to any other third party, except where required
@@ -242,17 +258,52 @@ export function Privacy() {
         </li>
       </ol>
 
-      <h2>Article 10 (Amendment)</h2>
+      <h2>Article 10 (Security Control Measures)</h2>
       <p>
-        The Operator may amend this Policy. The date of the latest amendment is indicated at the top
-        of this page.
+        The Operator takes necessary and appropriate measures for the security control of the
+        information, including limiting the persons who handle it to the Operator, restricting
+        access to the systems in which it is stored, encrypting communications and backups, and
+        ascertaining the systems for the protection of personal information of the countries in
+        which it is handled. Further particulars are provided upon request.
       </p>
 
-      <h2>Article 11 (Contact)</h2>
+      <h2>Article 11 (Requests for Disclosure and the Like)</h2>
+      <ol>
+        <li>
+          A User may request, pursuant to the Act on the Protection of Personal Information of
+          Japan, notification of the purposes of use, disclosure, correction, addition, or deletion,
+          suspension of use or erasure, and suspension of provision to third parties, in respect of
+          the retained personal data relating to the User, as well as disclosure of the records of
+          its provision to third parties, by contacting the Operator at the address set forth in
+          Article 14.
+        </li>
+        <li>
+          The Operator shall respond to such a request without delay after verifying that it is made
+          by the User concerned, by means of the email address of the User's account or by other
+          appropriate means. No fee is charged for a request.
+        </li>
+      </ol>
+
+      <h2>Article 12 (Minors)</h2>
+      <p>
+        A person under the age of 13 may not create an account. Where the Operator becomes aware
+        that an account belongs to such a person, the Operator deletes the account and the
+        information relating to it.
+      </p>
+
+      <h2>Article 13 (Amendment)</h2>
+      <p>
+        The Operator may amend this Policy. The date of the latest amendment is indicated at the top
+        of this page. Where an amendment materially changes the handling of information, the
+        Operator gives notice of it on the Service in advance.
+      </p>
+
+      <h2>Article 14 (Contact)</h2>
       <p>
         Inquiries and requests concerning the handling of information shall be addressed to{" "}
         {OPERATOR_NAME} at {CONTACT_EMAIL}. Where an inquiry concerns a playbook, the User is
-        requested to identify it by the code shown in the list of playbooks.
+        requested to identify it by the code shown in the list of playbooks. The address of the
+        Operator is provided without delay upon request.
       </p>
     </LegalPage>
   );
