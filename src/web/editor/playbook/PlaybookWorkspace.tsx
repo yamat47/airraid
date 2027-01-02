@@ -983,7 +983,6 @@ export function PlaybookWorkspace({
             selectedPlayId={selectedPlay?.id ?? null}
             onSelect={selectPlay}
             onShowList={() => setIsListShown(true)}
-            modeSwitch={selectedPlay === null ? null : modeSwitch}
           />
           <PlayRail
             plays={plays}
@@ -1018,6 +1017,11 @@ export function PlaybookWorkspace({
               {selectedPlay !== null && (
                 <PlayHeader
                   play={selectedPlay}
+                  number={
+                    selectedPlay.hidden
+                      ? null
+                      : plays.filter((play) => !play.hidden).indexOf(selectedPlay) + 1
+                  }
                   tags={tagging.tags}
                   tagIds={tagging.playTagIds[selectedPlay.id] ?? []}
                   onChange={updatePlay}

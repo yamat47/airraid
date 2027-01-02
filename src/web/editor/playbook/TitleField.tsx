@@ -6,6 +6,13 @@ type TitleFieldProps = {
   readonly value: string;
   readonly placeholder: string;
   readonly onChange: (title: string) => void;
+  /**
+   * The user is done with the field: they left it, or pressed Enter. For a title that is saved
+   * when it is finished and not as it is typed.
+   */
+  readonly onCommit?: () => void;
+  /** The user pressed Escape: the field goes back to what it held. */
+  readonly onCancel?: () => void;
 };
 
 // How many columns the title needs, for browsers that do not size a field to its content
@@ -18,7 +25,14 @@ function titleColumns(title: string): number {
 
 // The title of the open play or template. It is a field at all times rather than a text with a
 // rename button, so that naming one is typing into its name.
-export function TitleField({ label, value, placeholder, onChange }: TitleFieldProps) {
+export function TitleField({
+  label,
+  value,
+  placeholder,
+  onChange,
+  onCommit,
+  onCancel,
+}: TitleFieldProps) {
   return (
     <input
       className="play-title"
@@ -28,6 +42,11 @@ export function TitleField({ label, value, placeholder, onChange }: TitleFieldPr
       maxLength={PLAY_TITLE_MAX_LENGTH}
       placeholder={placeholder}
       onChange={(event) => onChange(event.target.value)}
+      onBlur={onCommit}
+      onKeyDown={(event) => {
+        if (onCommit !== undefined && event.key === "Enter") event.currentTarget.blur();
+        if (onCancel !== undefined && event.key === "Escape") onCancel();
+      }}
     />
   );
 }

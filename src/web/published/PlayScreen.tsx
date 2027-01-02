@@ -23,8 +23,12 @@ type PlayScreenProps = {
   readonly titleLevel: "h1" | "h2";
   /** A control of the page's own at the end of the bar. */
   readonly action?: ReactNode;
-  /** The page's switch between the ways this play is open, after the way back. */
-  readonly modeSwitch?: ReactNode;
+  /**
+   * What the page puts over the play in place of the play's own title and tags: the page's own
+   * way of naming the play, and a bar of its own over the diagram and the note. The view page has
+   * none, and the play is headed by its title beside the note.
+   */
+  readonly head?: ReactNode;
   readonly onImageError: () => void;
 };
 
@@ -58,7 +62,7 @@ export function PlayScreen({
   navigation,
   titleLevel: Title,
   action,
-  modeSwitch,
+  head,
   onImageError,
 }: PlayScreenProps) {
   const { move: moveToPlay, close: closePlay } = navigation;
@@ -162,7 +166,6 @@ export function PlayScreen({
           <ChevronLeftIcon />
           All plays
         </button>
-        {modeSwitch}
         {action !== undefined && action !== null && action !== false && (
           <span className="play-bar-actions">{action}</span>
         )}
@@ -192,6 +195,7 @@ export function PlayScreen({
           <ChevronRightIcon />
         </button>
       </nav>
+      {head !== undefined && <div className="play-over">{head}</div>}
       <article
         className={isZoomedIn ? "play-body play-body-zoomed" : "play-body"}
         onPointerDown={onPointerDown}
@@ -222,16 +226,20 @@ export function PlayScreen({
         </div>
         <div className="play-side">
           <div className="play-text">
-            <Title className="play-text-title">
-              <span className="play-number">{shown.number}</span>
-              {item.title}
-            </Title>
-            {item.tags.length > 0 && (
-              <p className="play-text-tags">
-                {item.tags.map((tag) => (
-                  <TagChip key={tag.name} tag={tag} />
-                ))}
-              </p>
+            {head === undefined && (
+              <>
+                <Title className="play-text-title">
+                  <span className="play-number">{shown.number}</span>
+                  {item.title}
+                </Title>
+                {item.tags.length > 0 && (
+                  <p className="play-text-tags">
+                    {item.tags.map((tag) => (
+                      <TagChip key={tag.name} tag={tag} />
+                    ))}
+                  </p>
+                )}
+              </>
             )}
             {item.notes.trim() === "" ? (
               <p className="play-text-notes play-text-notes-empty">No notes for this play.</p>

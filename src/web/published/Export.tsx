@@ -49,7 +49,7 @@ export function PngAction({ className, playbookTitle, links, play }: PngActionPr
         onClick={exportPng}
       >
         <DownloadIcon />
-        {status === "failed" ? "Try again" : <span className="play-bar-action-word">PNG</span>}
+        {status === "failed" ? "Try again" : "PNG"}
       </button>
       {status === "failed" && (
         <span className="visually-hidden" role="alert">

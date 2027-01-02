@@ -1201,33 +1201,6 @@
   background: var(--color-hover);
 }
 
-/* The switch between the ways the open play is open stands on the play's own bar: beside the way
-   to the plays on a phone, before the title where the list is beside the play. */
-.play-header-switch {
-  display: inline-flex;
-  margin-right: 0.5rem;
-}
-
-.play-header-switch:empty {
-  display: none;
-}
-
-@media (width < 40rem) {
-  .play-header-switch {
-    display: none;
-  }
-}
-
-@media (width >= 40rem) {
-  .plays-bar .segmented {
-    display: none;
-  }
-}
-
-.plays-bar .segmented {
-  margin-left: 0.25rem;
-}
-
 .plays-bar-position {
   margin-left: auto;
   padding-right: 0.25rem;
@@ -1526,8 +1499,13 @@
     --notes-beside-width: clamp(22rem, 26vw, 30rem);
   }
 
-  .play-column:has(.play-notes[data-place="beside"]) .play-header {
+  .play-column:has(.play-notes[data-place="beside"]) .play-header,
+  .play-column:has(.play-notes[data-place="beside"]) .play-detail-bar {
     grid-column: 1 / -1;
+  }
+
+  .play-column:has(.play-notes[data-place="beside"]):has(> .play-detail-bar) {
+    grid-template-rows: auto auto minmax(0, 1fr);
   }
 
   .play-column:has(.play-notes[data-place="beside"]) .play-diagram-frame {
@@ -1541,7 +1519,9 @@
   }
 }
 
-/* The open play's own row: its title, typed in place, and what can be done to the play. */
+/* The open play's own rows, in Edit and in View: its name, typed in place, with its tags, and
+   under it the bar of what follows, which has the switch between View and Edit of the play and
+   what can be done with the play. */
 .play-header {
   flex: none;
   display: flex;
@@ -1593,6 +1573,69 @@
   border-color: var(--color-accent);
 }
 
+/* The name with the number the play has for the viewers before it. */
+.play-head-name {
+  flex: 0 1 auto;
+  display: flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+/* After the number the field keeps its own edge, so its frame stands clear of the number. */
+.play-head-number + .play-title {
+  margin-left: 0;
+}
+
+.play-head-number {
+  flex: none;
+  font-size: var(--text-5);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+
+/* The name where it cannot be typed into: a user who has View alone. */
+.play-head-title {
+  margin: 0;
+  padding: 0.25rem 0;
+  font-size: var(--text-5);
+  letter-spacing: -0.015em;
+  font-weight: var(--weight-strong);
+  overflow-wrap: anywhere;
+}
+
+.play-head-number + .play-head-title {
+  margin-left: 0.25rem;
+}
+
+.play-detail-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 2.5rem;
+  padding: 0 var(--space-2);
+}
+
+.play-detail-bar .play-bar-actions {
+  margin-left: auto;
+}
+
+/* In View the rows are over the published play (`head` of PlayScreen), and go by their own
+   width as Edit's go by the column's. */
+.play-over {
+  container-type: inline-size;
+  background: var(--color-surface);
+}
+
+.play-over .play-header {
+  flex-wrap: wrap;
+  row-gap: 0;
+  height: auto;
+  min-height: var(--play-header-height, 3rem);
+  padding-top: var(--space-1);
+}
+
 .play-tags {
   flex: 0 1 auto;
   min-width: 0;
@@ -1628,6 +1671,20 @@
     order: -2;
     flex: 1 1 100%;
     margin-left: -0.375rem;
+  }
+
+  .play-head-name {
+    order: -2;
+    flex: 1 1 100%;
+  }
+
+  .play-head-name .play-title {
+    order: 0;
+    flex: 1 1 auto;
+  }
+
+  .play-head-number + .play-title {
+    margin-left: 0;
   }
 
   .play-actions {
@@ -1762,7 +1819,7 @@
 }
 
 .play-hidden-note {
-  margin-right: 0.375rem;
+  margin-left: auto;
   font-size: var(--text-3);
   color: var(--color-text-muted);
 }
@@ -1899,6 +1956,11 @@
   .play-column:has(.play-notes[data-place="beside"]) .play-diagram {
     --diagram-chrome-y: calc(var(--space-2) + 96px);
   }
+}
+
+/* A play has the bar under its name, which a template has not. */
+.play-column:has(> .play-detail-bar) {
+  --play-header-height: 5.5rem;
 }
 
 /* A template has no notes, so its diagram takes their room too. A length, not a bare 0: the

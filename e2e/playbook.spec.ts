@@ -508,7 +508,8 @@ test("a user publishes a playbook and a viewer opens it on a phone and on paper"
     ]);
 
     await visitorPage.getByRole("link", { name: /Power Pass Y-Cross/ }).click();
-    await expect(visitorPage.getByRole("heading", { name: /Power Pass Y-Cross/ })).toBeVisible();
+    // The play's name is a field for whoever can edit the play, in View as in Edit.
+    await expect(visitorPage.getByLabel("Play title")).toHaveValue("I Pro Rt - Power Pass Y-Cross");
     // The image was rendered in this page and published to the page's own API.
     await expect(
       visitorPage.getByRole("img", { name: "Diagram of I Pro Rt - Power Pass Y-Cross" }),
@@ -552,7 +553,8 @@ test("a user publishes a playbook and a viewer opens it on a phone and on paper"
     await mode.getByRole("link", { name: "Edit" }).click();
     await expect(visitorPage.getByLabel("Play title")).toHaveValue("Gun Trips Rt - Tunnel Screen");
     await mode.getByRole("link", { name: "View" }).click();
-    await expect(visitorPage.getByRole("heading", { name: /Tunnel Screen/ })).toBeVisible();
+    await expect(visitorPage.getByLabel("Play title")).toHaveValue("Gun Trips Rt - Tunnel Screen");
+    await expect(visitorPage.getByRole("img", { name: /Tunnel Screen/ })).toBeVisible();
     // A hidden play is not in what is published, so View opens its overview and says why.
     await mode.getByRole("link", { name: "Edit" }).click();
     await visitorPage
@@ -590,6 +592,18 @@ test("a user publishes a playbook and a viewer opens it on a phone and on paper"
     await expect(visitorPage.getByText("Sharing is off in the sample playbook.")).toBeVisible();
     await expect(visitorPage.getByRole("switch", { name: "View link" })).toBeDisabled();
     await expect(visitorPage.getByRole("switch", { name: "Invite link" })).toBeDisabled();
+    await visitorPage.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+
+    // A play is renamed in View too. The new name is the draft's until it is published, so View
+    // says that Edit holds a change, and Edit has the name.
+    await visitorPage.getByRole("link", { name: /Tunnel Screen/ }).click();
+    await visitorPage.getByLabel("Play title").fill("Tunnel Screen, renamed in View");
+    await visitorPage.getByLabel("Play title").press("Enter");
+    await expect(visitorPage.getByText("There are unpublished changes in Edit.")).toBeVisible();
+    await mode.getByRole("link", { name: "Edit" }).click();
+    await expect(visitorPage.getByLabel("Play title")).toHaveValue(
+      "Tunnel Screen, renamed in View",
+    );
 
     expect(requestsToTheApi).toEqual([]);
     await visitor.close();

@@ -1,6 +1,12 @@
 import { useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router";
-import type { PlaybookResponse, PlayLink, PublishedSnapshot, ViewLink } from "../../../shared/api";
+import type {
+  Play,
+  PlaybookResponse,
+  PlayLink,
+  PublishedSnapshot,
+  ViewLink,
+} from "../../../shared/api";
 import { hasUnpublishedChanges, publishablePlays } from "../../../shared/publishing";
 import { isAllowedIn, isOpenIn } from "../../../shared/roles";
 import { PageLoading } from "../../PageLoading";
@@ -16,6 +22,7 @@ import {
   getPlayLinks,
   getSnapshot,
   getViewLink,
+  patchPlay,
   renamePlaybook,
 } from "../api";
 import { EditorsDialog } from "../playbook/EditorsDialog";
@@ -31,6 +38,7 @@ import { SuspendedNotice } from "../playbook/SuspendedNotice";
 import { usePublish } from "../playbook/usePublish";
 import { usePublishedLinks } from "../playbook/usePublishedLinks";
 import { useRouterPlayNavigation } from "../playbook/useRouterPlayNavigation";
+import { ViewPlayHead } from "../playbook/ViewPlayHead";
 import { MoreIcon, ShareIcon } from "../ui/icons";
 import { useOneTimeFlag, useOneTimeValue } from "../ui/useOneTimeFlag";
 import { usePopover } from "../ui/usePopover";
@@ -292,6 +300,20 @@ function PublishedView({ loaded, snapshot, onRefresh }: PublishedViewProps) {
     });
   };
 
+  // The name of a play is the draft's, and View is the published version: the new name is saved
+  // to the draft, and the page reads the playbook again, which is how it comes to say that the
+  // draft holds a change the viewers have not got.
+  const renamePlayTo = async (play: Play, next: string) => {
+    setRenameError(null);
+    try {
+      const result = await patchPlay(play.id, { version: play.version, title: next });
+      if (result.outcome !== "saved") throw new Error(result.outcome);
+    } catch {
+      setRenameError(`Couldn't rename the play to "${next}". Try again.`);
+    }
+    await onRefresh();
+  };
+
   const publish = async () => {
     const published = await publisher.publish();
     if (published === null) return;
@@ -469,9 +491,13 @@ function PublishedView({ loaded, snapshot, onRefresh }: PublishedViewProps) {
             // by whom: the plays start right under it.
             overviewHeader={null}
             playTitleLevel="h2"
-            playModeSwitch={
-              canEdit
-                ? (play) => (
+            playHead={(play) => (
+              <ViewPlayHead
+                play={play}
+                draft={canEdit ? loaded.plays.find((p) => p.id === play.item.playId) : undefined}
+                onRename={(draft, next) => void renamePlayTo(draft, next)}
+                modeSwitch={
+                  canEdit && (
                     <ModeSwitch
                       playbookId={playbook.id}
                       mode="view"
@@ -480,27 +506,28 @@ function PublishedView({ loaded, snapshot, onRefresh }: PublishedViewProps) {
                       shape="segmented"
                     />
                   )
-                : undefined
-            }
-            playAction={(play) => (
-              <>
-                {canLinkPlays && (
-                  <button
-                    type="button"
-                    className="play-bar-action"
-                    onClick={() => setLinkedPlayId(play.item.playId)}
-                  >
-                    <LinkIcon />
-                    <span className="play-bar-action-word">Play link</span>
-                  </button>
-                )}
-                <PngAction
-                  className="play-bar-action"
-                  playbookTitle={title}
-                  links={links}
-                  play={play}
-                />
-              </>
+                }
+                actions={
+                  <>
+                    {canLinkPlays && (
+                      <button
+                        type="button"
+                        className="play-bar-action"
+                        onClick={() => setLinkedPlayId(play.item.playId)}
+                      >
+                        <LinkIcon />
+                        Play link
+                      </button>
+                    )}
+                    <PngAction
+                      className="play-bar-action"
+                      playbookTitle={title}
+                      links={links}
+                      play={play}
+                    />
+                  </>
+                }
+              />
             )}
             onImageError={() => void onRefresh()}
           />
