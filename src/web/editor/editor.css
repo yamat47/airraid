@@ -1595,8 +1595,7 @@
   color: var(--color-text-muted);
 }
 
-/* The bar under the name: 0.75rem over the diagram on a desk, and 0.5rem on a phone, where the
-   diagram is as wide as the screen. Its left edge is the name's. What closes it ends where the
+/* The bar under the name, 0.75rem over the diagram. Its left edge is the name's. What closes it ends where the
    page's words end: a frameless button's ground reaches past that by its own padding. */
 .play-detail-bar {
   flex: none;
@@ -1635,10 +1634,6 @@
 @container (width < 32rem) {
   .play-title-box {
     flex: 1 1 auto;
-  }
-
-  .play-detail-bar {
-    padding-bottom: 0.5rem;
   }
 }
 

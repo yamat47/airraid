@@ -386,8 +386,12 @@
   touch-action: auto;
 }
 
-/* The white of the diagram, which is narrower than a wide screen and continues to its edges. */
+/* The white of the diagram, which is narrower than a wide screen and continues to its edges. The
+   diagram stands clear of the window's edges at every width, as far in as the play's name over it
+   and the note under it: one that touched them on a phone had no edge in common with either, and
+   was wider than the one Edit draws, so it changed size at the switch. */
 .play-stage {
+  padding: 0 var(--space-2);
   background: var(--color-surface);
 }
 
@@ -730,15 +734,6 @@ html:has(.enlarged-diagram[open]) {
   .play-body {
     grid-column: 1 / -1;
     grid-row: 3;
-  }
-}
-
-/* On a phone the diagram is as wide as the screen, since every pixel of it counts there. On
-   anything wider it stands clear of the window's edges, as far in as the words of the bar over
-   it: a diagram that touches the edge on one side and has the note on the other looks cut off. */
-@media (min-width: 48rem) {
-  .play-stage {
-    padding: 0 var(--space-2);
   }
 }
 
