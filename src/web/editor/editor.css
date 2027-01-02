@@ -2537,6 +2537,21 @@
   margin: 0 0 var(--space-2);
 }
 
+/* The paragraphs of an article are numbered, and the items of a paragraph lettered under it. */
+.legal-body ol {
+  margin: 0 0 var(--space-2);
+  padding-left: 1.5rem;
+}
+
+.legal-body li {
+  margin-bottom: var(--space-1);
+}
+
+.legal-body ol ol {
+  margin: var(--space-1) 0 0;
+  list-style-type: lower-alpha;
+}
+
 /* While a row is dragged (useDragReorder), the pointer keeps the grabbing hand over everything and
    no text is selected on the way. The last rule of the file, so that it wins over the cursor a
    control sets for itself at the same specificity. */
