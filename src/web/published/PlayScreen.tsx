@@ -6,11 +6,11 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { TagChip } from "../tags/TagChip";
 import { recordUsage } from "../usage/usage";
 import { EnlargedDiagram } from "./EnlargedDiagram";
 import { ChevronLeftIcon, ChevronRightIcon } from "./icons";
 import { Notes } from "./Notes";
+import { PlayName } from "./PlayName";
 import type { NumberedItem, PlayNavigation, PublishedLinks } from "./types";
 
 type PlayScreenProps = {
@@ -24,9 +24,9 @@ type PlayScreenProps = {
   /** A control of the page's own at the end of the bar. */
   readonly action?: ReactNode;
   /**
-   * What the page puts over the play in place of the play's own title and tags: the page's own
-   * way of naming the play, and a bar of its own over the diagram and the note. The view page has
-   * none, and the play is headed by its title beside the note.
+   * What the page puts over the diagram and the note in place of the play's title and tags: the
+   * page's own way of naming the play, and a bar of its own. The view page has none, and the play
+   * is headed by its title and its tags.
    */
   readonly head?: ReactNode;
   readonly onImageError: () => void;
@@ -60,7 +60,7 @@ export function PlayScreen({
   index,
   links,
   navigation,
-  titleLevel: Title,
+  titleLevel,
   action,
   head,
   onImageError,
@@ -195,7 +195,12 @@ export function PlayScreen({
           <ChevronRightIcon />
         </button>
       </nav>
-      {head !== undefined && <div className="play-over">{head}</div>}
+      {/* The play's name is over the diagram and the note: it is what they are of. */}
+      <div className="play-over">
+        {head ?? (
+          <PlayName number={shown.number} title={item.title} tags={item.tags} level={titleLevel} />
+        )}
+      </div>
       <article
         className={isZoomedIn ? "play-body play-body-zoomed" : "play-body"}
         onPointerDown={onPointerDown}
@@ -226,21 +231,6 @@ export function PlayScreen({
         </div>
         <div className="play-side">
           <div className="play-text">
-            {head === undefined && (
-              <>
-                <Title className="play-text-title">
-                  <span className="play-number">{shown.number}</span>
-                  {item.title}
-                </Title>
-                {item.tags.length > 0 && (
-                  <p className="play-text-tags">
-                    {item.tags.map((tag) => (
-                      <TagChip key={tag.name} tag={tag} />
-                    ))}
-                  </p>
-                )}
-              </>
-            )}
             {item.notes.trim() === "" ? (
               <p className="play-text-notes play-text-notes-empty">No notes for this play.</p>
             ) : (

@@ -51,7 +51,7 @@ export function PlayHeader({
   return (
     <>
       <div className="play-header">
-        <span className="play-head-name">
+        <div className="play-head-name">
           {number !== null && <span className="play-head-number">{number}</span>}
           <TitleField
             label="Play title"
@@ -59,7 +59,7 @@ export function PlayHeader({
             placeholder="Untitled play"
             onChange={(title) => onChange(play.id, { title })}
           />
-        </span>
+        </div>
         <ul className="tag-list play-tags" aria-label="Play tags">
           {carried.map((tag) => (
             <li key={tag.id}>

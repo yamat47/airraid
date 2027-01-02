@@ -1156,6 +1156,7 @@
     display: flex;
     align-items: center;
     gap: 0.25rem;
+    min-height: 2.5rem;
     padding: 0 var(--space-1);
     border-bottom: var(--border);
     background: var(--color-ground);
@@ -1482,7 +1483,9 @@
   min-height: 0;
   overflow-y: auto;
 
-  --play-header-height: 3rem;
+  /* What the column has over the diagram: the name's row (`.play-header` in published.css), and
+     for a play the bar under it. */
+  --play-header-height: 3.375rem;
   --notes-min-height: 9rem;
   --notes-beside-width: 0rem;
 }
@@ -1519,50 +1522,50 @@
   }
 }
 
-/* The open play's own rows, in Edit and in View: its name, typed in place, with its tags, and
-   under it the bar of what follows, which has the switch between View and Edit of the play and
-   what can be done with the play. */
-.play-header {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  height: var(--play-header-height);
-  padding: 0 var(--space-2);
+/* The open play's own rows, in Edit and in View. The first is its name with its tags, whose
+   measures are the ones every screen of one play has (`.play-header` in published.css); what is
+   here is the name as a field. The second is the bar of what follows: the switch between View and
+   Edit of the play, and what can be done with the play. */
+
+/* The field is as large as its text: the box is sized by a copy of the text (`data-text`, set by
+   TitleField) that is laid out and not shown, and the field fills the box. So the tags follow the
+   title and not the end of the row, and a title too long for the row has a second line. */
+.play-title-box {
+  flex: 0 1 auto;
+  position: relative;
+  display: inline-grid;
+  min-width: 4rem;
+  max-width: 100%;
 }
 
-/* As wide as its text, so the tags follow the title and not the end of the row. field-sizing does
-   that where the browser has it; elsewhere the size attribute stands in (PlayHeader). */
+.play-title-box::after,
 .play-title {
-  flex: 0 1 auto;
-  field-sizing: content;
-  min-width: 4rem;
   padding: 0.25rem 0.375rem;
-  margin-left: -0.375rem;
   border: 1px solid transparent;
+  font: inherit;
+  font-weight: var(--weight-strong);
+  letter-spacing: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* A space after the copy: the room the caret has after the last letter. */
+.play-title-box::after {
+  content: attr(data-text) " ";
+  visibility: hidden;
+}
+
+.play-title {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
   border-radius: var(--radius);
   background: none;
-  font: inherit;
-  font-size: var(--text-5);
-  letter-spacing: -0.015em;
-  font-weight: var(--weight-strong);
   color: inherit;
-  text-overflow: ellipsis;
-}
-
-/* The word that tells the open template from a play, before its title. */
-.play-kind {
-  flex: none;
-  padding: 0.125rem 0.5rem;
-  border-radius: var(--radius-full);
-  background: var(--color-hover);
-  font-size: var(--text-1);
-  font-weight: var(--weight-medium);
-  color: var(--color-text-muted);
-}
-
-.play-kind + .play-title {
-  margin-left: 0;
+  resize: none;
+  overflow: hidden;
 }
 
 .play-title:hover {
@@ -1573,74 +1576,43 @@
   border-color: var(--color-accent);
 }
 
-/* The name with the number the play has for the viewers before it. */
-.play-head-name {
-  flex: 0 1 auto;
-  display: flex;
-  align-items: baseline;
+/* The field's frame is most of the room between the number and the text. */
+.play-head-name:has(> .play-title-box) {
   gap: 0.25rem;
-  min-width: 0;
 }
 
-/* After the number the field keeps its own edge, so its frame stands clear of the number. */
-.play-head-number + .play-title {
-  margin-left: 0;
-}
-
-.play-head-number {
+/* The word that tells the open template from a play, before its title. */
+.play-kind {
   flex: none;
-  font-size: var(--text-5);
-  font-variant-numeric: tabular-nums;
+  align-self: center;
+  margin-right: 0.375rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-full);
+  background: var(--color-hover);
+  font-size: var(--text-1);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0;
   color: var(--color-text-muted);
 }
 
-/* The name where it cannot be typed into: a user who has View alone. */
-.play-head-title {
-  margin: 0;
-  padding: 0.25rem 0;
-  font-size: var(--text-5);
-  letter-spacing: -0.015em;
-  font-weight: var(--weight-strong);
-  overflow-wrap: anywhere;
-}
-
-.play-head-number + .play-head-title {
-  margin-left: 0.25rem;
-}
-
+/* The bar under the name: 0.75rem over the diagram on a desk, and 0.5rem on a phone, where the
+   diagram is as wide as the screen. Its left edge is the name's. What closes it ends where the
+   page's words end: a frameless button's ground reaches past that by its own padding. */
 .play-detail-bar {
   flex: none;
   display: flex;
   align-items: center;
   gap: var(--space-1);
-  min-height: 2.5rem;
-  padding: 0 var(--space-2);
+  padding: 0 var(--space-2) 0.75rem;
 }
 
 .play-detail-bar .play-bar-actions {
-  margin-left: auto;
+  margin: 0 -0.5rem 0 auto;
 }
 
-/* In View the rows are over the published play (`head` of PlayScreen), and go by their own
-   width as Edit's go by the column's. */
-.play-over {
-  container-type: inline-size;
-  background: var(--color-surface);
-}
-
-.play-over .play-header {
-  flex-wrap: wrap;
-  row-gap: 0;
-  height: auto;
-  min-height: var(--play-header-height, 3rem);
-  padding-top: var(--space-1);
-}
-
-.play-tags {
-  flex: 0 1 auto;
-  min-width: 0;
-  flex-wrap: nowrap;
-  overflow: hidden;
+/* In View the bar is part of what the diagram has over it (published.css). */
+.play:has(.play-detail-bar) {
+  --play-head: calc(3.375rem + var(--control) + 0.75rem);
 }
 
 .play-actions {
@@ -1651,48 +1623,22 @@
   margin-left: auto;
 }
 
+/* An icon is 1rem in a ground as large as a control. */
+.play-detail-bar .play-actions {
+  margin-right: calc((1rem - var(--control)) / 2);
+}
+
 .template-actions {
   gap: var(--space-1);
 }
 
-/* In a column as narrow as a phone the title has a line of its own, over the tags and the
-   actions: beside them it kept a third of the row, which is the first two words of a play. What is
-   said of a hidden play has the line under the title, so the actions are items of the row itself. */
 @container (width < 32rem) {
-  .play-header {
-    flex-wrap: wrap;
-    row-gap: 0;
-    height: auto;
-    padding-top: var(--space-1);
-  }
-
-  .play-title,
-  .play-kind + .play-title {
-    order: -2;
-    flex: 1 1 100%;
-    margin-left: -0.375rem;
-  }
-
-  .play-head-name {
-    order: -2;
-    flex: 1 1 100%;
-  }
-
-  .play-head-name .play-title {
-    order: 0;
+  .play-title-box {
     flex: 1 1 auto;
   }
 
-  .play-head-number + .play-title {
-    margin-left: 0;
-  }
-
-  .play-actions {
-    display: contents;
-  }
-
-  .play-actions > button:first-of-type {
-    margin-left: auto;
+  .play-detail-bar {
+    padding-bottom: 0.5rem;
   }
 }
 
@@ -1824,11 +1770,12 @@
   color: var(--color-text-muted);
 }
 
+/* In a column as narrow as a phone it has the line under the name. */
 @container (width < 32rem) {
   .play-hidden-note {
     order: -1;
     flex: 1 1 100%;
-    margin-right: 0;
+    margin: 0 0 0.25rem;
   }
 }
 
@@ -1960,7 +1907,7 @@
 
 /* A play has the bar under its name, which a template has not. */
 .play-column:has(> .play-detail-bar) {
-  --play-header-height: 5.5rem;
+  --play-header-height: calc(3.375rem + var(--control) + 0.75rem);
 }
 
 /* A template has no notes, so its diagram takes their room too. A length, not a bare 0: the

@@ -29,7 +29,7 @@ export function ViewPlayHead({ play, draft, onRename, modeSwitch, actions }: Vie
   return (
     <>
       <div className="play-header">
-        <span className="play-head-name">
+        <div className="play-head-name">
           <span className="play-head-number">{number}</span>
           {draft === undefined ? (
             <h2 className="play-head-title">{item.title}</h2>
@@ -38,7 +38,7 @@ export function ViewPlayHead({ play, draft, onRename, modeSwitch, actions }: Vie
             // elsewhere, starts the field over from the new name.
             <RenamableTitle key={`${draft.id}:${draft.title}`} play={draft} onRename={onRename} />
           )}
-        </span>
+        </div>
         {item.tags.length > 0 && (
           <ul className="tag-list play-tags" aria-label="Play tags">
             {item.tags.map((tag) => (
