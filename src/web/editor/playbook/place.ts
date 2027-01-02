@@ -21,12 +21,6 @@ export type PlaybookPlace = {
    * Where nobody is, the header leads to the home page.
    */
   readonly isSignedIn: boolean;
-  /**
-   * Whether a phone is offered Edit. Edit takes a mouse (docs/design.md, "The look"). A member
-   * gets it on a phone all the same, for the fix that cannot wait; a visitor is not sent to a
-   * screen that does not fit theirs.
-   */
-  readonly offersEditOnPhone: boolean;
   /** What the place says under the header of every page (`Band`), if anything. */
   readonly band: ReactNode;
 };
@@ -38,7 +32,6 @@ const SERVICE_PLACE: PlaybookPlace = {
   editPath: (playbookId) => `/playbooks/${playbookId}/edit`,
   printPath: (playbookId) => `/playbooks/${playbookId}/print`,
   isSignedIn: true,
-  offersEditOnPhone: true,
   band: null,
 };
 

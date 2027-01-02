@@ -508,7 +508,8 @@ test("a user publishes a playbook and a viewer opens it on a phone and on paper"
     ]);
 
     await visitorPage.getByRole("link", { name: /Power Pass Y-Cross/ }).click();
-    await expect(visitorPage.getByRole("heading", { name: /Power Pass Y-Cross/ })).toBeVisible();
+    // The play's name is a field for whoever can edit the play, in View as in Edit.
+    await expect(visitorPage.getByLabel("Play title")).toHaveValue("I Pro Rt - Power Pass Y-Cross");
     // The image was rendered in this page and published to the page's own API.
     await expect(
       visitorPage.getByRole("img", { name: "Diagram of I Pro Rt - Power Pass Y-Cross" }),
@@ -545,13 +546,33 @@ test("a user publishes a playbook and a viewer opens it on a phone and on paper"
       }
     });
 
-    // The pages are the application's own View and Edit, at the sample's addresses.
+    // The tabs keep the play that is open: it is chosen first, and how it is opened second.
+    const mode = visitorPage.getByRole("navigation", { name: "Mode" });
     await visitorPage.goto("/sample");
+    await visitorPage.getByRole("link", { name: /Tunnel Screen/ }).click();
+    await mode.getByRole("link", { name: "Edit" }).click();
+    await expect(visitorPage.getByLabel("Play title")).toHaveValue("Gun Trips Rt - Tunnel Screen");
+    await mode.getByRole("link", { name: "View" }).click();
+    await expect(visitorPage.getByLabel("Play title")).toHaveValue("Gun Trips Rt - Tunnel Screen");
+    await expect(visitorPage.getByRole("img", { name: /Tunnel Screen/ })).toBeVisible();
+    // A hidden play is not in what is published, so View opens its overview and says why.
+    await mode.getByRole("link", { name: "Edit" }).click();
     await visitorPage
-      .getByRole("navigation", { name: "Mode" })
-      .getByRole("link", { name: "Edit" })
+      .getByRole("navigation", { name: "Plays" })
+      .getByRole("button", { name: "Gun Trey Rt - GT Counter Bash (hidden)" })
       .click();
-    await expect(visitorPage).toHaveURL("/sample/edit");
+    await expect(visitorPage.getByLabel("Play title")).toHaveValue("Gun Trey Rt - GT Counter Bash");
+    await mode.getByRole("link", { name: "View" }).click();
+    await expect(visitorPage).toHaveURL("/sample");
+    await expect(
+      visitorPage.getByText(
+        '"Gun Trey Rt - GT Counter Bash" is hidden from viewers, so it isn\'t in View.',
+      ),
+    ).toBeVisible();
+
+    // The pages are the application's own View and Edit, at the sample's addresses.
+    await mode.getByRole("link", { name: "Edit" }).click();
+    await expect(visitorPage).toHaveURL(/\/sample\/edit#.+$/);
     await expect(visitorPage.getByText("Your changes won't be kept.")).toBeVisible();
     await expect(visitorPage.getByRole("button", { name: "Publish" })).toBeDisabled();
 
@@ -571,6 +592,18 @@ test("a user publishes a playbook and a viewer opens it on a phone and on paper"
     await expect(visitorPage.getByText("Sharing is off in the sample playbook.")).toBeVisible();
     await expect(visitorPage.getByRole("switch", { name: "View link" })).toBeDisabled();
     await expect(visitorPage.getByRole("switch", { name: "Invite link" })).toBeDisabled();
+    await visitorPage.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+
+    // A play is renamed in View too. The new name is the draft's until it is published, so View
+    // says that Edit holds a change, and Edit has the name.
+    await visitorPage.getByRole("link", { name: /Tunnel Screen/ }).click();
+    await visitorPage.getByLabel("Play title").fill("Tunnel Screen, renamed in View");
+    await visitorPage.getByLabel("Play title").press("Enter");
+    await expect(visitorPage.getByText("There are unpublished changes in Edit.")).toBeVisible();
+    await mode.getByRole("link", { name: "Edit" }).click();
+    await expect(visitorPage.getByLabel("Play title")).toHaveValue(
+      "Tunnel Screen, renamed in View",
+    );
 
     expect(requestsToTheApi).toEqual([]);
     await visitor.close();
@@ -603,8 +636,13 @@ test("a user publishes a playbook and a viewer opens it on a phone and on paper"
     letRequestGo();
 
     // Edit opens on the first of the sample's plays, and the list has the playbook whole.
-    await expect(newcomerPage).toHaveURL(/\/playbooks\/[^/]+\/edit$/);
+    await expect(newcomerPage).toHaveURL(/\/playbooks\/[^/]+\/edit#.+$/);
     await expect(newcomerPage.getByLabel("Play title")).toHaveValue(SAMPLE_FIRST_PLAY_TITLE);
+    // The open play is in the address, so a reload opens it again.
+    await newcomerPage.getByRole("button", { name: "Next play" }).click();
+    await expect(newcomerPage.getByLabel("Play title")).toHaveValue("Ace Rt - Wide Zone Keeper Rt");
+    await newcomerPage.reload();
+    await expect(newcomerPage.getByLabel("Play title")).toHaveValue("Ace Rt - Wide Zone Keeper Rt");
     await newcomerPage.goto("/playbooks");
     await expect(
       newcomerPage.getByRole("listitem").filter({ hasText: "Sample playbook" }),
@@ -654,10 +692,21 @@ test("a user publishes a playbook and a viewer opens it on a phone and on paper"
     await info.getByRole("button", { name: "Close" }).click();
   });
 
-  await test.step("on a phone View keeps the other playbooks in reach, and Share opens", async () => {
+  await test.step("on a phone Edit has the list a tap away, View keeps the other playbooks in reach, and Share opens", async () => {
     const desktop = page.viewportSize();
     if (desktop === null) throw new Error("the user's page has no viewport to return to");
     await page.setViewportSize({ width: 390, height: 844 });
+
+    // Edit has the open play alone there, under a bar that leads to the list and to the plays
+    // before and after it. The list takes the screen until a play is picked.
+    await expect(rail).toBeHidden();
+    await page.getByRole("button", { name: "Plays", exact: true }).click();
+    await rail.getByRole("button", { name: `2 ${SECOND_PLAY_TITLE}` }).click();
+    await expect(rail).toBeHidden();
+    await expect(page.getByLabel("Play title")).toHaveValue(SECOND_PLAY_TITLE);
+    await page.getByRole("button", { name: "Next play" }).click();
+    await expect(page.getByLabel("Play title")).toHaveValue(`${SECOND_PLAY_TITLE} (copy)`);
+
     await page
       .getByRole("navigation", { name: "Mode" })
       .getByRole("link", { name: "View" })

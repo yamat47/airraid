@@ -4,8 +4,8 @@ import { PageLoading } from "../PageLoading";
 import { EnlargedDiagram } from "../published/EnlargedDiagram";
 import { MadeWith } from "../published/MadeWith";
 import { Notes } from "../published/Notes";
+import { PlayName } from "../published/PlayName";
 import { playLinkDiagramUrl, playLinkUrl } from "../published/playLink";
-import { TagChip } from "../tags/TagChip";
 import { named } from "../usage/events";
 import { recordUsage } from "../usage/usage";
 import { useDocumentTitle } from "../useDocumentTitle";
@@ -126,6 +126,9 @@ function Play({ token, play, onImageError }: PlayProps) {
   return (
     <Page action={<Share url={playLinkUrl(token)} title={play.title} />}>
       <main className="play-page-main">
+        <div className="play-over">
+          <PlayName title={play.title} tags={play.tags} level="h1" />
+        </div>
         <article className="play-body">
           <div className="play-stage">
             <button
@@ -147,14 +150,6 @@ function Play({ token, play, onImageError }: PlayProps) {
           </div>
           <div className="play-side">
             <div className="play-text">
-              <h1 className="play-text-title">{play.title}</h1>
-              {play.tags.length > 0 && (
-                <p className="play-text-tags">
-                  {play.tags.map((tag) => (
-                    <TagChip key={tag.name} tag={tag} />
-                  ))}
-                </p>
-              )}
               {play.notes.trim() !== "" && <Notes className="play-text-notes" text={play.notes} />}
             </div>
           </div>

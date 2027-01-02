@@ -369,7 +369,8 @@
     display: none;
   }
 
-  .app-header-over-play .app-header-tabs,
+  /* Over a play the header is the playbook's title alone: the play's bar under it has the switch
+     between View and Edit, and the playbook's actions are a tap away, behind "All plays". */
   .app-header-over-play .app-header-actions {
     display: none;
   }
@@ -476,14 +477,6 @@
   gap: 0.25rem;
 }
 
-/* Where the place does not offer Edit on a phone (the sample), the control is for a window that
-   fits Edit, and View stands without it. */
-@media (width < 40rem) {
-  .mode-switch-not-on-phone {
-    display: none;
-  }
-}
-
 .tab {
   position: relative;
   display: inline-flex;
@@ -519,6 +512,70 @@
 }
 
 .tab-off:hover::before {
+  background: none;
+}
+
+/* Two ways of having one thing open (View and Edit of a play), chosen on a segmented control on
+   that thing's own bar: a track with the chosen one raised on it. */
+.segmented {
+  align-self: center;
+  display: inline-flex;
+  height: var(--control);
+  border: var(--border);
+  border-radius: var(--radius);
+  background: var(--color-control-pressed);
+}
+
+.segment {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  margin: -1px;
+  padding: 0 0.75rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  font-size: var(--text-4);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+/* The ground under the pointer is inside the segment, clear of the track's edge. */
+.segment::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: var(--radius-small);
+}
+
+.segment:hover::before {
+  background: var(--color-hover);
+}
+
+.segment[aria-current="page"] {
+  border-color: var(--color-border);
+  background: var(--color-surface);
+  font-weight: var(--weight-strong);
+}
+
+.segment[aria-current="page"]:hover::before {
+  background: none;
+}
+
+/* A finger gets the room of a control around a segment that is drawn smaller. */
+.segment::after {
+  content: "";
+  position: absolute;
+  inset: calc((var(--control) - var(--control-touch)) / 2) 0;
+}
+
+/* A way with nothing in it yet: View, before anything is published. */
+.segment-off,
+.segment-off:hover {
+  color: var(--color-text-faint);
+  cursor: not-allowed;
+}
+
+.segment-off:hover::before {
   background: none;
 }
 
@@ -804,6 +861,13 @@
   overflow-wrap: anywhere;
 }
 
+/* What a notice offers keeps to one line: on a phone the sentence beside it is what wraps, and a
+   button pressed into two lines ("Copy link") stands taller than the notice's text. */
+.notice > :is(button, a) {
+  flex: none;
+  white-space: nowrap;
+}
+
 /* Where a notice offers more than to be dismissed: the way back first, then the dismissal. */
 .notice-actions {
   flex: none;
@@ -1072,6 +1136,78 @@
    the page gives it the edge the header's rule is otherwise. */
 .editor-notice + .editor-body {
   border-top: var(--border);
+}
+
+/* A phone has one column: the open play, under a bar that stands for the list (PlaysBar), or the
+   list alone once it is asked for. Beside the play the list left the field a quarter of the
+   screen's width. */
+.plays-bar,
+.play-rail-close {
+  display: none;
+}
+
+@media (width < 40rem) {
+  .editor-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .plays-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 2.5rem;
+    padding: 0 var(--space-1);
+    border-bottom: var(--border);
+    background: var(--color-ground);
+  }
+
+  .play-rail-close {
+    display: inline-flex;
+  }
+
+  .editor-body[data-showing="play"] > .play-rail,
+  .editor-body[data-showing="list"] > :not(.play-rail) {
+    display: none;
+  }
+
+  .editor-body[data-showing="list"] > .play-rail {
+    grid-row: 1 / -1;
+    border-right: 0;
+  }
+
+  .editor-body > .editor-empty {
+    grid-column: 1;
+  }
+}
+
+/* The way to the list: its name, with the picture of a list before it. */
+.plays-bar-list {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: var(--control);
+  padding: 0 0.5rem;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  font: inherit;
+  font-size: var(--text-3);
+  font-weight: var(--weight-medium);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.plays-bar-list:hover {
+  background: var(--color-hover);
+}
+
+.plays-bar-position {
+  margin-left: auto;
+  padding-right: 0.25rem;
+  font-size: var(--text-3);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
 }
 
 .editor-empty {
@@ -1347,7 +1483,9 @@
   min-height: 0;
   overflow-y: auto;
 
-  --play-header-height: 3rem;
+  /* What the column has over the diagram: the name's row (`.play-header` in published.css), and
+     for a play the bar under it. */
+  --play-header-height: 3.375rem;
   --notes-min-height: 9rem;
   --notes-beside-width: 0rem;
 }
@@ -1364,8 +1502,13 @@
     --notes-beside-width: clamp(22rem, 26vw, 30rem);
   }
 
-  .play-column:has(.play-notes[data-place="beside"]) .play-header {
+  .play-column:has(.play-notes[data-place="beside"]) .play-header,
+  .play-column:has(.play-notes[data-place="beside"]) .play-detail-bar {
     grid-column: 1 / -1;
+  }
+
+  .play-column:has(.play-notes[data-place="beside"]):has(> .play-detail-bar) {
+    grid-template-rows: auto auto minmax(0, 1fr);
   }
 
   .play-column:has(.play-notes[data-place="beside"]) .play-diagram-frame {
@@ -1379,48 +1522,50 @@
   }
 }
 
-/* The open play's own row: its title, typed in place, and what can be done to the play. */
-.play-header {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  height: var(--play-header-height);
-  padding: 0 var(--space-2);
+/* The open play's own rows, in Edit and in View. The first is its name with its tags, whose
+   measures are the ones every screen of one play has (`.play-header` in published.css); what is
+   here is the name as a field. The second is the bar of what follows: the switch between View and
+   Edit of the play, and what can be done with the play. */
+
+/* The field is as large as its text: the box is sized by a copy of the text (`data-text`, set by
+   TitleField) that is laid out and not shown, and the field fills the box. So the tags follow the
+   title and not the end of the row, and a title too long for the row has a second line. */
+.play-title-box {
+  flex: 0 1 auto;
+  position: relative;
+  display: inline-grid;
+  min-width: 4rem;
+  max-width: 100%;
 }
 
-/* As wide as its text, so the tags follow the title and not the end of the row. field-sizing does
-   that where the browser has it; elsewhere the size attribute stands in (PlayHeader). */
+.play-title-box::after,
 .play-title {
-  flex: 0 1 auto;
-  field-sizing: content;
-  min-width: 4rem;
   padding: 0.25rem 0.375rem;
-  margin-left: -0.375rem;
   border: 1px solid transparent;
+  font: inherit;
+  font-weight: var(--weight-strong);
+  letter-spacing: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* A space after the copy: the room the caret has after the last letter. */
+.play-title-box::after {
+  content: attr(data-text) " ";
+  visibility: hidden;
+}
+
+.play-title {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
   border-radius: var(--radius);
   background: none;
-  font: inherit;
-  font-size: var(--text-5);
-  letter-spacing: -0.015em;
-  font-weight: var(--weight-strong);
   color: inherit;
-  text-overflow: ellipsis;
-}
-
-/* The word that tells the open template from a play, before its title. */
-.play-kind {
-  flex: none;
-  padding: 0.125rem 0.5rem;
-  border-radius: var(--radius-full);
-  background: var(--color-hover);
-  font-size: var(--text-1);
-  font-weight: var(--weight-medium);
-  color: var(--color-text-muted);
-}
-
-.play-kind + .play-title {
-  margin-left: 0;
+  resize: none;
+  overflow: hidden;
 }
 
 .play-title:hover {
@@ -1431,11 +1576,42 @@
   border-color: var(--color-accent);
 }
 
-.play-tags {
-  flex: 0 1 auto;
-  min-width: 0;
-  flex-wrap: nowrap;
-  overflow: hidden;
+/* The field's frame is most of the room between the number and the text. */
+.play-head-name:has(> .play-title-box) {
+  gap: 0.25rem;
+}
+
+/* The word that tells the open template from a play, before its title. */
+.play-kind {
+  flex: none;
+  align-self: center;
+  margin-right: 0.375rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-full);
+  background: var(--color-hover);
+  font-size: var(--text-1);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0;
+  color: var(--color-text-muted);
+}
+
+/* The bar under the name, 0.75rem over the diagram. Its left edge is the name's. What closes it ends where the
+   page's words end: a frameless button's ground reaches past that by its own padding. */
+.play-detail-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-2) 0.75rem;
+}
+
+.play-detail-bar .play-bar-actions {
+  margin: 0 -0.5rem 0 auto;
+}
+
+/* In View the bar is part of what the diagram has over it (published.css). */
+.play:has(.play-detail-bar) {
+  --play-head: calc(3.375rem + var(--control) + 0.75rem);
 }
 
 .play-actions {
@@ -1446,8 +1622,19 @@
   margin-left: auto;
 }
 
+/* An icon is 1rem in a ground as large as a control. */
+.play-detail-bar .play-actions {
+  margin-right: calc((1rem - var(--control)) / 2);
+}
+
 .template-actions {
   gap: var(--space-1);
+}
+
+@container (width < 32rem) {
+  .play-title-box {
+    flex: 1 1 auto;
+  }
 }
 
 /* The tag picker of a play and the tag filter of the rail: a list of tags to tick. */
@@ -1573,9 +1760,18 @@
 }
 
 .play-hidden-note {
-  margin-right: 0.375rem;
+  margin-left: auto;
   font-size: var(--text-3);
   color: var(--color-text-muted);
+}
+
+/* In a column as narrow as a phone it has the line under the name. */
+@container (width < 32rem) {
+  .play-hidden-note {
+    order: -1;
+    flex: 1 1 100%;
+    margin: 0 0 0.25rem;
+  }
 }
 
 /* The pressed state of a button that is a switch, such as "Hidden". */
@@ -1684,12 +1880,29 @@
   }
 }
 
+/* A root under 480px, this column less its padding, has the library's toolbar under the stage:
+   two rows of controls a finger hits, 92px, and the same 12px. The field there is as tall as its
+   width asks, whatever that leaves the notes: every pixel of it counts on a phone, and the column
+   scrolls to the notes. */
+@container (width < 32rem) {
+  .play-diagram {
+    --diagram-chrome-y: calc(var(--space-2) + 104px);
+
+    height: calc((100cqw - var(--diagram-chrome-x)) * 30 / 53 + var(--diagram-chrome-y));
+  }
+}
+
 /* With the notes beside it the diagram's root is narrower by their column, and has the 704px of a
    toolbar in one row from a window of 84rem: the rail's 16rem, the notes' 22rem, the padding. */
 @media (76rem <= width < 84rem) {
   .play-column:has(.play-notes[data-place="beside"]) .play-diagram {
     --diagram-chrome-y: calc(var(--space-2) + 96px);
   }
+}
+
+/* A play has the bar under its name, which a template has not. */
+.play-column:has(> .play-detail-bar) {
+  --play-header-height: calc(3.375rem + var(--control) + 0.75rem);
 }
 
 /* A template has no notes, so its diagram takes their room too. A length, not a bare 0: the

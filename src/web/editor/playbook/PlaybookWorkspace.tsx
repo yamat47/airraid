@@ -1,6 +1,6 @@
 import { migratePlayData, type PlayData } from "@yamat47/playmaker";
 import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import {
   copyTitleOf,
   type DeletedPlay,
@@ -38,7 +38,7 @@ import { usePopover } from "../ui/usePopover";
 import { EditorsDialog } from "./EditorsDialog";
 import { InfoDialog } from "./InfoDialog";
 import { LeaveGuard } from "./LeaveGuard";
-import { ModeSwitch } from "./ModeSwitch";
+import { ModeSwitch, type PlayNotInView } from "./ModeSwitch";
 import { PlaybookSharing } from "./PlaybookSharing";
 import { PlaybookSwitcher } from "./PlaybookSwitcher";
 import { PlaybookTitle } from "./PlaybookTitle";
@@ -46,11 +46,14 @@ import { type LoadedDiagram, PlayDiagram } from "./PlayDiagram";
 import { PlayHeader } from "./PlayHeader";
 import { PlayNotes } from "./PlayNotes";
 import { PlayRail } from "./PlayRail";
+import { PlaysBar } from "./PlaysBar";
 import { usePlaybookPlace } from "./place";
+import { playsUnderFilter } from "./playFilter";
 import { SaveStatus } from "./SaveStatus";
 import { TemplateHeader } from "./TemplateHeader";
 import { usePlaybookTags } from "./usePlaybookTags";
 import { usePublish } from "./usePublish";
+import { hashOf, readPlayId } from "./useRouterPlayNavigation";
 import {
   type LocalCopy,
   type PlayChanges,
@@ -142,6 +145,7 @@ export function PlaybookWorkspace({
 }: PlaybookWorkspaceProps) {
   const place = usePlaybookPlace();
   const navigate = useNavigate();
+  const location = useLocation();
   const confirm = useConfirm();
   const [title, setTitle] = useState(playbook.title);
   // "Edit" comes first, so that a tab cut short still tells this page from View of the playbook.
@@ -149,7 +153,13 @@ export function PlaybookWorkspace({
   const [plays, setPlays] = useState<readonly Play[]>(initialPlays);
   const [deletedPlays, setDeletedPlays] = useState<readonly DeletedPlay[]>(initialDeletedPlays);
   const [templates, setTemplates] = useState<readonly PlayTemplate[]>(initialTemplates);
-  const [loaded, setLoaded] = useState<LoadedDiagram | null>(() => toLoaded(initialPlays[0]));
+  // The play the address names is the one to open: the tab that leads here from View keeps the
+  // play that was open there. An address without one, or with one this draft has not got, opens
+  // the first play.
+  const [loaded, setLoaded] = useState<LoadedDiagram | null>(() => {
+    const addressed = readPlayId(location.hash);
+    return toLoaded(initialPlays.find((play) => play.id === addressed) ?? initialPlays[0]);
+  });
   const [notice, setNotice] = useState<string | null>(null);
   // The play deleted last, while the page still offers to take that back. Its entry among the
   // deleted plays is what the offer shows, so the offer ends with the entry.
@@ -195,6 +205,23 @@ export function PlaybookWorkspace({
   // The tags the rail is narrowed to. Held here because a play added from outside the rail, from
   // the open template, has to clear it too.
   const [filterTagIds, setFilterTagIds] = useState<readonly string[]>([]);
+  // Whether the list of plays has the screen, on a phone, where it is not beside the open play
+  // (PlaysBar). A wider screen shows both whatever this says.
+  const [isListShown, setIsListShown] = useState(false);
+  const wasListShownRef = useRef(false);
+  // What had the focus is not drawn any more when the list takes the screen or leaves it. The
+  // list comes up with the focus on the open row, where the eye starts from, and leaves it on the
+  // button that brings the list up.
+  useEffect(() => {
+    if (isListShown === wasListShownRef.current) return;
+    wasListShownRef.current = isListShown;
+    const body = bodyRef.current;
+    const target = isListShown
+      ? (body?.querySelector<HTMLElement>(".play-item-selected .play-item-title") ??
+        body?.querySelector<HTMLElement>(".play-rail-close"))
+      : body?.querySelector<HTMLElement>(".plays-bar-list");
+    target?.focus();
+  }, [isListShown]);
   const publisher = usePublish(playbook.id);
   const moreMenu = usePopover({ align: "end" });
   const tagging = usePlaybookTags({
@@ -256,6 +283,27 @@ export function PlaybookWorkspace({
     loaded?.kind === "template"
       ? (templates.find((template) => template.id === loaded.id) ?? null)
       : null;
+  // The open play is in the address, as it is in View, so that a reload opens it again. A
+  // template has no place in View and none in the address.
+  const openPlayId = selectedPlay?.id ?? null;
+  useEffect(() => {
+    if (readPlayId(location.hash) === openPlayId) return;
+    void navigate(
+      { hash: openPlayId === null ? "" : hashOf(openPlayId) },
+      { replace: true, state: location.state },
+    );
+  }, [openPlayId, location.hash, location.state, navigate]);
+  // Why the View tab cannot keep the open play, where it cannot: the published version has not
+  // got it. Unknown until the published version is read, and then the tab keeps the play.
+  const notInView: PlayNotInView | undefined =
+    selectedPlay !== null &&
+    snapshot != null &&
+    !snapshot.items.some((item) => item.playId === selectedPlay.id)
+      ? {
+          title: selectedPlay.title === "" ? "Untitled play" : selectedPlay.title,
+          reason: selectedPlay.hidden ? "hidden" : "unpublished",
+        }
+      : undefined;
   const hasChanges =
     snapshot !== undefined &&
     hasUnpublishedChanges(
@@ -476,14 +524,19 @@ export function PlaybookWorkspace({
   const open = (next: LoadedDiagram | null) => {
     setOfferedId(null);
     setLoaded(next);
+    setIsListShown(false);
   };
 
+  // A row of the list leads to its play also when that play is the open one, which `open` is not
+  // asked for.
   const selectPlay = (playId: string) => {
+    setIsListShown(false);
     if (isShown(loaded, "play", playId)) return;
     open(toLoaded(plays.find((play) => play.id === playId)));
   };
 
   const selectTemplate = (templateId: string) => {
+    setIsListShown(false);
     if (isShown(loaded, "template", templateId)) return;
     const template = templates.find((other) => other.id === templateId);
     if (template !== undefined) open(templateToLoaded(template));
@@ -738,11 +791,24 @@ export function PlaybookWorkspace({
     });
   };
 
+  // The switch stands with what it is about: on the open play's own bar as a segmented control,
+  // and in the header as tabs while no play is open (a template, or a playbook without plays).
+  const modeSwitch = (
+    <ModeSwitch
+      playbookId={playbook.id}
+      mode="edit"
+      canView={snapshot != null}
+      openPlayId={openPlayId}
+      notInView={notInView}
+      shape={selectedPlay === null ? "tabs" : "segmented"}
+    />
+  );
+
   return (
     <>
       <AppHeader
         isCrowded
-        tabs={<ModeSwitch playbookId={playbook.id} mode="edit" canView={snapshot != null} />}
+        tabs={selectedPlay === null ? modeSwitch : undefined}
         breadcrumb={
           <>
             <PlaybookTitle
@@ -901,7 +967,18 @@ export function PlaybookWorkspace({
             </span>
           </div>
         )}
-        <div ref={bodyRef} className="editor-body">
+        <div ref={bodyRef} className="editor-body" data-showing={isListShown ? "list" : "play"}>
+          <PlaysBar
+            plays={playsUnderFilter({
+              plays,
+              tags: tagging.tags,
+              playTagIds: tagging.playTagIds,
+              filterTagIds,
+            })}
+            selectedPlayId={selectedPlay?.id ?? null}
+            onSelect={selectPlay}
+            onShowList={() => setIsListShown(true)}
+          />
           <PlayRail
             plays={plays}
             tags={tagging.tags}
@@ -922,6 +999,7 @@ export function PlaybookWorkspace({
             deletedPlays={deletedPlays}
             onRestore={(play) => void restore(play)}
             onDeleteForever={(deleted) => void removeForever(deleted)}
+            onClose={() => setIsListShown(false)}
           />
           {loaded !== null && (selectedPlay !== null || selectedTemplate !== null) ? (
             // One column for a play and for a template, with the diagram in the same place in
@@ -934,6 +1012,11 @@ export function PlaybookWorkspace({
               {selectedPlay !== null && (
                 <PlayHeader
                   play={selectedPlay}
+                  number={
+                    selectedPlay.hidden
+                      ? null
+                      : plays.filter((play) => !play.hidden).indexOf(selectedPlay) + 1
+                  }
                   tags={tagging.tags}
                   tagIds={tagging.playTagIds[selectedPlay.id] ?? []}
                   onChange={updatePlay}
@@ -945,6 +1028,7 @@ export function PlaybookWorkspace({
                   isAddingTemplate={isAddingTemplate}
                   onSaveAsTemplate={saveAsTemplate}
                   onDelete={removePlay}
+                  modeSwitch={modeSwitch}
                 />
               )}
               {selectedTemplate !== null && (
