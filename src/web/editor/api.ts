@@ -21,7 +21,6 @@ import type {
   PatchPlayRequest,
   PatchTemplateRequest,
   Play,
-  PlaybookEventsResponse,
   PlaybookListResponse,
   PlaybookResponse,
   PlayLinkResponse,
@@ -455,14 +454,4 @@ export async function getSnapshotImage(
   const response = await send(snapshotImagePath(playbookId, playId, version), { signal });
   if (!response.ok) throw await toApiError(response);
   return response.blob();
-}
-
-/** A page of the record of a playbook, the newest first; `before` is the `earlier` of the page before. */
-export function getEvents(
-  playbookId: string,
-  before: number | null,
-  signal?: AbortSignal,
-): Promise<PlaybookEventsResponse> {
-  const query = before === null ? "" : `?before=${before}`;
-  return requestJson(`${apiPath`/playbooks/${playbookId}/events`}${query}`, { signal });
 }

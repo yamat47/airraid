@@ -5,7 +5,7 @@ import { CONTACT_EMAIL, OPERATOR_NAME } from "../legal/operator";
 // sharing something else, this page changes in the same pull request.
 export function Privacy() {
   return (
-    <LegalPage title="Privacy policy" updatedOn="2027-01-01">
+    <LegalPage title="Privacy policy" updatedOn="2027-01-02">
       <p>
         AirRaid is run by {OPERATOR_NAME} (the operator). This page says what AirRaid stores about
         you, why, and how to have it deleted. It covers everyone who opens a page of AirRaid: people
@@ -41,8 +41,10 @@ export function Privacy() {
         everyone in the playbook sees both. AirRaid also keeps a record of what was done to a
         playbook and by whom: publishing, renaming, copying, deleting, and restoring it, adding,
         deleting, and hiding plays and templates, people joining, leaving, and being removed, and
-        changes to its links. The record does not hold what was drawn or written. Only the owner of
-        the playbook reads it, and an entry is removed after a year.
+        changes to its links. The record does not hold what was drawn or written. It is on no screen
+        of AirRaid. When the owner of a playbook asks what was done to it, the operator reads its
+        record to answer, and sees there the titles its plays and templates had. An entry is removed
+        after a year.
       </p>
 
       <h2>View links</h2>
