@@ -8,7 +8,7 @@ type PlaybookUnavailableProps = {
   readonly reason: "not-found" | "error";
 };
 
-// What View and Edit show in place of a playbook they could not load.
+// What the page of a playbook shows in place of one it could not load.
 export function PlaybookUnavailable({ reason }: PlaybookUnavailableProps) {
   useDocumentTitle(reason === "not-found" ? "Playbook not found" : "Playbook not available");
   const place = usePlaybookPlace();

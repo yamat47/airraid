@@ -1,5 +1,4 @@
 import { captureException } from "@sentry/browser";
-import { migratePlayData, renderPlayToPng } from "@yamat47/playmaker";
 import { useState } from "react";
 import type { PublishedSnapshot, SnapshotItem } from "../../../shared/api";
 import { drawPlayCard } from "../../published/playCard";
@@ -11,10 +10,7 @@ import {
   uploadPlayCard,
   uploadSnapshotImage,
 } from "../api";
-
-// The width of the published images ("Publishing" in docs/design.md): large enough for a phone
-// held sideways and for print, and what the library renders by default.
-const IMAGE_WIDTH = 1600;
+import { renderDiagram } from "./renderDiagram";
 
 export type PublishState =
   | { readonly status: "idle" }
@@ -76,12 +72,7 @@ async function publishOnce(
     let imageKey = plannedKey;
     if (needsImage) {
       onProgress({ status: "rendering", done, total });
-      const png = await renderPlayToPng(migratePlayData(play.data), {
-        width: IMAGE_WIDTH,
-        // The app sets no --playmaker-* variables, so the defaults on the document root are
-        // the colors the editor draws with.
-        themeFrom: document.documentElement,
-      }).catch((error: unknown) => {
+      const png = await renderDiagram(play.data).catch((error: unknown) => {
         // The user is told and can go on, but a play that cannot be drawn is a bug, and the
         // Worker never hears of it.
         captureException(error);
@@ -138,7 +129,7 @@ export async function publishPlaybook(
 }
 
 // Publishing as a screen offers it: what to tell the user while it runs and after it failed.
-// Edit and View both offer it, so it lives here and not in either screen.
+// The steps are publishPlaybook's, which the sample also runs by itself as it starts.
 export function usePublish(playbookId: string): Publisher {
   const [state, setState] = useState<PublishState>({ status: "idle" });
 

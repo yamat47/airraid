@@ -9,18 +9,20 @@ const ASK_AFTER_MS = 2000;
 
 type LeaveGuardProps = {
   readonly saver: Saver;
+  /** The addresses of the page itself, which a navigation between them does not leave. */
+  readonly ownPaths: readonly string[];
 };
 
-// Holds a navigation that leaves the editor until what the user changed is saved. Once the page
+// Holds a navigation that leaves the playbook's page until what the user changed is saved. Once the page
 // is gone a save that fails has nobody to tell, and the edit would be lost without a word. Saved,
 // the page goes on its way; otherwise the user is asked whether to try again, stay, or leave
 // without the changes. Closing or reloading the tab is not the router's to hold: useSaver covers
 // it with the browser's own prompt.
-export function LeaveGuard({ saver }: LeaveGuardProps) {
-  // Moving inside the page (the hash, the state) leaves nothing behind.
+export function LeaveGuard({ saver, ownPaths }: LeaveGuardProps) {
+  // Moving inside the page (the hash, the state, the other way of having a play open) leaves
+  // nothing behind: the saver goes on under it.
   const blocker = useBlocker(
-    ({ currentLocation, nextLocation }) =>
-      saver.hasUnsavedChanges && nextLocation.pathname !== currentLocation.pathname,
+    ({ nextLocation }) => saver.hasUnsavedChanges && !ownPaths.includes(nextLocation.pathname),
   );
   const isHeld = blocker.state === "blocked";
   // What the dialog asks about, once it does: a save that failed, or one that takes long. It

@@ -575,7 +575,7 @@ export type PublishedSnapshot = {
 };
 
 // The published version as a member of the playbook reads it, at /api/playbooks/<id>/snapshot: what
-// the viewers see, shown in View, and what the "Unpublished changes" rule compares the plays with.
+// the viewers see, and what the "Unpublished changes" rule compares the plays with.
 export type SnapshotResponse = {
   readonly snapshot: PublishedSnapshot | null;
   /** The user who published it, where that is known. The viewers are not told. */

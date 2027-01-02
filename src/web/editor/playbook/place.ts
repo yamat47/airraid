@@ -3,7 +3,8 @@ import { useParams } from "react-router";
 import type { Place } from "../../../shared/roles";
 
 /**
- * Where the pages of a playbook stand (View, Edit, the print layout): what their addresses are,
+ * Where the pages of a playbook stand (its page, with a play in View or in Edit, and the print
+ * layout): what their addresses are,
  * and what the place has around a playbook. The pages are the same wherever they stand. In the
  * service they are under /playbooks/<id>, behind the sign-in, which is what the context holds
  * when nothing provides another. The sample provides its own (src/web/sample/).

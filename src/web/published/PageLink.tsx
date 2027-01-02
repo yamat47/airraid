@@ -4,14 +4,13 @@ import type { PublishedLinks } from "./types";
 type PageLinkProps = {
   readonly href: string;
   readonly className: string;
-  readonly links: PublishedLinks;
+  /** The page's own way to an address of its own (`PublishedLinks`). Left out, the browser follows the link. */
+  readonly follow: PublishedLinks["follow"];
   readonly children: ReactNode;
 };
 
-// A link to another page of the published playbook: the way back from the print layout.
-// The browser follows it, unless the page has its own way to go there (`links.follow`).
-export function PageLink({ href, className, links, children }: PageLinkProps) {
-  const { follow } = links;
+// A link to another page of a playbook: the print layout, and the way back from it.
+export function PageLink({ href, className, follow, children }: PageLinkProps) {
   return (
     <a
       className={className}

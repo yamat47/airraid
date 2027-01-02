@@ -15,8 +15,8 @@ const SAMPLE_PROFILE: ChosenProfile = { ...SAMPLE_USER, providers: [], termsAgre
 // Nothing in the sample changes a profile.
 function ignoreProfile(_: Profile): void {}
 
-// The sample as a place for the pages of a playbook ("The sample" in docs/design.md): View, Edit
-// and the print layout are the application's own, at the sample's addresses, about its one
+// The sample as a place for the pages of a playbook ("The sample" in docs/design.md): the page
+// of a playbook and the print layout are the application's own, at the sample's addresses, about its one
 // playbook. Nobody is signed in, the band says what the page is, and what the roles table closes
 // in a sample is closed. The pages wait here for the sample to start; when that fails, the
 // route's error screen says so.

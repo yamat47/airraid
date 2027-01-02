@@ -8,13 +8,9 @@ import { usePopover } from "./ui/usePopover";
 type AppHeaderProps = {
   /** What the page is about, after the wordmark: the open playbook. */
   readonly breadcrumb?: ReactNode;
-  /** The ways the thing is open (View and Edit), after the breadcrumb. */
-  readonly tabs?: ReactNode;
-  /** A play is open under the header: on a phone the row of the playbook's own gives way to it. */
-  readonly isOverPlay?: boolean;
   /** The page's own status and actions, before the account menu. */
   readonly children?: ReactNode;
-  /** The actions are many, so they go under the title in a window that is not wide (Edit). */
+  /** The actions are many, so the row keeps to one line on a phone (the page of a playbook). */
   readonly isCrowded?: boolean;
 };
 
@@ -22,26 +18,12 @@ type AppHeaderProps = {
 // account. A page renders it itself, so the row carries that page's own controls and no second
 // toolbar is needed under it. The list and Settings have the sidebar instead (AppSidebar). Under
 // the row is the band of the place the playbook is in, where it has one.
-export function AppHeader({
-  breadcrumb,
-  tabs,
-  children,
-  isCrowded = false,
-  isOverPlay = false,
-}: AppHeaderProps) {
+export function AppHeader({ breadcrumb, children, isCrowded = false }: AppHeaderProps) {
   const place = usePlaybookPlace();
 
   return (
     <>
-      <header
-        className={[
-          "app-header",
-          isCrowded && "app-header-crowded",
-          isOverPlay && "app-header-over-play",
-        ]
-          .filter((name) => name !== false)
-          .join(" ")}
-      >
+      <header className={isCrowded ? "app-header app-header-crowded" : "app-header"}>
         <nav className="app-header-path" aria-label="Breadcrumb">
           {place.isSignedIn ? (
             <Link to="/playbooks" className="app-header-brand" aria-label="AirRaid, all playbooks">
@@ -62,7 +44,6 @@ export function AppHeader({
             </>
           )}
         </nav>
-        {tabs !== undefined && <div className="app-header-tabs">{tabs}</div>}
         <div className="app-header-actions">{children}</div>
         {place.isSignedIn && <AccountButton />}
       </header>

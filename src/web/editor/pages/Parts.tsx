@@ -139,22 +139,8 @@ export function Parts() {
         </Part>
 
         <Part title="Mode and status">
-          <ModeSwitch playbookId="parts" mode="view" canView openPlayId={null} shape="tabs" />
-          <ModeSwitch
-            playbookId="parts"
-            mode="edit"
-            canView={false}
-            openPlayId={null}
-            shape="tabs"
-          />
-          <ModeSwitch playbookId="parts" mode="view" canView openPlayId="parts" shape="segmented" />
-          <ModeSwitch
-            playbookId="parts"
-            mode="edit"
-            canView={false}
-            openPlayId="parts"
-            shape="segmented"
-          />
+          <ModeSwitch playbookId="parts" mode="view" playId="parts" />
+          <ModeSwitch playbookId="parts" mode="edit" playId="parts" />
           <span className="status status-attention">Unpublished changes</span>
           {SAVE_STATUSES.map((status) => (
             <SaveStatus key={status} status={status} onRetry={() => {}} />

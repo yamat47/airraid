@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import type { PublishedSnapshot } from "../../shared/api";
 import { PageLoading } from "../PageLoading";
 import { PdfLink, PngAction } from "../published/Export";
+import { playFileName } from "../published/exportPng";
 import { LegalLinks } from "../published/LegalLinks";
 import { MadeWith } from "../published/MadeWith";
 import { PublishedPlaybook } from "../published/PublishedPlaybook";
@@ -109,12 +110,16 @@ function SharedPlaybook({ token, title, snapshot, layout, onImageError }: Shared
       overviewHeader={
         <header className="overview-header">
           <h1>{title}</h1>
-          <PdfLink className="overview-export" printHref={printHref} links={links} />
+          <PdfLink className="overview-export" printHref={printHref} follow={links.follow} />
         </header>
       }
       playTitleLevel="h1"
       playAction={(play) => (
-        <PngAction className="play-bar-action" playbookTitle={title} links={links} play={play} />
+        <PngAction
+          className="play-bar-action"
+          imageUrl={links.imageUrl(play.item)}
+          fileName={playFileName(title, play.number, play.item.title)}
+        />
       )}
       onImageError={onImageError}
     />

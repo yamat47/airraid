@@ -1,5 +1,5 @@
 import { captureException } from "@sentry/browser";
-import { lazy, StrictMode, Suspense } from "react";
+import { StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, createRoutesFromElements, Navigate, Route } from "react-router";
 import { RouterProvider } from "react-router/dom";
@@ -8,8 +8,8 @@ import "../typeface";
 import "../tags/tags.css";
 import "../published/published.css";
 import "../editor/editor.css";
+import { PlaybookPage } from "../editor/pages/PlaybookPage";
 import { PlaybookPrint } from "../editor/pages/PlaybookPrint";
-import { PlaybookView } from "../editor/pages/PlaybookView";
 import { RecordedPages } from "../editor/RecordedPages";
 import { startMonitoring } from "../monitoring";
 import { PageLoading } from "../PageLoading";
@@ -25,19 +25,13 @@ startUsage();
 // unhandled.
 startSample().catch(() => {});
 
-// Edit is a chunk of its own, fetched when it is opened: a visitor who only reads, on a phone as
-// likely as not, carries none of it.
-const PlaybookEditor = lazy(() =>
-  import("../editor/pages/PlaybookEditor").then((module) => ({ default: module.PlaybookEditor })),
-);
-
 const container = document.getElementById("root");
 if (container === null) throw new Error("sample.html has no #root element");
 
 // The Worker serves this entry for /sample and every path under it. The pages are the
-// application's own View, Edit and print layout, in the place the frame makes of the sample
-// (SampleFrame). A data router, as in the editor's entry: Edit holds a navigation back until the
-// last edits are saved, and the sample lives in the page's memory, so its pages change without a
+// application's own page of a playbook and its print layout, in the place the frame makes of the
+// sample (SampleFrame). A data router, as in the editor's entry: the page holds a navigation out
+// of the playbook until the last edits are saved, and the sample lives in the page's memory, so its pages change without a
 // load, and a load starts it over.
 const router = createBrowserRouter(
   createRoutesFromElements(
@@ -50,8 +44,10 @@ const router = createBrowserRouter(
         }
         errorElement={<SampleFailed />}
       >
-        <Route path="/sample" element={<PlaybookView />} />
-        <Route path="/sample/edit" element={<PlaybookEditor />} />
+        <Route path="/sample" element={<PlaybookPage />}>
+          <Route index />
+          <Route path="edit" />
+        </Route>
         <Route path="/sample/print" element={<PlaybookPrint />} />
         <Route path="*" element={<Navigate to="/sample" replace />} />
       </Route>
