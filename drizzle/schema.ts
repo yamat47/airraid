@@ -101,6 +101,22 @@ export const verification = sqliteTable(
 // AirRaid's own tables ("Data" in docs/design.md). Ids are UUIDs the Worker generates, and timestamps
 // are Unix milliseconds, so a row goes to the API as it is read.
 
+// That a user agreed to the terms of use and the privacy policy, and to which version of them
+// (`TERMS_VERSION` in src/shared/terms.ts): one row per version, written once and never changed,
+// so the agreement to an earlier version is still on record after the next one. The rows go with
+// the user.
+export const termsAgreements = sqliteTable(
+  "terms_agreements",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    version: text("version").notNull(),
+    agreedAt: integer("agreed_at").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.version] })],
+);
+
 export const playbooks = sqliteTable("playbooks", {
   id: text("id").primaryKey(),
   // No cascade, unlike every other reference: a playbook disappears only when its owner deletes it

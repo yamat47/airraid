@@ -43,12 +43,13 @@ export function readOperatorVars(): { readonly email: string; readonly passphras
  * Signs the context in as a user named `name`, as Google leaves one after the first sign-in:
  * without a user ID, so the flow meets the welcome screen. With `email` the user is the one who
  * has that address, made now or by an earlier run: local D1 keeps its rows, and an address is one
- * user's.
+ * user's. With `handle` the user has that user ID and no agreement to the terms, as an account
+ * from before the agreement was asked for.
  */
 export async function signInAs(
   context: BrowserContext,
   name: string,
-  { email }: { readonly email?: string } = {},
+  { email, handle }: { readonly email?: string; readonly handle?: string } = {},
 ): Promise<void> {
   const { url, secret } = readAuthVars();
   const userId = crypto.randomUUID();
@@ -58,7 +59,7 @@ export async function signInAs(
 
   executeLocalD1(
     [
-      `insert into user (id, name, email, email_verified, created_at, updated_at) values ('${userId}', '${name}', '${address}', 1, ${now}, ${now}) on conflict (email) do nothing;`,
+      `insert into user (id, name, email, email_verified, handle, created_at, updated_at) values ('${userId}', '${name}', '${address}', 1, ${handle === undefined ? "null" : `'${handle}'`}, ${now}, ${now}) on conflict (email) do nothing;`,
       `insert into session (id, expires_at, token, created_at, updated_at, user_id) select '${crypto.randomUUID()}', ${now + ONE_DAY_MS}, '${token}', ${now}, ${now}, id from user where email = '${address}';`,
     ].join(" "),
   );

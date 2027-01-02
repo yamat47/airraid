@@ -3,6 +3,7 @@ import type { Profile } from "../../../shared/api";
 import { PageLoading } from "../../PageLoading";
 import { getProfile } from "../api";
 import { type ChosenProfile, ProfileContext } from "./ProfileContext";
+import { TermsAgreement } from "./TermsAgreement";
 import { Welcome } from "./Welcome";
 
 type GateState =
@@ -17,6 +18,7 @@ function hasChosenHandle(profile: Profile): profile is ChosenProfile {
 // What a signed-in user passes before any page: the profile is read, and a user who has not chosen
 // a user ID yet gets the welcome screen in place of the page. It is shown here and not behind a
 // redirect, so the address they came for (a playbook, an invite link) is still there afterwards.
+// A user who has a user ID and has not agreed to the terms in force is asked to, the same way.
 export function ProfileGate({ children }: { readonly children: ReactNode }) {
   const [state, setState] = useState<GateState>({ status: "loading" });
 
@@ -42,6 +44,9 @@ export function ProfileGate({ children }: { readonly children: ReactNode }) {
   const { profile } = state;
   const setProfile = (next: Profile) => setState({ status: "ready", profile: next });
   if (!hasChosenHandle(profile)) return <Welcome profile={profile} onSaved={setProfile} />;
+  if (profile.termsAgreement !== "current") {
+    return <TermsAgreement profile={profile} onAgreed={setProfile} />;
+  }
 
   return <ProfileContext value={{ profile, setProfile }}>{children}</ProfileContext>;
 }

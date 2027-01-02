@@ -1,12 +1,15 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { Link } from "react-router";
 import type { Profile } from "../../../shared/api";
+import { TERMS_VERSION } from "../../../shared/terms";
 import { recordUsage, thenRecord } from "../../usage/usage";
 import { useDocumentTitle } from "../../useDocumentTitle";
-import { ApiError, getHandleSuggestions, getProfile, updateProfile } from "../api";
+import { ApiError, agreeToTerms, getHandleSuggestions, getProfile, updateProfile } from "../api";
 import { authClient } from "../auth-client";
 import { HandleChoices, type HandleSuggestions } from "./HandleChoices";
 import { NameField } from "./NameField";
+import { AGREE_TO_CONTINUE, TERMS_CHANGED } from "./TermsAgreement";
+import { TermsCheck } from "./TermsCheck";
 
 type WelcomeProps = {
   readonly profile: Profile;
@@ -17,6 +20,7 @@ type SubmitState =
   | { readonly status: "idle" }
   | { readonly status: "saving" }
   | { readonly status: "taken"; readonly handle: string }
+  | { readonly status: "terms-changed" }
   | { readonly status: "failed" };
 
 async function readSuggestions(signal?: AbortSignal): Promise<HandleSuggestions> {
@@ -29,14 +33,19 @@ async function readSuggestions(signal?: AbortSignal): Promise<HandleSuggestions>
 }
 
 // The one screen between the first sign-in and everything else: the user ID and the name the other
-// users will see. The user ID is picked from a few, so nobody has to think one up, and the name
-// starts as the one Google gave, as a suggestion to keep or replace.
+// users will see, and the agreement to the terms. The user ID is picked from a few, so nobody has
+// to think one up, and the name starts as the one Google gave, as a suggestion to keep or replace.
+// The agreement is asked for here and not beside "Sign in with Google": a box there would be
+// ticked before anyone knows which account it is for, and again at every later sign-in.
 // The account exists from the Google callback on, so someone who goes no further can delete it here.
 export function Welcome({ profile, onSaved }: WelcomeProps) {
   useDocumentTitle("Welcome");
   const [suggestions, setSuggestions] = useState<HandleSuggestions>({ status: "loading" });
   const [chosen, setChosen] = useState<string | null>(null);
   const [name, setName] = useState(profile.name);
+  // An account that agreed already, and then left this screen, is not asked twice.
+  const hasAgreed = profile.termsAgreement === "current";
+  const [isAgreeing, setIsAgreeing] = useState(false);
   const [state, setState] = useState<SubmitState>({ status: "idle" });
 
   useEffect(() => {
@@ -61,7 +70,10 @@ export function Welcome({ profile, onSaved }: WelcomeProps) {
     event.preventDefault();
     if (chosen === null) return;
     setState({ status: "saving" });
-    updateProfile({ handle: chosen, name })
+    // The agreement goes first. When the user ID is then refused, the agreement stands: the box
+    // was ticked and Continue was pressed.
+    (hasAgreed ? Promise.resolve() : agreeToTerms(TERMS_VERSION))
+      .then(() => updateProfile({ handle: chosen, name }))
       .then(thenRecord({ name: "sign_up", method: "google" }))
       .catch((error: unknown) => {
         // The account got its user ID elsewhere, in another tab or by a request whose answer was
@@ -77,6 +89,8 @@ export function Welcome({ profile, onSaved }: WelcomeProps) {
         if (error instanceof ApiError && error.code === "handle_taken") {
           setState({ status: "taken", handle: chosen });
           shuffle();
+        } else if (error instanceof ApiError && error.code === "terms_changed") {
+          setState({ status: "terms-changed" });
         } else {
           setState({ status: "failed" });
         }
@@ -91,7 +105,9 @@ export function Welcome({ profile, onSaved }: WelcomeProps) {
         : null
       : name.trim() === ""
         ? "Enter your name to continue."
-        : null;
+        : hasAgreed || isAgreeing
+          ? null
+          : AGREE_TO_CONTINUE;
 
   return (
     <main className="welcome">
@@ -130,17 +146,33 @@ export function Welcome({ profile, onSaved }: WelcomeProps) {
               setState({ status: "idle" });
             }}
           />
+          {!hasAgreed && (
+            <TermsCheck
+              isChecked={isAgreeing}
+              onChange={(next) => {
+                setIsAgreeing(next);
+                setState({ status: "idle" });
+              }}
+            />
+          )}
           <div className="form-actions">
             <button
               type="submit"
               className="button button-primary"
-              disabled={chosen === null || name.trim() === "" || state.status === "saving"}
+              disabled={
+                chosen === null ||
+                name.trim() === "" ||
+                !(hasAgreed || isAgreeing) ||
+                state.status === "saving"
+              }
             >
               Continue
             </button>
             <span className="form-status" role="status">
               {state.status === "failed" ? (
                 <span className="field-error">Couldn't save your profile. Try again.</span>
+              ) : state.status === "terms-changed" ? (
+                <span className="field-error">{TERMS_CHANGED}</span>
               ) : (
                 missing !== null && <span className="muted">{missing}</span>
               )}

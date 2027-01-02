@@ -36,6 +36,7 @@ export const API_ERROR_CODES = [
   "play_unavailable",
   "handle_taken",
   "handle_not_changeable",
+  "terms_changed",
   "tag_name_taken",
   "unknown_tag",
   "wrong_password",
@@ -68,6 +69,20 @@ export type HandleSuggestionsResponse = {
   readonly handles: readonly string[];
 };
 
+// The version of the terms and the privacy policy the page showed the user, who ticked the box
+// under it. The Worker records the agreement only to the version it serves (`TERMS_VERSION`).
+export const AgreeToTermsRequest = z.object({
+  version: z.string(),
+});
+export type AgreeToTermsRequest = z.infer<typeof AgreeToTermsRequest>;
+
+/**
+ * Whether the user agreed to the terms and the privacy policy: to the version in force
+ * (`current`), only to one before it (`earlier`), or to none (`none`), as an account from before
+ * the agreement was asked for.
+ */
+export type TermsAgreement = "current" | "earlier" | "none";
+
 // The signed-in user as only they see it. `handle` is null until they have chosen one, right after
 // the first sign-in. `email` and `providers` say how they sign in and are shown to nobody else.
 export type Profile = {
@@ -76,6 +91,7 @@ export type Profile = {
   readonly name: string;
   readonly email: string;
   readonly providers: readonly string[];
+  readonly termsAgreement: TermsAgreement;
 };
 
 export type ProfileResponse = {
