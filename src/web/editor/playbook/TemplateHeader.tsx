@@ -24,13 +24,15 @@ export function TemplateHeader({
 }: TemplateHeaderProps) {
   return (
     <div className="play-header">
-      <span className="play-kind">Template</span>
-      <TitleField
-        label="Template title"
-        value={template.title}
-        placeholder="Untitled template"
-        onChange={(title) => onChange(template.id, { title })}
-      />
+      <div className="play-head-name">
+        <span className="play-kind">Template</span>
+        <TitleField
+          label="Template title"
+          value={template.title}
+          placeholder="Untitled template"
+          onChange={(title) => onChange(template.id, { title })}
+        />
+      </div>
       <div className="play-actions template-actions">
         <button
           type="button"

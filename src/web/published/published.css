@@ -292,7 +292,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  min-height: 2.75rem;
+  min-height: 2.5rem;
   padding: 0 1rem;
   border-bottom: var(--border);
   background: var(--color-surface);
@@ -386,8 +386,12 @@
   touch-action: auto;
 }
 
-/* The white of the diagram, which is narrower than a wide screen and continues to its edges. */
+/* The white of the diagram, which is narrower than a wide screen and continues to its edges. The
+   diagram stands clear of the window's edges at every width, as far in as the play's name over it
+   and the note under it: one that touched them on a phone had no edge in common with either, and
+   was wider than the one Edit draws, so it changed size at the switch. */
 .play-stage {
+  padding: 0 var(--space-2);
   background: var(--color-surface);
 }
 
@@ -507,8 +511,7 @@ html:has(.enlarged-diagram[open]) {
   font-weight: var(--weight-medium);
 }
 
-/* What is read beside the diagram: the title, the tags, and the note. It takes what the diagram
-   leaves of the screen. */
+/* What is read beside the diagram: the note. It takes what the diagram leaves of the screen. */
 .play-side {
   flex: 1;
   display: flex;
@@ -523,29 +526,86 @@ html:has(.enlarged-diagram[open]) {
   padding: 1rem 1rem 1.5rem;
 }
 
+/* The play's name over its diagram and its note, on every screen of one play: the view page, the
+   page of a play link, and View and Edit in the editor. One set of measures for all of them, so
+   the name is in one place whichever way the play is open:
+
+   - the title is the largest text of the screen, the size of a page's heading, at 1.25 of what
+     is read under it on a phone and 1.4 on a desk. It is never cut: a long one has a second line;
+   - 1rem over the title's line and 0.75rem under each thing that follows it (the title, the tags,
+     the bar the editor puts under them): more room over the name than under it, so the name
+     starts what is under it and does not close what is over it;
+   - one left edge, the page's 1rem, for the number, the tags, the bar, and the diagram.
+
+   The title's line stands in a box 0.3125rem taller on each side, the frame of the field the
+   title is in the editor (`.play-title` in editor.css), so the row's paddings are those rooms
+   less that much. */
+.play-over {
+  container-type: inline-size;
+  background: var(--color-surface);
+}
+
+.play-header {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.75rem;
+  padding: 0.6875rem var(--space-2) 0.4375rem;
+}
+
 /* The number is a column of its own: a title of two lines continues under its first word and
    not under the number. */
-.play-text-title {
+.play-head-name {
+  flex: 0 1 auto;
   display: flex;
-  align-items: baseline;
-  margin: 0 0 0.375rem;
+  align-items: flex-start;
+  gap: 0.5rem;
+  min-width: 0;
   font-size: var(--text-6);
   line-height: 1.3;
+  letter-spacing: -0.015em;
+}
+
+.play-head-number {
+  flex: none;
+  padding: 0.3125rem 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+
+.play-head-title {
+  margin: 0;
+  padding: 0.3125rem 0;
+  font: inherit;
+  font-weight: var(--weight-strong);
+  letter-spacing: inherit;
   overflow-wrap: anywhere;
 }
 
-.play-text-title .play-number {
-  flex: none;
+/* Beside the title the tags are centered on its line, so their row is as tall as its box. */
+.play-tags {
+  flex: 0 1 auto;
   min-width: 0;
-  margin-right: 0.5rem;
-  font-weight: 400;
+  min-height: 2.25rem;
+  gap: 0.375rem;
 }
 
-.play-text-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.375rem;
-  margin: 0 0 0.75rem;
+/* In a column as narrow as a phone the title has the row, and the tags the row under it, as tall
+   as a control: the editor ends it with one, and the rows are the same height in View. */
+@container (width < 32rem) {
+  .play-header {
+    padding: 0.4375rem var(--space-2) 0.375rem;
+  }
+
+  .play-head-name {
+    order: -2;
+    flex: 1 1 100%;
+  }
+
+  .play-tags {
+    min-height: var(--control);
+  }
 }
 
 .play-text-notes {
@@ -591,7 +651,7 @@ html:has(.enlarged-diagram[open]) {
   .play {
     display: grid;
     grid-template-columns: auto auto minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
   }
 
   .play-bar {
@@ -665,33 +725,31 @@ html:has(.enlarged-diagram[open]) {
     border-bottom: var(--border);
   }
 
-  .play-body {
+  /* The play's name has the row between the bar and the play. */
+  .play-over {
     grid-column: 1 / -1;
     grid-row: 2;
   }
-}
 
-/* On a phone the diagram is as wide as the screen, since every pixel of it counts there. On
-   anything wider it stands clear of the window's edges, as far in as the words of the bar over
-   it: a diagram that touches the edge on one side and has the note on the other looks cut off. */
-@media (min-width: 48rem) {
-  .play-stage {
-    padding: var(--space-2) var(--space-2) 0;
+  .play-body {
+    grid-column: 1 / -1;
+    grid-row: 3;
   }
 }
 
 /* On a screen wide enough for both, the note stands beside the diagram. Under it, a diagram as
    wide as the screen took the whole height and left the note below the fold, and a note is read
    against the diagram. The diagram stays in view while a long note scrolls, and it is no taller
-   than the window less the bar above it, the room around it (6rem), and what the page has under
-   the play (`--play-foot`, the foot of the view page), whatever its ratio: a red-zone diagram is
-   deeper than one at midfield. */
+   than the window less the bar above it, the play's name (`--play-head`: the row of a title of
+   one line, and in the editor the bar under it too), the room around it (5rem), and what the page
+   has under the play (`--play-foot`, the foot of the view page), whatever its ratio: a red-zone
+   diagram is deeper than one at midfield. */
 @media (min-width: 76rem) {
   .play-body {
     flex-direction: row;
     align-items: flex-start;
     gap: var(--space-2);
-    padding: var(--space-2) var(--space-2) 0;
+    padding: 0 var(--space-2);
   }
 
   .play-stage {
@@ -703,7 +761,13 @@ html:has(.enlarged-diagram[open]) {
   }
 
   .play-stage img {
-    max-height: calc(100dvh - var(--play-top, 0px) - var(--play-foot, 0px) - 6rem);
+    max-height: calc(
+      100dvh -
+      var(--play-top, 0px) -
+      var(--play-head, 3.375rem) -
+      var(--play-foot, 0px) -
+      5rem
+    );
     object-fit: contain;
   }
 

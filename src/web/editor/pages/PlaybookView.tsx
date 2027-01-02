@@ -1,6 +1,12 @@
 import { useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router";
-import type { PlaybookResponse, PlayLink, PublishedSnapshot, ViewLink } from "../../../shared/api";
+import type {
+  Play,
+  PlaybookResponse,
+  PlayLink,
+  PublishedSnapshot,
+  ViewLink,
+} from "../../../shared/api";
 import { hasUnpublishedChanges, publishablePlays } from "../../../shared/publishing";
 import { isAllowedIn, isOpenIn } from "../../../shared/roles";
 import { PageLoading } from "../../PageLoading";
@@ -16,11 +22,12 @@ import {
   getPlayLinks,
   getSnapshot,
   getViewLink,
+  patchPlay,
   renamePlaybook,
 } from "../api";
 import { EditorsDialog } from "../playbook/EditorsDialog";
 import { InfoDialog } from "../playbook/InfoDialog";
-import { ModeSwitch } from "../playbook/ModeSwitch";
+import { ModeSwitch, PLAY_NOT_IN_VIEW, type PlayNotInView } from "../playbook/ModeSwitch";
 import { PlaybookSwitcher } from "../playbook/PlaybookSwitcher";
 import { PlaybookTitle } from "../playbook/PlaybookTitle";
 import { PlaybookUnavailable } from "../playbook/PlaybookUnavailable";
@@ -31,8 +38,9 @@ import { SuspendedNotice } from "../playbook/SuspendedNotice";
 import { usePublish } from "../playbook/usePublish";
 import { usePublishedLinks } from "../playbook/usePublishedLinks";
 import { useRouterPlayNavigation } from "../playbook/useRouterPlayNavigation";
+import { ViewPlayHead } from "../playbook/ViewPlayHead";
 import { MoreIcon, ShareIcon } from "../ui/icons";
-import { useOneTimeFlag } from "../ui/useOneTimeFlag";
+import { useOneTimeFlag, useOneTimeValue } from "../ui/useOneTimeFlag";
 import { usePopover } from "../ui/usePopover";
 
 type Loaded = {
@@ -202,6 +210,16 @@ type PublishedViewProps = {
   readonly onRefresh: () => Promise<void>;
 };
 
+// What the View tab of Edit left in the navigation, if it left anything: the state of a history
+// entry is not this page's to trust, so it is read as the shape it has to have.
+function toPlayNotInView(value: unknown): PlayNotInView | null {
+  if (typeof value !== "object" || value === null) return null;
+  const { title, reason } = value as Record<string, unknown>;
+  if (typeof title !== "string") return null;
+  if (reason !== "hidden" && reason !== "unpublished") return null;
+  return { title, reason };
+}
+
 function PublishedView({ loaded, snapshot, onRefresh }: PublishedViewProps) {
   const { playbook, role } = loaded;
   const place = usePlaybookPlace();
@@ -223,6 +241,9 @@ function PublishedView({ loaded, snapshot, onRefresh }: PublishedViewProps) {
   const [isLinkCopied, setIsLinkCopied] = useState(false);
   // Edit sends the page here after a publish, and a publish from this page sets it too.
   const cameFromPublish = useOneTimeFlag("justPublished");
+  // The View tab of Edit sends the page here, to the overview, when the play that was open there
+  // is not in the published version, and the page says why the play did not come along.
+  const playNotInView = toPlayNotInView(useOneTimeValue(PLAY_NOT_IN_VIEW));
   const [wasJustPublished, setWasJustPublished] = useState(cameFromPublish);
   const canShare = isAllowedIn(playbook, role, "manage-view-link");
   // Share opens wherever the owner has it. Where the place has no links to turn on (the sample),
@@ -279,6 +300,20 @@ function PublishedView({ loaded, snapshot, onRefresh }: PublishedViewProps) {
     });
   };
 
+  // The name of a play is the draft's, and View is the published version: the new name is saved
+  // to the draft, and the page reads the playbook again, which is how it comes to say that the
+  // draft holds a change the viewers have not got.
+  const renamePlayTo = async (play: Play, next: string) => {
+    setRenameError(null);
+    try {
+      const result = await patchPlay(play.id, { version: play.version, title: next });
+      if (result.outcome !== "saved") throw new Error(result.outcome);
+    } catch {
+      setRenameError(`Couldn't rename the play to "${next}". Try again.`);
+    }
+    await onRefresh();
+  };
+
   const publish = async () => {
     const published = await publisher.publish();
     if (published === null) return;
@@ -290,7 +325,17 @@ function PublishedView({ loaded, snapshot, onRefresh }: PublishedViewProps) {
     <>
       <AppHeader
         isOverPlay={openPlay !== null}
-        tabs={canEdit ? <ModeSwitch playbookId={playbook.id} mode="view" canView /> : undefined}
+        tabs={
+          canEdit && openPlay === null ? (
+            <ModeSwitch
+              playbookId={playbook.id}
+              mode="view"
+              canView
+              openPlayId={null}
+              shape="tabs"
+            />
+          ) : undefined
+        }
         breadcrumb={
           <>
             <PlaybookTitle
@@ -361,6 +406,13 @@ function PublishedView({ loaded, snapshot, onRefresh }: PublishedViewProps) {
         {renameError !== null && (
           <p className="published-banner notice notice-error" role="status">
             {renameError}
+          </p>
+        )}
+        {playNotInView !== null && openPlay === null && (
+          <p className="published-banner notice" role="status">
+            {playNotInView.reason === "hidden"
+              ? `"${playNotInView.title}" is hidden from viewers, so it isn't in View.`
+              : `"${playNotInView.title}" isn't published yet, so it isn't in View.`}
           </p>
         )}
         {hasChanges ? (
@@ -439,25 +491,43 @@ function PublishedView({ loaded, snapshot, onRefresh }: PublishedViewProps) {
             // by whom: the plays start right under it.
             overviewHeader={null}
             playTitleLevel="h2"
-            playAction={(play) => (
-              <>
-                {canLinkPlays && (
-                  <button
-                    type="button"
-                    className="play-bar-action"
-                    onClick={() => setLinkedPlayId(play.item.playId)}
-                  >
-                    <LinkIcon />
-                    Play link
-                  </button>
-                )}
-                <PngAction
-                  className="play-bar-action"
-                  playbookTitle={title}
-                  links={links}
-                  play={play}
-                />
-              </>
+            playHead={(play) => (
+              <ViewPlayHead
+                play={play}
+                draft={canEdit ? loaded.plays.find((p) => p.id === play.item.playId) : undefined}
+                onRename={(draft, next) => void renamePlayTo(draft, next)}
+                modeSwitch={
+                  canEdit && (
+                    <ModeSwitch
+                      playbookId={playbook.id}
+                      mode="view"
+                      canView
+                      openPlayId={play.item.playId}
+                      shape="segmented"
+                    />
+                  )
+                }
+                actions={
+                  <>
+                    {canLinkPlays && (
+                      <button
+                        type="button"
+                        className="play-bar-action"
+                        onClick={() => setLinkedPlayId(play.item.playId)}
+                      >
+                        <LinkIcon />
+                        Play link
+                      </button>
+                    )}
+                    <PngAction
+                      className="play-bar-action"
+                      playbookTitle={title}
+                      links={links}
+                      play={play}
+                    />
+                  </>
+                }
+              />
             )}
             onImageError={() => void onRefresh()}
           />
