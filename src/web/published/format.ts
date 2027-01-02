@@ -11,10 +11,11 @@ export function formatDay(time: number): string {
   return `${day.getFullYear()}/${twoDigits(day.getMonth() + 1)}/${twoDigits(day.getDate())}`;
 }
 
-/** A day with the time after it, on the clock of 24 hours: "2026/12/30 18:05". */
+/** A day with the time after it, to the second, on the clock of 24 hours: "2026/12/30 18:05:09". */
 export function formatDayAndTime(time: number): string {
   const at = new Date(time);
-  return `${formatDay(time)} ${twoDigits(at.getHours())}:${twoDigits(at.getMinutes())}`;
+  const clock = [at.getHours(), at.getMinutes(), at.getSeconds()].map(twoDigits).join(":");
+  return `${formatDay(time)} ${clock}`;
 }
 
 export function describePlayCount(count: number): string {
