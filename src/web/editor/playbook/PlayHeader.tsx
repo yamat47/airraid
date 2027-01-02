@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { Play, Tag } from "../../../shared/api";
+import { DownloadIcon, LinkIcon } from "../../published/icons";
 import { TagChip } from "../../tags/TagChip";
 import { CopyIcon, EyeIcon, EyeOffIcon, TemplateIcon, TrashIcon } from "../ui/icons";
 import { type TagActions, TagPicker } from "./TagPicker";
@@ -25,6 +26,7 @@ type PlayHeaderProps = {
   readonly onSaveAsTemplate: (playId: string) => void;
   readonly onDelete: (playId: string) => void;
   readonly modeSwitch: ReactNode;
+  readonly mode: "view" | "edit";
 };
 
 // The open play, above its diagram: its name, typed in place, and its tags, then the bar of what
@@ -45,6 +47,7 @@ export function PlayHeader({
   onSaveAsTemplate,
   onDelete,
   modeSwitch,
+  mode,
 }: PlayHeaderProps) {
   const carried = tags.filter((tag) => tagIds.includes(tag.id));
 
@@ -67,57 +70,72 @@ export function PlayHeader({
             </li>
           ))}
         </ul>
-        <TagPicker
-          tags={tags}
-          tagIds={tagIds}
-          onChange={(next) => onTagsChange(play.id, next)}
-          {...tagActions}
-        />
+        {mode === "edit" && (
+          <TagPicker
+            tags={tags}
+            tagIds={tagIds}
+            onChange={(next) => onTagsChange(play.id, next)}
+            {...tagActions}
+          />
+        )}
         {play.hidden && <span className="play-hidden-note">Hidden from viewers</span>}
       </div>
       <div className="play-detail-bar">
         {modeSwitch}
-        <div className="play-actions">
-          <button
-            type="button"
-            className="icon-button"
-            aria-label="Hidden"
-            aria-pressed={play.hidden}
-            title={play.hidden ? "Show to viewers" : "Hide from viewers"}
-            onClick={() => onHiddenChange(play.id, !play.hidden)}
-          >
-            {play.hidden ? <EyeOffIcon /> : <EyeIcon />}
-          </button>
-          <button
-            type="button"
-            className="icon-button"
-            aria-label="Duplicate play"
-            title="Duplicate"
-            disabled={isAddingPlay}
-            onClick={() => onDuplicate(play.id)}
-          >
-            <CopyIcon />
-          </button>
-          <button
-            type="button"
-            className="icon-button"
-            aria-label="Save as template"
-            title="Save as template"
-            disabled={isAddingTemplate}
-            onClick={() => onSaveAsTemplate(play.id)}
-          >
-            <TemplateIcon />
-          </button>
-          <button
-            type="button"
-            className="icon-button icon-button-danger"
-            aria-label="Delete play"
-            title="Delete"
-            onClick={() => onDelete(play.id)}
-          >
-            <TrashIcon />
-          </button>
-        </div>
+        {mode === "view" ? (
+          <span className="play-bar-actions">
+            <button type="button" className="play-bar-action">
+              <LinkIcon />
+              Play link
+            </button>
+            <button type="button" className="play-bar-action">
+              <DownloadIcon />
+              PNG
+            </button>
+          </span>
+        ) : (
+          <div className="play-actions">
+            <button
+              type="button"
+              className="icon-button"
+              aria-label="Hidden"
+              aria-pressed={play.hidden}
+              title={play.hidden ? "Show to viewers" : "Hide from viewers"}
+              onClick={() => onHiddenChange(play.id, !play.hidden)}
+            >
+              {play.hidden ? <EyeOffIcon /> : <EyeIcon />}
+            </button>
+            <button
+              type="button"
+              className="icon-button"
+              aria-label="Duplicate play"
+              title="Duplicate"
+              disabled={isAddingPlay}
+              onClick={() => onDuplicate(play.id)}
+            >
+              <CopyIcon />
+            </button>
+            <button
+              type="button"
+              className="icon-button"
+              aria-label="Save as template"
+              title="Save as template"
+              disabled={isAddingTemplate}
+              onClick={() => onSaveAsTemplate(play.id)}
+            >
+              <TemplateIcon />
+            </button>
+            <button
+              type="button"
+              className="icon-button icon-button-danger"
+              aria-label="Delete play"
+              title="Delete"
+              onClick={() => onDelete(play.id)}
+            >
+              <TrashIcon />
+            </button>
+          </div>
+        )}
       </div>
     </>
   );

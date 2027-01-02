@@ -38,7 +38,6 @@ import { usePopover } from "../ui/usePopover";
 import { EditorsDialog } from "./EditorsDialog";
 import { InfoDialog } from "./InfoDialog";
 import { LeaveGuard } from "./LeaveGuard";
-import { ModeSwitch, type PlayNotInView } from "./ModeSwitch";
 import { PlaybookSharing } from "./PlaybookSharing";
 import { PlaybookSwitcher } from "./PlaybookSwitcher";
 import { PlaybookTitle } from "./PlaybookTitle";
@@ -49,6 +48,7 @@ import { PlayRail } from "./PlayRail";
 import { PlaysBar } from "./PlaysBar";
 import { usePlaybookPlace } from "./place";
 import { playsUnderFilter } from "./playFilter";
+import { ReadPlay } from "./ReadPlay";
 import { SaveStatus } from "./SaveStatus";
 import { TemplateHeader } from "./TemplateHeader";
 import { usePlaybookTags } from "./usePlaybookTags";
@@ -161,6 +161,10 @@ export function PlaybookWorkspace({
     return toLoaded(initialPlays.find((play) => play.id === addressed) ?? initialPlays[0]);
   });
   const [notice, setNotice] = useState<string | null>(null);
+  // PROTOTYPE: how the open play is open.
+  const [mode, setMode] = useState<"view" | "edit">(() =>
+    new URLSearchParams(location.search).get("as") === "edit" ? "edit" : "view",
+  );
   // The play deleted last, while the page still offers to take that back. Its entry among the
   // deleted plays is what the offer shows, so the offer ends with the entry.
   const [offeredId, setOfferedId] = useState<string | null>(null);
@@ -293,17 +297,6 @@ export function PlaybookWorkspace({
       { replace: true, state: location.state },
     );
   }, [openPlayId, location.hash, location.state, navigate]);
-  // Why the View tab cannot keep the open play, where it cannot: the published version has not
-  // got it. Unknown until the published version is read, and then the tab keeps the play.
-  const notInView: PlayNotInView | undefined =
-    selectedPlay !== null &&
-    snapshot != null &&
-    !snapshot.items.some((item) => item.playId === selectedPlay.id)
-      ? {
-          title: selectedPlay.title === "" ? "Untitled play" : selectedPlay.title,
-          reason: selectedPlay.hidden ? "hidden" : "unpublished",
-        }
-      : undefined;
   const hasChanges =
     snapshot !== undefined &&
     hasUnpublishedChanges(
@@ -791,24 +784,31 @@ export function PlaybookWorkspace({
     });
   };
 
-  // The switch stands with what it is about: on the open play's own bar as a segmented control,
-  // and in the header as tabs while no play is open (a template, or a playbook without plays).
   const modeSwitch = (
-    <ModeSwitch
-      playbookId={playbook.id}
-      mode="edit"
-      canView={snapshot != null}
-      openPlayId={openPlayId}
-      notInView={notInView}
-      shape={selectedPlay === null ? "tabs" : "segmented"}
-    />
+    <nav className="segmented" aria-label="Mode">
+      <button
+        type="button"
+        className="segment"
+        aria-current={mode === "view" ? "page" : undefined}
+        onClick={() => setMode("view")}
+      >
+        View
+      </button>
+      <button
+        type="button"
+        className="segment"
+        aria-current={mode === "edit" ? "page" : undefined}
+        onClick={() => setMode("edit")}
+      >
+        Edit
+      </button>
+    </nav>
   );
 
   return (
     <>
       <AppHeader
         isCrowded
-        tabs={selectedPlay === null ? modeSwitch : undefined}
         breadcrumb={
           <>
             <PlaybookTitle
@@ -1029,6 +1029,7 @@ export function PlaybookWorkspace({
                   onSaveAsTemplate={saveAsTemplate}
                   onDelete={removePlay}
                   modeSwitch={modeSwitch}
+                  mode={mode}
                 />
               )}
               {selectedTemplate !== null && (
@@ -1040,14 +1041,20 @@ export function PlaybookWorkspace({
                   onDelete={(templateId) => void removeTemplate(templateId)}
                 />
               )}
-              <PlayDiagram
-                loaded={loaded}
-                current={(selectedPlay ?? selectedTemplate)?.data ?? loaded.data}
-                onChange={handleDiagramChange}
-                templates={templates}
-              />
-              {selectedPlay !== null && (
-                <PlayNotes play={selectedPlay} people={people} onChange={updatePlay} />
+              {mode === "view" && selectedPlay !== null ? (
+                <ReadPlay play={selectedPlay} />
+              ) : (
+                <>
+                  <PlayDiagram
+                    loaded={loaded}
+                    current={(selectedPlay ?? selectedTemplate)?.data ?? loaded.data}
+                    onChange={handleDiagramChange}
+                    templates={templates}
+                  />
+                  {selectedPlay !== null && (
+                    <PlayNotes play={selectedPlay} people={people} onChange={updatePlay} />
+                  )}
+                </>
               )}
             </div>
           ) : (

@@ -2964,3 +2964,23 @@ textarea::placeholder {
     inset: -0.75rem -0.25rem;
   }
 }
+
+/* PROTOTYPE: the open play as it is read, in the workspace's column. */
+.play-column > .play-read {
+  flex: none;
+  padding-bottom: var(--space-2);
+}
+
+@media (min-width: 76rem) {
+  .play-column .play-read .play-side {
+    flex: 0 0 calc(clamp(22rem, 26vw, 30rem) - var(--space-2));
+  }
+
+  .play-column .play-read .play-stage {
+    position: static;
+  }
+
+  .play-column .play-read .play-stage img {
+    max-height: calc(100cqh - var(--play-header-height) - var(--space-2));
+  }
+}
