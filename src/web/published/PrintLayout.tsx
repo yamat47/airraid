@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { PublishedSnapshot } from "../../shared/api";
 import { TagChip } from "../tags/TagChip";
 import { recordUsage } from "../usage/usage";
-import { describePlayCount, formatDayInFull } from "./format";
+import { describePlayCount, formatDay } from "./format";
 import { ChevronLeftIcon } from "./icons";
 import { MadeWith } from "./MadeWith";
 import { Notes } from "./Notes";
@@ -66,7 +66,7 @@ export function PrintLayout({ title, snapshot, links, onImageError }: PrintLayou
           <p className="sheet-cover-meta">
             {describePlayCount(snapshot.items.length)}
             <span aria-hidden="true"> / </span>
-            Published {formatDayInFull(snapshot.publishedAt)}
+            Published {formatDay(snapshot.publishedAt)}
           </p>
         </header>
         <ol className="sheet-index">

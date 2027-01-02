@@ -675,6 +675,7 @@ A screen does not say who someone is on the team. It says what they may do with 
 - **Waiting ends in an ellipsis.** "Loading…", "Saving…", "Publishing…". Nothing else does.
 - **A consequence is said to the reader.** "If you leave now, you'll lose them", not "they are lost".
 - **American spelling, numerals for numbers** ("10 minutes"), straight quotes around a title, and "email" for writing to the operator.
+- **A day is "2026/12/30"**, the year first, on every screen, the operator's pages, the legal pages, and the printed sheet (`formatDay` in `src/web/published/format.ts`). Where the time is given it follows the day, on the clock of 24 hours: "2026/12/30 18:05". Both are in the reader's time zone. The month in words ("Dec 30, 2026") was English's order, and the day in numbers is read the other way round by half the readers unless the year leads. The form does not follow the reader's language: a date on a sheet that a team passes around reads the same for all of them.
 - **The service is "AirRaid"**, one word with a capital A and a capital R, wherever it is a name: on a screen, in a title, in a document, in a comment. The lowercase `airraid` is an address or an identifier (the domain, the repository, the Worker, the database, the contact address).
 - **One name for one thing**, whatever the code calls it:
 
