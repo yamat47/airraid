@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Member, Person, Playbook, PublishedSnapshot } from "../../../shared/api";
 import type { Role } from "../../../shared/roles";
-import { formatDay } from "../../published/format";
+import { formatDayAndTime } from "../../published/format";
 import { getMembers, getSnapshot } from "../api";
 import { useProfile } from "../profile/ProfileContext";
 import { Dialog } from "../ui/Dialog";
@@ -46,9 +46,9 @@ type InfoProps = Pick<InfoDialogProps, "playbook" | "role">;
 
 function describePublished({ snapshot, publishedBy }: Published, readerHandle: string): string {
   if (snapshot === null) return "Not published yet";
-  const day = formatDay(snapshot.publishedAt);
+  const time = formatDayAndTime(snapshot.publishedAt);
   const isByAnother = publishedBy !== null && publishedBy.handle !== readerHandle;
-  return isByAnother ? `${day} by ${publishedBy.name}` : day;
+  return isByAnother ? `${time} by ${publishedBy.name}` : time;
 }
 
 function Info({ playbook, role }: InfoProps) {
@@ -93,7 +93,7 @@ function Info({ playbook, role }: InfoProps) {
           </>
         )}
         <dt>Created</dt>
-        <dd>{formatDay(playbook.createdAt)}</dd>
+        <dd>{formatDayAndTime(playbook.createdAt)}</dd>
         {state.status === "ready" && (
           <>
             <dt>Published</dt>
