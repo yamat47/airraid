@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import type { PublicPlayResponse } from "../../shared/api";
 import { PageLoading } from "../PageLoading";
 import { EnlargedDiagram } from "../published/EnlargedDiagram";
+import { LegalLinks } from "../published/LegalLinks";
 import { MadeWith } from "../published/MadeWith";
 import { Notes } from "../published/Notes";
 import { PlayName } from "../published/PlayName";
@@ -164,6 +165,7 @@ function Play({ token, play, onImageError }: PlayProps) {
       </main>
       <footer className="play-page-footer">
         <MadeWith from="play_link" />
+        <LegalLinks />
       </footer>
     </Page>
   );

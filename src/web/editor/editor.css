@@ -30,6 +30,20 @@
   font-size: var(--text-4);
 }
 
+/* The terms and the privacy policy under a sign-in that stands alone on its screen, where no
+   footer carries them. */
+.field-screen .field-screen-terms {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-3);
+}
+
+.field-screen-terms a {
+  color: var(--color-text-muted);
+}
+
 /* A button is one of three. The main action of a screen is filled with the accent
    (.button-primary), and a screen has one. An action beside it stands in a frame, on a ground a
    shade off the surface, which is this rule alone. An action among others in a row, or at the end
@@ -2148,6 +2162,30 @@
 /* Two groups, each with a note under it, so they stand further apart than the fields of a form. */
 .welcome-card .form {
   gap: 1.5rem;
+}
+
+/* The box that agrees to the terms: the box beside its sentence, which wraps under itself and
+   not under the box. */
+.terms-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  font-size: var(--text-4);
+  cursor: pointer;
+}
+
+.terms-check-box {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0.15em 0 0;
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+
+.terms-check a {
+  color: var(--color-text);
+  text-underline-offset: 3px;
 }
 
 .welcome-card > .welcome-account {

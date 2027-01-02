@@ -155,6 +155,11 @@ export function updateProfile(body: UpdateProfileRequest): Promise<ProfileRespon
   return requestJson("/me", { method: "PUT", body });
 }
 
+/** Records that the user agreed to the terms and the privacy policy of `version`. */
+export function agreeToTerms(version: string): Promise<ProfileResponse> {
+  return requestJson("/me/terms-agreement", { method: "POST", body: { version } });
+}
+
 export function getHandleSuggestions(signal?: AbortSignal): Promise<HandleSuggestionsResponse> {
   return requestJson("/me/handle-suggestions", { signal });
 }

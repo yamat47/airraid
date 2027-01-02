@@ -76,6 +76,10 @@ test("a user publishes a playbook and a viewer opens it on a phone and on paper"
     await choice.check();
     userHandle = await choice.inputValue();
     await page.getByLabel("Name").fill("Sam Riverside");
+    // The terms are agreed to on the same screen, by a box that Continue waits for as well.
+    await expect(page.getByText("Agree to the terms to continue.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Continue" })).toBeDisabled();
+    await page.getByRole("checkbox", { name: /^I agree to the terms of use/ }).check();
     await page.getByRole("button", { name: "Continue" }).click();
     await expect(page.getByRole("heading", { name: "Playbooks", exact: true })).toBeVisible();
     // The tab names the page that is on the screen, not the one that was there before it.
@@ -234,6 +238,11 @@ test("a user publishes a playbook and a viewer opens it on a phone and on paper"
     await expect(viewerPage.getByRole("link", { name: "Made with AirRaid" })).toHaveAttribute(
       "href",
       "/?utm_source=view_link&utm_medium=made_with",
+    );
+    // A viewer has no account and has ticked nothing: the terms that bind them are a link away.
+    await expect(viewerPage.getByRole("link", { name: "Terms of use" })).toHaveAttribute(
+      "href",
+      "/terms",
     );
 
     // The tag narrows the overview to the play that carries it, under the number it had.
@@ -609,12 +618,27 @@ test("a user publishes a playbook and a viewer opens it on a phone and on paper"
     await visitor.close();
   });
 
+  await test.step("an account from before the terms were agreed to agrees before it reaches its pages", async () => {
+    const earlier = await browser.newContext();
+    await signInAs(earlier, "Earlier", { handle: `earlier-${crypto.randomUUID().slice(0, 8)}` });
+    const earlierPage = await earlier.newPage();
+    await earlierPage.goto("/playbooks");
+    await expect(earlierPage.getByRole("heading", { name: "Terms of use" })).toBeVisible();
+    await expect(earlierPage.getByRole("button", { name: "Continue" })).toBeDisabled();
+    await earlierPage.getByRole("checkbox", { name: /^I agree to the terms of use/ }).check();
+    await earlierPage.getByRole("button", { name: "Continue" }).click();
+    // The page that was asked for is the one that comes up.
+    await expect(earlierPage.getByRole("heading", { name: "No playbooks yet" })).toBeVisible();
+    await earlier.close();
+  });
+
   await test.step("a new user takes the sample playbook from the empty list, which says what it is creating", async () => {
     const newcomer = await browser.newContext(devices["iPhone 15"]);
     await signInAs(newcomer, "Newcomer");
     const newcomerPage = await newcomer.newPage();
     await newcomerPage.goto("/playbooks");
     await newcomerPage.getByRole("radio").first().check();
+    await newcomerPage.getByRole("checkbox", { name: /^I agree to the terms of use/ }).check();
     await newcomerPage.getByRole("button", { name: "Continue" }).click();
     await expect(newcomerPage.getByRole("heading", { name: "No playbooks yet" })).toBeVisible();
 
@@ -762,6 +786,7 @@ test("a user publishes a playbook and a viewer opens it on a phone and on paper"
     const assistantPage = await assistant.newPage();
     await assistantPage.goto(`/join/${inviteLink.token}`);
     await assistantPage.getByRole("radio").first().check();
+    await assistantPage.getByRole("checkbox", { name: /^I agree to the terms of use/ }).check();
     await assistantPage.getByRole("button", { name: "Continue" }).click();
     // The link joins nothing by itself: it says which playbook, whose, and as what.
     await expect(

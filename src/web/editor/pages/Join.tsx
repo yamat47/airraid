@@ -62,6 +62,10 @@ function SignInToJoin({ inviteToken }: { readonly inviteToken: string }) {
         <h1>AirRaid</h1>
         <p>You've been invited to a playbook. Sign in to see the invitation.</p>
         <GoogleSignInButton onClick={signIn} />
+        <p className="field-screen-terms">
+          <Link to="/terms">Terms of use</Link>
+          <Link to="/privacy">Privacy policy</Link>
+        </p>
       </div>
     </main>
   );

@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import type { PublishedSnapshot } from "../../shared/api";
 import { PageLoading } from "../PageLoading";
 import { PdfLink, PngAction } from "../published/Export";
+import { LegalLinks } from "../published/LegalLinks";
 import { MadeWith } from "../published/MadeWith";
 import { PublishedPlaybook } from "../published/PublishedPlaybook";
 import type { PlayNavigation, PublishedLinks } from "../published/types";
@@ -126,6 +127,7 @@ function SharedPlaybook({ token, title, snapshot, layout, onImageError }: Shared
       {playbook}
       <footer className="view-footer">
         <MadeWith from="view_link" />
+        <LegalLinks />
       </footer>
     </div>
   );
