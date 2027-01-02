@@ -37,14 +37,13 @@ export function Privacy() {
         names and user IDs of everyone in it.
       </p>
       <p>
-        A play says who saved it last and when, and a published playbook says who published it;
-        everyone in the playbook sees both. AirRaid also keeps a record of what was done to a
-        playbook and by whom: publishing, renaming, copying, deleting, and restoring it, adding,
-        deleting, and hiding plays and templates, people joining, leaving, and being removed, and
-        changes to its links. The record does not hold what was drawn or written. It is on no screen
-        of AirRaid. When the owner of a playbook asks what was done to it, the operator reads its
-        record to answer, and sees there the titles its plays and templates had. An entry is removed
-        after a year.
+        The user who last saved a play, the time of that save, and the user who published a playbook
+        are displayed to the members of the playbook. In addition, AirRaid records the operations
+        performed on a playbook (including publication, changes to plays and templates, changes to
+        members, and changes to links), together with the user who performed each operation and the
+        time at which it was performed. These records are not displayed in the service. The operator
+        may refer to them to the extent necessary to respond to inquiries from users and to operate
+        the service. Each record is deleted one year after it is made.
       </p>
 
       <h2>View links</h2>
