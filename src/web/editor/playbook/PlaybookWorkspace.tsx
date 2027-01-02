@@ -791,19 +791,24 @@ export function PlaybookWorkspace({
     });
   };
 
+  // The switch stands with what it is about: on the open play's own bar as a segmented control,
+  // and in the header as tabs while no play is open (a template, or a playbook without plays).
+  const modeSwitch = (
+    <ModeSwitch
+      playbookId={playbook.id}
+      mode="edit"
+      canView={snapshot != null}
+      openPlayId={openPlayId}
+      notInView={notInView}
+      shape={selectedPlay === null ? "tabs" : "segmented"}
+    />
+  );
+
   return (
     <>
       <AppHeader
         isCrowded
-        tabs={
-          <ModeSwitch
-            playbookId={playbook.id}
-            mode="edit"
-            canView={snapshot != null}
-            openPlayId={openPlayId}
-            notInView={notInView}
-          />
-        }
+        tabs={selectedPlay === null ? modeSwitch : undefined}
         breadcrumb={
           <>
             <PlaybookTitle
@@ -978,6 +983,7 @@ export function PlaybookWorkspace({
             selectedPlayId={selectedPlay?.id ?? null}
             onSelect={selectPlay}
             onShowList={() => setIsListShown(true)}
+            modeSwitch={selectedPlay === null ? null : modeSwitch}
           />
           <PlayRail
             plays={plays}
@@ -1023,6 +1029,7 @@ export function PlaybookWorkspace({
                   isAddingTemplate={isAddingTemplate}
                   onSaveAsTemplate={saveAsTemplate}
                   onDelete={removePlay}
+                  modeSwitch={modeSwitch}
                 />
               )}
               {selectedTemplate !== null && (

@@ -23,6 +23,8 @@ type PlayScreenProps = {
   readonly titleLevel: "h1" | "h2";
   /** A control of the page's own at the end of the bar. */
   readonly action?: ReactNode;
+  /** The page's switch between the ways this play is open, after the way back. */
+  readonly modeSwitch?: ReactNode;
   readonly onImageError: () => void;
 };
 
@@ -56,6 +58,7 @@ export function PlayScreen({
   navigation,
   titleLevel: Title,
   action,
+  modeSwitch,
   onImageError,
 }: PlayScreenProps) {
   const { move: moveToPlay, close: closePlay } = navigation;
@@ -159,6 +162,7 @@ export function PlayScreen({
           <ChevronLeftIcon />
           All plays
         </button>
+        {modeSwitch}
         {action !== undefined && action !== null && action !== false && (
           <span className="play-bar-actions">{action}</span>
         )}

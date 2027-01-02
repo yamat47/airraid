@@ -327,6 +327,37 @@
   color: var(--color-text-muted);
 }
 
+/* The page's switch between the ways the play is open stands after the way back, and what can
+   be done with the play keeps the bar's end. */
+.play-bar .segmented {
+  margin-right: auto;
+}
+
+/* On a phone the bar holds the way back, the switch, and what can be done with the play, so the
+   last are their marks alone there. The words stay as the buttons' names, and a failure keeps
+   its words on the screen. */
+@media (width < 40rem) {
+  .play-bar:has(.segmented) .play-bar-action:has(.play-bar-action-word) {
+    justify-content: center;
+    min-width: var(--control);
+    padding: 0;
+    gap: 0;
+  }
+
+  .play-bar:has(.segmented) .play-bar-action-word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .play-bar:has(.segmented) .play-back {
+    white-space: nowrap;
+  }
+}
+
 /* Each end of the bar lines its words up with the edge of the page, and its ground reaches past
    them. */
 .play-back {
@@ -615,6 +646,18 @@ html:has(.enlarged-diagram[open]) {
     padding: 0 0 0 0.5rem;
     border: 0;
     background: none;
+  }
+
+  /* The switch follows the way through the plays, at the start of the cell whose end has what
+     can be done with the play. */
+  .play > .play-bar > .segmented {
+    position: relative;
+    z-index: 1;
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: start;
+    align-self: center;
+    margin: 0 0 0 0.75rem;
   }
 
   /* A rule between the way back and the way through the plays. */

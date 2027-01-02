@@ -369,26 +369,8 @@
     display: none;
   }
 
-  /* Over a play the header is the one row Edit's is on a phone, the mark and the tabs, so that
-     the two ways the play is open are a tap apart and stand where they do in Edit. The title, the
-     account, and the playbook's actions are a tap away, behind "All plays". */
-  .app-header-over-play:has(.app-header-tabs) {
-    grid-template-columns: auto minmax(0, 1fr);
-    grid-template-areas: "path tabs";
-    gap: 0 0.25rem;
-  }
-
-  .app-header-over-play:has(.app-header-tabs) .app-header-path > :not(.app-header-brand),
-  .app-header-over-play:has(.app-header-tabs) > .avatar-button {
-    display: none;
-  }
-
-  .app-header-over-play .app-header-tabs {
-    min-height: 3rem;
-    margin-left: 0.25rem;
-  }
-
-  /* Without tabs (a suspended playbook) the title keeps the row. */
+  /* Over a play the header is the playbook's title alone: the play's bar under it has the switch
+     between View and Edit, and the playbook's actions are a tap away, behind "All plays". */
   .app-header-over-play .app-header-actions {
     display: none;
   }
@@ -530,6 +512,70 @@
 }
 
 .tab-off:hover::before {
+  background: none;
+}
+
+/* Two ways of having one thing open (View and Edit of a play), chosen on a segmented control on
+   that thing's own bar: a track with the chosen one raised on it. */
+.segmented {
+  align-self: center;
+  display: inline-flex;
+  height: var(--control);
+  border: var(--border);
+  border-radius: var(--radius);
+  background: var(--color-control-pressed);
+}
+
+.segment {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  margin: -1px;
+  padding: 0 0.75rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  font-size: var(--text-4);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+/* The ground under the pointer is inside the segment, clear of the track's edge. */
+.segment::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: var(--radius-small);
+}
+
+.segment:hover::before {
+  background: var(--color-hover);
+}
+
+.segment[aria-current="page"] {
+  border-color: var(--color-border);
+  background: var(--color-surface);
+  font-weight: var(--weight-strong);
+}
+
+.segment[aria-current="page"]:hover::before {
+  background: none;
+}
+
+/* A finger gets the room of a control around a segment that is drawn smaller. */
+.segment::after {
+  content: "";
+  position: absolute;
+  inset: calc((var(--control) - var(--control-touch)) / 2) 0;
+}
+
+/* A way with nothing in it yet: View, before anything is published. */
+.segment-off,
+.segment-off:hover {
+  color: var(--color-text-faint);
+  cursor: not-allowed;
+}
+
+.segment-off:hover::before {
   background: none;
 }
 
@@ -1153,6 +1199,33 @@
 
 .plays-bar-list:hover {
   background: var(--color-hover);
+}
+
+/* The switch between the ways the open play is open stands on the play's own bar: beside the way
+   to the plays on a phone, before the title where the list is beside the play. */
+.play-header-switch {
+  display: inline-flex;
+  margin-right: 0.5rem;
+}
+
+.play-header-switch:empty {
+  display: none;
+}
+
+@media (width < 40rem) {
+  .play-header-switch {
+    display: none;
+  }
+}
+
+@media (width >= 40rem) {
+  .plays-bar .segmented {
+    display: none;
+  }
+}
+
+.plays-bar .segmented {
+  margin-left: 0.25rem;
 }
 
 .plays-bar-position {

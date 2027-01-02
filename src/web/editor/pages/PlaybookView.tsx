@@ -304,12 +304,13 @@ function PublishedView({ loaded, snapshot, onRefresh }: PublishedViewProps) {
       <AppHeader
         isOverPlay={openPlay !== null}
         tabs={
-          canEdit ? (
+          canEdit && openPlay === null ? (
             <ModeSwitch
               playbookId={playbook.id}
               mode="view"
               canView
-              openPlayId={openPlay?.item.playId ?? null}
+              openPlayId={null}
+              shape="tabs"
             />
           ) : undefined
         }
@@ -468,6 +469,19 @@ function PublishedView({ loaded, snapshot, onRefresh }: PublishedViewProps) {
             // by whom: the plays start right under it.
             overviewHeader={null}
             playTitleLevel="h2"
+            playModeSwitch={
+              canEdit
+                ? (play) => (
+                    <ModeSwitch
+                      playbookId={playbook.id}
+                      mode="view"
+                      canView
+                      openPlayId={play.item.playId}
+                      shape="segmented"
+                    />
+                  )
+                : undefined
+            }
             playAction={(play) => (
               <>
                 {canLinkPlays && (
@@ -477,7 +491,7 @@ function PublishedView({ loaded, snapshot, onRefresh }: PublishedViewProps) {
                     onClick={() => setLinkedPlayId(play.item.playId)}
                   >
                     <LinkIcon />
-                    Play link
+                    <span className="play-bar-action-word">Play link</span>
                   </button>
                 )}
                 <PngAction

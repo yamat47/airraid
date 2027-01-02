@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Play, Tag } from "../../../shared/api";
 import { TagChip } from "../../tags/TagChip";
 import { CopyIcon, EyeIcon, EyeOffIcon, TemplateIcon, TrashIcon } from "../ui/icons";
@@ -21,6 +22,7 @@ type PlayHeaderProps = {
   readonly isAddingTemplate: boolean;
   readonly onSaveAsTemplate: (playId: string) => void;
   readonly onDelete: (playId: string) => void;
+  readonly modeSwitch: ReactNode;
 };
 
 // The open play, above its diagram: the title, typed in place, its tags, and what can be done to
@@ -38,11 +40,13 @@ export function PlayHeader({
   isAddingTemplate,
   onSaveAsTemplate,
   onDelete,
+  modeSwitch,
 }: PlayHeaderProps) {
   const carried = tags.filter((tag) => tagIds.includes(tag.id));
 
   return (
     <div className="play-header">
+      <span className="play-header-switch">{modeSwitch}</span>
       <TitleField
         label="Play title"
         value={play.title}
