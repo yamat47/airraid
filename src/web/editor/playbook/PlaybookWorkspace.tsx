@@ -8,13 +8,16 @@ import {
   PLAY_TITLE_MAX_LENGTH,
   type Play,
   type Playbook,
+  type PlayLink,
   type PlayTemplate,
   type PublishedSnapshot,
   type StoredPlayData,
   type Tag,
+  type ViewLink,
 } from "../../../shared/api";
 import { hasUnpublishedChanges, publishablePlays } from "../../../shared/publishing";
 import { isOpenIn, isRoleAllowed, type Role } from "../../../shared/roles";
+import { PdfLink } from "../../published/Export";
 import { recordUsage, thenRecord } from "../../usage/usage";
 import { useDocumentTitle } from "../../useDocumentTitle";
 import { AppHeader } from "../AppHeader";
@@ -26,11 +29,14 @@ import {
   deletePlayForever,
   deleteTemplate,
   getPlaybook,
+  getPlayLinks,
   getSnapshot,
+  getViewLink,
   renamePlaybook,
   reorderPlays,
   restorePlay,
   setPlayHidden,
+  snapshotImagePath,
 } from "../api";
 import { useConfirm } from "../ui/Confirm";
 import { MoreIcon, PlusIcon, ShareIcon } from "../ui/icons";
@@ -38,11 +44,13 @@ import { usePopover } from "../ui/usePopover";
 import { EditorsDialog } from "./EditorsDialog";
 import { InfoDialog } from "./InfoDialog";
 import { LeaveGuard } from "./LeaveGuard";
+import type { PlayMode } from "./ModeSwitch";
 import { PlaybookSharing } from "./PlaybookSharing";
 import { PlaybookSwitcher } from "./PlaybookSwitcher";
 import { PlaybookTitle } from "./PlaybookTitle";
 import { type LoadedDiagram, PlayDiagram } from "./PlayDiagram";
 import { PlayHeader } from "./PlayHeader";
+import { PlayLinkDialog } from "./PlayLinkDialog";
 import { PlayNotes } from "./PlayNotes";
 import { PlayRail } from "./PlayRail";
 import { PlaysBar } from "./PlaysBar";
@@ -50,6 +58,7 @@ import { usePlaybookPlace } from "./place";
 import { playsUnderFilter } from "./playFilter";
 import { ReadPlay } from "./ReadPlay";
 import { SaveStatus } from "./SaveStatus";
+import { copyToClipboard, viewUrl } from "./ShareDialog";
 import { TemplateHeader } from "./TemplateHeader";
 import { usePlaybookTags } from "./usePlaybookTags";
 import { usePublish } from "./usePublish";
@@ -61,10 +70,13 @@ import {
   type TemplateChanges,
   useSaver,
 } from "./useSaver";
+import { ViewActions } from "./ViewActions";
 
 type PlaybookWorkspaceProps = {
   readonly playbook: Playbook;
   readonly role: Role;
+  /** How the address has the open play: read (View) or changed (Edit). */
+  readonly mode: PlayMode;
   /** The plays as loaded; from here on the page owns them. */
   readonly initialPlays: readonly Play[];
   readonly initialDeletedPlays: readonly DeletedPlay[];
@@ -127,13 +139,16 @@ function orderedBy(plays: readonly Play[], playIds: readonly string[]): Play[] {
   return [...plays].sort((a, b) => rank(a) - rank(b));
 }
 
-// Edit: the draft of a playbook. The header, the rail, and the open play (its title, its diagram,
-// its notes) or the open template (its title and its diagram), with the saver that ties them to
-// the API. Publishing from here makes the draft what the viewers see and goes to View, which
-// shows it.
+// The page of a playbook for someone who is in it: the header, which is the playbook's own (its
+// name, its state, Share, Publish), the list of plays, and the open play or the open template,
+// with the saver that ties them to the API. The play is open one of two ways, which the address
+// says and the play's own bar switches: View, the play as a reader gets it, and Edit, where its
+// diagram and its note are changed. Everything around the play is the same in both. A template is
+// only ever changed.
 export function PlaybookWorkspace({
   playbook,
   role,
+  mode,
   initialPlays,
   initialDeletedPlays,
   initialTags,
@@ -148,23 +163,21 @@ export function PlaybookWorkspace({
   const location = useLocation();
   const confirm = useConfirm();
   const [title, setTitle] = useState(playbook.title);
-  // "Edit" comes first, so that a tab cut short still tells this page from View of the playbook.
-  useDocumentTitle(`Edit: ${title}`);
+  // "Edit" comes first, so that a tab cut short still tells the two ways a play is open apart.
+  useDocumentTitle(mode === "edit" ? `Edit: ${title}` : title);
   const [plays, setPlays] = useState<readonly Play[]>(initialPlays);
   const [deletedPlays, setDeletedPlays] = useState<readonly DeletedPlay[]>(initialDeletedPlays);
   const [templates, setTemplates] = useState<readonly PlayTemplate[]>(initialTemplates);
-  // The play the address names is the one to open: the tab that leads here from View keeps the
-  // play that was open there. An address without one, or with one this draft has not got, opens
-  // the first play.
+  // The play the address names is the one to open, so a reload and a link keep it. An address
+  // without one, or with one the playbook has not got, opens the first play.
   const [loaded, setLoaded] = useState<LoadedDiagram | null>(() => {
     const addressed = readPlayId(location.hash);
     return toLoaded(initialPlays.find((play) => play.id === addressed) ?? initialPlays[0]);
   });
   const [notice, setNotice] = useState<string | null>(null);
-  // PROTOTYPE: how the open play is open.
-  const [mode, setMode] = useState<"view" | "edit">(() =>
-    new URLSearchParams(location.search).get("as") === "edit" ? "edit" : "view",
-  );
+  // The mode the diagram was last loaded for. Edit draws the diagram it was loaded with, and View
+  // takes that editor away: coming back to Edit is a load of the play as it stands now.
+  const [loadedInMode, setLoadedInMode] = useState(mode);
   // The play deleted last, while the page still offers to take that back. Its entry among the
   // deleted plays is what the offer shows, so the offer ends with the entry.
   const [offeredId, setOfferedId] = useState<string | null>(null);
@@ -205,7 +218,26 @@ export function PlaybookWorkspace({
   const [isAddingTemplate, setIsAddingTemplate] = useState(false);
   const [isInfoOpen, setIsInfoOpen] = useState(false);
   const [isShareOpen, setIsShareOpen] = useState(false);
+  // Share was opened by a "Copy link" the browser refused, and says so.
+  const [wasCopyRefused, setWasCopyRefused] = useState(false);
   const [isEditorsOpen, setIsEditorsOpen] = useState(false);
+  // What a publish from this page left to say, until the playbook changes again or the user
+  // puts it away: the view link as it was then, null while there is none.
+  const [published, setPublished] = useState<{
+    readonly viewLink: ViewLink | null;
+    readonly isCopied: boolean;
+  } | null>(null);
+  const canShare = isRoleAllowed(role, "manage-view-link");
+  // Where the place has no links to turn on (the sample), the page does not point to them.
+  const canTurnOnLink = canShare && isOpenIn(place.kind, "manage-view-link");
+  // The link of one play, which the owner turns on from the play itself.
+  const canLinkPlays =
+    isRoleAllowed(role, "manage-play-links") && isOpenIn(place.kind, "manage-play-links");
+  // The plays that have a link, for the owner: undefined until they are known.
+  const [playLinks, setPlayLinks] = useState<readonly PlayLink[] | undefined>(undefined);
+  // The play whose link dialog is open.
+  const [linkedPlayId, setLinkedPlayId] = useState<string | null>(null);
+  const columnRef = useRef<HTMLDivElement>(null);
   // The tags the rail is narrowed to. Held here because a play added from outside the rail, from
   // the open template, has to clear it too.
   const [filterTagIds, setFilterTagIds] = useState<readonly string[]>([]);
@@ -263,6 +295,15 @@ export function PlaybookWorkspace({
     return () => controller.abort();
   }, [playbook.id]);
 
+  useEffect(() => {
+    if (!canLinkPlays) return;
+    const controller = new AbortController();
+    getPlayLinks(playbook.id, controller.signal)
+      .then((response) => setPlayLinks(response.playLinks))
+      .catch(() => {});
+    return () => controller.abort();
+  }, [canLinkPlays, playbook.id]);
+
   const saver = useSaver({
     onSaved: (saved) => {
       const { id, version, updatedAt } = saved.row;
@@ -287,8 +328,12 @@ export function PlaybookWorkspace({
     loaded?.kind === "template"
       ? (templates.find((template) => template.id === loaded.id) ?? null)
       : null;
-  // The open play is in the address, as it is in View, so that a reload opens it again. A
-  // template has no place in View and none in the address.
+  if (loadedInMode !== mode) {
+    setLoadedInMode(mode);
+    if (mode === "edit" && selectedPlay !== null) setLoaded(toLoaded(selectedPlay));
+  }
+  // The open play is in the address, so that a reload opens it again and the other way of having
+  // it open finds it. A template is not a play of the playbook and has no place in the address.
   const openPlayId = selectedPlay?.id ?? null;
   useEffect(() => {
     if (readPlayId(location.hash) === openPlayId) return;
@@ -297,6 +342,13 @@ export function PlaybookWorkspace({
       { replace: true, state: location.state },
     );
   }, [openPlayId, location.hash, location.state, navigate]);
+  // Another play is read from its top, as another page would be. The column is what scrolls
+  // where the list is beside it, and the window on a phone.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the scroll is tied to the play shown, not to a value the effect reads
+  useEffect(() => {
+    columnRef.current?.scrollTo(0, 0);
+    window.scrollTo(0, 0);
+  }, [loaded?.kind, loaded?.id]);
   const hasChanges =
     snapshot !== undefined &&
     hasUnpublishedChanges(
@@ -535,6 +587,13 @@ export function PlaybookWorkspace({
     if (template !== undefined) open(templateToLoaded(template));
   };
 
+  // Runs when a request answers, so it is an effect event: the mode it reads is the one of the
+  // latest render.
+  const toEdit = useEffectEvent((playId: string) => {
+    if (mode === "edit") return;
+    void navigate({ pathname: place.editPath(playbook.id), hash: hashOf(playId) });
+  });
+
   const addPlay = (data: StoredPlayData, start: "empty" | "template") => {
     // A new play carries no tag, so under a filter it would be added out of sight.
     setFilterTagIds([]);
@@ -544,6 +603,8 @@ export function PlaybookWorkspace({
       .then(({ play }) => {
         setPlays((current) => [...current, play]);
         open(toLoaded(play));
+        // A play is added to be drawn.
+        toEdit(play.id);
       })
       .catch(() => setNotice("Couldn't add the play. Try again."))
       .finally(() => setIsAddingPlay(false));
@@ -659,10 +720,10 @@ export function PlaybookWorkspace({
 
   // Publishing takes what is saved, so what is still waiting is sent first. A save that fails
   // stops it, since the published version would then lack what the screen shows. So does a save
-  // that met another editor's version or a deleted play: this page's version is then in a copy, and
-  // the notice that says so would be left behind on the way to View. Once published, the page goes
-  // to View, which is the published version; an edit made while the publish ran is saved on the
-  // way (LeaveGuard). A publish that ends after the user left this playbook takes them nowhere.
+  // that met another editor's version or a deleted play: this page's version is then in a copy,
+  // which the notice says. The page stays where it is: the open play is what the viewers now
+  // have, and the page says that they have it and how it reaches them. A publish that ends after
+  // the user left this playbook says nothing.
   const publish = async () => {
     const settled = await saver.whenSettled();
     if (settled === "failed") {
@@ -670,9 +731,22 @@ export function PlaybookWorkspace({
       return;
     }
     if (settled === "displaced") return;
-    const published = await publisher.publish();
-    if (published === null || !isMountedRef.current) return;
-    await navigate(place.viewPath(playbook.id), { state: { justPublished: true } });
+    const next = await publisher.publish();
+    if (next === null || !isMountedRef.current) return;
+    setSnapshot(next);
+    // Without the link the page still says "Published", and Share holds the rest.
+    const viewLink = canTurnOnLink
+      ? await getViewLink(playbook.id).then(
+          (response) => response.viewLink,
+          () => null,
+        )
+      : null;
+    if (isMountedRef.current) setPublished({ viewLink, isCopied: false });
+  };
+
+  const openShare = () => {
+    setPublished(null);
+    setIsShareOpen(true);
   };
 
   // Leaving the playbook ends what the user may save in it, so what is unsaved goes first. A
@@ -784,26 +858,25 @@ export function PlaybookWorkspace({
     });
   };
 
-  const modeSwitch = (
-    <nav className="segmented" aria-label="Mode">
-      <button
-        type="button"
-        className="segment"
-        aria-current={mode === "view" ? "page" : undefined}
-        onClick={() => setMode("view")}
-      >
-        View
-      </button>
-      <button
-        type="button"
-        className="segment"
-        aria-current={mode === "edit" ? "page" : undefined}
-        onClick={() => setMode("edit")}
-      >
-        Edit
-      </button>
-    </nav>
-  );
+  const shownPlays = playsUnderFilter({
+    plays,
+    tags: tagging.tags,
+    playTagIds: tagging.playTagIds,
+    filterTagIds,
+  });
+  // The open play as the viewers have it, which is what a play link shows: none for a play that
+  // is hidden or was not published yet. Looked up in the snapshot and not kept, so a play that a
+  // publish took out has no link to show.
+  const publishedItemOf = (playId: string | null) =>
+    snapshot?.items.find((item) => item.playId === playId) ?? null;
+  const linkedItem = publishedItemOf(linkedPlayId);
+  const selectedNumber =
+    selectedPlay === null || selectedPlay.hidden
+      ? null
+      : plays.filter((play) => !play.hidden).indexOf(selectedPlay) + 1;
+  const publishedLink = published?.viewLink ?? null;
+  // A play is read in View and a template never is: it is drawn, whatever the address says.
+  const isReading = mode === "view" && selectedPlay !== null;
 
   return (
     <>
@@ -831,19 +904,15 @@ export function PlaybookWorkspace({
             publisher.message
           )}
           {/* A playbook that was never published has no changes to speak of: the badge says what
-              it is, which is also why View cannot be opened. */}
+              it is. */}
           {hasChanges && !publisher.isBusy && (
             <span className="status status-attention">
               {snapshot === null ? "Draft" : "Unpublished changes"}
             </span>
           )}
         </span>
-        {isRoleAllowed(role, "manage-view-link") && (
-          <button
-            type="button"
-            className="button button-small header-share"
-            onClick={() => setIsShareOpen(true)}
-          >
+        {canShare && (
+          <button type="button" className="button button-small header-share" onClick={openShare}>
             <ShareIcon />
             Share
           </button>
@@ -867,17 +936,27 @@ export function PlaybookWorkspace({
           <MoreIcon />
         </button>
         <div className="popover menu" {...moreMenu.popoverProps}>
-          {isRoleAllowed(role, "manage-view-link") && (
+          {canShare && (
             <button
               type="button"
               className="menu-item menu-item-on-phone"
               onClick={() => {
                 moreMenu.close();
-                setIsShareOpen(true);
+                openShare();
               }}
             >
               Share
             </button>
+          )}
+          {/* The PDF is of what is published, so there is none before the first publish. */}
+          {snapshot != null && (
+            <PdfLink
+              className="menu-item"
+              isMenuItem
+              printHref={place.printPath(playbook.id)}
+              // The pages of a playbook are one document. In the sample a load would start it over.
+              follow={(href) => void navigate(href)}
+            />
           )}
           {isRoleAllowed(role, "leave-playbook") && (
             <button
@@ -911,7 +990,34 @@ export function PlaybookWorkspace({
             setIsShareOpen(false);
             onTransferred();
           }}
-          onClose={() => setIsShareOpen(false)}
+          wasCopyRefused={wasCopyRefused}
+          onClose={() => {
+            setIsShareOpen(false);
+            setWasCopyRefused(false);
+          }}
+        />
+      )}
+      {canLinkPlays && (
+        <PlayLinkDialog
+          playbookId={playbook.id}
+          play={linkedItem}
+          diagramUrl={
+            linkedItem === null
+              ? null
+              : `/api${snapshotImagePath(playbook.id, linkedItem.playId, linkedItem.version)}`
+          }
+          playLink={
+            playLinks === undefined
+              ? undefined
+              : (playLinks.find((link) => link.playId === linkedPlayId) ?? null)
+          }
+          onChange={(next) =>
+            setPlayLinks((current = []) => [
+              ...current.filter((link) => link.playId !== linkedPlayId),
+              ...(next === null ? [] : [next]),
+            ])
+          }
+          onClose={() => setLinkedPlayId(null)}
         />
       )}
       <EditorsDialog
@@ -927,7 +1033,10 @@ export function PlaybookWorkspace({
         isOpen={isInfoOpen}
         onClose={() => setIsInfoOpen(false)}
       />
-      <LeaveGuard saver={saver} />
+      <LeaveGuard
+        saver={saver}
+        ownPaths={[place.viewPath(playbook.id), place.editPath(playbook.id)]}
+      />
       <main className="editor">
         {notice !== null && (
           <div className="notice notice-warn editor-notice" role="status">
@@ -967,14 +1076,59 @@ export function PlaybookWorkspace({
             </span>
           </div>
         )}
+        {notice === null && offered === null && published !== null && !hasChanges && (
+          <div className="notice editor-notice" role="status">
+            <span>
+              {publishedLink !== null
+                ? "Published. Anyone with the link now sees this version."
+                : canTurnOnLink
+                  ? "Published. Turn on the view link so anyone with it can see the playbook."
+                  : "Published."}
+            </span>
+            <span className="notice-actions">
+              {publishedLink !== null ? (
+                <button
+                  type="button"
+                  className="button button-small"
+                  // Where the browser refuses the clipboard, Share opens on the link in a field
+                  // to select and copy by hand, and says why it opened.
+                  onClick={() => {
+                    const viewLink = publishedLink;
+                    copyToClipboard(
+                      viewUrl(viewLink),
+                      () => {
+                        recordUsage({ name: "link_copied", link: "view" });
+                        setPublished({ viewLink, isCopied: true });
+                      },
+                      () => {
+                        setWasCopyRefused(true);
+                        openShare();
+                      },
+                    );
+                  }}
+                >
+                  {published.isCopied ? "Copied" : "Copy link"}
+                </button>
+              ) : (
+                canTurnOnLink && (
+                  <button type="button" className="button button-small" onClick={openShare}>
+                    Share
+                  </button>
+                )
+              )}
+              <button
+                type="button"
+                className="button button-small button-quiet"
+                onClick={() => setPublished(null)}
+              >
+                Dismiss
+              </button>
+            </span>
+          </div>
+        )}
         <div ref={bodyRef} className="editor-body" data-showing={isListShown ? "list" : "play"}>
           <PlaysBar
-            plays={playsUnderFilter({
-              plays,
-              tags: tagging.tags,
-              playTagIds: tagging.playTagIds,
-              filterTagIds,
-            })}
+            plays={shownPlays}
             selectedPlayId={selectedPlay?.id ?? null}
             onSelect={selectPlay}
             onShowList={() => setIsListShown(true)}
@@ -1005,31 +1159,43 @@ export function PlaybookWorkspace({
             // One column for a play and for a template, with the diagram in the same place in
             // both, so that going from one to the other is a load into the same Playmaker.
             <div
-              className={
-                selectedTemplate === null ? "play-column" : "play-column play-column-template"
-              }
+              ref={columnRef}
+              className={[
+                "play-column",
+                selectedTemplate !== null && "play-column-template",
+                isReading && "play-column-read",
+              ]
+                .filter((name) => name !== false)
+                .join(" ")}
             >
               {selectedPlay !== null && (
                 <PlayHeader
                   play={selectedPlay}
-                  number={
-                    selectedPlay.hidden
-                      ? null
-                      : plays.filter((play) => !play.hidden).indexOf(selectedPlay) + 1
-                  }
+                  number={selectedNumber}
+                  mode={mode}
                   tags={tagging.tags}
                   tagIds={tagging.playTagIds[selectedPlay.id] ?? []}
                   onChange={updatePlay}
                   onTagsChange={tagging.setTagsOfPlay}
                   tagActions={tagging.tagActions}
+                  viewActions={
+                    <ViewActions
+                      play={selectedPlay}
+                      number={selectedNumber}
+                      playbookTitle={title}
+                      onPlayLink={
+                        canLinkPlays && publishedItemOf(selectedPlay.id) !== null
+                          ? () => setLinkedPlayId(selectedPlay.id)
+                          : undefined
+                      }
+                    />
+                  }
                   onHiddenChange={setHidden}
                   isAddingPlay={isAddingPlay}
                   onDuplicate={duplicatePlay}
                   isAddingTemplate={isAddingTemplate}
                   onSaveAsTemplate={saveAsTemplate}
                   onDelete={removePlay}
-                  modeSwitch={modeSwitch}
-                  mode={mode}
                 />
               )}
               {selectedTemplate !== null && (
@@ -1042,7 +1208,12 @@ export function PlaybookWorkspace({
                 />
               )}
               {mode === "view" && selectedPlay !== null ? (
-                <ReadPlay play={selectedPlay} />
+                <ReadPlay
+                  play={selectedPlay}
+                  plays={shownPlays}
+                  onSelect={selectPlay}
+                  keyScope={columnRef}
+                />
               ) : (
                 <>
                   <PlayDiagram

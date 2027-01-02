@@ -101,13 +101,13 @@ The screens show the things a user works with (playbooks, plays, templates, tags
 ### 3.5 View, Edit, and publishing
 
 - Viewers see a **published snapshot**, not the working copy. Drafts never reach them
-- A member has a playbook open in one of two modes. **View** is the published snapshot as the viewers see it. **Edit** is the draft, saved as it is edited. A playbook opens in View; one that was never published opens in Edit, where there is something to see
-- Any owner or editor publishes, from Edit. Publishing replaces the snapshot and goes to View, which then names the next step: share the playbook, or copy the link that is already out. When the draft holds changes the viewers have not got, both modes say so
+- A member has one page for a playbook: its name and what is done with the playbook (sharing, publishing) in the header, the list of its plays, and the open play. The play is open in one of two modes, chosen on the play itself. **View** is the play as a reader gets it, as it stands now, whether the viewers have it yet or not. **Edit** is where its diagram and its note are changed, saved as they are edited. The switch changes the play and nothing around it. A playbook opens on its first play in View
+- Any owner or editor publishes, from that page. Publishing replaces the snapshot and the page says so, naming the next step: share the playbook, or copy the link that is already out. When the playbook holds changes the viewers have not got, the header says so
 - A snapshot holds, per play, the title, the note, the tags, and an image of the diagram rendered at publish time. Hidden and deleted plays are not in it
 
 ### 3.6 Sharing
 
-- Sharing is one dialog, opened from View, from Edit, and from the row of the playbook in the list, with the two ways a playbook is shared, as a file is: **anyone with the link**, who can view, and the **editors**, who are in the playbook by name. It states what is published, so a link is not handed out for a playbook nobody can see yet
+- Sharing is one dialog, opened from the page of the playbook and from its row in the list, with the two ways a playbook is shared, as a file is: **anyone with the link**, who can view, and the **editors**, who are in the playbook by name. It states what is published, so a link is not handed out for a playbook nobody can see yet
 - The view link is a random token that cannot be guessed. It exists while the owner has it switched on; switching it off stops it, and switching it on again makes a new one
 - The owner can put a password on the view link. A viewer enters it once per browser
 - The owner can replace the view link so that the old one stops working
@@ -119,7 +119,7 @@ The screens show the things a user works with (playbooks, plays, templates, tags
 
 - The published snapshot has a print layout: a cover with the playbook title and every play as a small diagram under its number, then one play per upright page with the title, the tags, the diagram, and the note under it. The note is set as paragraphs, an empty line between two, with the label a line starts with ("QB:") in the heavy weight
 - From the second page on, a page carries the playbook title, "Made with AirRaid", and its number over the number of pages. The cover says "Made with AirRaid" under its plays, as a link to the landing page
-- A member of the playbook prints it from View, without a link. Anyone with the view link prints it from the view page
+- A member of the playbook prints it from the playbook's page, without a link. Anyone with the view link prints it from the view page
 - PDF is produced by the browser's print dialog. AirRaid does not generate PDF files itself
 - The diagram of one published play is saved as a PNG file from the same two places, with the play open: the diagram alone, without the title and the note, with AirRaid's mark in its lower right corner. It is what a user posts or pastes somewhere, so whoever sees it learns where it was drawn
 - Each is offered with what it is a file of: the PDF among the actions of the playbook, and the PNG among those of the open play
@@ -145,8 +145,8 @@ The screens show the things a user works with (playbooks, plays, templates, tags
 
 ## 4. Non-functional requirements
 
-- **Edit**: PC browsers, the latest 2 versions of Chrome / Firefox / Safari / Edge, with a mouse, and Safari on iOS and Chrome on Android with a finger, so that a member can fix a play from a phone. A desk is still where a playbook is drawn: a phone shows one play at a time, and the field at a size that takes zooming to press
-- **The other pages behind the sign-in** (the list of playbooks, View, sharing, the profile, the invite page): the same desktop browsers plus Safari on iOS and Chrome on Android, so that a member can read a playbook and hand out its link from a phone
+- **Edit of a play**: PC browsers, the latest 2 versions of Chrome / Firefox / Safari / Edge, with a mouse, and Safari on iOS and Chrome on Android with a finger, so that a member can fix a play from a phone. A desk is still where a playbook is drawn: a phone shows one play at a time, and the field at a size that takes zooming to press
+- **The other pages behind the sign-in** (the list of playbooks, a playbook with its plays in View, sharing, the profile, the invite page): the same desktop browsers plus Safari on iOS and Chrome on Android, so that a member can read a playbook and hand out its link from a phone
 - **View page**: the same desktop browsers plus Safari on iOS and Chrome on Android. The view page does not load the library
 - **The sample**: the browsers of the view page, and for its Edit those of Edit
 - **Language**: the UI is English only

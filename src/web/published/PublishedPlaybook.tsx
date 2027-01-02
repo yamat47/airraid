@@ -21,11 +21,6 @@ type PublishedPlaybookProps = {
    */
   readonly playAction?: (play: NumberedItem) => ReactNode;
   /**
-   * What stands over an open play in place of its own title and tags, on a page that names the
-   * play itself (`head` of `PlayScreen`).
-   */
-  readonly playHead?: ((play: NumberedItem) => ReactNode) | undefined;
-  /**
    * A diagram did not load. The image routes answer only the versions of the current snapshot, so
    * the usual cause is a publish since this page read the snapshot, and reading it again fixes it.
    */
@@ -44,8 +39,9 @@ function tagsOf(items: readonly PublishedItem[]): PublishedTag[] {
 }
 
 // What is published of a playbook, as a reader goes through it: the overview, one play at a time,
-// or the print layout. The view page and the editor's View both render this; they differ in
-// where the images are read from and in what the address bar does (`links`, `navigation`).
+// or the print layout. The view page renders this, and so do the editor's print layout and its
+// page of a suspended playbook; they differ in where the images are read from and in what the
+// address bar does (`links`, `navigation`).
 export function PublishedPlaybook({
   title,
   snapshot,
@@ -55,7 +51,6 @@ export function PublishedPlaybook({
   overviewHeader,
   playTitleLevel,
   playAction,
-  playHead,
   onImageError,
 }: PublishedPlaybookProps) {
   // The names of the tags the overview is narrowed to. It is kept here and not in the overview,
@@ -112,7 +107,6 @@ export function PublishedPlaybook({
       navigation={navigation}
       titleLevel={playTitleLevel}
       action={playAction?.(openPlay)}
-      head={playHead?.(openPlay)}
       onImageError={onImageError}
     />
   );

@@ -13,6 +13,8 @@ type PlaybookSharingProps = {
   readonly playbookId: string;
   readonly title: string;
   readonly onTransferred: () => void;
+  /** The dialog was opened by a "Copy link" the browser refused, and says so. */
+  readonly wasCopyRefused?: boolean;
   readonly onClose: () => void;
 };
 
@@ -21,13 +23,14 @@ type Published = {
   readonly viewLink: ViewLink | null;
 };
 
-// The Share dialog on the pages that do not hold what it shows, the playbook list and Edit: it
-// reads what the viewers have and opens once that is known, so that it never says "Nothing is
-// published" of a playbook that is.
+// The Share dialog on the pages that do not hold what it shows, the playbook list and the page
+// of a playbook: it reads what the viewers have and opens once that is known, so that it never
+// says "Nothing is published" of a playbook that is.
 export function PlaybookSharing({
   playbookId,
   title,
   onTransferred,
+  wasCopyRefused = false,
   onClose,
 }: PlaybookSharingProps) {
   const [published, setPublished] = useState<Published | null>(null);
@@ -66,6 +69,7 @@ export function PlaybookSharing({
       }
       onTransferred={onTransferred}
       isOpen={published !== null}
+      wasCopyRefused={wasCopyRefused}
       onClose={onClose}
     />
   );

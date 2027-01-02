@@ -67,7 +67,7 @@ function useImagesReadInPage(playbookId: string, wanted: string): HeldImages | n
 
 /**
  * Where the published version of a playbook has its images and its pages, for someone in the
- * playbook: View and the print layout read it here. Null while the images are being read, which
+ * playbook: the print layout and the page of a suspended playbook read it here. Null while the images are being read, which
  * only a page with the API in it has to wait for.
  */
 export function usePublishedLinks(

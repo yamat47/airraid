@@ -16,10 +16,9 @@ import { Join } from "./pages/Join";
 import { Landing } from "./pages/Landing";
 import { NotFound } from "./pages/NotFound";
 import { PageError } from "./pages/PageError";
-import { PlaybookEditor } from "./pages/PlaybookEditor";
+import { PlaybookPage } from "./pages/PlaybookPage";
 import { PlaybookPrint } from "./pages/PlaybookPrint";
 import { Playbooks } from "./pages/Playbooks";
-import { PlaybookView } from "./pages/PlaybookView";
 import { Privacy } from "./pages/Privacy";
 import { Profile } from "./pages/Profile";
 import { Terms } from "./pages/Terms";
@@ -67,8 +66,11 @@ const router = createBrowserRouter(
           }
         >
           <Route path="/playbooks" element={<Playbooks />} />
-          <Route path="/playbooks/:id" element={<PlaybookView />} />
-          <Route path="/playbooks/:id/edit" element={<PlaybookEditor />} />
+          {/* One page at both addresses: it stays as it is between View of a play and Edit of it. */}
+          <Route path="/playbooks/:id" element={<PlaybookPage />}>
+            <Route index />
+            <Route path="edit" />
+          </Route>
           <Route path="/playbooks/:id/print" element={<PlaybookPrint />} />
           <Route path="/profile" element={<Profile />} />
         </Route>

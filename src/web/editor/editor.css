@@ -220,7 +220,7 @@
    left, the page's own status and actions, then the account. From 40rem up it has the same height
    on every page, so the content under it does not move between pages. */
 .app-header {
-  /* Stays in view on the pages that scroll as a document (View). */
+  /* Stays in view on the pages that scroll as a document (a suspended playbook, the print layout). */
   position: sticky;
   top: 0;
   z-index: 5;
@@ -325,15 +325,6 @@
   border-radius: var(--radius);
 }
 
-/* The tabs of the header (.tabs), as tall as the header so that the line under the one the page
-   is in lies on the header's own edge. */
-.app-header-tabs {
-  flex: none;
-  align-self: stretch;
-  display: flex;
-  margin-left: 0.75rem;
-}
-
 /* What the page says of itself and what can be done on it, at the end of the row. */
 .app-header-actions {
   flex: none;
@@ -343,15 +334,13 @@
   margin-left: auto;
 }
 
-/* On a phone the header is two rows: where the user is and the account, then the ways the
-   playbook is open and what can be done with it. Over an open play the second row gives way to
-   the play's own bar, so a screen offers the controls of one thing. A page without tabs and
-   actions keeps one row. */
+/* On a phone the header is two rows: where the user is and the account, then what can be done on
+   the page. A page without actions keeps one row. */
 @media (width < 40rem) {
   .app-header {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "path account" "tabs actions";
+    grid-template-areas: "path account" "actions actions";
     gap: 0 0.5rem;
   }
 
@@ -365,13 +354,6 @@
     justify-self: end;
   }
 
-  .app-header-tabs {
-    grid-area: tabs;
-    min-height: 2.5rem;
-    /* The words of the first tab start at the edge of the page, and its ground reaches past them. */
-    margin-left: -0.625rem;
-  }
-
   .app-header-actions {
     grid-area: actions;
     justify-content: flex-end;
@@ -382,17 +364,6 @@
   .app-header-actions:empty {
     display: none;
   }
-
-  /* Over a play the header is the playbook's title alone: the play's bar under it has the switch
-     between View and Edit, and the playbook's actions are a tap away, behind "All plays". */
-  .app-header-over-play .app-header-actions {
-    display: none;
-  }
-
-  /* A page with no tabs (an editor's View of a suspended playbook) gives its actions the row. */
-  .app-header:not(:has(.app-header-tabs)) .app-header-actions {
-    grid-column: 1 / -1;
-  }
 }
 
 /* In a bar the mark alone is the way back to the list: over a playbook the title has the room,
@@ -402,27 +373,22 @@
   font-size: 0;
 }
 
-/* Edit on a phone gives the diagram every row it can: its header is one row of a height that does
-   not change, whatever the state of saving and publishing says. The mark leads back to the list,
-   the title and the account are a tap away in View, Share is in the menu (.menu-item-on-phone),
-   and the state of publishing is the Publish button itself, which can be pressed or not. */
+/* The page of a playbook on a phone gives the play every row it can: its header is one row of a
+   height that does not change, whatever the state of saving and publishing says. It keeps the
+   playbook's name, cut where the row ends, since the row is the playbook's. The account is a tap
+   away on the list, Share is in the menu (.menu-item-on-phone), and the state of publishing is
+   the Publish button itself, which can be pressed or not. */
 @media (width < 40rem) {
   .app-header-crowded {
-    grid-template-columns: auto auto minmax(0, 1fr);
-    grid-template-areas: "path tabs actions";
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "path actions";
     gap: 0 0.25rem;
   }
 
-  .app-header-crowded .app-header-path > :not(.app-header-brand),
   .app-header-crowded > .avatar-button,
   .app-header-crowded .header-share,
   .app-header-crowded .publish-status .status {
     display: none;
-  }
-
-  .app-header-crowded .app-header-tabs {
-    min-height: 3rem;
-    margin-left: 0.25rem;
   }
 
   .app-header-crowded .app-header-actions {
@@ -448,43 +414,18 @@
   }
 }
 
-/* Edit has the most actions of any page, and they leave the title no room in a window well wider
-   than a phone, so there its header is the two rows every header is on a phone. */
-@media (40rem <= width < 60rem) {
-  .app-header-crowded {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "path account" "tabs actions";
-    gap: 0 0.5rem;
-  }
-
-  .app-header-crowded .app-header-path {
-    grid-area: path;
-    min-height: 3rem;
-  }
-
-  .app-header-crowded > .avatar-button {
-    grid-area: account;
-    justify-self: end;
-  }
-
-  .app-header-crowded .app-header-tabs {
-    grid-area: tabs;
-    min-height: 2.5rem;
-    margin-left: -0.625rem;
-  }
-
-  .app-header-crowded .app-header-actions {
-    grid-area: actions;
-    justify-content: flex-end;
-    min-height: 2.5rem;
-    margin-left: 0;
+/* The page of a playbook has the most actions of any page, and they leave the title no room in a
+   window not much wider than a phone: there the state of publishing is the Publish button
+   itself, as it is on a phone. */
+@media (40rem <= width < 52rem) {
+  .app-header-crowded .publish-status .status {
+    display: none;
   }
 }
 
-/* The places of what the header names: View | Edit, the two ways a playbook is open (ModeSwitch),
-   and the operator's pages. They are places and not actions, so they are tabs and not buttons:
-   words in the header's row, with a line in the accent under the one the page is in. */
+/* The places of what the header names: the operator's pages. They are places and not actions, so
+   they are tabs and not buttons: words in the header's row, with a line in the accent under the
+   one the page is in. */
 .tabs {
   align-self: stretch;
   display: flex;
@@ -516,17 +457,6 @@
 .tab[aria-current="page"] {
   box-shadow: inset 0 -2px 0 var(--color-accent);
   font-weight: var(--weight-strong);
-}
-
-/* A place with nothing in it yet: View, before anything is published. */
-.tab-off,
-.tab-off:hover {
-  color: var(--color-text-faint);
-  cursor: not-allowed;
-}
-
-.tab-off:hover::before {
-  background: none;
 }
 
 /* Two ways of having one thing open (View and Edit of a play), chosen on a segmented control on
@@ -580,17 +510,6 @@
   content: "";
   position: absolute;
   inset: calc((var(--control) - var(--control-touch)) / 2) 0;
-}
-
-/* A way with nothing in it yet: View, before anything is published. */
-.segment-off,
-.segment-off:hover {
-  color: var(--color-text-faint);
-  cursor: not-allowed;
-}
-
-.segment-off:hover::before {
-  background: none;
 }
 
 /* A popover at its button (ui/usePopover.ts), and a menu in one. The browser shows and hides the
@@ -698,8 +617,9 @@
   cursor: default;
 }
 
-/* View: the published playbook under the header. It scrolls as a document, like the view
-   page it shares its screens with (src/web/published), so it opts out of the fixed-height root. */
+/* The published playbook under the header, which is all a suspended playbook has. It scrolls as a
+   document, like the view page it shares its screens with (src/web/published), so it opts out of
+   the fixed-height root. */
 .published-page {
   flex: none;
   width: 100%;
@@ -833,7 +753,7 @@
   height: 100dvh;
 }
 
-/* View scrolls as a document, and the header stays in view for as long as the root it is in
+/* That page scrolls as a document, and the header stays in view for as long as the root it is in
    lasts, so there the root is as long as the page. */
 #root:has(> .published-page) {
   height: auto;
@@ -1629,11 +1549,6 @@
 
 .play-detail-bar .play-bar-actions {
   margin: 0 -0.5rem 0 auto;
-}
-
-/* In View the bar is part of what the diagram has over it (published.css). */
-.play:has(.play-detail-bar) {
-  --play-head: calc(3.375rem + var(--control) + 0.75rem);
 }
 
 .play-actions {
@@ -3014,22 +2929,65 @@ textarea::placeholder {
   }
 }
 
-/* PROTOTYPE: the open play as it is read, in the workspace's column. */
-.play-column > .play-read {
-  flex: none;
-  padding-bottom: var(--space-2);
+/* View of the open play: the play as it is read (PlayBody in published.css), in the column Edit
+   has its diagram and its notes in. The diagram starts at the name's left edge and is as wide as
+   the one Edit draws, so the switch between the two changes what the play is open as and not
+   where it is. The column scrolls, so the window's measures of the view page give way to the
+   column's. */
+.play-column-read .play-body {
+  flex: 1 0 auto;
 }
 
+.play-column-read .play-stage {
+  background: none;
+}
+
+/* The room the diagram takes once it is drawn. */
+.play-stage-pending {
+  max-width: 72rem;
+  margin: 0 auto;
+  aspect-ratio: 53 / 30;
+  border-radius: var(--radius);
+  background: var(--color-hover);
+}
+
+.play-column-read .play-text {
+  margin: 0;
+  padding: var(--space-2);
+}
+
+.play-read-failure {
+  margin: 0 var(--space-2) var(--space-1);
+}
+
+/* Beside the diagram, where Edit has the notes beside it too, in a column of the same width. The
+   diagram stays in view while a long note scrolls, and is no taller than the column less the
+   play's name and bar, whatever its ratio. */
 @media (min-width: 76rem) {
-  .play-column .play-read .play-side {
-    flex: 0 0 calc(clamp(22rem, 26vw, 30rem) - var(--space-2));
+  .play-column-read {
+    --notes-beside-width: clamp(22rem, 26vw, 30rem);
   }
 
-  .play-column .play-read .play-stage {
-    position: static;
+  .play-column-read .play-body {
+    gap: 0;
+    padding: 0;
   }
 
-  .play-column .play-read .play-stage img {
+  .play-column-read .play-stage {
+    top: 0;
+    padding: 0 var(--space-2) var(--space-2);
+  }
+
+  .play-column-read .play-stage img,
+  .play-column-read .play-stage-pending {
     max-height: calc(100cqh - var(--play-header-height) - var(--space-2));
+  }
+
+  .play-column-read .play-side {
+    flex: 0 0 var(--notes-beside-width);
+  }
+
+  .play-column-read .play-text {
+    padding: 0 var(--space-2) var(--space-3);
   }
 }

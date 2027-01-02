@@ -8,7 +8,7 @@ export type NumberedItem = {
 
 /**
  * Where the published version's images and pages are. The view page reads them under its view
- * link, the editor's View under the playbook, behind the session, and the sample out of the page's
+ * link, the editor's pages under the playbook, behind the session, and the sample out of the page's
  * own memory.
  */
 export type PublishedLinks = {

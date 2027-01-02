@@ -76,9 +76,17 @@ function save(file: Blob, name: string) {
 // What a file system refuses in a name, or reads as a path.
 const UNSAFE_IN_FILE_NAME = /[\\/:*?"<>|\p{Cc}]/gu;
 
-/** The name of a play's file: the playbook, then the play by its number and its title. */
-export function playFileName(playbookTitle: string, number: number, playTitle: string): string {
-  const name = `${playbookTitle} ${String(number).padStart(2, "0")} ${playTitle}`;
+/**
+ * The name of a play's file: the playbook, then the play by its number and its title. A play that
+ * is hidden from the viewers has no number, and its file goes by the two titles.
+ */
+export function playFileName(
+  playbookTitle: string,
+  number: number | null,
+  playTitle: string,
+): string {
+  const numbered = number === null ? "" : ` ${String(number).padStart(2, "0")}`;
+  const name = `${playbookTitle}${numbered} ${playTitle}`;
   return `${name.replace(UNSAFE_IN_FILE_NAME, "-").replace(/\s+/g, " ").trim()}.png`;
 }
 

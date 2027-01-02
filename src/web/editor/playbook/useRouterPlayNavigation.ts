@@ -2,7 +2,7 @@ import { useRef } from "react";
 import { useLocation, useNavigate } from "react-router";
 import type { PlayNavigation } from "../../published/types";
 
-/** The play an address has open: the id in its hash, as View and Edit both write it. */
+/** The play an address has open: the id in its hash, whichever way the play is open. */
 export function readPlayId(hash: string): string | null {
   const encoded = hash.slice(1);
   if (encoded === "") return null;
@@ -18,7 +18,8 @@ export function hashOf(playId: string): string {
   return `#${encodeURIComponent(playId)}`;
 }
 
-// View's side of PlayNavigation: the open play lives in the hash of /playbooks/<id>, as it does on
+// The editor entry's side of PlayNavigation, for the page of a suspended playbook: the open play
+// lives in the hash of /playbooks/<id>, as it does on
 // the view page, and the moves go through the router, which owns the history here.
 export function useRouterPlayNavigation(): PlayNavigation {
   const location = useLocation();
