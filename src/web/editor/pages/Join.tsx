@@ -8,6 +8,7 @@ import { ApiError, getInvitation, joinPlaybook } from "../api";
 import { authClient, isSuspended } from "../auth-client";
 import { ProfileGate } from "../profile/ProfileGate";
 import { GoogleSignInButton } from "../ui/GoogleSignInButton";
+import { InAppBrowserNotice } from "../ui/InAppBrowserNotice";
 import { Suspended } from "./Suspended";
 
 type JoinState =
@@ -61,6 +62,7 @@ function SignInToJoin({ inviteToken }: { readonly inviteToken: string }) {
       <div>
         <h1>AirRaid</h1>
         <p>You've been invited to a playbook. Sign in to see the invitation.</p>
+        <InAppBrowserNotice />
         <GoogleSignInButton onClick={signIn} />
         <p className="field-screen-terms">
           <Link to="/terms">Terms of use</Link>

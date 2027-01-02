@@ -906,6 +906,14 @@
   background: var(--color-attention);
 }
 
+/* The notice over a sign-in that an app's own browser cannot finish: as wide as the text around
+   it at most, left-aligned on a centered screen, with room before the button it is about. */
+.in-app-notice {
+  max-width: 32rem;
+  margin: 0 auto var(--space-2);
+  text-align: left;
+}
+
 /* The main action carries the accent, flat like every button, under an edge that darkens
    whatever fills it. */
 .button-primary {
