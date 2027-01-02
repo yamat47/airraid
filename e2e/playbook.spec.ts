@@ -675,19 +675,11 @@ test("a user publishes a playbook and a viewer opens it on a phone and on paper"
     ).toBeVisible();
   });
 
-  await test.step("Details says who owns the playbook and what was done to it", async () => {
+  await test.step("Details says who owns the playbook", async () => {
     await openHeaderMenu(page);
     await page.getByRole("button", { name: "Details" }).click();
     const info = page.getByRole("dialog", { name: `Details of "${PLAYBOOK_TITLE}"` });
-    await expect(info.getByText("Only the owner")).toBeVisible();
-    await expect(info.getByText("4 plays (1 hidden from viewers)")).toBeVisible();
-    // The record names what the flow did, the newest first, and no save of a play.
-    const record = info.getByRole("listitem");
-    await expect(record.first()).toContainText(`added the template "${SECOND_PLAY_TITLE} (copy)"`);
-    await expect(record.filter({ hasText: "published 2 plays" })).toBeVisible();
-    await expect(
-      record.filter({ hasText: `hid the play "${HIDDEN_PLAY_TITLE}" from viewers` }),
-    ).toBeVisible();
+    await expect(info.getByRole("definition").first()).toHaveText("You");
     await info.getByRole("button", { name: "Close" }).click();
   });
 

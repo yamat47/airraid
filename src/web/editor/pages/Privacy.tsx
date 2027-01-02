@@ -2,206 +2,257 @@ import { LegalPage } from "../legal/LegalPage";
 import { CONTACT_EMAIL, OPERATOR_NAME } from "../legal/operator";
 
 // Describes what the application does today, nothing more. When the application starts storing or
-// sharing something else, this page changes in the same pull request.
+// sharing something else, this page changes in the same pull request. It is written as a policy is
+// (defined words, articles, "shall"), and says what is acquired, what for, who receives it, and how
+// long it is kept, not how each screen works.
 export function Privacy() {
   return (
-    <LegalPage title="Privacy policy" updatedOn="2027-01-01">
+    <LegalPage title="Privacy policy" updatedOn="2027-01-02">
       <p>
-        AirRaid is run by {OPERATOR_NAME} (the operator). This page says what AirRaid stores about
-        you, why, and how to have it deleted. It covers everyone who opens a page of AirRaid: people
-        who sign in, people who open a view link, and people who only look.
+        This Privacy Policy (this "Policy") sets forth how {OPERATOR_NAME} (the "Operator") handles
+        information relating to the persons who use AirRaid (the "Service"). This Policy applies to
+        every person who accesses the Service (a "User"), whether by signing in, by accessing a view
+        link or a play link, or otherwise.
       </p>
 
-      <h2>Signing in with Google</h2>
+      <h2>Article 1 (Information Acquired)</h2>
+      <p>The Operator acquires the following information in connection with the Service.</p>
+      <ol>
+        <li>
+          <strong>Account information.</strong> A User signs in with a Google account. Upon sign-in
+          the Operator receives from Google the User's name, email address, the address of the
+          User's profile image, the identifier of the Google account, and the tokens issued by
+          Google for the sign-in. The Operator does not receive the password of the Google account
+          and does not access any other information held in it.
+        </li>
+        <li>
+          <strong>Profile.</strong> The user ID that the User selects after the first sign-in, and
+          the name that the User provides. The user ID cannot be changed thereafter.
+        </li>
+        <li>
+          <strong>Content.</strong> The playbooks a User creates, the plays and templates in them
+          (titles, notes, tags, and diagrams), the members of each playbook, and the images of
+          published plays.
+        </li>
+        <li>
+          <strong>Records of operations.</strong> The user who last saved a play, the time of that
+          save, and the user who published a playbook are displayed to the members of the playbook.
+          In addition, the Service records the operations performed on a playbook (including
+          publication, changes to plays and templates, changes to members, and changes to links),
+          together with the user who performed each operation and the time at which it was
+          performed. These records are not displayed in the Service. The Operator may refer to them
+          to the extent necessary to respond to inquiries from Users and to operate the Service.
+          Each record is deleted one year after it is made.
+        </li>
+        <li>
+          <strong>Usage information.</strong> Information on how the pages of the Service are used,
+          acquired through Google Analytics as set forth in Article 5.
+        </li>
+        <li>
+          <strong>Error and performance information.</strong> Information on errors and on the time
+          taken to process requests, acquired as set forth in Article 6.
+        </li>
+      </ol>
+
+      <h2>Article 2 (Purposes of Use)</h2>
+      <p>The Operator uses the information acquired for the following purposes:</p>
+      <ol>
+        <li>
+          to provide the Service, including authenticating Users and storing and displaying content;
+        </li>
+        <li>to respond to inquiries from Users;</li>
+        <li>to take measures against acts that violate the Terms of Use;</li>
+        <li>to detect and remedy faults in the Service; and</li>
+        <li>to maintain and improve the Service.</li>
+      </ol>
+      <p>The Operator does not use the information for advertising and does not sell it.</p>
+
+      <h2>Article 3 (Display to Other Persons)</h2>
+      <ol>
+        <li>
+          The members of a playbook may view the whole of that playbook, including the names and
+          user IDs of its other members. The email address of a User is not displayed to other
+          Users.
+        </li>
+        <li>
+          A view link is an unlisted address. Any person in possession of it may view the published
+          version of the playbook without an account. The owner of the playbook may set a password
+          on the link, disable it, or replace it at any time. The Service does not record which
+          person accessed a view link. Failed attempts to enter a password are counted for each link
+          for ten minutes in order to prevent unauthorized access, and the count does not identify
+          any person.
+        </li>
+        <li>
+          A play link is an unlisted address without a password, which the owner of a playbook may
+          enable for one published play. Any person in possession of it may view that play (its
+          diagram, title, tags, and notes) and no other part of the playbook. The page does not
+          display the name of any User and requests search engines not to index it. The page ceases
+          to be available when the link is disabled, when the playbook is published without that
+          play, or when the playbook is deleted.
+        </li>
+        <li>
+          Where a play link is posted to a third-party service, that service may acquire the page
+          and its image in order to display a preview. The Operator is unable to delete information
+          that a third-party service has so acquired.
+        </li>
+      </ol>
+
+      <h2>Article 4 (Access by the Operator)</h2>
+      <ol>
+        <li>
+          In order to respond to inquiries and to take measures under the Terms of Use, the Operator
+          may view the following: in respect of an account, its name, user ID, email address, means
+          of sign-in, dates of creation and last use, and the playbooks to which it belongs; and in
+          respect of a playbook, its members, the dates on which it was created, changed, and
+          published, and whether its links are enabled. The Operator's administration pages do not
+          display the title of a playbook, the content of its plays, templates, or tags, or the
+          address of any link.
+        </li>
+        <li>
+          At the request of a User, or under the Terms of Use, the Operator may sign an account out,
+          delete an account, transfer the ownership of a playbook, add or remove a member, disable a
+          link, delete a playbook, and suspend an account or a playbook. The Operator records each
+          such measure together with its date and the reason for it. That record identifies an
+          account by an internal identifier and a playbook by its code, and is retained after the
+          account or the playbook is deleted.
+        </li>
+      </ol>
+
+      <h2>Article 5 (Usage Information)</h2>
+      <ol>
+        <li>
+          For the purpose of improving the Service, the Operator acquires, through Google Analytics
+          provided by Google, information on the pages viewed, the operations performed on them, the
+          site from which a visit originated, and technical information such as the browser, the
+          size of the screen, and the language. Google receives the IP address of the User in the
+          course of the communication. According to Google, Google Analytics uses the IP address to
+          estimate the country and city and does not store it.
+        </li>
+        <li>
+          Usage information does not include diagrams, notes, the titles of playbooks or plays, the
+          User's name, email address, or user ID, the address of any view link, play link, or invite
+          link, or the identity of the playbook viewed.
+        </li>
+        <li>
+          While a User is signed in, usage information is associated with an internal identifier of
+          the account, which is distinct from the user ID and identifies the User only to the
+          Operator. The usage information of a person who is not signed in is associated by means of
+          a cookie only.
+        </li>
+        <li>
+          Usage information is retained in Google Analytics for 14 months, and in BigQuery, a
+          database of Google Cloud located in Tokyo, for no longer than that period. The functions
+          of Google Analytics relating to advertising are disabled.
+        </li>
+        <li>
+          Usage information is not acquired where the browser transmits the Global Privacy Control
+          signal or the Do Not Track signal, where Google's{" "}
+          <a href="https://tools.google.com/dlpage/gaoptout">opt-out add-on</a> is installed, or
+          where the time zone of the browser is in the European Economic Area, the United Kingdom,
+          or Switzerland.
+        </li>
+      </ol>
+
+      <h2>Article 6 (Error and Performance Information)</h2>
       <p>
-        You sign in with a Google account; there is no other way to sign in and no password kept by
-        AirRaid. Google passes on your name, your email address, the address of your profile
-        picture, and the id of your Google account, and AirRaid stores them so that it recognizes
-        you the next time. It also keeps the tokens Google issues during the sign-in, and uses them
-        for nothing else: it reads nothing from your Google account. AirRaid asks Google for nothing
-        beyond this basic profile and never sees your Google password.
-      </p>
-      <h2>Your user ID and name</h2>
-      <p>
-        After the first sign-in you pick a user ID from a few that AirRaid offers, and give a name.
-        The user ID stays as it is, and the name you can change on your profile page. They are what
-        the other people in a playbook see you by. None of them is shown your email address.
+        For the purpose of detecting faults, information on errors, and on a portion of requests, is
+        transmitted to Better Stack, a monitoring service. That information consists of the error,
+        the page or request concerned, the time taken to process it, and technical information such
+        as the language and time zone of the browser. It does not include the User's name or email
+        address, cookies, passwords, the address of any view link or invite link, or the content of
+        plays. Because the browser transmits this information directly, Better Stack receives the IP
+        address of the User. Notices of errors are delivered to the Operator through Slack.
       </p>
 
-      <h2>Playbooks and plays</h2>
+      <h2>Article 7 (Cookies)</h2>
+      <ol>
+        <li>
+          The Service sets the following cookies, which are necessary for its operation: a session
+          cookie, which keeps a User signed in; and an unlock cookie, which is set when the password
+          of a view link is entered, applies to that link only, and is retained for one year.
+        </li>
+        <li>
+          Unless usage information is not acquired pursuant to Article 5, Google Analytics sets
+          cookies whose names begin with "_ga". They contain a random number that distinguishes one
+          browser from another, apply to the Service only, and are retained for up to 14 months.
+        </li>
+        <li>The Service does not set cookies for advertising.</li>
+      </ol>
+
+      <h2>Article 8 (Service Providers)</h2>
+      <ol>
+        <li>
+          The Operator uses the following service providers to the extent necessary to provide the
+          Service:
+          <ol>
+            <li>
+              Cloudflare, which runs the Service and stores its data in the Asia-Pacific region, and
+              which retains request logs (including the IP address and the page requested) for a
+              short period in order to operate and protect the Service, to which the Operator refers
+              only for the purpose of detecting faults;
+            </li>
+            <li>Google, which performs the sign-in and retains usage information;</li>
+            <li>
+              Amazon Web Services, which relays communications between the browser and Cloudflare
+              and stores an encrypted daily backup of the database in its Tokyo region; and
+            </li>
+            <li>Better Stack and Slack, as set forth in Article 6.</li>
+          </ol>
+        </li>
+        <li>
+          The Operator does not provide information to any other third party, except where required
+          by law.
+        </li>
+      </ol>
+
+      <h2>Article 9 (Retention and Deletion)</h2>
+      <ol>
+        <li>
+          The owner of a playbook may delete it. A deleted playbook is retained for 30 days, during
+          which it is available only to its owner for restoration, and is thereafter erased together
+          with its plays, members, links, and the images of its published plays. The owner may also
+          erase it immediately. A deleted play is likewise retained for 30 days, during which it may
+          be restored, and is thereafter erased, and it may also be erased immediately. Where a
+          playbook is published again, the images of the plays so replaced are erased.
+        </li>
+        <li>
+          A member of a playbook may make a copy of it. Such a copy belongs to the member who made
+          it and is not affected by the deletion of the original playbook, by the removal of that
+          member, or by the deletion of the account of the original owner.
+        </li>
+        <li>
+          A User may delete the User's account from within the Service. Upon deletion, the account
+          information, the profile, and the sessions of the User are erased immediately, as are the
+          playbooks the User owns (including those deleted within the preceding 30 days), which
+          thereby cease to be available to the Users with whom they were shared. Playbooks whose
+          ownership the User transferred beforehand are not erased. The plays the User created in
+          the playbooks of other Users, and the records of operations of those playbooks, are not
+          erased but cease to be associated with the User. A User who is unable to sign in, or whose
+          account is suspended, may request deletion by contacting the Operator.
+        </li>
+        <li>
+          Usage information is not erased upon the deletion of an account. It ceases to be
+          associated with any account and is erased upon the expiry of the period set forth in
+          Article 5. A User may request earlier erasure by contacting the Operator.
+        </li>
+        <li>
+          For the purpose of recovery from faults, Cloudflare retains a history of the database and
+          a backup is stored daily as set forth in Article 8. Erased information remains in that
+          history and in those backups for up to 30 days.
+        </li>
+      </ol>
+
+      <h2>Article 10 (Amendment)</h2>
       <p>
-        The playbooks you create, their plays (title, note, tags, and diagram), the list of people
-        in each playbook, and the images of the plays you publish are stored on Cloudflare: the
-        database on D1, the images on R2, both of which the operator asked Cloudflare to place in
-        the Asia-Pacific region. The people you invite into a playbook see all of it, including the
-        names and user IDs of everyone in it.
-      </p>
-      <p>
-        A play says who saved it last and when, and a published playbook says who published it;
-        everyone in the playbook sees both. AirRaid also keeps a record of what was done to a
-        playbook and by whom: publishing, renaming, copying, deleting, and restoring it, adding,
-        deleting, and hiding plays and templates, people joining, leaving, and being removed, and
-        changes to its links. The record does not hold what was drawn or written. Only the owner of
-        the playbook reads it, and an entry is removed after a year.
+        The Operator may amend this Policy. The date of the latest amendment is indicated at the top
+        of this page.
       </p>
 
-      <h2>View links</h2>
+      <h2>Article 11 (Contact)</h2>
       <p>
-        A view link is an unlisted address: anyone who has it can open the published playbook. You
-        can put a password on the link, switch it off, or replace it with a new one at any time.
-        Opening it needs no account, and nothing AirRaid keeps says who opened a link. How the page
-        behind it is used is recorded as "How AirRaid is used" below describes, without the address
-        of the link. Wrong passwords are counted per link for ten minutes to slow down guessing; the
-        count says nothing about who tried.
-      </p>
-
-      <h2>Play links</h2>
-      <p>
-        The owner of a playbook can turn on a play link for one published play. It is an unlisted
-        address like a view link, without a password: anyone who has it sees that play (the diagram,
-        the title, the tags, and the note) and nothing else of the playbook, and the page asks
-        search engines to leave it out. The page names nobody. A service the link is posted to, such
-        as X or LINE, reads the page and its picture to show a preview. Turning the link off,
-        publishing the playbook without the play, or deleting the playbook takes the page down; what
-        a service copied before that is theirs to remove. How the page is used is recorded as "How
-        AirRaid is used" below describes, without the address of the link.
-      </p>
-
-      <h2>What the operator sees</h2>
-      <p>
-        To answer what you write to the address below, and to act on the terms of use, the operator
-        has pages that find an account or a playbook. Of an account they show the name, the user ID,
-        the email address, how it signs in, when it was created and last used, and which playbooks
-        it is in. Of a playbook they show who is in it, when it was created, changed, and published,
-        and whether its links are switched on. They show nothing you wrote into a playbook: not its
-        title, and nothing of its plays, templates, or tags. They do not show the address of a link
-        either. A playbook is known there by its code, the six letters next to it in your list of
-        playbooks, so name a playbook by that code when you write.
-      </p>
-      <p>
-        From those pages the operator can do what you ask for and cannot do yourself: sign an
-        account out everywhere, delete an account, make someone else in a playbook its owner, add or
-        remove a person, switch a link off, and delete a playbook. The operator can also suspend an
-        account or a playbook as the terms of use describe. Each time, the operator writes down the
-        reason, and AirRaid keeps a record of what was done, when, and why. The record refers to an
-        account by an internal identifier, not by its name, user ID, or email address, and to a
-        playbook by its code. It stays after the account or the playbook is deleted.
-      </p>
-
-      <h2>How AirRaid is used</h2>
-      <p>
-        To find where people get stuck, AirRaid records how its pages are used with Google
-        Analytics, a service of Google. A record says which kind of page was open (the landing page,
-        the list of playbooks, Edit, a view link), which button or link was clicked, whether clicks
-        came in a hurry or got no answer, whether the page said that something failed, how far down
-        the landing page was read, and which site the visit came from. A button is described by what
-        kind of element it is and where on the page it sits, not by the words on it. A record also
-        says which steps were taken: signing up, creating a playbook or a play, changing a diagram,
-        a title, or a note, publishing, switching a link on, copying it, joining a playbook,
-        exporting, printing, deleting the account, handing a play link on to X or LINE, and, behind
-        a view link or a play link, what the link showed and which play in the order was opened. It
-        says how many plays, never which. With a record go technical details such as the browser,
-        the size of the screen, and the language. Google receives your IP address with it, as any
-        site you connect to does, and says that Analytics uses the address to estimate a country and
-        a city and does not store it.
-      </p>
-      <p>
-        Left out are what you draw and write, the titles of your playbooks and plays, your name,
-        your email address, and your user ID. A page's address is recorded as the kind of page it
-        is, so the address of a view link, a play link, or an invite link is in no record, and
-        neither is which playbook was open. Clicks on the field a play is drawn on are not recorded.
-      </p>
-      <p>
-        While you are signed in, your records carry an internal identifier of your account, so that
-        the operator can follow what happens between signing up and publishing. It is not your user
-        ID, and it says who you are only to the operator. The records of someone who is not signed
-        in are joined by a cookie alone.
-      </p>
-      <p>
-        Google keeps the records for the operator: in Analytics for 14 months, and in a copy on
-        BigQuery, a database of Google Cloud in Tokyo, for no longer than that. The operator reads
-        them to decide what to fix. They are not used for advertising, and the parts of Analytics
-        that serve advertising are switched off.
-      </p>
-      <p>
-        Nothing is recorded while your browser sends the Global Privacy Control or the Do Not Track
-        signal, both of which are settings of the browser, or while Google's{" "}
-        <a href="https://tools.google.com/dlpage/gaoptout">opt-out add-on</a> is installed. Nothing
-        is recorded either in a browser whose time zone is in the European Economic Area, the United
-        Kingdom, or Switzerland.
-      </p>
-
-      <h2>Cookies</h2>
-      <p>
-        AirRaid sets two cookies of its own, both needed for it to work. The session cookie keeps
-        you signed in after Google sends you back. The unlock cookie is set when you enter the
-        password of a view link, applies to that link only, and lasts a year so the password is
-        typed once per browser. Google Analytics sets two more, whose names start with "_ga", unless
-        nothing is recorded for your browser. They hold a random number that tells one browser from
-        another in the records above, apply to AirRaid alone, and last up to 14 months. There are no
-        advertising cookies.
-      </p>
-
-      <h2>Who else handles the data</h2>
-      <p>
-        Cloudflare runs the application and stores the data; Google handles the sign-in and keeps
-        the records of how AirRaid is used. Cloudflare keeps request logs (such as the IP address
-        and the page requested) for a short time to run and protect the service, and the operator
-        reads them only to find faults. Amazon Web Services relays the traffic between your browser
-        and Cloudflare, and stores the daily backup of the database, encrypted, in its Tokyo region.
-        Nobody but these three and Better Stack, described below, receives data, and it is never
-        sold or used for advertising.
-      </p>
-
-      <h2>Error and performance reports</h2>
-      <p>
-        When something fails in AirRaid, and for a share of the requests, a report goes to Better
-        Stack, a monitoring service, so that the operator can find faults and slow pages. A report
-        holds the error, the page or request it happened on, how long each step took, and technical
-        details such as the language and time zone of the browser. Your name, your email address,
-        cookies, passwords, the addresses of view and invite links, and the contents of your plays
-        are left out. Your browser sends its reports to Better Stack directly, so Better Stack
-        receives your IP address with them, as any site you connect to does. The notices the
-        operator gets about errors arrive in Slack.
-      </p>
-
-      <h2>Deleting data</h2>
-      <p>
-        The owner of a playbook deletes it from the playbook list. A deleted playbook is kept for 30
-        days, so that its owner can restore it, and nobody else sees it meanwhile; then its plays,
-        its members, its links, and the images of its published plays are removed. Its owner can
-        also remove it at once. Publishing a playbook again removes the images of the plays it
-        replaces. A play you delete is kept for 30 days, so that it can be restored, and is then
-        removed; you can also remove it at once. An editor you shared a playbook with can make a
-        copy of it that is their own. That copy stays when you delete the playbook, remove them from
-        it, or delete your account.
-      </p>
-      <p>
-        You delete your account on your profile page, or on the screen that asks for your user ID
-        after the first sign-in. What AirRaid stores about you (your name, email address, user ID,
-        Google sign-in, and sessions) is deleted at once, and so are the playbooks you own, the ones
-        you deleted in the last 30 days included, for the people you shared them with too. A
-        playbook you made someone else the owner of before that stays. Plays you drew in other
-        people's playbooks stay there, and so does the record of those playbooks; neither names you
-        any longer. If you cannot sign in, or your account is suspended, write to the operator at
-        the address below.
-      </p>
-      <p>
-        The records of how AirRaid is used are not deleted with your account. The ones made while
-        you were signed in then carry an identifier that belongs to no account, and they are gone
-        when their 14 months are over. To have them removed sooner, write to the operator at the
-        address below.
-      </p>
-      <p>
-        So that the database can be restored after a fault, Cloudflare keeps a history of it, and a
-        copy of it is stored every day on Amazon Web Services. What you delete stays in that history
-        and in those copies for up to 30 days and is then gone.
-      </p>
-
-      <h2>Contact</h2>
-      <p>
-        Questions and requests about your data go to {OPERATOR_NAME} at {CONTACT_EMAIL}. Changes to
-        this page carry a new date at the top.
+        Inquiries and requests concerning the handling of information shall be addressed to{" "}
+        {OPERATOR_NAME} at {CONTACT_EMAIL}. Where an inquiry concerns a playbook, the User is
+        requested to identify it by the code shown in the list of playbooks.
       </p>
     </LegalPage>
   );

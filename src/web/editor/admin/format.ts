@@ -1,13 +1,11 @@
-import { formatDay as formatKnownDay } from "../../published/format";
-
-const timeFormat = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" });
+import { formatDayAndTime, formatDay as formatKnownDay } from "../../published/format";
 
 export function formatDay(at: number | null): string {
   return at === null ? "Never" : formatKnownDay(at);
 }
 
 export function formatTime(at: number | null): string {
-  return at === null ? "Never" : timeFormat.format(at);
+  return at === null ? "Never" : formatDayAndTime(at);
 }
 
 export function formatHandle(handle: string | null): string {

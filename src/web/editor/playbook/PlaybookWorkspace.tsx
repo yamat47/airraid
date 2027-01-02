@@ -924,11 +924,6 @@ export function PlaybookWorkspace({
         playbook={playbook}
         title={title}
         role={role}
-        draft={{
-          plays: plays.length,
-          hiddenPlays: plays.filter((play) => play.hidden).length,
-          templates: templates.length,
-        }}
         isOpen={isInfoOpen}
         onClose={() => setIsInfoOpen(false)}
       />
