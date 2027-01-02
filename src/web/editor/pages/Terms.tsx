@@ -1,5 +1,11 @@
 import { LegalPage } from "../legal/LegalPage";
-import { CONTACT_EMAIL, COURT_OF_VENUE, GOVERNING_LAW, OPERATOR_NAME } from "../legal/operator";
+import {
+  CONTACT_EMAIL,
+  COURT_OF_VENUE,
+  GOVERNING_LAW,
+  LIABILITY_LIMIT,
+  OPERATOR_NAME,
+} from "../legal/operator";
 
 // Written as terms are: defined words, articles, and "shall". The screens talk to a user as one
 // person would ("The words" in docs/design.md); this page is read for what it binds them to.
@@ -13,10 +19,27 @@ export function Terms() {
       </p>
 
       <h2>Article 1 (Acceptance)</h2>
-      <p>
-        Any person who signs in to the Service or accesses a view link or a play link (a "User")
-        shall be deemed to have agreed to these Terms.
-      </p>
+      <ol>
+        <li>
+          A person who creates an account on the Service shall indicate agreement to these Terms and
+          to the Privacy Policy in the manner prescribed on the Service before using the Service.
+          The Operator records the date and time of that agreement and the version of these Terms to
+          which it relates.
+        </li>
+        <li>
+          A person who accesses a view link or a play link without an account shall be deemed to
+          have agreed to these Terms by that access.
+        </li>
+        <li>
+          A person who has agreed to these Terms under either of the preceding paragraphs is
+          referred to as a "User".
+        </li>
+        <li>
+          A User who is a minor shall use the Service with the consent of a person who has parental
+          authority over the User or of another legal representative. A person under the age of 13
+          shall not create an account.
+        </li>
+      </ol>
 
       <h2>Article 2 (Account)</h2>
       <ol>
@@ -40,12 +63,22 @@ export function Terms() {
         <li>
           A User shall not engage in any of the following acts:
           <ol>
-            <li>storing on the Service any material that the User has no right to use;</li>
+            <li>any act that violates a law or regulation or is contrary to public policy;</li>
             <li>
-              accessing, or attempting to access, a playbook to which the User has not been invited;
-              or
+              storing on the Service any material that the User has no right to use, or otherwise
+              infringing the copyright, the right of likeness, the privacy, or any other right of a
+              third party;
             </li>
-            <li>intentionally placing an excessive load on the Service.</li>
+            <li>
+              accessing, or attempting to access, a playbook to which the User has not been invited,
+              or the account of another person;
+            </li>
+            <li>impersonating another person, or registering false information;</li>
+            <li>
+              intentionally placing an excessive load on the Service, or otherwise interfering with
+              its operation; or
+            </li>
+            <li>any other act that the Operator reasonably determines to be inappropriate.</li>
           </ol>
         </li>
       </ol>
@@ -69,6 +102,12 @@ export function Terms() {
           playbook, for as long as the link remains enabled. A play link is unlisted and cannot be
           protected by a password.
         </li>
+        <li>
+          A person who considers that any material on the Service infringes that person's rights may
+          notify the Operator at the address set forth in Article 11. Where the Operator finds the
+          notification to be well founded, the Operator may take the measures set forth in Article
+          6.
+        </li>
       </ol>
 
       <h2>Article 5 (Disclaimer and Limitation of Liability)</h2>
@@ -80,10 +119,15 @@ export function Terms() {
           Service.
         </li>
         <li>
-          To the extent permitted by applicable law, the Operator shall not be liable for any damage
-          arising from the use of the Service, including the loss of data. The User shall keep, on
-          the User's own responsibility, copies of any data the User needs, such as the PDF of a
-          playbook.
+          The liability of the Operator for damage incurred by a User in connection with the
+          Service, including the loss of data, shall be limited to direct and ordinary damage
+          actually incurred by the User, and shall not exceed {LIABILITY_LIMIT} in the aggregate.
+          This limitation shall not apply to damage attributable to the willful misconduct or gross
+          negligence of the Operator.
+        </li>
+        <li>
+          The User shall keep, on the User's own responsibility, copies of any data the User needs,
+          such as the PDF of a playbook.
         </li>
       </ol>
 
@@ -108,20 +152,55 @@ export function Terms() {
       </ol>
 
       <h2>Article 7 (Amendment)</h2>
+      <ol>
+        <li>
+          The Operator may amend these Terms where the amendment conforms to the general interests
+          of Users, or where it is not contrary to the purpose of these Terms and is reasonable in
+          light of the necessity of the amendment, the appropriateness of its content, and other
+          circumstances relating to it.
+        </li>
+        <li>
+          Where the Operator amends these Terms, the Operator shall give notice, before the
+          effective date of the amendment, of the fact of the amendment, the content of these Terms
+          as amended, and the effective date, by posting on the Service or by other appropriate
+          means. A User who uses the Service on or after the effective date shall be deemed to have
+          agreed to these Terms as amended.
+        </li>
+        <li>
+          Where an amendment does not fall under paragraph 1, the Operator shall obtain the
+          agreement of each User anew in the manner prescribed on the Service.
+        </li>
+      </ol>
+
+      <h2>Article 8 (Notices)</h2>
       <p>
-        The Operator may amend these Terms. The date of the latest amendment is indicated at the top
-        of this page. A User who uses the Service after an amendment shall be deemed to have agreed
-        to these Terms as amended.
+        Notices from the Operator to a User shall be given by posting on the Service or by email to
+        the address of the User's account, and shall be deemed to have reached the User at the time
+        they are posted or sent.
       </p>
 
-      <h2>Article 8 (Governing Law and Jurisdiction)</h2>
+      <h2>Article 9 (Assignment)</h2>
+      <ol>
+        <li>
+          A User shall not assign or otherwise dispose of the User's position under these Terms, or
+          any right or obligation under them, without the prior consent of the Operator.
+        </li>
+        <li>
+          Where the Operator transfers the business of the Service to a third party, the Operator
+          may transfer to that third party its position under these Terms, its rights and
+          obligations under them, and the information relating to Users, and each User consents to
+          such transfer in advance.
+        </li>
+      </ol>
+
+      <h2>Article 10 (Governing Law and Jurisdiction)</h2>
       <p>
         These Terms shall be governed by {GOVERNING_LAW}. Any dispute arising out of or in
         connection with these Terms or the Service that is not resolved through consultation shall
         be subject to the exclusive jurisdiction of {COURT_OF_VENUE} as the court of first instance.
       </p>
 
-      <h2>Article 9 (Contact)</h2>
+      <h2>Article 11 (Contact)</h2>
       <p>
         Inquiries concerning these Terms shall be addressed to {OPERATOR_NAME} at {CONTACT_EMAIL}.
       </p>

@@ -6,6 +6,7 @@ import type {
   OwnedPlaybooksResponse,
   ProfileResponse,
 } from "../shared/api";
+import { TERMS_VERSION } from "../shared/terms";
 import { callApi, callView } from "./test-support/api";
 import {
   imageKeyOf,
@@ -16,13 +17,22 @@ import {
   seedTag,
   setDeletedAt,
 } from "./test-support/playbooks";
-import { signInUser, type TestUser } from "./test-support/users";
+import { agreeToTerms, signInUser, type TestUser } from "./test-support/users";
 import { createViewLink } from "./test-support/view-links";
 
 async function readUser(userId: string) {
   return env.DB.prepare("select handle, name from user where id = ?")
     .bind(userId)
     .first<{ handle: string | null; name: string }>();
+}
+
+async function readAgreements(userId: string) {
+  const { results } = await env.DB.prepare(
+    "select version, agreed_at as agreedAt from terms_agreements where user_id = ? order by version",
+  )
+    .bind(userId)
+    .all<{ version: string; agreedAt: number }>();
+  return results;
 }
 
 async function countPlaybooks(ids: readonly [string, string]): Promise<number | undefined> {
@@ -56,8 +66,28 @@ describe("GET /api/me", () => {
         name: "User",
         email: `${user.id}@example.com`,
         providers: ["google"],
+        termsAgreement: "current",
       },
     });
+  });
+
+  it("answers that a user with no agreement on record agreed to no terms", async () => {
+    const newcomer = await signInUser("Newcomer", { hasProfile: false });
+
+    const response = await callApi("/me", { as: newcomer });
+
+    const { profile } = await response.json<ProfileResponse>();
+    expect(profile.termsAgreement).toBe("none");
+  });
+
+  it("answers that a user who agreed only to terms since replaced agreed to earlier ones", async () => {
+    const user = await signInUser("User", { hasProfile: false });
+    await agreeToTerms(user.id, "2026-01-01");
+
+    const response = await callApi("/me", { as: user });
+
+    const { profile } = await response.json<ProfileResponse>();
+    expect(profile.termsAgreement).toBe("earlier");
   });
 
   it("answers a null user ID to a user who has not chosen one", async () => {
@@ -75,6 +105,69 @@ describe("GET /api/me", () => {
 
     expect(response.status).toBe(401);
     expect(await response.json<ApiErrorResponse>()).toEqual({ error: "unauthorized" });
+  });
+});
+
+describe("POST /api/me/terms-agreement", () => {
+  it("records when a user agreed to the terms in force, before they have a user ID", async () => {
+    const newcomer = await signInUser("Newcomer", { hasProfile: false });
+    const before = Date.now();
+
+    const response = await callApi("/me/terms-agreement", {
+      as: newcomer,
+      method: "POST",
+      body: { version: TERMS_VERSION },
+    });
+
+    expect(response.status).toBe(200);
+    const { profile } = await response.json<ProfileResponse>();
+    expect(profile.termsAgreement).toBe("current");
+    const [agreement, ...others] = await readAgreements(newcomer.id);
+    expect(agreement?.version).toBe(TERMS_VERSION);
+    expect(agreement?.agreedAt).toBeGreaterThanOrEqual(before);
+    expect(others).toEqual([]);
+  });
+
+  it("keeps the time of the first agreement when the same terms are agreed to again", async () => {
+    const user = await signInUser("User");
+    const [first] = await readAgreements(user.id);
+
+    const response = await callApi("/me/terms-agreement", {
+      as: user,
+      method: "POST",
+      body: { version: TERMS_VERSION },
+    });
+
+    expect(response.status).toBe(200);
+    expect(await readAgreements(user.id)).toEqual([first]);
+  });
+
+  it("keeps the agreement to earlier terms beside the agreement to the ones in force", async () => {
+    const user = await signInUser("User", { hasProfile: false });
+    await agreeToTerms(user.id, "2026-01-01");
+
+    await callApi("/me/terms-agreement", {
+      as: user,
+      method: "POST",
+      body: { version: TERMS_VERSION },
+    });
+
+    const versions = (await readAgreements(user.id)).map(({ version }) => version);
+    expect(versions).toEqual(["2026-01-01", TERMS_VERSION]);
+  });
+
+  it("answers 409 and records nothing for terms that are not the ones in force", async () => {
+    const newcomer = await signInUser("Newcomer", { hasProfile: false });
+
+    const response = await callApi("/me/terms-agreement", {
+      as: newcomer,
+      method: "POST",
+      body: { version: "2026-01-01" },
+    });
+
+    expect(response.status).toBe(409);
+    expect(await response.json<ApiErrorResponse>()).toEqual({ error: "terms_changed" });
+    expect(await readAgreements(newcomer.id)).toEqual([]);
   });
 });
 
@@ -253,7 +346,7 @@ describe("GET /api/me/owned-playbooks", () => {
 });
 
 describe("DELETE /api/me", () => {
-  it("deletes the user with their sessions and Google account, and ends the session", async () => {
+  it("deletes the user with their sessions, Google account, and agreement to the terms, and ends the session", async () => {
     const user = await signInUser("User");
     await seedGoogleAccount(user.id);
 
@@ -262,7 +355,7 @@ describe("DELETE /api/me", () => {
     expect(response.status).toBe(204);
     expect(await readUser(user.id)).toBeNull();
     const left = await env.DB.prepare(
-      "select (select count(*) from session where user_id = ?1) + (select count(*) from account where user_id = ?1) as n",
+      "select (select count(*) from session where user_id = ?1) + (select count(*) from account where user_id = ?1) + (select count(*) from terms_agreements where user_id = ?1) as n",
     )
       .bind(user.id)
       .first();

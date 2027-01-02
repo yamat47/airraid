@@ -10,7 +10,7 @@ import { SampleBand } from "./SampleBand";
 import { startSample } from "./startSample";
 
 // Who the screens take to be signed in, where one asks: the user the sample's API answers as.
-const SAMPLE_PROFILE: ChosenProfile = { ...SAMPLE_USER, providers: [] };
+const SAMPLE_PROFILE: ChosenProfile = { ...SAMPLE_USER, providers: [], termsAgreement: "current" };
 
 // Nothing in the sample changes a profile.
 function ignoreProfile(_: Profile): void {}

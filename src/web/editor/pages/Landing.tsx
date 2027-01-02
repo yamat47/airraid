@@ -6,6 +6,7 @@ import { useDocumentTitle } from "../../useDocumentTitle";
 import { authClient } from "../auth-client";
 import { SiteFooter } from "../SiteFooter";
 import { GoogleSignInButton } from "../ui/GoogleSignInButton";
+import { InAppBrowserNotice } from "../ui/InAppBrowserNotice";
 import { DrawingVideo } from "./landing/DrawingVideo";
 import drawFormation from "./landing/draw-formation.webp";
 import drawPlay from "./landing/draw-play.webp";
@@ -54,6 +55,7 @@ function WaysIn({
 }) {
   return (
     <div className="landing-ways-in">
+      <InAppBrowserNotice />
       <div className="landing-ways-in-buttons">
         <a
           className="button button-primary button-large landing-sample"

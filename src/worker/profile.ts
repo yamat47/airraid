@@ -1,14 +1,17 @@
 import { and, asc, eq, isNull, ne, or } from "drizzle-orm";
 import { Hono } from "hono";
-import { account, memberships, playbooks, user } from "../../drizzle/schema";
+import { account, memberships, playbooks, termsAgreements, user } from "../../drizzle/schema";
 import {
+  AgreeToTermsRequest,
   DeleteAccountRequest,
   type HandleSuggestionsResponse,
   type OwnedPlaybook,
   type OwnedPlaybooksResponse,
   type ProfileResponse,
+  type TermsAgreement,
   UpdateProfileRequest,
 } from "../shared/api";
+import { TERMS_VERSION } from "../shared/terms";
 import { createDb, type Db } from "./db";
 import { deletePlaybook } from "./delete-playbook";
 import { apiError, parseJsonBody } from "./request";
@@ -22,15 +25,24 @@ export const profileRoutes = new Hono<SignedInEnv>();
 profileRoutes.use(requireSession);
 
 async function readProfile(db: Db, userId: string): Promise<ProfileResponse["profile"]> {
-  const [row, accounts] = await Promise.all([
+  const [row, accounts, agreements] = await Promise.all([
     db.query.user.findFirst({
       columns: { id: true, handle: true, name: true, email: true },
       where: eq(user.id, userId),
     }),
     db.select({ providerId: account.providerId }).from(account).where(eq(account.userId, userId)),
+    db
+      .select({ version: termsAgreements.version })
+      .from(termsAgreements)
+      .where(eq(termsAgreements.userId, userId)),
   ]);
   if (row === undefined) throw apiError(404, "not_found");
-  return { ...row, providers: accounts.map(({ providerId }) => providerId) };
+  const termsAgreement: TermsAgreement = agreements.some(({ version }) => version === TERMS_VERSION)
+    ? "current"
+    : agreements.length > 0
+      ? "earlier"
+      : "none";
+  return { ...row, providers: accounts.map(({ providerId }) => providerId), termsAgreement };
 }
 
 profileRoutes.get("/", async (c) => {
@@ -81,6 +93,25 @@ profileRoutes.put("/", async (c) => {
       ? apiError(404, "not_found")
       : apiError(409, "handle_not_changeable");
   }
+
+  return c.json<ProfileResponse>({ profile: await readProfile(db, userId) });
+});
+
+// The agreement to the terms of use and the privacy policy, which the welcome screen sends before
+// the user ID and an account from before it was asked for sends from the screen it meets in place
+// of its pages. The page names the version it showed: one that is no longer in force is refused,
+// so that nobody is on record for a text they were not shown. The first agreement to a version
+// stands, and a second click changes nothing.
+profileRoutes.post("/terms-agreement", async (c) => {
+  const { version } = await parseJsonBody(c, AgreeToTermsRequest);
+  if (version !== TERMS_VERSION) throw apiError(409, "terms_changed");
+  const db = createDb(c.env.DB);
+  const userId = c.var.user.id;
+
+  await db
+    .insert(termsAgreements)
+    .values({ userId, version, agreedAt: Date.now() })
+    .onConflictDoNothing();
 
   return c.json<ProfileResponse>({ profile: await readProfile(db, userId) });
 });

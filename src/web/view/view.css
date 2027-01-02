@@ -21,7 +21,10 @@
 
 .view-footer {
   display: flex;
+  align-items: center;
   justify-content: center;
+  gap: var(--space-1) var(--space-3);
+  flex-wrap: wrap;
   padding: var(--space-1) var(--space-2) max(var(--space-1), env(safe-area-inset-bottom));
   border-top: var(--border);
   background: var(--color-ground);

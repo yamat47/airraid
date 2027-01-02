@@ -1,5 +1,6 @@
 import { env } from "cloudflare:test";
 import { makeSignature } from "better-auth/crypto";
+import { TERMS_VERSION } from "../../shared/terms";
 
 export type TestUser = {
   readonly id: string;
@@ -36,8 +37,8 @@ async function createSession(userId: string): Promise<string> {
 }
 
 // Inserts a user and a session straight into Better Auth's tables, so no test needs Google. The
-// user has a user ID of their own unless `hasProfile` is false, which is the state right after the
-// first sign-in.
+// user has a user ID of their own and has agreed to the terms unless `hasProfile` is false, which
+// is the state right after the first sign-in.
 export async function signInUser(
   name: string,
   { hasProfile = true, email, isEmailVerified = true }: SignInOptions = {},
@@ -51,8 +52,18 @@ export async function signInUser(
   )
     .bind(id, name, email ?? `${id}@example.com`, isEmailVerified ? 1 : 0, handle, now, now)
     .run();
+  if (hasProfile) await agreeToTerms(id, TERMS_VERSION);
 
   return { id, name, handle, cookie: await createSession(id) };
+}
+
+/** Puts the user on record as having agreed to the terms of `version`. */
+export async function agreeToTerms(userId: string, version: string): Promise<void> {
+  await env.DB.prepare(
+    "insert into terms_agreements (user_id, version, agreed_at) values (?, ?, ?)",
+  )
+    .bind(userId, version, Date.now())
+    .run();
 }
 
 /** The same user in a second browser: another session of theirs. */
